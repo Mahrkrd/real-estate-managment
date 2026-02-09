@@ -12,7 +12,8 @@ import {
   Menu, 
   X,
   CheckCircle,
-  Heart
+  Heart,
+  Archive
 } from 'lucide-react'
 
 const Sidebar = () => {
@@ -26,9 +27,9 @@ const Sidebar = () => {
     { name: t('navigation.dashboard'), key: 'dashboard', icon: LayoutDashboard, href: '/dashboard' },
     { name: t('navigation.map'), key: 'map', icon: Map, href: '/map' },
     { name: t('navigation.listings'), key: 'listings', icon: Building, href: '/listings' },
-    { name: t('navigation.sold'), key: 'sold', icon: CheckCircle, href: '/sold' },
+    { name: 'Archive', key: 'archive', icon: Archive, href: '/archive' },
     { name: t('navigation.favorites'), key: 'favorites', icon: Heart, href: '/favorites' },
-    ...(user?.role === 'super_admin' ? [{ name: t('navigation.admins'), key: 'admins', icon: Users, href: '/admins' }] : []),
+    ...(user?.role === 'super_admin' ? [{ name: 'Admin Management', key: 'admin-management', icon: Users, href: '/super-admin/admins' }] : []),
   ]
 
   const handleNavigation = (href) => {

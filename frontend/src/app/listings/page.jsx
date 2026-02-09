@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
-import { usePropertyStore, useLanguageStore } from '../../lib/data'
+import { usePropertyStore, useLanguageStore, useAdminStore } from '../../lib/data'
 import { 
   Building, 
   MapPin, 
@@ -25,37 +25,60 @@ import {
   ChevronRight,
   Heart,
   Check,
-  CheckCircle
+  CheckCircle,
+  Users,
+  ChevronRight as ChevronRightIcon,
+  Globe
 } from 'lucide-react'
 
 export default function ListingsPage() {
   const router = useRouter()
   const { user } = useAuthStore()
   const { t } = useLanguageStore()
-  const { getProperties, deleteProperty, toggleFavorite, isFavorite, markAsSold, unmarkSold, isSold, getSoldData } = usePropertyStore()
+  const { getProperties, deleteProperty, toggleFavorite, isFavorite, archiveProperty } = usePropertyStore()
+  const { getAdminById } = useAdminStore()
   const [properties, setProperties] = useState([])
   const [filteredProperties, setFilteredProperties] = useState([])
   const [viewMode, setViewMode] = useState('grid') // 'grid' or 'list'
   const [searchTerm, setSearchTerm] = useState('')
   const [zoomedImage, setZoomedImage] = useState(null)
   const [cardImageIndices, setCardImageIndices] = useState({})
-  const [showSoldModal, setShowSoldModal] = useState(false)
-  const [soldPropertyId, setSoldPropertyId] = useState(null)
-  const [lastPrice, setLastPrice] = useState('')
+  const [showArchiveModal, setShowArchiveModal] = useState(false)
+  const [archivePropertyId, setArchivePropertyId] = useState(null)
+  const [archiveData, setArchiveData] = useState({
+    ownerName: '',
+    ownerPhone: '',
+    soldPrice: ''
+  })
   const [filters, setFilters] = useState({
     type: 'all',
     status: 'all',
     priceRange: 'all'
   })
   const [showFilters, setShowFilters] = useState(false)
+  const [adminMap, setAdminMap] = useState({}) // Cache for admin id -> name mapping
 
   useEffect(() => {
     if (user) {
       const userProperties = getProperties(user)
       setProperties(userProperties)
       setFilteredProperties(userProperties)
+      
+      // Build admin name map for Super Admin
+      if (user.role === 'super_admin') {
+        const adminMapping = {}
+        userProperties.forEach(prop => {
+          if (prop.addedBy && !adminMapping[prop.addedBy]) {
+            const admin = getAdminById(prop.addedBy)
+            if (admin) {
+              adminMapping[prop.addedBy] = admin.name
+            }
+          }
+        })
+        setAdminMap(adminMapping)
+      }
     }
-  }, [user, getProperties])
+  }, [user, getProperties, getAdminById])
 
   // Refresh properties when returning from map page
   useEffect(() => {
@@ -142,60 +165,48 @@ export default function ListingsPage() {
     }))
   }
 
-  // Sold handlers
-  const handleMarkAsSold = (propertyId) => {
-    setSoldPropertyId(propertyId)
-    const soldData = getSoldData(propertyId)
-    setLastPrice(soldData ? soldData.lastPrice.toString() : '')
-    setShowSoldModal(true)
+  // Archive handlers
+  const handleArchiveClick = (propertyId) => {
+    const property = properties.find(p => p.id === propertyId)
+    if (property) {
+      setArchivePropertyId(propertyId)
+      setArchiveData({
+        ownerName: property.ownerName || '',
+        ownerPhone: property.ownerPhone || '',
+        soldPrice: ''
+      })
+      setShowArchiveModal(true)
+    }
   }
 
-  const handleSoldSubmit = () => {
-    if (soldPropertyId && lastPrice) {
-      markAsSold(soldPropertyId, parseFloat(lastPrice))
-      setShowSoldModal(false)
-      setSoldPropertyId(null)
-      setLastPrice('')
+  const handleArchiveSubmit = () => {
+    if (archivePropertyId && archiveData.ownerName && archiveData.ownerPhone && archiveData.soldPrice) {
+      archiveProperty(
+        archivePropertyId,
+        archiveData.ownerName,
+        archiveData.ownerPhone,
+        archiveData.soldPrice
+      )
+      setShowArchiveModal(false)
+      setArchivePropertyId(null)
+      setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
       setProperties(getProperties(user))
     }
   }
 
-  const handleUnmarkSold = (propertyId) => {
-    if (window.confirm('Are you sure you want to unmark this property as sold?')) {
-      unmarkSold(propertyId)
-      setProperties(getProperties(user))
-    }
-  }
-
-  const closeSoldModal = () => {
-    setShowSoldModal(false)
-    setSoldPropertyId(null)
-    setLastPrice('')
+  const closeArchiveModal = () => {
+    setShowArchiveModal(false)
+    setArchivePropertyId(null)
+    setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
   }
 
   const PropertyCard = ({ property }) => {
     const images = property.images || [property.image]
     const currentIndex = getCardImageIndex(property.id)
     const currentImage = images[currentIndex]
-    const soldData = getSoldData(property.id)
-    const isPropertySold = isSold(property.id)
 
     return (
       <div className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden group relative">
-        {/* Sold Overlay */}
-        {isPropertySold && (
-          <div className="absolute inset-0 bg-black/60 z-20 flex items-center justify-center">
-            <div className="bg-green-600 text-white px-6 py-3 rounded-2xl shadow-lg transform rotate-12">
-              <div className="flex items-center space-x-2">
-                <CheckCircle size={24} />
-                <span className="text-xl font-bold">SOLD</span>
-              </div>
-              {soldData && (
-                <p className="text-center text-sm mt-1">Final: ${soldData.lastPrice.toLocaleString()}</p>
-              )}
-            </div>
-          </div>
-        )}
         {/* Property Image Carousel */}
         <div className="relative h-48 overflow-hidden">
           <img
@@ -245,15 +256,15 @@ export default function ListingsPage() {
           <button
             onClick={(e) => {
               e.stopPropagation()
-              toggleFavorite(property.id)
+              toggleFavorite(property.id, user?.id)
             }}
             className={`absolute top-4 right-4 p-2 rounded-full shadow-md transition-all duration-300 touch-manipulation z-10 ${
-              isFavorite(property.id)
+              isFavorite(property.id, user?.id)
                 ? 'bg-red-500 text-white scale-110'
                 : 'bg-white text-gray-400 hover:text-red-500 hover:scale-110'
             }`}
           >
-            <Heart size={16} className={isFavorite(property.id) ? 'fill-current' : ''} />
+            <Heart size={16} className={isFavorite(property.id, user?.id) ? 'fill-current' : ''} />
           </button>
           
           <div className="absolute top-4 left-4 z-10">
@@ -274,9 +285,21 @@ export default function ListingsPage() {
 
       {/* Property Details */}
       <div className="p-6">
-        <h3 className="text-lg font-bold text-text mb-2 group-hover:text-primary transition-colors">
-          {property.title}
-        </h3>
+        <div className="flex items-start justify-between mb-2">
+          <h3 className="text-lg font-bold text-text group-hover:text-primary transition-colors flex-1">
+            {property.title}
+          </h3>
+          {user?.role === 'super_admin' && adminMap[property.addedBy] && (
+            <button
+              onClick={() => router.push(`/super-admin/admins?admin=${property.addedBy}`)}
+              className="ml-2 px-2 py-1 text-xs bg-blue-50 text-blue-700 rounded-lg hover:bg-blue-100 transition-colors flex items-center space-x-1"
+              title={`Managed by ${adminMap[property.addedBy]}`}
+            >
+              <Users size={12} />
+              <span>{adminMap[property.addedBy]}</span>
+            </button>
+          )}
+        </div>
 
         <div className="flex items-center space-x-2 text-sm text-gray-600 mb-4">
           <MapPin size={14} />
@@ -291,11 +314,6 @@ export default function ListingsPage() {
                 ${property.price.toLocaleString()}
                 {property.status === 'Rent' && <span className="text-sm">/month</span>}
               </span>
-              {isPropertySold && soldData && (
-                <span className="text-sm text-green-600 font-medium">
-                  Sold: ${soldData.lastPrice.toLocaleString()}
-                </span>
-              )}
             </div>
           </div>
           <span className="text-gray-600">{property.area}m²</span>
@@ -339,23 +357,13 @@ export default function ListingsPage() {
             </button>
             {(user?.role === 'super_admin' || property.addedBy === user?.id) && (
               <>
-                {isPropertySold ? (
-                  <button
-                    onClick={() => handleUnmarkSold(property.id)}
-                    className="p-2 bg-green-500 text-white hover:bg-green-600 rounded-xl transition-colors touch-manipulation"
-                    title="Unmark as Sold"
-                  >
-                    <CheckCircle size={14} />
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => handleMarkAsSold(property.id)}
-                    className="p-2 bg-orange-500 text-white hover:bg-orange-600 rounded-xl transition-colors touch-manipulation"
-                    title="Mark as Sold"
-                  >
-                    <Check size={14} />
-                  </button>
-                )}
+                <button
+                  onClick={() => handleArchiveClick(property.id)}
+                  className="p-2 bg-purple-600 text-white hover:bg-purple-700 rounded-xl transition-colors touch-manipulation"
+                  title="Move to Archive"
+                >
+                  <Building size={14} />
+                </button>
                 <button
                   onClick={() => handleDeleteProperty(property.id)}
                   className="p-2 text-gray-500 hover:text-accent hover:bg-red-50 rounded-xl transition-colors"
@@ -375,20 +383,9 @@ export default function ListingsPage() {
     const images = property.images || [property.image]
     const currentIndex = getCardImageIndex(property.id)
     const currentImage = images[currentIndex]
-    const soldData = getSoldData(property.id)
-    const isPropertySold = isSold(property.id)
 
     return (
       <div className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 p-4 sm:p-6 relative">
-        {/* Sold Badge for List Item */}
-        {isPropertySold && (
-          <div className="absolute top-4 right-4 z-10">
-            <div className="bg-green-600 text-white px-3 py-1 rounded-full flex items-center space-x-1">
-              <CheckCircle size={14} />
-              <span className="text-xs font-bold">SOLD</span>
-            </div>
-          </div>
-        )}
         <div className="flex flex-col sm:flex-row sm:items-start space-y-4 sm:space-y-0 sm:space-x-4">
           {/* Property Image Carousel */}
           <div className="relative group flex-shrink-0">
@@ -477,11 +474,6 @@ export default function ListingsPage() {
                   ${property.price.toLocaleString()}
                   {property.status === 'Rent' && <span className="text-sm">/mo</span>}
                 </span>
-                {isPropertySold && soldData && (
-                  <span className="text-sm text-green-600 font-medium">
-                    Sold: ${soldData.lastPrice.toLocaleString()}
-                  </span>
-                )}
               </div>
             </div>
 
@@ -490,15 +482,15 @@ export default function ListingsPage() {
               <button
                 onClick={(e) => {
                   e.stopPropagation()
-                  toggleFavorite(property.id)
+                  toggleFavorite(property.id, user?.id)
                 }}
                 className={`p-2 rounded-xl transition-all duration-300 touch-manipulation ${
-                  isFavorite(property.id)
+                  isFavorite(property.id, user?.id)
                     ? 'bg-red-50 text-red-500 scale-110'
                     : 'text-gray-400 hover:text-red-500 hover:bg-red-50 hover:scale-110'
                 }`}
               >
-                <Heart size={16} className={isFavorite(property.id) ? 'fill-current' : ''} />
+                <Heart size={16} className={isFavorite(property.id, user?.id) ? 'fill-current' : ''} />
               </button>
               <button
                 onClick={() => handleViewOnMap(property)}
@@ -509,23 +501,13 @@ export default function ListingsPage() {
               </button>
               {(user?.role === 'super_admin' || property.addedBy === user?.id) && (
                 <>
-                  {isPropertySold ? (
-                    <button
-                      onClick={() => handleUnmarkSold(property.id)}
-                      className="p-2 bg-green-500 text-white hover:bg-green-600 rounded-xl transition-colors touch-manipulation"
-                      title="Unmark as Sold"
-                    >
-                      <CheckCircle size={14} />
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => handleMarkAsSold(property.id)}
-                      className="p-2 bg-orange-500 text-white hover:bg-orange-600 rounded-xl transition-colors touch-manipulation"
-                      title="Mark as Sold"
-                    >
-                      <Check size={14} />
-                    </button>
-                  )}
+                  <button
+                    onClick={() => handleArchiveClick(property.id)}
+                    className="p-2 bg-purple-600 text-white hover:bg-purple-700 rounded-xl transition-colors touch-manipulation"
+                    title="Move to Archive"
+                  >
+                    <Building size={14} />
+                  </button>
                   <button
                     onClick={() => handleDeleteProperty(property.id)}
                     className="p-2 text-gray-500 hover:text-accent hover:bg-red-50 rounded-xl transition-colors touch-manipulation"
@@ -544,6 +526,23 @@ export default function ListingsPage() {
 
   return (
     <div className="space-y-6">
+      {/* Breadcrumb / View Mode Indicator */}
+      {user?.role === 'super_admin' && (
+        <div className="flex items-center space-x-2 text-sm text-gray-600 px-2">
+          <Globe size={14} className="text-blue-600" />
+          <span className="font-medium text-blue-600">Global View</span>
+          <span className="text-gray-400">(All Admin Listings)</span>
+          <ChevronRightIcon size={14} className="text-gray-400" />
+          <button
+            onClick={() => router.push('/super-admin/admins')}
+            className="text-blue-600 hover:text-blue-700 font-medium flex items-center space-x-1"
+          >
+            <Users size={14} />
+            <span>Admin Management</span>
+          </button>
+        </div>
+      )}
+
       {/* Header */}
       <div className="bg-white rounded-2xl shadow-lg p-6">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
@@ -702,15 +701,15 @@ export default function ListingsPage() {
         </div>
       )}
 
-      {/* Mark as Sold Modal */}
-      {showSoldModal && (
+      {/* Archive Property Modal */}
+      {showArchiveModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4">
           <div className="bg-white rounded-2xl max-w-md w-full mx-4 overflow-hidden">
             <div className="p-6">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold text-text">Mark as Sold</h2>
+                <h2 className="text-xl font-bold text-text">Move to Archive</h2>
                 <button
-                  onClick={closeSoldModal}
+                  onClick={closeArchiveModal}
                   className="p-2 hover:bg-gray-100 rounded-xl transition-colors"
                 >
                   <X size={20} />
@@ -718,38 +717,65 @@ export default function ListingsPage() {
               </div>
               
               <p className="text-gray-600 mb-4">
-                Enter the final price of this property after discount/deal:
+                Enter the new owner information for this sold property:
               </p>
               
-              <div className="mb-6">
-                <label className="block text-sm font-medium text-text mb-2">
-                  Last Price ($) *
-                </label>
-                <input
-                  type="number"
-                  value={lastPrice}
-                  onChange={(e) => setLastPrice(e.target.value)}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
-                  placeholder="250000"
-                  required
-                  autoFocus
-                />
+              <div className="space-y-4 mb-6">
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">
+                    New Owner Name *
+                  </label>
+                  <input
+                    type="text"
+                    value={archiveData.ownerName}
+                    onChange={(e) => setArchiveData({ ...archiveData, ownerName: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
+                    placeholder="Owner name"
+                    autoFocus
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">
+                    New Owner Phone *
+                  </label>
+                  <input
+                    type="tel"
+                    value={archiveData.ownerPhone}
+                    onChange={(e) => setArchiveData({ ...archiveData, ownerPhone: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
+                    placeholder="+964 750 000 0000"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">
+                    Final Sold Price ($) *
+                  </label>
+                  <input
+                    type="number"
+                    value={archiveData.soldPrice}
+                    onChange={(e) => setArchiveData({ ...archiveData, soldPrice: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
+                    placeholder="250000"
+                  />
+                </div>
               </div>
               
               <div className="flex space-x-3">
                 <button
-                  onClick={closeSoldModal}
+                  onClick={closeArchiveModal}
                   className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors touch-manipulation"
                 >
                   Cancel
                 </button>
                 <button
-                  onClick={handleSoldSubmit}
-                  disabled={!lastPrice}
-                  className="flex-1 px-4 py-3 bg-green-600 text-white rounded-xl hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2 touch-manipulation"
+                  onClick={handleArchiveSubmit}
+                  disabled={!archiveData.ownerName || !archiveData.ownerPhone || !archiveData.soldPrice}
+                  className="flex-1 px-4 py-3 bg-purple-600 text-white rounded-xl hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2 touch-manipulation"
                 >
-                  <CheckCircle size={16} />
-                  <span>Mark as Sold</span>
+                  <Building size={16} />
+                  <span>Archive</span>
                 </button>
               </div>
             </div>

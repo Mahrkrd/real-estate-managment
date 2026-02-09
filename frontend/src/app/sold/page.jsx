@@ -25,13 +25,20 @@ export default function SoldPage() {
   const router = useRouter()
   const { user } = useAuthStore()
   const { t } = useLanguageStore()
-  const { getProperties, getSoldData, isSold } = usePropertyStore()
+  const { getProperties, getSoldData, isSold, archiveProperty } = usePropertyStore()
   const [soldProperties, setSoldProperties] = useState([])
   const [filteredProperties, setFilteredProperties] = useState([])
   const [viewMode, setViewMode] = useState('grid')
   const [searchTerm, setSearchTerm] = useState('')
   const [zoomedImage, setZoomedImage] = useState(null)
   const [cardImageIndices, setCardImageIndices] = useState({})
+  const [showArchiveModal, setShowArchiveModal] = useState(false)
+  const [archivePropertyId, setArchivePropertyId] = useState(null)
+  const [archiveData, setArchiveData] = useState({
+    ownerName: '',
+    ownerPhone: '',
+    soldPrice: ''
+  })
 
   useEffect(() => {
     if (user) {
@@ -77,6 +84,44 @@ export default function SoldPage() {
       ...prev,
       [propertyId]: (getCardImageIndex(propertyId) - 1 + totalImages) % totalImages
     }))
+  }
+
+  const handleArchiveClick = (propertyId) => {
+    const property = soldProperties.find(p => p.id === propertyId)
+    const soldData = getSoldData(propertyId)
+    if (property) {
+      setArchivePropertyId(propertyId)
+      setArchiveData({
+        ownerName: property.ownerName || '',
+        ownerPhone: property.ownerPhone || '',
+        soldPrice: soldData ? soldData.lastPrice.toString() : ''
+      })
+      setShowArchiveModal(true)
+    }
+  }
+
+  const handleArchiveSubmit = () => {
+    if (archivePropertyId && archiveData.ownerName && archiveData.ownerPhone && archiveData.soldPrice) {
+      archiveProperty(
+        archivePropertyId,
+        archiveData.ownerName,
+        archiveData.ownerPhone,
+        archiveData.soldPrice
+      )
+      setShowArchiveModal(false)
+      setArchivePropertyId(null)
+      setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
+      const allProperties = getProperties(user)
+      const soldList = allProperties.filter(property => isSold(property.id))
+      setSoldProperties(soldList)
+      setFilteredProperties(soldList)
+    }
+  }
+
+  const closeArchiveModal = () => {
+    setShowArchiveModal(false)
+    setArchivePropertyId(null)
+    setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
   }
 
   // Grid Card Component
@@ -186,7 +231,7 @@ export default function SoldPage() {
             </div>
 
             {/* Owner & Sale Date */}
-            <div className="border-t pt-3 space-y-2">
+            <div className="border-t pt-3 space-y-2 mb-4">
               <div className="flex items-center justify-between">
                 <span className="font-medium text-sm text-text">{property.ownerName}</span>
                 <a 
@@ -204,6 +249,17 @@ export default function SoldPage() {
                 </div>
               )}
             </div>
+
+            {/* Archive Button */}
+            {(user?.role === 'super_admin' || property.addedBy === user?.id) && (
+              <button
+                onClick={() => handleArchiveClick(property.id)}
+                className="w-full px-4 py-2 bg-purple-600 text-white rounded-xl hover:bg-purple-700 transition-colors flex items-center justify-center space-x-2 touch-manipulation"
+              >
+                <Building size={14} />
+                <span>Move to Archive</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -270,6 +326,17 @@ export default function SoldPage() {
                 <Calendar size={12} className="mr-1" />
                 Sold on {new Date(soldData.soldDate).toLocaleDateString()}
               </div>
+            )}
+
+            {/* Archive Button */}
+            {(user?.role === 'super_admin' || property.addedBy === user?.id) && (
+              <button
+                onClick={() => handleArchiveClick(property.id)}
+                className="mt-3 w-full px-4 py-2 bg-purple-600 text-white rounded-xl hover:bg-purple-700 transition-colors flex items-center justify-center space-x-2 touch-manipulation"
+              >
+                <Building size={14} />
+                <span>Move to Archive</span>
+              </button>
             )}
           </div>
         </div>
@@ -377,6 +444,88 @@ export default function SoldPage() {
             </div>
           )}
         </>
+      )}
+
+      {/* Archive Property Modal */}
+      {showArchiveModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full mx-4 overflow-hidden">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-text">Move to Archive</h2>
+                <button
+                  onClick={closeArchiveModal}
+                  className="p-2 hover:bg-gray-100 rounded-xl transition-colors"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+              
+              <p className="text-gray-600 mb-4">
+                Enter the new owner information for this sold property:
+              </p>
+              
+              <div className="space-y-4 mb-6">
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">
+                    New Owner Name *
+                  </label>
+                  <input
+                    type="text"
+                    value={archiveData.ownerName}
+                    onChange={(e) => setArchiveData({ ...archiveData, ownerName: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
+                    placeholder="Owner name"
+                    autoFocus
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">
+                    New Owner Phone *
+                  </label>
+                  <input
+                    type="tel"
+                    value={archiveData.ownerPhone}
+                    onChange={(e) => setArchiveData({ ...archiveData, ownerPhone: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
+                    placeholder="+964 750 000 0000"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">
+                    Final Sold Price ($) *
+                  </label>
+                  <input
+                    type="number"
+                    value={archiveData.soldPrice}
+                    onChange={(e) => setArchiveData({ ...archiveData, soldPrice: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
+                    placeholder="250000"
+                  />
+                </div>
+              </div>
+              
+              <div className="flex space-x-3">
+                <button
+                  onClick={closeArchiveModal}
+                  className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors touch-manipulation"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleArchiveSubmit}
+                  disabled={!archiveData.ownerName || !archiveData.ownerPhone || !archiveData.soldPrice}
+                  className="flex-1 px-4 py-3 bg-purple-600 text-white rounded-xl hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2 touch-manipulation"
+                >
+                  <Building size={16} />
+                  <span>Archive</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Image Zoom Modal */}

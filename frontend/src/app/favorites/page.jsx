@@ -49,7 +49,7 @@ export default function FavoritesPage() {
       setProperties(userProperties)
       
       // Filter only favorite properties
-      const favorites = userProperties.filter(prop => isFavorite(prop.id))
+      const favorites = userProperties.filter(prop => isFavorite(prop.id, user.id))
       setFavoriteProperties(favorites)
       setFilteredProperties(favorites)
     }
@@ -84,7 +84,7 @@ export default function FavoritesPage() {
   }
 
   const handleRemoveFavorite = (propertyId) => {
-    toggleFavorite(propertyId)
+    toggleFavorite(propertyId, user?.id)
     const updatedFavorites = favoriteProperties.filter(p => p.id !== propertyId)
     setFavoriteProperties(updatedFavorites)
     setFilteredProperties(updatedFavorites)
@@ -141,7 +141,7 @@ export default function FavoritesPage() {
     const images = property.images || [property.image]
     const currentIndex = getCardImageIndex(property.id)
     const currentImage = images[currentIndex]
-    const isFav = isFavorite(property.id)
+    const isFav = isFavorite(property.id, user?.id)
     const isSoldProp = isSold(property.id)
     const soldData = getSoldData(property.id)
 
@@ -307,7 +307,7 @@ export default function FavoritesPage() {
   const PropertyListItem = ({ property }) => {
     const images = property.images || [property.image]
     const currentImage = images[0]
-    const isFav = isFavorite(property.id)
+    const isFav = isFavorite(property.id, user?.id)
     const isSoldProp = isSold(property.id)
     const soldData = getSoldData(property.id)
 

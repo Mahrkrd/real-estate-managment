@@ -292,24 +292,41 @@ const mockProperties = [
 export const usePropertyStore = create((set, get) => ({
       properties: mockProperties,
       selectedProperty: null,
-      favorites: [], // Array of property IDs that are favorited
+      favorites: {}, // Object mapping adminId -> array of favorited property IDs
       soldProperties: [], // Array of objects: {propertyId, lastPrice, soldDate}
+      archivedProperties: [], // Array of objects: {propertyId, propertyData, ownerHistory: [{ownerName, ownerPhone, soldPrice, soldDate}]}
 
-      // Toggle favorite status
-      toggleFavorite: (propertyId) => {
+      // Toggle favorite status for current user
+      toggleFavorite: (propertyId, userId) => {
         set(state => {
-          const isFavorited = state.favorites.includes(propertyId)
+          const adminId = userId || 'guest'
+          const adminFavorites = state.favorites[adminId] || []
+          const isFavorited = adminFavorites.includes(propertyId)
           return {
-            favorites: isFavorited
-              ? state.favorites.filter(id => id !== propertyId)
-              : [...state.favorites, propertyId]
+            favorites: {
+              ...state.favorites,
+              [adminId]: isFavorited
+                ? adminFavorites.filter(id => id !== propertyId)
+                : [...adminFavorites, propertyId]
+            }
           }
         })
       },
 
-      // Check if property is favorited
-      isFavorite: (propertyId) => {
-        return get().favorites.includes(propertyId)
+      // Check if property is favorited by a specific user
+      isFavorite: (propertyId, userId) => {
+        const state = get()
+        const adminId = userId || 'guest'
+        const adminFavorites = state.favorites[adminId] || []
+        return adminFavorites.includes(propertyId)
+      },
+
+      // Get favorite properties for a specific admin
+      getFavoriteProperties: (userId, allProperties) => {
+        const state = get()
+        const adminId = userId || 'guest'
+        const adminFavorites = state.favorites[adminId] || []
+        return allProperties.filter(p => adminFavorites.includes(p.id))
       },
 
       // Mark property as sold with last price
@@ -542,6 +559,104 @@ export const usePropertyStore = create((set, get) => ({
       getPropertyById: (id) => {
         const { properties } = get()
         return properties.find(property => property.id === id)
+      },
+
+      // Archive a property with owner history
+      archiveProperty: (propertyId, ownerName, ownerPhone, soldPrice) => {
+        set(state => {
+          const property = state.properties.find(p => p.id === propertyId)
+          if (!property) return state
+
+          const existingArchiveIndex = state.archivedProperties.findIndex(
+            item => item.propertyId === propertyId
+          )
+
+          const newOwnerEntry = {
+            ownerName,
+            ownerPhone,
+            soldPrice: parseFloat(soldPrice),
+            soldDate: new Date().toISOString().split('T')[0]
+          }
+
+          if (existingArchiveIndex >= 0) {
+            // Property already archived - add new owner to history
+            const updatedArchived = [...state.archivedProperties]
+            updatedArchived[existingArchiveIndex] = {
+              ...updatedArchived[existingArchiveIndex],
+              ownerHistory: [
+                ...updatedArchived[existingArchiveIndex].ownerHistory,
+                newOwnerEntry
+              ]
+            }
+            return { archivedProperties: updatedArchived }
+          } else {
+            // First time archiving this property
+            return {
+              archivedProperties: [...state.archivedProperties, {
+                propertyId,
+                propertyData: { ...property },
+                ownerHistory: [newOwnerEntry]
+              }],
+              // Remove from active listings if needed
+              properties: state.properties.filter(p => p.id !== propertyId)
+            }
+          }
+        })
+      },
+
+      // Restore archived property back to listings
+      restoreProperty: (propertyId, newPrice, newOwnerName, newOwnerPhone) => {
+        set(state => {
+          const archivedItem = state.archivedProperties.find(
+            item => item.propertyId === propertyId
+          )
+
+          if (!archivedItem) return state
+
+          // Create restored property with updated info
+          const restoredProperty = {
+            ...archivedItem.propertyData,
+            price: parseFloat(newPrice),
+            ownerName: newOwnerName,
+            ownerPhone: newOwnerPhone
+          }
+
+          return {
+            properties: [...state.properties, restoredProperty],
+            // Keep in archive for history tracking
+            archivedProperties: state.archivedProperties
+          }
+        })
+      },
+
+      // Get archived properties for user
+      getArchivedProperties: (user) => {
+        const { archivedProperties } = get()
+        if (!user) return []
+
+        return archivedProperties.filter(item => 
+          item.propertyData.addedBy === user.id || user.role === 'super_admin'
+        )
+      },
+
+      // Get owner history for an archived property
+      getArchiveHistory: (propertyId) => {
+        const { archivedProperties } = get()
+        const archived = archivedProperties.find(item => item.propertyId === propertyId)
+        return archived ? archived.ownerHistory : []
+      },
+
+      // Get archived property details
+      getArchivedPropertyData: (propertyId) => {
+        const { archivedProperties } = get()
+        const archived = archivedProperties.find(item => item.propertyId === propertyId)
+        return archived ? archived.propertyData : null
+      },
+
+      // Count archived properties
+      getArchivedCount: (user) => {
+        if (!user) return 0
+        return get().getArchivedProperties(user).length
       },
     })
 )

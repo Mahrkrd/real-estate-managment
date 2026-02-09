@@ -4,7 +4,7 @@ import { useEffect, useState, useRef, useCallback } from 'react'
 import { useSearchParams } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { useAuthStore } from '../../lib/auth'
-import { usePropertyStore, useLanguageStore, cities } from '../../lib/data'
+import { usePropertyStore, useLanguageStore, useAdminStore, cities } from '../../lib/data'
 import { 
   MapPin, 
   Plus, 
@@ -30,7 +30,12 @@ import {
   ChevronRight,
   Heart,
   Check,
-  CheckCircle
+  CheckCircle,
+  Globe,
+  Users,
+  ChevronRight as ChevronRightIcon,
+  List as ListIcon,
+  LayoutList
 } from 'lucide-react'
 
 // Dynamically import map components to avoid SSR issues
@@ -162,6 +167,7 @@ export default function MapPage() {
   const { user } = useAuthStore()
   const { t } = useLanguageStore()
   const { getProperties, addProperty, setSelectedProperty, selectedProperty, toggleFavorite, isFavorite, markAsSold, unmarkSold, isSold, getSoldData, getCityLandStats, getLandsByCity } = usePropertyStore()
+  const { getAdminById } = useAdminStore()
   const [properties, setProperties] = useState([])
   const [cityLandStats, setCityLandStats] = useState([])
   const [selectedCity, setSelectedCity] = useState(null)
@@ -180,6 +186,8 @@ export default function MapPage() {
   const [soldPropertyId, setSoldPropertyId] = useState(null)
   const [lastPrice, setLastPrice] = useState('')
   const [highlightedPropertyId, setHighlightedPropertyId] = useState(null)
+  const [adminMap, setAdminMap] = useState({}) // Cache for admin id -> name mapping
+  const [showMarkerList, setShowMarkerList] = useState(false) // Toggle marker list sidebar
   const mapRef = useRef(null)
   const fileInputRef = useRef(null)
   const markerRefsObj = useRef({})  // Store actual leaflet marker instances
@@ -212,8 +220,22 @@ export default function MapPage() {
       // Calculate city land statistics
       const stats = getCityLandStats(user)
       setCityLandStats(stats)
+      
+      // Build admin name map for Super Admin
+      if (user.role === 'super_admin') {
+        const adminMapping = {}
+        userProperties.forEach(prop => {
+          if (prop.addedBy && !adminMapping[prop.addedBy]) {
+            const admin = getAdminById(prop.addedBy)
+            if (admin) {
+              adminMapping[prop.addedBy] = admin.name
+            }
+          }
+        })
+        setAdminMap(adminMapping)
+      }
     }
-  }, [user, getProperties, getCityLandStats])
+  }, [user, getProperties, getCityLandStats, getAdminById])
 
   // Auto-focus on property from URL parameter
   useEffect(() => {
@@ -468,6 +490,23 @@ export default function MapPage() {
 
   return (
     <div className="h-full space-y-4">
+      {/* Breadcrumb / View Mode Indicator */}
+      {user?.role === 'super_admin' && (
+        <div className="flex items-center space-x-2 text-sm text-gray-600 px-2">
+          <Globe size={14} className="text-blue-600" />
+          <span className="font-medium text-blue-600">Global View</span>
+          <span className="text-gray-400">(All Admin Map Data)</span>
+          <ChevronRightIcon size={14} className="text-gray-400" />
+          <button
+            onClick={() => window.location.href = '/super-admin/admins'}
+            className="text-blue-600 hover:text-blue-700 font-medium flex items-center space-x-1"
+          >
+            <Users size={14} />
+            <span>Admin Management</span>
+          </button>
+        </div>
+      )}
+
       {/* Header */}
       <div className="bg-white rounded-2xl shadow-lg p-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -503,25 +542,41 @@ export default function MapPage() {
 
 
 
-      {/* Map Container */}
-      <div className="bg-white rounded-2xl shadow-lg p-2 sm:p-4 flex-1 relative" style={{ height: 'calc(100vh - 200px)', minHeight: '400px' }}>
-        {/* Map Controls */}
-        <MapControls
-          onZoomIn={handleZoomIn}
-          onZoomOut={handleZoomOut}
-          onLocate={handleLocate}
-          onAddMarker={handleToggleAddMode}
-          isAddMode={isAddMode}
-          canAdd={user?.role === 'admin' || user?.role === 'super_admin'}
-        />
-        
-        <MapContainer
-          center={center}
-          zoom={13}
-          className="h-full w-full rounded-xl touch-manipulation"
-          zoomControl={false}
-          ref={mapRef}
+      {/* Map and Marker List Container */}
+      <div className="flex gap-4 flex-1" style={{ minHeight: '400px' }}>
+        {/* Map Container */}
+        <div 
+          className="bg-white rounded-2xl shadow-lg p-2 sm:p-4 relative flex-1"
+          style={{ height: 'calc(100vh - 200px)', minHeight: '400px' }}
         >
+          {/* Map Controls */}
+          <MapControls
+            onZoomIn={handleZoomIn}
+            onZoomOut={handleZoomOut}
+            onLocate={handleLocate}
+            onAddMarker={handleToggleAddMode}
+            isAddMode={isAddMode}
+            canAdd={user?.role === 'admin' || user?.role === 'super_admin'}
+          />
+          
+          {/* Marker List Toggle Button (Super Admin Only) */}
+          {user?.role === 'super_admin' && (
+            <button
+              onClick={() => setShowMarkerList(!showMarkerList)}
+              className="absolute top-20 right-4 z-[400] bg-white text-gray-700 p-2 rounded-xl shadow-lg hover:bg-gray-100 transition-colors"
+              title={showMarkerList ? 'Hide marker list' : 'Show marker list'}
+            >
+              <ListIcon size={18} />
+            </button>
+          )}
+          
+          <MapContainer
+            center={center}
+            zoom={13}
+            className="h-full w-full rounded-xl touch-manipulation"
+            zoomControl={false}
+            ref={mapRef}
+          >
           <MapEventHandler 
             isAddMode={isAddMode} 
             onMapClick={handleMapClick}
@@ -641,7 +696,12 @@ export default function MapPage() {
                     {/* Property Details */}
                     <div className="p-3 space-y-2">
                       <div className="flex items-start justify-between">
-                        <h3 className="font-bold text-base text-text leading-tight flex-1">{property.title}</h3>ackend Logic (in data.js):
+                        <div className="flex-1">
+                          <h3 className="font-bold text-base text-text leading-tight">{property.title}</h3>
+                          {user?.role === 'super_admin' && adminMap[property.addedBy] && (
+                            <p className="text-xs text-blue-600 font-medium mt-1">👤 {adminMap[property.addedBy]}</p>
+                          )}
+                        </div>
                         <div className="flex items-center space-x-2 ml-2">
                           {/* Sold Button - Only for property owners/super admin */}
                           {(user?.role === 'super_admin' || property.addedBy === user?.id) && (
@@ -673,15 +733,15 @@ export default function MapPage() {
                           <button
                             onClick={(e) => {
                               e.stopPropagation()
-                              toggleFavorite(property.id)
+                              toggleFavorite(property.id, user?.id)
                             }}
                             className={`p-1.5 rounded-full transition-all duration-300 touch-manipulation ${
-                              isFavorite(property.id)
+                              isFavorite(property.id, user?.id)
                                 ? 'bg-red-50 text-red-500 scale-110'
                                 : 'text-gray-400 hover:text-red-500 hover:bg-red-50 hover:scale-110'
                             }`}
                           >
-                            <Heart size={16} className={isFavorite(property.id) ? 'fill-current' : ''} />
+                            <Heart size={16} className={isFavorite(property.id, user?.id) ? 'fill-current' : ''} />
                           </button>
                         </div>
                       </div>
@@ -789,6 +849,70 @@ export default function MapPage() {
             )
           })()}
         </MapContainer>
+        </div>
+
+        {/* Marker List Sidebar (Super Admin Only) */}
+        {user?.role === 'super_admin' && showMarkerList && (
+          <div className="bg-white rounded-2xl shadow-lg p-4 flex flex-col" style={{ width: '350px', height: 'calc(100vh - 200px)', minHeight: '400px' }}>
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center space-x-2">
+                <ListIcon size={18} className="text-primary" />
+                <h3 className="font-semibold text-text">All Markers</h3>
+              </div>
+              <span className="bg-primary text-white text-xs font-bold px-2 py-1 rounded-full">
+                {properties.length}
+              </span>
+            </div>
+
+            <div className="flex-1 overflow-y-auto space-y-2">
+              {properties.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-full text-center py-8">
+                  <MapPin size={32} className="text-gray-300 mb-2" />
+                  <p className="text-sm text-gray-500">No markers found</p>
+                </div>
+              ) : (
+                properties.map((property) => (
+                  <div
+                    key={property.id}
+                    onClick={() => {
+                      if (mapRef.current) {
+                        mapRef.current.setView([property.lat, property.lng], 15)
+                        setHighlightedPropertyId(property.id)
+                      }
+                    }}
+                    className={`p-3 rounded-lg cursor-pointer transition-all border-2 hover:shadow-md ${
+                      highlightedPropertyId === property.id
+                        ? 'border-primary bg-blue-50'
+                        : 'border-gray-200 bg-gray-50 hover:bg-white'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between mb-1">
+                      <p className="text-xs font-medium text-gray-500">ID: {property.id}</p>
+                      <span className="text-xs px-2 py-0.5 bg-gray-200 rounded text-gray-700">
+                        {property.type}
+                      </span>
+                    </div>
+                    <p className="text-sm font-semibold text-text truncate">{property.title}</p>
+                    <div className="mt-1 space-y-1">
+                      <p className="text-xs text-gray-600">
+                        💰 ${property.price.toLocaleString()}
+                      </p>
+                      {adminMap[property.addedBy] && (
+                        <p className="text-xs text-blue-600 font-medium">
+                          👤 {adminMap[property.addedBy]}
+                        </p>
+                      )}
+                      <p className="text-xs text-gray-500 flex items-center space-x-1">
+                        <Calendar size={10} />
+                        <span>{property.dateAdded || 'N/A'}</span>
+                      </p>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Add Property Modal */}
