@@ -136,7 +136,7 @@ export default function ListingsPage() {
   }, [properties, searchTerm, filters])
 
   const handleViewOnMap = (property) => {
-    router.push(`/map?propertyId=${property.id}`)
+    router.push(`/map?propertyId=${property.id}&adminId=${property.addedBy}`)
   }
 
   const handleDeleteProperty = (propertyId) => {

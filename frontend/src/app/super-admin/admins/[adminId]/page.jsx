@@ -69,20 +69,39 @@ export default function AdminProfilePage() {
   const markersRef = useRef({})
   const popupRefs = useRef({})
 
-  // Handler to zoom to a property on the map
+  // Handler to zoom to a property on the internal map tab
   const handleZoomToProperty = (propertyId, property) => {
+    if (!property) {
+      console.warn(`Property ${propertyId} not found`)
+      return
+    }
+    
     setSelectedPropertyId(propertyId)
     setActiveTab('map')
     
     // Delay to ensure tab switch and map render
     setTimeout(() => {
-      if (mapRef.current) {
-        // Zoom to property location
-        mapRef.current.setView([property.lat, property.lng], 17)
-        
-        // Open popup if marker exists
-        if (markersRef.current[propertyId]) {
-          markersRef.current[propertyId].openPopup()
+      try {
+        if (mapRef.current) {
+          // Zoom to property location with smooth animation
+          mapRef.current.flyTo([property.lat, property.lng], 17, {
+            duration: 1
+          })
+          
+          // Attempt to open popup if marker exists
+          if (markersRef.current[propertyId]) {
+            setTimeout(() => {
+              if (markersRef.current[propertyId] && markersRef.current[propertyId].openPopup) {
+                markersRef.current[propertyId].openPopup()
+              }
+            }, 500)
+          }
+        }
+      } catch (error) {
+        console.warn('Error zooming to property:', error)
+        // Fallback: try setView instead of flyTo
+        if (mapRef.current && mapRef.current.setView) {
+          mapRef.current.setView([property.lat, property.lng], 17)
         }
       }
     }, 300)
@@ -588,6 +607,15 @@ export default function AdminProfilePage() {
           {/* Map Markers Tab */}
           {activeTab === 'map' && (
             <div className="space-y-6">
+              {/* Back to Listings Button */}
+              <button
+                onClick={() => setActiveTab('listings')}
+                className="flex items-center space-x-2 text-primary hover:text-primary-600 font-medium"
+              >
+                <ArrowLeft size={16} />
+                <span>Back to Listings</span>
+              </button>
+
               {mapMarkers.length === 0 ? (
                 <div className="text-center py-12">
                   <Map size={48} className="mx-auto text-gray-400 mb-3" />

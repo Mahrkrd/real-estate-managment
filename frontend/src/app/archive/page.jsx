@@ -88,12 +88,16 @@ export default function ArchivePage() {
 
   const handleRestoreClick = (propertyId) => {
     const archived = archivedProperties.find(a => a.propertyId === propertyId)
-    const propData = archived.propertyData
+    const ownerHistory = archived.ownerHistory
+    const lastOwner = ownerHistory && ownerHistory.length > 0 
+      ? ownerHistory[ownerHistory.length - 1]
+      : null
+    
     setRestorePropertyId(propertyId)
     setRestoreData({
-      price: propData.price.toString(),
-      ownerName: propData.ownerName || '',
-      ownerPhone: propData.ownerPhone || ''
+      price: '',
+      ownerName: lastOwner?.ownerName || '',
+      ownerPhone: lastOwner?.ownerPhone || ''
     })
     setShowRestoreModal(true)
   }

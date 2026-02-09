@@ -1,8 +1,7 @@
 {
-  "/not-found": "app/not-found.js",
-  "/login/page": "app/login/page.js",
+  "/page": "app/page.js",
   "/dashboard/page": "app/dashboard/page.js",
+  "/map/page": "app/map/page.js",
   "/listings/page": "app/listings/page.js",
-  "/archive/page": "app/archive/page.js",
-  "/super-admin/admins/[adminId]/page": "app/super-admin/admins/[adminId]/page.js"
+  "/archive/page": "app/archive/page.js"
 }

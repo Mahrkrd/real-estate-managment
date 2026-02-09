@@ -289,12 +289,44 @@ const mockProperties = [
   }
 ]
 
+// Helper functions for localStorage persistence
+const getInitialArchivedProperties = () => {
+  if (typeof window === 'undefined') return []
+  const stored = localStorage.getItem('propertyStore_archivedProperties')
+  try {
+    return stored ? JSON.parse(stored) : []
+  } catch (e) {
+    console.error('Failed to load archived properties:', e)
+    return []
+  }
+}
+
+const getInitialFavorites = () => {
+  if (typeof window === 'undefined') return {}
+  const stored = localStorage.getItem('propertyStore_favorites')
+  try {
+    return stored ? JSON.parse(stored) : {}
+  } catch (e) {
+    console.error('Failed to load favorites:', e)
+    return {}
+  }
+}
+
+const saveToLocalStorage = (key, data) => {
+  if (typeof window === 'undefined') return
+  try {
+    localStorage.setItem(key, JSON.stringify(data))
+  } catch (e) {
+    console.error(`Failed to save to localStorage:`, e)
+  }
+}
+
 export const usePropertyStore = create((set, get) => ({
       properties: mockProperties,
       selectedProperty: null,
-      favorites: {}, // Object mapping adminId -> array of favorited property IDs
+      favorites: getInitialFavorites(), // Object mapping adminId -> array of favorited property IDs
       soldProperties: [], // Array of objects: {propertyId, lastPrice, soldDate}
-      archivedProperties: [], // Array of objects: {propertyId, propertyData, ownerHistory: [{ownerName, ownerPhone, soldPrice, soldDate}]}
+      archivedProperties: getInitialArchivedProperties(), // Array of objects: {propertyId, propertyData, ownerHistory: [{ownerName, ownerPhone, soldPrice, soldDate}]}
 
       // Toggle favorite status for current user
       toggleFavorite: (propertyId, userId) => {
@@ -302,14 +334,15 @@ export const usePropertyStore = create((set, get) => ({
           const adminId = userId || 'guest'
           const adminFavorites = state.favorites[adminId] || []
           const isFavorited = adminFavorites.includes(propertyId)
-          return {
-            favorites: {
-              ...state.favorites,
-              [adminId]: isFavorited
-                ? adminFavorites.filter(id => id !== propertyId)
-                : [...adminFavorites, propertyId]
-            }
+          const newFavorites = {
+            ...state.favorites,
+            [adminId]: isFavorited
+              ? adminFavorites.filter(id => id !== propertyId)
+              : [...adminFavorites, propertyId]
           }
+          // Save to localStorage
+          saveToLocalStorage('propertyStore_favorites', newFavorites)
+          return { favorites: newFavorites }
         })
       },
 

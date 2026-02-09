@@ -22,8 +22,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Heart,
-  Check,
-  CheckCircle,
+  Archive,
   AlertCircle
 } from 'lucide-react'
 
@@ -31,7 +30,7 @@ export default function FavoritesPage() {
   const router = useRouter()
   const { user } = useAuthStore()
   const { t } = useLanguageStore()
-  const { getProperties, deleteProperty, toggleFavorite, isFavorite, markAsSold, unmarkSold, isSold, getSoldData } = usePropertyStore()
+  const { getProperties, deleteProperty, toggleFavorite, isFavorite, archiveProperty } = usePropertyStore()
   const [properties, setProperties] = useState([])
   const [filteredProperties, setFilteredProperties] = useState([])
   const [favoriteProperties, setFavoriteProperties] = useState([])
@@ -39,9 +38,9 @@ export default function FavoritesPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [zoomedImage, setZoomedImage] = useState(null)
   const [cardImageIndices, setCardImageIndices] = useState({})
-  const [showSoldModal, setShowSoldModal] = useState(false)
-  const [soldPropertyId, setSoldPropertyId] = useState(null)
-  const [lastPrice, setLastPrice] = useState('')
+  const [showArchiveModal, setShowArchiveModal] = useState(false)
+  const [archivePropertyId, setArchivePropertyId] = useState(null)
+  const [archiveData, setArchiveData] = useState({ ownerName: '', ownerPhone: '', soldPrice: '' })
 
   useEffect(() => {
     if (user) {
@@ -71,7 +70,7 @@ export default function FavoritesPage() {
   }, [searchTerm, favoriteProperties])
 
   const handleViewProperty = (property) => {
-    router.push(`/map?property=${property.id}`)
+    router.push(`/map?propertyId=${property.id}`)
   }
 
   const handleDeleteProperty = (propertyId) => {
@@ -90,32 +89,28 @@ export default function FavoritesPage() {
     setFilteredProperties(updatedFavorites)
   }
 
-  const handleMarkAsSold = (propertyId) => {
-    setSoldPropertyId(propertyId)
-    const soldData = getSoldData(propertyId)
-    setLastPrice(soldData ? soldData.lastPrice.toString() : '')
-    setShowSoldModal(true)
+  const handleArchiveClick = (propertyId) => {
+    setArchivePropertyId(propertyId)
+    setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
+    setShowArchiveModal(true)
   }
 
-  const handleSoldSubmit = () => {
-    if (soldPropertyId && lastPrice) {
-      markAsSold(soldPropertyId, parseFloat(lastPrice))
-      setShowSoldModal(false)
-      setSoldPropertyId(null)
-      setLastPrice('')
+  const handleArchiveSubmit = () => {
+    if (archivePropertyId && archiveData.ownerName && archiveData.ownerPhone && archiveData.soldPrice) {
+      archiveProperty(archivePropertyId, archiveData.ownerName, archiveData.ownerPhone, parseFloat(archiveData.soldPrice))
+      setShowArchiveModal(false)
+      setArchivePropertyId(null)
+      setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
+      const updatedFavorites = favoriteProperties.filter(p => p.id !== archivePropertyId)
+      setFavoriteProperties(updatedFavorites)
+      setFilteredProperties(updatedFavorites)
     }
   }
 
-  const handleUnmarkSold = (propertyId) => {
-    if (window.confirm('Are you sure you want to unmark this property as sold?')) {
-      unmarkSold(propertyId)
-    }
-  }
-
-  const closeSoldModal = () => {
-    setShowSoldModal(false)
-    setSoldPropertyId(null)
-    setLastPrice('')
+  const closeArchiveModal = () => {
+    setShowArchiveModal(false)
+    setArchivePropertyId(null)
+    setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
   }
 
   const getCardImageIndex = (propertyId) => {
@@ -142,8 +137,6 @@ export default function FavoritesPage() {
     const currentIndex = getCardImageIndex(property.id)
     const currentImage = images[currentIndex]
     const isFav = isFavorite(property.id, user?.id)
-    const isSoldProp = isSold(property.id)
-    const soldData = getSoldData(property.id)
 
     return (
       <div className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 group">
@@ -193,11 +186,6 @@ export default function FavoritesPage() {
             <span className="px-3 py-1 rounded-full text-xs font-bold bg-primary text-white">
               {property.type}
             </span>
-            {isSoldProp && (
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-green-600 text-white">
-                Sold
-              </span>
-            )}
           </div>
 
           {/* Favorite Button */}
@@ -231,11 +219,6 @@ export default function FavoritesPage() {
                 <DollarSign size={16} className="mr-2" />
                 <span className="font-semibold">${property.price.toLocaleString()}</span>
               </div>
-              {isSoldProp && soldData && (
-                <div className="text-xs text-green-600 font-semibold">
-                  Sold: ${soldData.lastPrice.toLocaleString()}
-                </div>
-              )}
             </div>
 
             {/* Details Grid */}
@@ -270,23 +253,13 @@ export default function FavoritesPage() {
               
               {(user?.role === 'super_admin' || property.addedBy === user?.id) && (
                 <>
-                  {isSoldProp ? (
-                    <button
-                      onClick={() => handleUnmarkSold(property.id)}
-                      className="flex-1 px-3 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center space-x-1 touch-manipulation"
-                    >
-                      <CheckCircle size={14} />
-                      <span>Unmark Sold</span>
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => handleMarkAsSold(property.id)}
-                      className="flex-1 px-3 py-2 bg-orange-500 text-white text-sm font-medium rounded-lg hover:bg-orange-600 transition-colors flex items-center justify-center space-x-1 touch-manipulation"
-                    >
-                      <Check size={14} />
-                      <span>Mark Sold</span>
-                    </button>
-                  )}
+                  <button
+                    onClick={() => handleArchiveClick(property.id)}
+                    className="flex-1 px-3 py-2 bg-orange-500 text-white text-sm font-medium rounded-lg hover:bg-orange-600 transition-colors flex items-center justify-center space-x-1 touch-manipulation"
+                  >
+                    <Archive size={14} />
+                    <span>Archive</span>
+                  </button>
                   
                   <button
                     onClick={() => handleDeleteProperty(property.id)}
@@ -308,8 +281,6 @@ export default function FavoritesPage() {
     const images = property.images || [property.image]
     const currentImage = images[0]
     const isFav = isFavorite(property.id, user?.id)
-    const isSoldProp = isSold(property.id)
-    const soldData = getSoldData(property.id)
 
     return (
       <div className="bg-white rounded-2xl shadow-lg p-4 hover:shadow-xl transition-shadow group">
@@ -322,11 +293,6 @@ export default function FavoritesPage() {
               className="w-full h-full object-cover cursor-pointer group-hover:scale-110 transition-transform"
               onClick={() => setZoomedImage(currentImage)}
             />
-            {isSoldProp && (
-              <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                <span className="text-white font-bold text-sm">Sold</span>
-              </div>
-            )}
           </div>
 
           {/* Content */}
@@ -378,21 +344,12 @@ export default function FavoritesPage() {
 
               {(user?.role === 'super_admin' || property.addedBy === user?.id) && (
                 <>
-                  {isSoldProp ? (
-                    <button
-                      onClick={() => handleUnmarkSold(property.id)}
-                      className="px-3 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors flex items-center space-x-1 touch-manipulation"
-                    >
-                      <CheckCircle size={14} />
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => handleMarkAsSold(property.id)}
-                      className="px-3 py-2 bg-orange-500 text-white text-sm font-medium rounded-lg hover:bg-orange-600 transition-colors flex items-center space-x-1 touch-manipulation"
-                    >
-                      <Check size={14} />
-                    </button>
-                  )}
+                  <button
+                    onClick={() => handleArchiveClick(property.id)}
+                    className="px-3 py-2 bg-orange-500 text-white text-sm font-medium rounded-lg hover:bg-orange-600 transition-colors flex items-center space-x-1 touch-manipulation"
+                  >
+                    <Archive size={14} />
+                  </button>
                   
                   <button
                     onClick={() => handleDeleteProperty(property.id)}
@@ -509,14 +466,14 @@ export default function FavoritesPage() {
         </>
       )}
 
-      {/* Mark as Sold Modal */}
-      {showSoldModal && (
+      {/* Archive Modal */}
+      {showArchiveModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4">
           <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-800">Mark Property as Sold</h3>
+              <h3 className="text-lg font-semibold text-gray-800">Archive Property</h3>
               <button
-                onClick={closeSoldModal}
+                onClick={closeArchiveModal}
                 className="p-1 hover:bg-gray-100 rounded-full transition-colors"
               >
                 <X size={20} className="text-gray-500" />
@@ -526,30 +483,56 @@ export default function FavoritesPage() {
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Enter final sale price:
+                  Owner Name:
+                </label>
+                <input
+                  type="text"
+                  value={archiveData.ownerName}
+                  onChange={(e) => setArchiveData({ ...archiveData, ownerName: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="Enter owner name"
+                  autoFocus
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Owner Phone:
+                </label>
+                <input
+                  type="tel"
+                  value={archiveData.ownerPhone}
+                  onChange={(e) => setArchiveData({ ...archiveData, ownerPhone: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="Enter owner phone"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Sale Price:
                 </label>
                 <input
                   type="number"
-                  value={lastPrice}
-                  onChange={(e) => setLastPrice(e.target.value)}
+                  value={archiveData.soldPrice}
+                  onChange={(e) => setArchiveData({ ...archiveData, soldPrice: e.target.value })}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter final sale price"
-                  autoFocus
+                  placeholder="Enter sale price"
                 />
               </div>
               
               <div className="flex gap-3 mt-6">
                 <button
-                  onClick={closeSoldModal}
+                  onClick={closeArchiveModal}
                   className="flex-1 px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
                 >
                   Cancel
                 </button>
                 <button
-                  onClick={handleSoldSubmit}
-                  className="flex-1 px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors"
+                  onClick={handleArchiveSubmit}
+                  className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-md hover:bg-orange-600 transition-colors"
                 >
-                  Mark as Sold
+                  Archive
                 </button>
               </div>
             </div>

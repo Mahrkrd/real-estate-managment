@@ -166,7 +166,7 @@ export default function MapPage() {
   const searchParams = useSearchParams()
   const { user } = useAuthStore()
   const { t } = useLanguageStore()
-  const { getProperties, addProperty, setSelectedProperty, selectedProperty, toggleFavorite, isFavorite, markAsSold, unmarkSold, isSold, getSoldData, getCityLandStats, getLandsByCity } = usePropertyStore()
+  const { getProperties, addProperty, setSelectedProperty, selectedProperty, toggleFavorite, isFavorite, archiveProperty, getArchiveHistory, getCityLandStats, getLandsByCity } = usePropertyStore()
   const { getAdminById } = useAdminStore()
   const [properties, setProperties] = useState([])
   const [cityLandStats, setCityLandStats] = useState([])
@@ -182,9 +182,9 @@ export default function MapPage() {
   const [selectedImages, setSelectedImages] = useState([])
   const [popupImageIndices, setPopupImageIndices] = useState({})
   const [imageError, setImageError] = useState('')
-  const [showSoldModal, setShowSoldModal] = useState(false)
-  const [soldPropertyId, setSoldPropertyId] = useState(null)
-  const [lastPrice, setLastPrice] = useState('')
+  const [showArchiveModal, setShowArchiveModal] = useState(false)
+  const [archivePropertyId, setArchivePropertyId] = useState(null)
+  const [archiveData, setArchiveData] = useState({ ownerName: '', ownerPhone: '', soldPrice: '' })
   const [highlightedPropertyId, setHighlightedPropertyId] = useState(null)
   const [adminMap, setAdminMap] = useState({}) // Cache for admin id -> name mapping
   const [showMarkerList, setShowMarkerList] = useState(false) // Toggle marker list sidebar
@@ -215,57 +215,116 @@ export default function MapPage() {
   useEffect(() => {
     setIsClient(true)
     if (user) {
-      const userProperties = getProperties(user)
-      setProperties(userProperties)
-      // Calculate city land statistics
-      const stats = getCityLandStats(user)
-      setCityLandStats(stats)
+      const urlAdminId = searchParams.get('adminId')
       
-      // Build admin name map for Super Admin
-      if (user.role === 'super_admin') {
-        const adminMapping = {}
-        userProperties.forEach(prop => {
-          if (prop.addedBy && !adminMapping[prop.addedBy]) {
-            const admin = getAdminById(prop.addedBy)
-            if (admin) {
-              adminMapping[prop.addedBy] = admin.name
+      // If adminId is provided in URL, show only that admin's properties
+      if (urlAdminId) {
+        const adminProperties = getProperties(user).filter(p => p.addedBy === parseInt(urlAdminId))
+        setProperties(adminProperties)
+        
+        // Build admin name map for Super Admin
+        if (user.role === 'super_admin') {
+          const adminMapping = {}
+          adminProperties.forEach(prop => {
+            if (prop.addedBy && !adminMapping[prop.addedBy]) {
+              const admin = getAdminById(prop.addedBy)
+              if (admin) {
+                adminMapping[prop.addedBy] = admin.name
+              }
             }
-          }
-        })
-        setAdminMap(adminMapping)
+          })
+          setAdminMap(adminMapping)
+        }
+      } else {
+        // Normal behavior - show user's own or all properties
+        const userProperties = getProperties(user)
+        setProperties(userProperties)
+        // Calculate city land statistics
+        const stats = getCityLandStats(user)
+        setCityLandStats(stats)
+        
+        // Build admin name map for Super Admin
+        if (user.role === 'super_admin') {
+          const adminMapping = {}
+          userProperties.forEach(prop => {
+            if (prop.addedBy && !adminMapping[prop.addedBy]) {
+              const admin = getAdminById(prop.addedBy)
+              if (admin) {
+                adminMapping[prop.addedBy] = admin.name
+              }
+            }
+          })
+          setAdminMap(adminMapping)
+        }
       }
     }
-  }, [user, getProperties, getCityLandStats, getAdminById])
+  }, [user, getProperties, getCityLandStats, getAdminById, searchParams])
+
+  // Get propertyId from URL for auto-focus
+  const urlPropertyId = searchParams.get('propertyId')
 
   // Auto-focus on property from URL parameter
   useEffect(() => {
-    if (!isClient || !mapRef.current || properties.length === 0) return
+    if (!isClient || !urlPropertyId) return
     
-    const propertyId = searchParams.get('propertyId')
-    if (!propertyId) return
+    let retryCount = 0
+    const maxRetries = 15  // Try for up to 4.5 seconds
+    let timeoutId = null
+    let animationTimeoutId = null
     
-    const property = properties.find(p => p.id === parseInt(propertyId))
-    if (!property) return
-    
-    // Set highlighted property
-    setHighlightedPropertyId(property.id)
-    
-    // Fly to the property location
-    mapRef.current.flyTo([property.lat, property.lng], 16, {
-      animate: true,
-      duration: 1
-    })
-    
-    // Open popup after animation completes
-    const timer = setTimeout(() => {
-      const marker = markerRefsObj.current[property.id]
-      if (marker && marker.openPopup && typeof marker.openPopup === 'function') {
-        marker.openPopup()
+    const attemptZoom = () => {
+      // Check if map is ready
+      if (!mapRef.current) {
+        if (retryCount < maxRetries) {
+          retryCount++
+          timeoutId = setTimeout(attemptZoom, 300)
+        }
+        return
       }
-    }, 1100)
+      
+      // Find property
+      const property = properties.find(p => p.id === parseInt(urlPropertyId))
+      if (!property || !property.lat || !property.lng) {
+        if (retryCount < maxRetries) {
+          retryCount++
+          timeoutId = setTimeout(attemptZoom, 300)
+        }
+        return
+      }
+      
+      // Set highlighted property
+      setHighlightedPropertyId(property.id)
+      
+      // Fly to the property location
+      mapRef.current.flyTo([property.lat, property.lng], 17, {
+        animate: true,
+        duration: 1.5
+      })
+      
+      // Open popup after animation completes
+      animationTimeoutId = setTimeout(() => {
+        const marker = markerRefsObj.current[property.id]
+        if (marker) {
+          try {
+            if (typeof marker.openPopup === 'function') {
+              marker.openPopup()
+            }
+          } catch (e) {
+            console.log('Could not open popup:', e)
+          }
+        }
+      }, 1700)
+    }
     
-    return () => clearTimeout(timer)
-  }, [isClient, properties, searchParams])
+    // Start the zoom attempt after a short delay to ensure everything is loaded
+    timeoutId = setTimeout(attemptZoom, 500)
+    
+    // Cleanup function
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId)
+      if (animationTimeoutId) clearTimeout(animationTimeoutId)
+    }
+  }, [isClient, properties, urlPropertyId])
 
   // Handle city badge click
   const handleCityClick = useCallback((city) => {
@@ -381,35 +440,27 @@ export default function MapPage() {
     }))
   }
 
-  // Sold handlers
-  const handleMarkAsSold = (propertyId) => {
-    setSoldPropertyId(propertyId)
-    const soldData = getSoldData(propertyId)
-    setLastPrice(soldData ? soldData.lastPrice.toString() : '')
-    setShowSoldModal(true)
+  // Archive handlers
+  const handleArchiveClick = (propertyId) => {
+    setArchivePropertyId(propertyId)
+    setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
+    setShowArchiveModal(true)
   }
 
-  const handleSoldSubmit = () => {
-    if (soldPropertyId && lastPrice) {
-      markAsSold(soldPropertyId, parseFloat(lastPrice))
-      setShowSoldModal(false)
-      setSoldPropertyId(null)
-      setLastPrice('')
+  const handleArchiveSubmit = () => {
+    if (archivePropertyId && archiveData.ownerName && archiveData.ownerPhone && archiveData.soldPrice) {
+      archiveProperty(archivePropertyId, archiveData.ownerName, archiveData.ownerPhone, archiveData.soldPrice)
+      setShowArchiveModal(false)
+      setArchivePropertyId(null)
+      setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
       setProperties(getProperties(user))
     }
   }
 
-  const handleUnmarkSold = (propertyId) => {
-    if (window.confirm('Are you sure you want to unmark this property as sold?')) {
-      unmarkSold(propertyId)
-      setProperties(getProperties(user))
-    }
-  }
-
-  const closeSoldModal = () => {
-    setShowSoldModal(false)
-    setSoldPropertyId(null)
-    setLastPrice('')
+  const closeArchiveModal = () => {
+    setShowArchiveModal(false)
+    setArchivePropertyId(null)
+    setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
   }
 
   const handleSubmit = (e) => {
@@ -491,21 +542,37 @@ export default function MapPage() {
   return (
     <div className="h-full space-y-4">
       {/* Breadcrumb / View Mode Indicator */}
-      {user?.role === 'super_admin' && (
-        <div className="flex items-center space-x-2 text-sm text-gray-600 px-2">
-          <Globe size={14} className="text-blue-600" />
-          <span className="font-medium text-blue-600">Global View</span>
-          <span className="text-gray-400">(All Admin Map Data)</span>
-          <ChevronRightIcon size={14} className="text-gray-400" />
-          <button
-            onClick={() => window.location.href = '/super-admin/admins'}
-            className="text-blue-600 hover:text-blue-700 font-medium flex items-center space-x-1"
-          >
-            <Users size={14} />
-            <span>Admin Management</span>
-          </button>
-        </div>
-      )}
+      {(() => {
+        const urlAdminId = searchParams.get('adminId')
+        const adminName = urlAdminId && adminMap[parseInt(urlAdminId)] ? adminMap[parseInt(urlAdminId)] : null
+        
+        if (urlAdminId && adminName) {
+          return (
+            <div className="flex items-center space-x-2 text-sm text-gray-600 px-2">
+              <Building size={14} className="text-purple-600" />
+              <span className="font-medium text-purple-600">Admin-Specific View</span>
+              <span className="text-gray-400">({adminName}'s Properties)</span>
+            </div>
+          )
+        } else if (user?.role === 'super_admin') {
+          return (
+            <div className="flex items-center space-x-2 text-sm text-gray-600 px-2">
+              <Globe size={14} className="text-blue-600" />
+              <span className="font-medium text-blue-600">Global View</span>
+              <span className="text-gray-400">(All Admin Map Data)</span>
+              <ChevronRightIcon size={14} className="text-gray-400" />
+              <button
+                onClick={() => window.location.href = '/super-admin/admins'}
+                className="text-blue-600 hover:text-blue-700 font-medium flex items-center space-x-1"
+              >
+                <Users size={14} />
+                <span>Admin Management</span>
+              </button>
+            </div>
+          )
+        }
+        return null
+      })()}
 
       {/* Header */}
       <div className="bg-white rounded-2xl shadow-lg p-4">
@@ -528,7 +595,7 @@ export default function MapPage() {
             <div className="text-left sm:text-right text-sm">
               <p className="text-text font-medium">{properties.length} Properties</p>
               <p className="text-gray-500 text-xs">
-                {user?.role === 'super_admin' ? 'All properties' : 'Your properties'}
+                {searchParams.get('adminId') ? 'Admin\'s properties' : user?.role === 'super_admin' ? 'All properties' : 'Your properties'}
               </p>
             </div>
             {isAddMode && (
@@ -703,31 +770,18 @@ export default function MapPage() {
                           )}
                         </div>
                         <div className="flex items-center space-x-2 ml-2">
-                          {/* Sold Button - Only for property owners/super admin */}
+                          {/* Archive Button - Only for property owners/super admin */}
                           {(user?.role === 'super_admin' || property.addedBy === user?.id) && (
-                            isSold(property.id) ? (
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  handleUnmarkSold(property.id)
-                                }}
-                                className="p-1.5 bg-green-500 text-white rounded-full transition-all duration-300 touch-manipulation hover:bg-green-600"
-                                title="Unmark as Sold"
-                              >
-                                <CheckCircle size={16} />
-                              </button>
-                            ) : (
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  handleMarkAsSold(property.id)
-                                }}
-                                className="p-1.5 bg-orange-500 text-white rounded-full transition-all duration-300 touch-manipulation hover:bg-orange-600"
-                                title="Mark as Sold"
-                              >
-                                <Check size={16} />
-                              </button>
-                            )
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                handleArchiveClick(property.id)
+                              }}
+                              className="p-1.5 bg-purple-600 text-white rounded-full transition-all duration-300 touch-manipulation hover:bg-purple-700"
+                              title="Move to Archive"
+                            >
+                              <Building size={16} />
+                            </button>
                           )}
                           {/* Favorite Heart Button */}
                           <button
@@ -748,24 +802,10 @@ export default function MapPage() {
                       
                       <div className="flex items-center justify-between">
                         <div className="flex flex-col">
-                          {(() => {
-                            const soldData = getSoldData(property.id)
-                            const isPropertySold = isSold(property.id)
-                            
-                            return (
-                              <>
-                                <span className={`font-bold text-lg ${isPropertySold ? 'text-gray-500 line-through' : 'text-primary'}`}>
-                                  ${property.price.toLocaleString()}
-                                  {property.status === 'Rent' && <span className="text-xs">/mo</span>}
-                                </span>
-                                {isPropertySold && soldData && (
-                                  <span className="font-bold text-green-600 text-lg">
-                                    Final: ${soldData.lastPrice.toLocaleString()}
-                                  </span>
-                                )}
-                              </>
-                            )
-                          })()}
+                          <span className="font-bold text-lg text-primary">
+                            ${property.price.toLocaleString()}
+                            {property.status === 'Rent' && <span className="text-xs">/mo</span>}
+                          </span>
                         </div>
                         <span className="text-sm text-gray-600 bg-gray-100 px-2 py-1 rounded">{property.area}m²</span>
                       </div>
@@ -797,6 +837,9 @@ export default function MapPage() {
                           </div>
                         </div>
                         <p className="text-xs text-primary font-medium">{property.ownerPhone}</p>
+                        {property.city && (
+                          <p className="text-xs text-gray-600 font-medium">📍 {property.city}</p>
+                        )}
                         <div className="flex flex-wrap gap-1 text-xs text-gray-500">
                           {property.areaNumber && (
                             <span className="bg-gray-100 px-1.5 py-0.5 rounded">Area: {property.areaNumber}</span>
@@ -1222,47 +1265,81 @@ export default function MapPage() {
         </div>
       )}
 
-      {/* Mark as Sold Modal */}
-      {showSoldModal && (
+      {/* Archive Property Modal */}
+      {showArchiveModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-800">Mark Property as Sold</h3>
-              <button
-                onClick={closeSoldModal}
-                className="p-1 hover:bg-gray-100 rounded-full transition-colors"
-              >
-                <X size={20} className="text-gray-500" />
-              </button>
-            </div>
-            
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Enter final sale price:
-                </label>
-                <input
-                  type="number"
-                  value={lastPrice}
-                  onChange={(e) => setLastPrice(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter final sale price"
-                  autoFocus
-                />
+          <div className="bg-white rounded-2xl max-w-md w-full mx-4 overflow-hidden">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-text">Move to Archive</h2>
+                <button
+                  onClick={closeArchiveModal}
+                  className="p-2 hover:bg-gray-100 rounded-xl transition-colors"
+                >
+                  <X size={20} />
+                </button>
               </div>
               
-              <div className="flex gap-3 mt-6">
+              <p className="text-gray-600 mb-4">
+                Enter the new owner information for this sold property:
+              </p>
+              
+              <div className="space-y-4 mb-6">
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">
+                    New Owner Name *
+                  </label>
+                  <input
+                    type="text"
+                    value={archiveData.ownerName}
+                    onChange={(e) => setArchiveData({ ...archiveData, ownerName: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
+                    placeholder="Owner name"
+                    autoFocus
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">
+                    New Owner Phone *
+                  </label>
+                  <input
+                    type="tel"
+                    value={archiveData.ownerPhone}
+                    onChange={(e) => setArchiveData({ ...archiveData, ownerPhone: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
+                    placeholder="+964 750 000 0000"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">
+                    Final Sold Price ($) *
+                  </label>
+                  <input
+                    type="number"
+                    value={archiveData.soldPrice}
+                    onChange={(e) => setArchiveData({ ...archiveData, soldPrice: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
+                    placeholder="250000"
+                  />
+                </div>
+              </div>
+              
+              <div className="flex space-x-3">
                 <button
-                  onClick={closeSoldModal}
-                  className="flex-1 px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+                  onClick={closeArchiveModal}
+                  className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors touch-manipulation"
                 >
                   Cancel
                 </button>
                 <button
-                  onClick={handleSoldSubmit}
-                  className="flex-1 px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors"
+                  onClick={handleArchiveSubmit}
+                  disabled={!archiveData.ownerName || !archiveData.ownerPhone || !archiveData.soldPrice}
+                  className="flex-1 px-4 py-3 bg-purple-600 text-white rounded-xl hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2 touch-manipulation"
                 >
-                  Mark as Sold
+                  <Building size={16} />
+                  <span>Archive</span>
                 </button>
               </div>
             </div>
