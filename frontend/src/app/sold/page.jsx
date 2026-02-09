@@ -1,0 +1,407 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { useAuthStore } from '../../lib/auth'
+import { usePropertyStore, useLanguageStore } from '../../lib/data'
+import { 
+  CheckCircle, 
+  DollarSign, 
+  Calendar, 
+  Phone, 
+  Building,
+  MapPin,
+  Search,
+  Grid,
+  List,
+  X,
+  Maximize,
+  ChevronLeft,
+  ChevronRight,
+  AlertCircle
+} from 'lucide-react'
+
+export default function SoldPage() {
+  const router = useRouter()
+  const { user } = useAuthStore()
+  const { t } = useLanguageStore()
+  const { getProperties, getSoldData, isSold } = usePropertyStore()
+  const [soldProperties, setSoldProperties] = useState([])
+  const [filteredProperties, setFilteredProperties] = useState([])
+  const [viewMode, setViewMode] = useState('grid')
+  const [searchTerm, setSearchTerm] = useState('')
+  const [zoomedImage, setZoomedImage] = useState(null)
+  const [cardImageIndices, setCardImageIndices] = useState({})
+
+  useEffect(() => {
+    if (user) {
+      const allProperties = getProperties(user)
+      const soldList = allProperties.filter(property => isSold(property.id))
+      setSoldProperties(soldList)
+      setFilteredProperties(soldList)
+    }
+  }, [user, getProperties, isSold])
+
+  // Search filter for sold properties
+  useEffect(() => {
+    let filtered = soldProperties
+
+    if (searchTerm) {
+      filtered = filtered.filter(property => {
+        const soldData = getSoldData(property.id)
+        return (
+          property.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          property.ownerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          (property.city && property.city.toLowerCase().includes(searchTerm.toLowerCase())) ||
+          (soldData && soldData.lastPrice.toString().includes(searchTerm))
+        )
+      })
+    }
+
+    setFilteredProperties(filtered)
+  }, [searchTerm, soldProperties, getSoldData])
+
+  const getCardImageIndex = (propertyId) => {
+    return cardImageIndices[propertyId] || 0
+  }
+
+  const nextCardImage = (propertyId, totalImages) => {
+    setCardImageIndices(prev => ({
+      ...prev,
+      [propertyId]: (getCardImageIndex(propertyId) + 1) % totalImages
+    }))
+  }
+
+  const prevCardImage = (propertyId, totalImages) => {
+    setCardImageIndices(prev => ({
+      ...prev,
+      [propertyId]: (getCardImageIndex(propertyId) - 1 + totalImages) % totalImages
+    }))
+  }
+
+  // Grid Card Component
+  const PropertyCard = ({ property }) => {
+    const images = property.images || [property.image]
+    const currentIndex = getCardImageIndex(property.id)
+    const currentImage = images[currentIndex]
+    const soldData = getSoldData(property.id)
+
+    return (
+      <div className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 group">
+        {/* Image Section */}
+        <div className="relative h-48 bg-gray-200 overflow-hidden">
+          <img
+            src={currentImage}
+            alt={property.title}
+            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300 cursor-pointer"
+            onClick={() => setZoomedImage(currentImage)}
+          />
+          
+          {/* Image Navigation */}
+          {images.length > 1 && (
+            <>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  prevCardImage(property.id, images.length)
+                }}
+                className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 hover:bg-black/70 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity touch-manipulation"
+              >
+                <ChevronLeft size={16} />
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  nextCardImage(property.id, images.length)
+                }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 hover:bg-black/70 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity touch-manipulation"
+              >
+                <ChevronRight size={16} />
+              </button>
+              <div className="absolute top-2 right-2 px-2 py-1 bg-black/60 text-white text-xs rounded-full">
+                {currentIndex + 1}/{images.length}
+              </div>
+            </>
+          )}
+
+          {/* Status Badges */}
+          <div className="absolute bottom-2 left-2 flex space-x-2">
+            <span className="px-3 py-1 rounded-full text-xs font-bold text-white bg-green-600">
+              SOLD
+            </span>
+            <span className="px-3 py-1 rounded-full text-xs font-bold bg-primary text-white">
+              {property.type}
+            </span>
+          </div>
+
+          {/* Maximize Button */}
+          <button
+            onClick={() => setZoomedImage(currentImage)}
+            className="absolute top-2 right-2 p-2 bg-black/50 hover:bg-black/70 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity touch-manipulation"
+          >
+            <Maximize size={16} />
+          </button>
+        </div>
+
+        {/* Content Section */}
+        <div className="p-4">
+          <h3 className="text-lg font-bold text-text mb-2 line-clamp-2">{property.title}</h3>
+          
+          <div className="space-y-3">
+            {/* Location */}
+            <div className="flex items-center text-gray-600 text-sm">
+              <MapPin size={16} className="mr-2 flex-shrink-0" />
+              <span>{property.city || 'Property Location'}</span>
+            </div>
+
+            {/* Price Information */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-gray-500">Original Price:</span>
+                <span className="text-sm text-gray-500 line-through">${property.price.toLocaleString()}</span>
+              </div>
+              {soldData && (
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold text-gray-700">Sold Price:</span>
+                  <div className="flex items-center space-x-1">
+                    <DollarSign size={16} className="text-green-600" />
+                    <span className="font-bold text-lg text-green-600">
+                      ${soldData.lastPrice.toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Details Grid */}
+            <div className="grid grid-cols-2 gap-2 text-sm">
+              <div className="flex items-center text-gray-600">
+                <Building size={14} className="mr-2" />
+                <span>{property.area}m²</span>
+              </div>
+              <div className="flex items-center text-gray-600">
+                <Calendar size={14} className="mr-2" />
+                <span>{property.yearBuilt || 'N/A'}</span>
+              </div>
+            </div>
+
+            {/* Owner & Sale Date */}
+            <div className="border-t pt-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="font-medium text-sm text-text">{property.ownerName}</span>
+                <a 
+                  href={`tel:${property.ownerPhone}`}
+                  className="flex items-center space-x-1 text-primary hover:text-primary-600 transition-colors"
+                >
+                  <Phone size={14} />
+                </a>
+              </div>
+              
+              {soldData && (
+                <div className="flex items-center space-x-1 text-xs text-gray-500">
+                  <Calendar size={12} />
+                  <span>Sold: {new Date(soldData.soldDate).toLocaleDateString()}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // List Item Component
+  const PropertyListItem = ({ property }) => {
+    const images = property.images || [property.image]
+    const currentImage = images[0]
+    const soldData = getSoldData(property.id)
+
+    return (
+      <div className="bg-white rounded-2xl shadow-lg p-4 hover:shadow-xl transition-shadow group">
+        <div className="flex gap-4">
+          {/* Image */}
+          <div className="relative w-32 h-32 flex-shrink-0 bg-gray-200 rounded-xl overflow-hidden">
+            <img
+              src={currentImage}
+              alt={property.title}
+              className="w-full h-full object-cover cursor-pointer group-hover:scale-110 transition-transform"
+              onClick={() => setZoomedImage(currentImage)}
+            />
+            <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
+              <CheckCircle className="text-white" size={32} />
+            </div>
+          </div>
+
+          {/* Content */}
+          <div className="flex-1">
+            <div className="flex items-start justify-between mb-2">
+              <div>
+                <h3 className="text-lg font-bold text-text">{property.title}</h3>
+                <p className="text-sm text-gray-500 flex items-center">
+                  <MapPin size={14} className="mr-1" />
+                  {property.city || 'Location'} • {property.area}m²
+                </p>
+              </div>
+              <span className="px-3 py-1 rounded-full text-xs font-bold text-white bg-green-600">
+                SOLD
+              </span>
+            </div>
+
+            <div className="grid grid-cols-3 gap-4 mb-4 text-sm">
+              <div>
+                <p className="text-gray-500">Original Price</p>
+                <p className="font-bold text-text line-through text-sm">${property.price.toLocaleString()}</p>
+              </div>
+              <div>
+                <p className="text-gray-500">Sold Price</p>
+                {soldData && (
+                  <p className="font-bold text-green-600 text-lg">${soldData.lastPrice.toLocaleString()}</p>
+                )}
+              </div>
+              <div>
+                <p className="text-gray-500">Owner</p>
+                <p className="font-bold text-text">{property.ownerName}</p>
+              </div>
+            </div>
+
+            {/* Sold Date */}
+            {soldData && (
+              <div className="text-xs text-gray-500 flex items-center">
+                <Calendar size={12} className="mr-1" />
+                Sold on {new Date(soldData.soldDate).toLocaleDateString()}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="bg-white rounded-2xl shadow-lg p-6">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center space-x-3">
+            <CheckCircle className="h-8 w-8 text-green-600 fill-green-600" />
+            <div>
+              <h1 className="text-3xl font-bold text-text">{t('sold.title')}</h1>
+              <p className="text-gray-600">Properties that have been successfully sold</p>
+            </div>
+          </div>
+          <div className="text-right">
+            <p className="text-2xl font-bold text-green-600">{soldProperties.length}</p>
+            <p className="text-sm text-gray-600">Total Sold</p>
+          </div>
+        </div>
+
+        {/* Search and Controls */}
+        <div className="flex flex-col sm:flex-row gap-4">
+          <div className="flex-1 relative">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
+            <input
+              type="text"
+              placeholder="Search sold properties by title, owner, city, or price..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
+            />
+          </div>
+
+          <div className="flex gap-2">
+            <button
+              onClick={() => setViewMode('grid')}
+              className={`p-3 rounded-xl transition-colors ${
+                viewMode === 'grid'
+                  ? 'bg-primary text-white'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
+              title="Grid view"
+            >
+              <Grid size={20} />
+            </button>
+            <button
+              onClick={() => setViewMode('list')}
+              className={`p-3 rounded-xl transition-colors ${
+                viewMode === 'list'
+                  ? 'bg-primary text-white'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
+              title="List view"
+            >
+              <List size={20} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Content */}
+      {soldProperties.length === 0 ? (
+        <div className="bg-white rounded-2xl shadow-lg p-12 text-center">
+          <AlertCircle className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-text mb-2">{t('sold.noSold')}</h2>
+          <p className="text-gray-600 mb-6">
+            Properties marked as sold will appear here with their final sale information.
+          </p>
+        </div>
+      ) : filteredProperties.length === 0 ? (
+        <div className="bg-white rounded-2xl shadow-lg p-12 text-center">
+          <AlertCircle className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+          <h2 className="text-2xl font-bold text-text mb-2">No Results Found</h2>
+          <p className="text-gray-600">
+            No sold properties match your search. Try a different keyword.
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* Results count */}
+          <div className="text-sm text-gray-600">
+            Showing {filteredProperties.length} of {soldProperties.length} sold properties
+          </div>
+
+          {/* Grid View */}
+          {viewMode === 'grid' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredProperties.map(property => (
+                <PropertyCard key={property.id} property={property} />
+              ))}
+            </div>
+          )}
+
+          {/* List View */}
+          {viewMode === 'list' && (
+            <div className="space-y-4">
+              {filteredProperties.map(property => (
+                <PropertyListItem key={property.id} property={property} />
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Image Zoom Modal */}
+      {zoomedImage && (
+        <div 
+          className="fixed inset-0 bg-black/90 flex items-center justify-center z-[9999] p-4"
+          onClick={() => setZoomedImage(null)}
+        >
+          <button
+            onClick={() => setZoomedImage(null)}
+            className="absolute top-4 right-4 p-3 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors touch-manipulation"
+          >
+            <X size={24} />
+          </button>
+          <img
+            src={zoomedImage}
+            alt="Property"
+            className="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          />
+          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 text-white/70 text-sm">
+            Tap outside or X to close
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

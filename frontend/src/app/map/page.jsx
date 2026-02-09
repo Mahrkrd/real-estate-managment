@@ -1,0 +1,1282 @@
+'use client'
+
+import { useEffect, useState, useRef, useCallback } from 'react'
+import { useSearchParams } from 'next/navigation'
+import dynamic from 'next/dynamic'
+import { useAuthStore } from '../../lib/auth'
+import { usePropertyStore, useLanguageStore, cities } from '../../lib/data'
+import { 
+  MapPin, 
+  Plus, 
+  X, 
+  Save, 
+  Building, 
+  Home, 
+  DollarSign,
+  Phone,
+  Calendar,
+  Maximize,
+  Navigation,
+  ZoomIn,
+  ZoomOut,
+  Crosshair,
+  Layers,
+  Compass,
+  Move,
+  Image as ImageIcon,
+  Upload,
+  Trash2,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  Check,
+  CheckCircle
+} from 'lucide-react'
+
+// Dynamically import map components to avoid SSR issues
+const MapContainer = dynamic(
+  () => import('react-leaflet').then(mod => mod.MapContainer),
+  { ssr: false }
+)
+const TileLayer = dynamic(
+  () => import('react-leaflet').then(mod => mod.TileLayer),
+  { ssr: false }
+)
+const Marker = dynamic(
+  () => import('react-leaflet').then(mod => mod.Marker),
+  { ssr: false }
+)
+const Popup = dynamic(
+  () => import('react-leaflet').then(mod => mod.Popup),
+  { ssr: false }
+)
+const useMap = dynamic(
+  () => import('react-leaflet').then(mod => mod.useMap),
+  { ssr: false }
+)
+const useMapEvents = dynamic(
+  () => import('react-leaflet').then(mod => mod.useMapEvents),
+  { ssr: false }
+)
+
+// Map Controls Component
+function MapControls({ onZoomIn, onZoomOut, onLocate, onAddMarker, isAddMode, canAdd }) {
+  const { t } = useLanguageStore()
+  
+  return (
+    <div className="absolute right-4 top-4 z-[1000] flex flex-col space-y-2">
+      {/* Zoom Controls */}
+      <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
+        <button
+          onClick={onZoomIn}
+          className="p-3 hover:bg-gray-100 transition-colors block border-b border-gray-100 touch-manipulation"
+          title={t('map.zoomIn')}
+        >
+          <ZoomIn size={20} className="text-primary" />
+        </button>
+        <button
+          onClick={onZoomOut}
+          className="p-3 hover:bg-gray-100 transition-colors block touch-manipulation"
+          title={t('map.zoomOut')}
+        >
+          <ZoomOut size={20} className="text-primary" />
+        </button>
+      </div>
+      
+      {/* Location Button */}
+      <button
+        onClick={onLocate}
+        className="p-3 bg-white rounded-2xl shadow-lg hover:bg-gray-100 transition-colors touch-manipulation"
+        title={t('map.center')}
+      >
+        <Crosshair size={20} className="text-primary" />
+      </button>
+      
+      {/* Add Marker Button */}
+      {canAdd && (
+        <button
+          onClick={onAddMarker}
+          className={`p-4 rounded-2xl shadow-lg transition-all duration-300 touch-manipulation ${
+            isAddMode 
+              ? 'bg-accent text-white scale-110' 
+              : 'bg-primary text-white hover:bg-primary-700'
+          }`}
+          title={isAddMode ? t('map.clickToPlace') : t('map.addMarker')}
+        >
+          <Plus size={24} />
+        </button>
+      )}
+    </div>
+  )
+}
+
+// Map Event Handler Component
+function MapEventHandler({ isAddMode, onMapClick, mapRef }) {
+  const map = typeof window !== 'undefined' ? require('react-leaflet').useMap() : null
+  
+  useEffect(() => {
+    if (map) {
+      mapRef.current = map
+    }
+  }, [map, mapRef])
+  
+  useEffect(() => {
+    if (!map) return
+    
+    const handleClick = (e) => {
+      if (isAddMode) {
+        onMapClick(e)
+      }
+    }
+    
+    map.on('click', handleClick)
+    return () => {
+      map.off('click', handleClick)
+    }
+  }, [map, isAddMode, onMapClick])
+  
+  return null
+}
+
+// City Badge Marker Component
+function CityBadge({ city, landCount, onCityClick }) {
+  return (
+    <div 
+      onClick={() => onCityClick(city)}
+      className="cursor-pointer hover:scale-110 transition-transform duration-200"
+    >
+      <div className="relative">
+        {/* Badge with count */}
+        <div className="bg-gradient-to-br from-green-400 to-green-600 text-white rounded-full w-12 h-12 flex items-center justify-center shadow-lg hover:shadow-2xl transition-shadow border-3 border-white">
+          <div className="text-center">
+            <div className="text-lg font-bold leading-tight">{landCount}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default function MapPage() {
+  const searchParams = useSearchParams()
+  const { user } = useAuthStore()
+  const { t } = useLanguageStore()
+  const { getProperties, addProperty, setSelectedProperty, selectedProperty, toggleFavorite, isFavorite, markAsSold, unmarkSold, isSold, getSoldData, getCityLandStats, getLandsByCity } = usePropertyStore()
+  const [properties, setProperties] = useState([])
+  const [cityLandStats, setCityLandStats] = useState([])
+  const [selectedCity, setSelectedCity] = useState(null)
+  const [showCityModal, setShowCityModal] = useState(false)
+  const [cityLands, setCityLands] = useState([])
+  const [showAddModal, setShowAddModal] = useState(false)
+  const [newMarkerPosition, setNewMarkerPosition] = useState(null)
+  const [isClient, setIsClient] = useState(false)
+  const [isAddMode, setIsAddMode] = useState(false)
+  const [zoomedImage, setZoomedImage] = useState(null)
+  const [mapZoom, setMapZoom] = useState(13)
+  const [selectedImages, setSelectedImages] = useState([])
+  const [popupImageIndices, setPopupImageIndices] = useState({})
+  const [imageError, setImageError] = useState('')
+  const [showSoldModal, setShowSoldModal] = useState(false)
+  const [soldPropertyId, setSoldPropertyId] = useState(null)
+  const [lastPrice, setLastPrice] = useState('')
+  const [highlightedPropertyId, setHighlightedPropertyId] = useState(null)
+  const mapRef = useRef(null)
+  const fileInputRef = useRef(null)
+  const markerRefsObj = useRef({})  // Store actual leaflet marker instances
+  
+  const [formData, setFormData] = useState({
+    title: '',
+    type: 'House',
+    status: 'Sale',
+    price: '',
+    area: '',
+    areaNumber: '',
+    rooms: '',
+    bedrooms: '',
+    bathrooms: '',
+    floors: '',
+    yearBuilt: '',
+    facing: 'North',
+    ownerName: '',
+    ownerPhone: ''
+  })
+
+  // Center coordinates for Duhok
+  const center = [36.8676, 43.0059]
+
+  useEffect(() => {
+    setIsClient(true)
+    if (user) {
+      const userProperties = getProperties(user)
+      setProperties(userProperties)
+      // Calculate city land statistics
+      const stats = getCityLandStats(user)
+      setCityLandStats(stats)
+    }
+  }, [user, getProperties, getCityLandStats])
+
+  // Auto-focus on property from URL parameter
+  useEffect(() => {
+    if (!isClient || !mapRef.current || properties.length === 0) return
+    
+    const propertyId = searchParams.get('propertyId')
+    if (!propertyId) return
+    
+    const property = properties.find(p => p.id === parseInt(propertyId))
+    if (!property) return
+    
+    // Set highlighted property
+    setHighlightedPropertyId(property.id)
+    
+    // Fly to the property location
+    mapRef.current.flyTo([property.lat, property.lng], 16, {
+      animate: true,
+      duration: 1
+    })
+    
+    // Open popup after animation completes
+    const timer = setTimeout(() => {
+      const marker = markerRefsObj.current[property.id]
+      if (marker && marker.openPopup && typeof marker.openPopup === 'function') {
+        marker.openPopup()
+      }
+    }, 1100)
+    
+    return () => clearTimeout(timer)
+  }, [isClient, properties, searchParams])
+
+  // Handle city badge click
+  const handleCityClick = useCallback((city) => {
+    setSelectedCity(city)
+    const lands = getLandsByCity(city.name, user)
+    setCityLands(lands)
+    setShowCityModal(true)
+    
+    // Fly to city on map
+    if (mapRef.current) {
+      mapRef.current.flyTo([city.lat, city.lng], 15, {
+        animate: true,
+        duration: 1
+      })
+    }
+  }, [user, getLandsByCity])
+
+  // Map control functions
+  const handleZoomIn = useCallback(() => {
+    if (mapRef.current) {
+      mapRef.current.setZoom(mapRef.current.getZoom() + 1)
+    }
+  }, [])
+
+  const handleZoomOut = useCallback(() => {
+    if (mapRef.current) {
+      mapRef.current.setZoom(mapRef.current.getZoom() - 1)
+    }
+  }, [])
+
+  const handleLocate = useCallback(() => {
+    if (mapRef.current) {
+      mapRef.current.setView(center, 13, { animate: true })
+    }
+  }, [])
+
+  const handleToggleAddMode = useCallback(() => {
+    setIsAddMode(prev => !prev)
+  }, [])
+
+  const handleMapClick = useCallback((e) => {
+    if (!isAddMode) return
+    if (user?.role !== 'admin' && user?.role !== 'super_admin') return
+    
+    const { lat, lng } = e.latlng
+    setNewMarkerPosition([lat, lng])
+    setShowAddModal(true)
+    setIsAddMode(false)
+  }, [isAddMode, user])
+
+  const flyToProperty = useCallback((property) => {
+    if (mapRef.current) {
+      mapRef.current.flyTo([property.lat, property.lng], 16, {
+        animate: true,
+        duration: 1
+      })
+    }
+  }, [])
+
+  // Image handling functions
+  const handleImageSelect = (e) => {
+    const files = Array.from(e.target.files)
+    if (files.length === 0) return
+    
+    const totalImages = selectedImages.length + files.length
+    
+    if (totalImages > 25) {
+      setImageError(`Maximum 25 images allowed. You tried to add ${files.length} but already have ${selectedImages.length}.`)
+      return
+    }
+    
+    setImageError('')
+    
+    // Convert files to base64 for preview (mock upload)
+    files.forEach(file => {
+      const reader = new FileReader()
+      reader.onload = (event) => {
+        setSelectedImages(prev => [...prev, {
+          id: Date.now() + Math.random(),
+          url: event.target.result,
+          name: file.name
+        }])
+      }
+      reader.readAsDataURL(file)
+    })
+    
+    // Reset input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+  }
+
+  const removeImage = (imageId) => {
+    setSelectedImages(prev => prev.filter(img => img.id !== imageId))
+    setImageError('')
+  }
+
+  const getPopupImageIndex = (propertyId) => {
+    return popupImageIndices[propertyId] || 0
+  }
+
+  const nextPopupImage = (propertyId, totalImages) => {
+    setPopupImageIndices(prev => ({
+      ...prev,
+      [propertyId]: (getPopupImageIndex(propertyId) + 1) % totalImages
+    }))
+  }
+
+  const prevPopupImage = (propertyId, totalImages) => {
+    setPopupImageIndices(prev => ({
+      ...prev,
+      [propertyId]: (getPopupImageIndex(propertyId) - 1 + totalImages) % totalImages
+    }))
+  }
+
+  // Sold handlers
+  const handleMarkAsSold = (propertyId) => {
+    setSoldPropertyId(propertyId)
+    const soldData = getSoldData(propertyId)
+    setLastPrice(soldData ? soldData.lastPrice.toString() : '')
+    setShowSoldModal(true)
+  }
+
+  const handleSoldSubmit = () => {
+    if (soldPropertyId && lastPrice) {
+      markAsSold(soldPropertyId, parseFloat(lastPrice))
+      setShowSoldModal(false)
+      setSoldPropertyId(null)
+      setLastPrice('')
+      setProperties(getProperties(user))
+    }
+  }
+
+  const handleUnmarkSold = (propertyId) => {
+    if (window.confirm('Are you sure you want to unmark this property as sold?')) {
+      unmarkSold(propertyId)
+      setProperties(getProperties(user))
+    }
+  }
+
+  const closeSoldModal = () => {
+    setShowSoldModal(false)
+    setSoldPropertyId(null)
+    setLastPrice('')
+  }
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    
+    if (!newMarkerPosition) return
+    
+    // Validate images
+    if (selectedImages.length === 0) {
+      setImageError('At least 1 image is required')
+      return
+    }
+    
+    if (selectedImages.length > 25) {
+      setImageError('Maximum 25 images allowed')
+      return
+    }
+
+    const propertyData = {
+      ...formData,
+      price: parseInt(formData.price),
+      area: parseInt(formData.area),
+      rooms: parseInt(formData.rooms),
+      bedrooms: parseInt(formData.bedrooms),
+      bathrooms: parseInt(formData.bathrooms),
+      floors: parseInt(formData.floors),
+      yearBuilt: parseInt(formData.yearBuilt),
+      lat: newMarkerPosition[0],
+      lng: newMarkerPosition[1],
+      images: selectedImages.map(img => img.url)
+    }
+
+    const newProperty = addProperty(propertyData, user.id)
+    setProperties(getProperties(user))
+    
+    // Refresh city statistics
+    const stats = getCityLandStats(user)
+    setCityLandStats(stats)
+    
+    setShowAddModal(false)
+    setNewMarkerPosition(null)
+    setSelectedImages([])
+    setImageError('')
+    setFormData({
+      title: '',
+      type: 'House',
+      status: 'Sale',
+      price: '',
+      area: '',
+      rooms: '',
+      bedrooms: '',
+      bathrooms: '',
+      floors: '',
+      yearBuilt: '',
+      facing: 'North',
+      ownerName: '',
+      ownerPhone: ''
+    })
+  }
+
+  const closeModal = () => {
+    setShowAddModal(false)
+    setNewMarkerPosition(null)
+    setSelectedImages([])
+    setImageError('')
+  }
+
+  if (!isClient) {
+    return (
+      <div className="h-full flex items-center justify-center bg-white rounded-2xl">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading map...</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="h-full space-y-4">
+      {/* Header */}
+      <div className="bg-white rounded-2xl shadow-lg p-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center space-x-3">
+            <MapPin className="h-6 w-6 text-primary flex-shrink-0" />
+            <div>
+              <h1 className="text-lg sm:text-xl font-bold text-text">{t('map.title')}</h1>
+              <p className="text-gray-600 text-xs sm:text-sm">
+                {isAddMode 
+                  ? 'Click on the map to place a marker' 
+                  : user?.role === 'admin' || user?.role === 'super_admin' 
+                    ? 'Use the + button to add properties' 
+                    : 'View property locations'
+                }
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center justify-between sm:justify-end space-x-4">
+            <div className="text-left sm:text-right text-sm">
+              <p className="text-text font-medium">{properties.length} Properties</p>
+              <p className="text-gray-500 text-xs">
+                {user?.role === 'super_admin' ? 'All properties' : 'Your properties'}
+              </p>
+            </div>
+            {isAddMode && (
+              <span className="px-3 py-1 bg-accent text-white text-xs font-medium rounded-full animate-pulse">
+                Add Mode Active
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
+
+
+      {/* Map Container */}
+      <div className="bg-white rounded-2xl shadow-lg p-2 sm:p-4 flex-1 relative" style={{ height: 'calc(100vh - 200px)', minHeight: '400px' }}>
+        {/* Map Controls */}
+        <MapControls
+          onZoomIn={handleZoomIn}
+          onZoomOut={handleZoomOut}
+          onLocate={handleLocate}
+          onAddMarker={handleToggleAddMode}
+          isAddMode={isAddMode}
+          canAdd={user?.role === 'admin' || user?.role === 'super_admin'}
+        />
+        
+        <MapContainer
+          center={center}
+          zoom={13}
+          className="h-full w-full rounded-xl touch-manipulation"
+          zoomControl={false}
+          ref={mapRef}
+        >
+          <MapEventHandler 
+            isAddMode={isAddMode} 
+            onMapClick={handleMapClick}
+            mapRef={mapRef}
+          />
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+          
+          {/* Property Markers Only - Clean Map */}
+          {properties.map((property, index) => {
+            let L
+            if (typeof window !== 'undefined') {
+              L = require('leaflet')
+            }
+            
+            const isHighlighted = highlightedPropertyId === property.id
+            const highlightStyle = isHighlighted 
+              ? 'box-shadow: 0 0 0 8px rgba(59, 130, 246, 0.4), 0 4px 14px rgba(239, 68, 68, 0.8); transform: scale(1.3);'
+              : 'box-shadow: 0 4px 14px rgba(239, 68, 68, 0.5);'
+            
+            const redIcon = L?.divIcon({
+              className: 'custom-marker',
+              html: `<div class="bg-accent w-8 h-8 rounded-full border-3 border-white flex items-center justify-center cursor-pointer hover:scale-110 transition-all duration-300" style="${highlightStyle}">
+                       <svg class="w-4 h-4 text-white fill-current" viewBox="0 0 24 24">
+                         <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+                       </svg>
+                     </div>`,
+              iconSize: [32, 32],
+              iconAnchor: [16, 32]
+            })
+
+            return (
+              <Marker 
+                key={property.id} 
+                position={[property.lat, property.lng]}
+                icon={redIcon}
+                eventHandlers={{
+                  click: () => flyToProperty(property),
+                  add: (event) => {
+                    // Store reference to the leaflet marker for programmatic popup opening
+                    markerRefsObj.current[property.id] = event.target
+                  }
+                }}
+              >
+                <Popup className="custom-popup" maxWidth={320} minWidth={280}>
+                  <div className="p-0 max-w-xs">
+                    {/* Property Image Carousel */}
+                    <div className="relative group">
+                      {(() => {
+                        const images = property.images || [property.image]
+                        const currentIndex = getPopupImageIndex(property.id)
+                        const currentImage = images[currentIndex]
+                        
+                        return (
+                          <>
+                            <img 
+                              src={currentImage} 
+                              alt={property.title}
+                              className="w-full h-36 object-cover rounded-t-lg cursor-pointer"
+                              onClick={() => setZoomedImage(currentImage)}
+                            />
+                            
+                            {/* Navigation Arrows */}
+                            {images.length > 1 && (
+                              <>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    prevPopupImage(property.id, images.length)
+                                  }}
+                                  className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors touch-manipulation"
+                                >
+                                  <ChevronLeft size={16} />
+                                </button>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    nextPopupImage(property.id, images.length)
+                                  }}
+                                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors touch-manipulation"
+                                >
+                                  <ChevronRight size={16} />
+                                </button>
+                                
+                                {/* Image Counter */}
+                                <div className="absolute top-2 left-2 px-2 py-0.5 bg-black/60 text-white text-xs rounded-full">
+                                  {currentIndex + 1}/{images.length}
+                                </div>
+                              </>
+                            )}
+                            
+                            <button
+                              onClick={() => setZoomedImage(currentImage)}
+                              className="absolute top-2 right-2 p-2 bg-black/50 hover:bg-black/70 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity touch-manipulation"
+                            >
+                              <Maximize size={16} />
+                            </button>
+                          </>
+                        )
+                      })()}
+                      <div className="absolute bottom-2 left-2 flex space-x-1">
+                        <span className={`px-2 py-1 rounded-full text-xs font-bold ${
+                          property.status === 'Sale' 
+                            ? 'bg-green-500 text-white' 
+                            : 'bg-blue-500 text-white'
+                        }`}>
+                          {property.status}
+                        </span>
+                        <span className="px-2 py-1 rounded-full text-xs font-bold bg-primary text-white">
+                          {property.type}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    {/* Property Details */}
+                    <div className="p-3 space-y-2">
+                      <div className="flex items-start justify-between">
+                        <h3 className="font-bold text-base text-text leading-tight flex-1">{property.title}</h3>ackend Logic (in data.js):
+                        <div className="flex items-center space-x-2 ml-2">
+                          {/* Sold Button - Only for property owners/super admin */}
+                          {(user?.role === 'super_admin' || property.addedBy === user?.id) && (
+                            isSold(property.id) ? (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  handleUnmarkSold(property.id)
+                                }}
+                                className="p-1.5 bg-green-500 text-white rounded-full transition-all duration-300 touch-manipulation hover:bg-green-600"
+                                title="Unmark as Sold"
+                              >
+                                <CheckCircle size={16} />
+                              </button>
+                            ) : (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  handleMarkAsSold(property.id)
+                                }}
+                                className="p-1.5 bg-orange-500 text-white rounded-full transition-all duration-300 touch-manipulation hover:bg-orange-600"
+                                title="Mark as Sold"
+                              >
+                                <Check size={16} />
+                              </button>
+                            )
+                          )}
+                          {/* Favorite Heart Button */}
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              toggleFavorite(property.id)
+                            }}
+                            className={`p-1.5 rounded-full transition-all duration-300 touch-manipulation ${
+                              isFavorite(property.id)
+                                ? 'bg-red-50 text-red-500 scale-110'
+                                : 'text-gray-400 hover:text-red-500 hover:bg-red-50 hover:scale-110'
+                            }`}
+                          >
+                            <Heart size={16} className={isFavorite(property.id) ? 'fill-current' : ''} />
+                          </button>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-center justify-between">
+                        <div className="flex flex-col">
+                          {(() => {
+                            const soldData = getSoldData(property.id)
+                            const isPropertySold = isSold(property.id)
+                            
+                            return (
+                              <>
+                                <span className={`font-bold text-lg ${isPropertySold ? 'text-gray-500 line-through' : 'text-primary'}`}>
+                                  ${property.price.toLocaleString()}
+                                  {property.status === 'Rent' && <span className="text-xs">/mo</span>}
+                                </span>
+                                {isPropertySold && soldData && (
+                                  <span className="font-bold text-green-600 text-lg">
+                                    Final: ${soldData.lastPrice.toLocaleString()}
+                                  </span>
+                                )}
+                              </>
+                            )
+                          })()}
+                        </div>
+                        <span className="text-sm text-gray-600 bg-gray-100 px-2 py-1 rounded">{property.area}m²</span>
+                      </div>
+
+                      <div className="grid grid-cols-4 gap-1 text-xs">
+                        <div className="text-center p-1.5 bg-gray-50 rounded">
+                          <p className="text-gray-500">Rooms</p>
+                          <p className="font-bold text-text">{property.rooms}</p>
+                        </div>
+                        <div className="text-center p-1.5 bg-gray-50 rounded">
+                          <p className="text-gray-500">Beds</p>
+                          <p className="font-bold text-text">{property.bedrooms}</p>
+                        </div>
+                        <div className="text-center p-1.5 bg-gray-50 rounded">
+                          <p className="text-gray-500">Baths</p>
+                          <p className="font-bold text-text">{property.bathrooms}</p>
+                        </div>
+                        <div className="text-center p-1.5 bg-gray-50 rounded">
+                          <p className="text-gray-500">Floors</p>
+                          <p className="font-bold text-text">{property.floors}</p>
+                        </div>
+                      </div>
+
+                      <div className="border-t pt-2 space-y-1">
+                        <div className="flex items-center justify-between text-sm">
+                          <div className="flex items-center space-x-1">
+                            <Phone size={12} className="text-gray-400" />
+                            <span className="font-medium text-text">{property.ownerName}</span>
+                          </div>
+                        </div>
+                        <p className="text-xs text-primary font-medium">{property.ownerPhone}</p>
+                        <div className="flex flex-wrap gap-1 text-xs text-gray-500">
+                          {property.areaNumber && (
+                            <span className="bg-gray-100 px-1.5 py-0.5 rounded">Area: {property.areaNumber}</span>
+                          )}
+                          <span className="bg-gray-100 px-1.5 py-0.5 rounded">Built: {property.yearBuilt}</span>
+                          <span className="bg-gray-100 px-1.5 py-0.5 rounded">{property.facing}</span>
+                        </div>
+                        <div className="flex items-center space-x-1 text-xs text-gray-400 pt-1">
+                          <MapPin size={10} />
+                          <span>{property.lat.toFixed(4)}, {property.lng.toFixed(4)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </Popup>
+              </Marker>
+            )
+          })}
+
+          {/* New Marker Preview */}
+          {newMarkerPosition && (() => {
+            let L
+            if (typeof window !== 'undefined') {
+              L = require('leaflet')
+            }
+            
+            const previewIcon = L?.divIcon({
+              className: 'custom-marker-preview',
+              html: `<div class="bg-accent w-8 h-8 rounded-full border-3 border-white flex items-center justify-center cursor-pointer hover:scale-110 transition-all duration-300 opacity-70" style="box-shadow: 0 4px 14px rgba(239, 68, 68, 0.3);">
+                       <svg class="w-4 h-4 text-white fill-current" viewBox="0 0 24 24">
+                         <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+                       </svg>
+                     </div>`,
+              iconSize: [32, 32],
+              iconAnchor: [16, 32]
+            })
+            
+            return (
+              <Marker position={newMarkerPosition} icon={previewIcon}>
+                <Popup>
+                  <div className="text-center p-2">
+                    <Plus className="mx-auto mb-2 text-primary" />
+                    <p className="text-sm font-medium">New Property Location</p>
+                    <p className="text-xs text-gray-500 mt-1">
+                      {newMarkerPosition[0].toFixed(4)}, {newMarkerPosition[1].toFixed(4)}
+                    </p>
+                  </div>
+                </Popup>
+              </Marker>
+            )
+          })()}
+        </MapContainer>
+      </div>
+
+      {/* Add Property Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-2 sm:p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[95vh] overflow-y-auto">
+            <div className="p-4 sm:p-6">
+              {/* Header */}
+              <div className="flex items-center justify-between mb-4 sm:mb-6">
+                <div>
+                  <h2 className="text-lg sm:text-xl font-bold text-text">{t('forms.addNewProperty')}</h2>
+                  {newMarkerPosition && (
+                    <p className="text-xs text-gray-500 flex items-center mt-1">
+                      <MapPin size={12} className="mr-1" />
+                      {newMarkerPosition[0].toFixed(4)}, {newMarkerPosition[1].toFixed(4)}
+                    </p>
+                  )}
+                </div>
+                <button
+                  onClick={closeModal}
+                  className="p-2 hover:bg-gray-100 rounded-xl transition-colors touch-manipulation"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              {/* Form */}
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                  {/* Title */}
+                  <div className="sm:col-span-2">
+                    <label className="block text-sm font-medium text-text mb-1">
+                      Property Title *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
+                      value={formData.title}
+                      onChange={(e) => setFormData({...formData, title: e.target.value})}
+                      placeholder="e.g., Modern Villa in Duhok Center"
+                    />
+                  </div>
+
+                  {/* Image Upload Section */}
+                  <div className="sm:col-span-2">
+                    <label className="block text-sm font-medium text-text mb-2">
+                      Property Images * <span className="text-gray-400 font-normal">(1-25 images)</span>
+                    </label>
+                    
+                    {/* Hidden File Input */}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      className="hidden"
+                      onChange={handleImageSelect}
+                    />
+                    
+                    {/* Upload Button */}
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="w-full flex items-center justify-center space-x-2 py-4 px-4 border-2 border-dashed border-gray-300 rounded-xl hover:border-primary hover:bg-primary/5 transition-colors touch-manipulation"
+                    >
+                      <Upload size={20} className="text-gray-400" />
+                      <span className="text-gray-600">
+                        {selectedImages.length === 0 
+                          ? 'Select images from gallery' 
+                          : 'Add more images'}
+                      </span>
+                    </button>
+                    
+                    {/* Image Error */}
+                    {imageError && (
+                      <p className="text-red-500 text-sm mt-2">{imageError}</p>
+                    )}
+                    
+                    {/* Image Counter */}
+                    <p className="text-sm text-gray-500 mt-2">
+                      {selectedImages.length}/25 images selected
+                    </p>
+                    
+                    {/* Image Thumbnails Preview */}
+                    {selectedImages.length > 0 && (
+                      <div className="mt-3 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 max-h-48 overflow-y-auto p-1">
+                        {selectedImages.map((img, index) => (
+                          <div key={img.id} className="relative group aspect-square">
+                            <img
+                              src={img.url}
+                              alt={`Selected ${index + 1}`}
+                              className="w-full h-full object-cover rounded-lg"
+                            />
+                            {index === 0 && (
+                              <span className="absolute top-1 left-1 px-1.5 py-0.5 bg-primary text-white text-xs rounded">
+                                Cover
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => removeImage(img.id)}
+                              className="absolute top-1 right-1 p-1 bg-red-500 hover:bg-red-600 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity touch-manipulation"
+                            >
+                              <X size={12} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Type */}
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-1">Type</label>
+                    <select
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                      value={formData.type}
+                      onChange={(e) => setFormData({...formData, type: e.target.value})}
+                    >
+                      <option value="House">House</option>
+                      <option value="Villa">Villa</option>
+                      <option value="Building">Building</option>
+                      <option value="Land">Land</option>
+                    </select>
+                  </div>
+
+                  {/* Status */}
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-1">Status</label>
+                    <select
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                      value={formData.status}
+                      onChange={(e) => setFormData({...formData, status: e.target.value})}
+                    >
+                      <option value="Sale">For Sale</option>
+                      <option value="Rent">For Rent</option>
+                    </select>
+                  </div>
+
+                  {/* Price */}
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-1">
+                      Price (${formData.status === 'Rent' ? '/month' : ''}) *
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                      value={formData.price}
+                      onChange={(e) => setFormData({...formData, price: e.target.value})}
+                      placeholder="250000"
+                    />
+                  </div>
+
+                  {/* Area */}
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-1">Area (m²) *</label>
+                    <input
+                      type="number"
+                      required
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                      value={formData.area}
+                      onChange={(e) => setFormData({...formData, area: e.target.value})}
+                      placeholder="300"
+                    />
+                  </div>
+
+                  {/* Area Number */}
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-1">Area Number</label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                      value={formData.areaNumber}
+                      onChange={(e) => setFormData({...formData, areaNumber: e.target.value})}
+                      placeholder="e.g., A-1, Zone 5"
+                    />
+                  </div>
+
+                  {/* Rooms */}
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-1">Total Rooms</label>
+                    <input
+                      type="number"
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                      value={formData.rooms}
+                      onChange={(e) => setFormData({...formData, rooms: e.target.value})}
+                      placeholder="5"
+                    />
+                  </div>
+
+                  {/* Bedrooms */}
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-1">Bedrooms</label>
+                    <input
+                      type="number"
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                      value={formData.bedrooms}
+                      onChange={(e) => setFormData({...formData, bedrooms: e.target.value})}
+                      placeholder="3"
+                    />
+                  </div>
+
+                  {/* Bathrooms */}
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-1">Bathrooms</label>
+                    <input
+                      type="number"
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                      value={formData.bathrooms}
+                      onChange={(e) => setFormData({...formData, bathrooms: e.target.value})}
+                      placeholder="2"
+                    />
+                  </div>
+
+                  {/* Floors */}
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-1">Floors</label>
+                    <input
+                      type="number"
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                      value={formData.floors}
+                      onChange={(e) => setFormData({...formData, floors: e.target.value})}
+                      placeholder="2"
+                    />
+                  </div>
+
+                  {/* Year Built */}
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-1">Year Built</label>
+                    <input
+                      type="number"
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                      value={formData.yearBuilt}
+                      onChange={(e) => setFormData({...formData, yearBuilt: e.target.value})}
+                      placeholder="2020"
+                    />
+                  </div>
+
+                  {/* Facing */}
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-1">Facing Direction</label>
+                    <select
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                      value={formData.facing}
+                      onChange={(e) => setFormData({...formData, facing: e.target.value})}
+                    >
+                      <option value="North">North</option>
+                      <option value="South">South</option>
+                      <option value="East">East</option>
+                      <option value="West">West</option>
+                      <option value="Northeast">Northeast</option>
+                      <option value="Northwest">Northwest</option>
+                      <option value="Southeast">Southeast</option>
+                      <option value="Southwest">Southwest</option>
+                    </select>
+                  </div>
+
+                  {/* Owner Name */}
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-1">Owner Name *</label>
+                    <input
+                      type="text"
+                      required
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                      value={formData.ownerName}
+                      onChange={(e) => setFormData({...formData, ownerName: e.target.value})}
+                      placeholder="Ahmad Hassan"
+                    />
+                  </div>
+
+                  {/* Owner Phone */}
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-1">Owner Phone *</label>
+                    <input
+                      type="tel"
+                      required
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                      value={formData.ownerPhone}
+                      onChange={(e) => setFormData({...formData, ownerPhone: e.target.value})}
+                      placeholder="+964 750 123 4567"
+                    />
+                  </div>
+                </div>
+
+                {/* Buttons */}
+                <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-4 pt-6 border-t">
+                  <button
+                    type="button"
+                    onClick={closeModal}
+                    className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors touch-manipulation"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 px-4 py-3 bg-primary text-white rounded-xl hover:bg-primary-700 transition-colors flex items-center justify-center space-x-2 touch-manipulation"
+                  >
+                    <Save size={16} />
+                    <span>Save Property</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mark as Sold Modal */}
+      {showSoldModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-gray-800">Mark Property as Sold</h3>
+              <button
+                onClick={closeSoldModal}
+                className="p-1 hover:bg-gray-100 rounded-full transition-colors"
+              >
+                <X size={20} className="text-gray-500" />
+              </button>
+            </div>
+            
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Enter final sale price:
+                </label>
+                <input
+                  type="number"
+                  value={lastPrice}
+                  onChange={(e) => setLastPrice(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="Enter final sale price"
+                  autoFocus
+                />
+              </div>
+              
+              <div className="flex gap-3 mt-6">
+                <button
+                  onClick={closeSoldModal}
+                  className="flex-1 px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSoldSubmit}
+                  className="flex-1 px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors"
+                >
+                  Mark as Sold
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Image Zoom Modal */}
+      {zoomedImage && (
+        <div 
+          className="fixed inset-0 bg-black/90 flex items-center justify-center z-[9999] p-4"
+          onClick={() => setZoomedImage(null)}
+        >
+          <button
+            onClick={() => setZoomedImage(null)}
+            className="absolute top-4 right-4 p-3 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors touch-manipulation"
+          >
+            <X size={24} />
+          </button>
+          <img
+            src={zoomedImage}
+            alt="Property"
+            className="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          />
+          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 text-white/70 text-sm">
+            Tap outside or X to close
+          </div>
+        </div>
+      )}
+
+      {/* City Land Properties Modal */}
+            {showCityModal && selectedCity && (
+              <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-2 sm:p-4">
+                <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+                  <div className="p-4 sm:p-6">
+                    {/* Header */}
+                    <div className="flex items-center justify-between mb-4 sm:mb-6">
+                      <div>
+                        <h2 className="text-2xl font-bold text-text">{selectedCity.name}</h2>
+                        <p className="text-gray-600 text-sm mt-1">
+                          {cityLands.length} land {cityLands.length === 1 ? 'property' : 'properties'} available
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => setShowCityModal(false)}
+                        className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+                      >
+                        <X size={24} className="text-gray-500" />
+                      </button>
+                    </div>
+      
+                    {/* Land Properties List */}
+                    <div className="space-y-3">
+                      {cityLands.length === 0 ? (
+                        <div className="text-center py-8">
+                          <MapPin className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+                          <p className="text-gray-500">No land properties found in this city</p>
+                        </div>
+                      ) : (
+                        cityLands.map(land => (
+                          <div
+                            key={land.id}
+                            onClick={() => {
+                              flyToProperty(land)
+                              setShowCityModal(false)
+                            }}
+                            className="p-4 border border-gray-200 rounded-xl hover:bg-gray-50 transition-all cursor-pointer hover:border-primary"
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex-1">
+                                <h3 className="font-bold text-text mb-1">{land.title}</h3>
+                                <div className="grid grid-cols-2 gap-2 text-sm">
+                                  <div className="flex items-center text-gray-600">
+                                    <DollarSign size={14} className="mr-1" />
+                                    <span className="font-medium">{land.price.toLocaleString()}</span>
+                                  </div>
+                                  <div className="flex items-center text-gray-600">
+                                    <Building size={14} className="mr-1" />
+                                    <span>{land.area.toLocaleString()} m²</span>
+                                  </div>
+                                  <div className="flex items-center text-gray-600">
+                                    <span className={`inline-block px-2 py-1 rounded text-xs font-semibold ${
+                                      land.status === 'Sale'
+                                        ? 'bg-green-100 text-green-700'
+                                        : 'bg-blue-100 text-blue-700'
+                                    }`}>
+                                      {land.status}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center text-gray-600">
+                                    <Phone size={14} className="mr-1" />
+                                    <span className="text-xs">{land.ownerPhone}</span>
+                                  </div>
+                                </div>
+                              </div>
+                              {land.images && land.images[0] && (
+                                <div className="flex-shrink-0">
+                                  <img
+                                    src={land.images[0]}
+                                    alt={land.title}
+                                    className="w-20 h-20 rounded-lg object-cover"
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+      
+                    {/* Footer Buttons */}
+                    <div className="flex gap-3 mt-6 pt-6 border-t">
+                      <button
+                        onClick={() => setShowCityModal(false)}
+                        className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors touch-manipulation"
+                      >
+                        Close
+                      </button>
+                      <button
+                        onClick={() => {
+                          if (mapRef.current) {
+                            mapRef.current.flyTo([selectedCity.lat, selectedCity.lng], 14, {
+                              animate: true,
+                              duration: 1
+                            })
+                          }
+                        }}
+                        className="flex-1 px-4 py-3 bg-primary text-white rounded-xl hover:bg-primary-700 transition-colors flex items-center justify-center space-x-2 touch-manipulation"
+                      >
+                        <Navigation size={16} />
+                        <span>Zoom to City</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )
+      }

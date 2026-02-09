@@ -1,0 +1,130 @@
+'use client'
+
+import './globals.css'
+import { useEffect, useState } from 'react'
+import { useRouter, usePathname } from 'next/navigation'
+import { useAuthStore } from '../lib/auth'
+import Sidebar from '../components/Sidebar'
+import TopBar from '../components/TopBar'
+
+// Pages that don't require authentication
+const PUBLIC_PAGES = ['/login']
+
+export default function RootLayout({ children }) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const { user, hydrate, isHydrated } = useAuthStore()
+  const [isMounted, setIsMounted] = useState(false)
+
+  // Step 1: Hydrate auth from localStorage ONCE on mount
+  useEffect(() => {
+    setIsMounted(true)
+    if (!isHydrated) {
+      hydrate()
+    }
+  }, [hydrate, isHydrated])
+
+  // Step 2: Route protection - ONLY after hydration completes
+  useEffect(() => {
+    if (!isMounted || !isHydrated) return
+    
+    // Prevent any further routing changes during this effect
+    const isPublicPage = PUBLIC_PAGES.includes(pathname)
+    const isLoggedIn = !!user
+
+    // User not logged in - redirect to login (except if already there)
+    if (!isLoggedIn && !isPublicPage) {
+      router.push('/login')
+      return
+    }
+
+    // User logged in but on login page - redirect to dashboard
+    if (isLoggedIn && isPublicPage) {
+      router.push('/dashboard')
+      return
+    }
+  }, [user, pathname, router, isMounted, isHydrated])
+
+  // Login page without sidebar/topbar
+  if (pathname === '/login') {
+    return (
+      <html lang="en">
+        <head>
+          <title>Real Estate Office - Login</title>
+          <meta name="description" content="Private Real Estate Office Management System" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+        </head>
+        <body className="bg-background">
+          {children}
+        </body>
+      </html>
+    )
+  }
+
+  // Show loading screen during hydration
+  if (!isMounted || !isHydrated) {
+    return (
+      <html lang="en">
+        <head>
+          <title>Loading...</title>
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+        </head>
+        <body className="bg-background">
+          <div className="min-h-screen flex items-center justify-center">
+            <div className="flex flex-col items-center space-y-4">
+              <div className="animate-spin rounded-full h-12 w-12 border-4 border-primary-200 border-t-primary"></div>
+              <p className="text-gray-600">Loading...</p>
+            </div>
+          </div>
+        </body>
+      </html>
+    )
+  }
+
+  // If still no user after hydration, show loading (will redirect)
+  if (!user) {
+    return (
+      <html lang="en">
+        <head>
+          <title>Loading...</title>
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+        </head>
+        <body className="bg-background">
+          <div className="min-h-screen flex items-center justify-center">
+            <div className="flex flex-col items-center space-y-4">
+              <div className="animate-spin rounded-full h-12 w-12 border-4 border-primary-200 border-t-primary"></div>
+              <p className="text-gray-600">Loading...</p>
+            </div>
+          </div>
+        </body>
+      </html>
+    )
+  }
+
+  // Protected layout for authenticated users
+  return (
+    <html lang="en">
+      <head>
+        <title>Real Estate Office System</title>
+        <meta name="description" content="Private Real Estate Office Management System" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+      </head>
+      <body className="bg-background">
+        {user && (
+          <div className="flex h-screen bg-background">
+            {/* Sidebar */}
+            <Sidebar />
+            
+            {/* Main Content */}
+            <div className="flex-1 flex flex-col overflow-hidden">
+              <TopBar />
+              <main className="flex-1 overflow-x-hidden overflow-y-auto bg-background p-4 md:p-6">
+                {children}
+              </main>
+            </div>
+          </div>
+        )}
+      </body>
+    </html>
+  )
+}
