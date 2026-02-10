@@ -31,7 +31,7 @@ export default function ArchivePage() {
   const [filteredProperties, setFilteredProperties] = useState([])
   const [viewMode, setViewMode] = useState('grid')
   const [searchTerm, setSearchTerm] = useState('')
-  const [zoomedImage, setZoomedImage] = useState(null)
+  const [galleryView, setGalleryView] = useState(null) // {propertyId, imageIndex}
   const [cardImageIndices, setCardImageIndices] = useState({})
   const [expandedProperty, setExpandedProperty] = useState(null)
   const [showRestoreModal, setShowRestoreModal] = useState(false)
@@ -103,6 +103,9 @@ export default function ArchivePage() {
   }
 
   const handleRestoreSubmit = () => {
+    // Only allow non-super_admin users to perform restore
+    if (user?.role === 'super_admin') return
+
     if (restorePropertyId && restoreData.price && restoreData.ownerName && restoreData.ownerPhone) {
       restoreProperty(
         restorePropertyId,
@@ -117,6 +120,34 @@ export default function ArchivePage() {
       setArchivedProperties(archived)
       setFilteredProperties(archived)
     }
+  }
+
+  const handleOpenImageGallery = (propertyId, imageIndex = 0) => {
+    setGalleryView({ propertyId, imageIndex })
+  }
+
+  const handlePreviousImage = () => {
+    if (!galleryView) return
+    const property = archivedProperties.find(item => item.propertyId === galleryView.propertyId)
+    if (!property) return
+    const propData = property.propertyData
+    const images = propData.images || [propData.image]
+    const newIndex = (galleryView.imageIndex - 1 + images.length) % images.length
+    setGalleryView({ ...galleryView, imageIndex: newIndex })
+  }
+
+  const handleNextImage = () => {
+    if (!galleryView) return
+    const property = archivedProperties.find(item => item.propertyId === galleryView.propertyId)
+    if (!property) return
+    const propData = property.propertyData
+    const images = propData.images || [propData.image]
+    const newIndex = (galleryView.imageIndex + 1) % images.length
+    setGalleryView({ ...galleryView, imageIndex: newIndex })
+  }
+
+  const closeGallery = () => {
+    setGalleryView(null)
   }
 
   const closeRestoreModal = () => {
@@ -150,7 +181,7 @@ export default function ArchivePage() {
             src={currentImage}
             alt={propData.title}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 cursor-pointer"
-            onClick={() => setZoomedImage(currentImage)}
+            onClick={() => handleOpenImageGallery(propData.id, currentIndex)}
           />
           
           {/* Navigation Arrows */}
@@ -183,7 +214,7 @@ export default function ArchivePage() {
           )}
           
           <button
-            onClick={() => setZoomedImage(currentImage)}
+            onClick={() => handleOpenImageGallery(propData.id, currentIndex)}
             className="absolute top-4 right-4 p-2 bg-black/50 hover:bg-black/70 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity touch-manipulation z-10"
           >
             <Maximize size={14} />
@@ -275,7 +306,7 @@ export default function ArchivePage() {
           </div>
 
           {/* Restore Button */}
-          {(user?.role === 'super_admin' || propData.addedBy === user?.id) && (
+          {propData.addedBy === user?.id && (
             <button
               onClick={() => handleRestoreClick(propData.id)}
               className="w-full flex items-center justify-center space-x-2 py-2 px-3 bg-green-600 text-white rounded-xl hover:bg-green-700 transition-colors"
@@ -306,7 +337,7 @@ export default function ArchivePage() {
               src={currentImage}
               alt={propData.title}
               className="w-full h-full object-cover group-hover:scale-110 transition-transform cursor-pointer"
-              onClick={() => setZoomedImage(currentImage)}
+              onClick={() => handleOpenImageGallery(propData.id, currentIndex)}
             />
             <div className="absolute top-2 left-2">
               <span className="px-3 py-1 rounded-full text-xs font-medium bg-purple-600 text-white flex items-center space-x-1">
@@ -387,7 +418,7 @@ export default function ArchivePage() {
             </div>
 
             {/* Restore Button */}
-            {(user?.role === 'super_admin' || propData.addedBy === user?.id) && (
+            {propData.addedBy === user?.id && (
               <button
                 onClick={() => handleRestoreClick(propData.id)}
                 className="w-full flex items-center justify-center space-x-2 py-2 px-3 bg-green-600 text-white rounded-xl hover:bg-green-700 transition-colors"
@@ -572,29 +603,76 @@ export default function ArchivePage() {
         </div>
       )}
 
-      {/* Image Zoom Modal */}
-      {zoomedImage && (
-        <div 
-          className="fixed inset-0 bg-black/90 flex items-center justify-center z-[9999] p-4"
-          onClick={() => setZoomedImage(null)}
-        >
-          <button
-            onClick={() => setZoomedImage(null)}
-            className="absolute top-4 right-4 p-3 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors touch-manipulation"
+      {/* Image Gallery Modal */}
+      {galleryView && (() => {
+        const archived = archivedProperties.find(item => item.propertyId === galleryView.propertyId)
+        if (!archived) return null
+        const propData = archived.propertyData
+        const images = propData.images || [propData.image]
+        const currentImage = images[galleryView.imageIndex]
+        
+        return (
+          <div 
+            className="fixed inset-0 bg-black/95 flex items-center justify-center z-[9999] p-4"
+            onClick={closeGallery}
           >
-            <X size={24} />
-          </button>
-          <img
-            src={zoomedImage}
-            alt="Property"
-            className="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          />
-          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 text-white/70 text-sm">
-            Tap outside or X to close
+            {/* Close Button */}
+            <button
+              onClick={closeGallery}
+              className="absolute top-4 right-4 p-3 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors touch-manipulation z-50"
+            >
+              <X size={24} />
+            </button>
+
+            {/* Image Container */}
+            <div className="flex items-center justify-center relative max-w-6xl max-h-[90vh]">
+              {/* Previous Button */}
+              {images.length > 1 && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handlePreviousImage()
+                  }}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40"
+                >
+                  <ChevronLeft size={28} />
+                </button>
+              )}
+
+              {/* Image */}
+              <div className="flex items-center justify-center overflow-auto max-w-full max-h-full">
+                <img
+                  src={currentImage}
+                  alt="Gallery"
+                  className="max-w-full max-h-[80vh] object-contain"
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </div>
+
+              {/* Next Button */}
+              {images.length > 1 && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handleNextImage()
+                  }}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40"
+                >
+                  <ChevronRight size={28} />
+                </button>
+              )}
+
+              {/* Bottom Controls */}
+              <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center space-x-4 bg-black/50 px-6 py-3 rounded-full z-40">
+                {/* Image Counter */}
+                <div className="text-white/80 text-sm font-medium">
+                  {galleryView.imageIndex + 1}/{images.length}
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        )
+      })()}
     </div>
   )
 }

@@ -178,6 +178,8 @@ export default function MapPage() {
   const [isClient, setIsClient] = useState(false)
   const [isAddMode, setIsAddMode] = useState(false)
   const [zoomedImage, setZoomedImage] = useState(null)
+  const [galleryView, setGalleryView] = useState(null) // {propertyId, imageIndex}
+
   const [mapZoom, setMapZoom] = useState(13)
   const [selectedImages, setSelectedImages] = useState([])
   const [popupImageIndices, setPopupImageIndices] = useState({})
@@ -301,7 +303,7 @@ export default function MapPage() {
         duration: 1.5
       })
       
-      // Open popup after animation completes
+      // Open popup after animation completes (1.5s) + buffer
       animationTimeoutId = setTimeout(() => {
         const marker = markerRefsObj.current[property.id]
         if (marker) {
@@ -313,7 +315,7 @@ export default function MapPage() {
             console.log('Could not open popup:', e)
           }
         }
-      }, 1700)
+      }, 2000)
     }
     
     // Start the zoom attempt after a short delay to ensure everything is loaded
@@ -361,13 +363,43 @@ export default function MapPage() {
     }
   }, [])
 
+  // Image gallery functions
+  const handleOpenImageGallery = (propertyId, imageIndex = 0) => {
+    setGalleryView({ propertyId, imageIndex })
+  }
+
+  const handlePreviousImage = () => {
+    if (!galleryView) return
+    const property = properties.find(p => p.id === galleryView.propertyId)
+    if (!property) return
+    const images = property.images || [property.image]
+    const newIndex = (galleryView.imageIndex - 1 + images.length) % images.length
+    setGalleryView({ ...galleryView, imageIndex: newIndex })
+  }
+
+  const handleNextImageGallery = () => {
+    if (!galleryView) return
+    const property = properties.find(p => p.id === galleryView.propertyId)
+    if (!property) return
+    const images = property.images || [property.image]
+    const newIndex = (galleryView.imageIndex + 1) % images.length
+    setGalleryView({ ...galleryView, imageIndex: newIndex })
+  }
+
+
+
+  const closeGallery = () => {
+    setGalleryView(null)
+  }
+
   const handleToggleAddMode = useCallback(() => {
     setIsAddMode(prev => !prev)
   }, [])
 
   const handleMapClick = useCallback((e) => {
     if (!isAddMode) return
-    if (user?.role !== 'admin' && user?.role !== 'super_admin') return
+    // Only admins may add markers — super_admin is read-only
+    if (user?.role !== 'admin') return
     
     const { lat, lng } = e.latlng
     setNewMarkerPosition([lat, lng])
@@ -391,8 +423,8 @@ export default function MapPage() {
     
     const totalImages = selectedImages.length + files.length
     
-    if (totalImages > 25) {
-      setImageError(`Maximum 25 images allowed. You tried to add ${files.length} but already have ${selectedImages.length}.`)
+    if (totalImages > 10) {
+      setImageError(`Maximum 10 images allowed. You tried to add ${files.length} but already have ${selectedImages.length}.`)
       return
     }
     
@@ -474,8 +506,8 @@ export default function MapPage() {
       return
     }
     
-    if (selectedImages.length > 25) {
-      setImageError('Maximum 25 images allowed')
+    if (selectedImages.length > 10) {
+      setImageError('Maximum 10 images allowed')
       return
     }
 
@@ -584,8 +616,8 @@ export default function MapPage() {
               <p className="text-gray-600 text-xs sm:text-sm">
                 {isAddMode 
                   ? 'Click on the map to place a marker' 
-                  : user?.role === 'admin' || user?.role === 'super_admin' 
-                    ? 'Use the + button to add properties' 
+                    : user?.role === 'admin'
+                    ? 'Use the + button to add properties'
                     : 'View property locations'
                 }
               </p>
@@ -623,7 +655,7 @@ export default function MapPage() {
             onLocate={handleLocate}
             onAddMarker={handleToggleAddMode}
             isAddMode={isAddMode}
-            canAdd={user?.role === 'admin' || user?.role === 'super_admin'}
+            canAdd={user?.role === 'admin'}
           />
           
           {/* Marker List Toggle Button (Super Admin Only) */}
@@ -668,7 +700,7 @@ export default function MapPage() {
             
             const redIcon = L?.divIcon({
               className: 'custom-marker',
-              html: `<div class="bg-accent w-8 h-8 rounded-full border-3 border-white flex items-center justify-center cursor-pointer hover:scale-110 transition-all duration-300" style="${highlightStyle}">
+              html: `<div class="w-8 h-8 rounded-full border-3 border-white flex items-center justify-center cursor-pointer hover:scale-110 transition-all duration-300" style="background:#EF4444; ${highlightStyle}">
                        <svg class="w-4 h-4 text-white fill-current" viewBox="0 0 24 24">
                          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
                        </svg>
@@ -705,7 +737,7 @@ export default function MapPage() {
                               src={currentImage} 
                               alt={property.title}
                               className="w-full h-36 object-cover rounded-t-lg cursor-pointer"
-                              onClick={() => setZoomedImage(currentImage)}
+                              onClick={() => handleOpenImageGallery(property.id, currentIndex)}
                             />
                             
                             {/* Navigation Arrows */}
@@ -738,7 +770,7 @@ export default function MapPage() {
                             )}
                             
                             <button
-                              onClick={() => setZoomedImage(currentImage)}
+                              onClick={() => handleOpenImageGallery(property.id, currentIndex)}
                               className="absolute top-2 right-2 p-2 bg-black/50 hover:bg-black/70 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity touch-manipulation"
                             >
                               <Maximize size={16} />
@@ -770,8 +802,8 @@ export default function MapPage() {
                           )}
                         </div>
                         <div className="flex items-center space-x-2 ml-2">
-                          {/* Archive Button - Only for property owners/super admin */}
-                          {(user?.role === 'super_admin' || property.addedBy === user?.id) && (
+                          {/* Archive Button - Only for property owners */}
+                          {property.addedBy === user?.id && (
                             <button
                               onClick={(e) => {
                                 e.stopPropagation()
@@ -787,15 +819,20 @@ export default function MapPage() {
                           <button
                             onClick={(e) => {
                               e.stopPropagation()
+                              // Super Admins are read-only and cannot add favorites
+                              if (user?.role === 'super_admin') return
                               toggleFavorite(property.id, user?.id)
                             }}
+                            title={user?.role === 'super_admin' ? 'Read-only' : 'Toggle favorite'}
                             className={`p-1.5 rounded-full transition-all duration-300 touch-manipulation ${
-                              isFavorite(property.id, user?.id)
+                              isFavorite(property.id, user?.id) && user?.role !== 'super_admin'
                                 ? 'bg-red-50 text-red-500 scale-110'
-                                : 'text-gray-400 hover:text-red-500 hover:bg-red-50 hover:scale-110'
+                                : user?.role === 'super_admin'
+                                  ? 'text-gray-300 opacity-70 cursor-not-allowed'
+                                  : 'text-gray-400 hover:text-red-500 hover:bg-red-50 hover:scale-110'
                             }`}
                           >
-                            <Heart size={16} className={isFavorite(property.id, user?.id) ? 'fill-current' : ''} />
+                            <Heart size={16} className={isFavorite(property.id, user?.id) && user?.role !== 'super_admin' ? 'fill-current' : ''} />
                           </button>
                         </div>
                       </div>
@@ -868,7 +905,7 @@ export default function MapPage() {
             
             const previewIcon = L?.divIcon({
               className: 'custom-marker-preview',
-              html: `<div class="bg-accent w-8 h-8 rounded-full border-3 border-white flex items-center justify-center cursor-pointer hover:scale-110 transition-all duration-300 opacity-70" style="box-shadow: 0 4px 14px rgba(239, 68, 68, 0.3);">
+              html: `<div class="w-8 h-8 rounded-full border-3 border-white flex items-center justify-center cursor-pointer hover:scale-110 transition-all duration-300 opacity-70" style="background:#EF4444; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.3);">
                        <svg class="w-4 h-4 text-white fill-current" viewBox="0 0 24 24">
                          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
                        </svg>
@@ -1037,7 +1074,7 @@ export default function MapPage() {
                     
                     {/* Image Counter */}
                     <p className="text-sm text-gray-500 mt-2">
-                      {selectedImages.length}/25 images selected
+                      {selectedImages.length}/10 images selected
                     </p>
                     
                     {/* Image Thumbnails Preview */}
@@ -1347,32 +1384,77 @@ export default function MapPage() {
         </div>
       )}
 
-      {/* Image Zoom Modal */}
-      {zoomedImage && (
-        <div 
-          className="fixed inset-0 bg-black/90 flex items-center justify-center z-[9999] p-4"
-          onClick={() => setZoomedImage(null)}
-        >
-          <button
-            onClick={() => setZoomedImage(null)}
-            className="absolute top-4 right-4 p-3 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors touch-manipulation"
+      {/* Image Gallery Modal */}
+      {galleryView && (() => {
+        const property = properties.find(p => p.id === galleryView.propertyId)
+        const images = property?.images || [property?.image]
+        const currentImage = images[galleryView.imageIndex]
+        
+        return (
+          <div 
+            className="fixed inset-0 bg-black/95 flex items-center justify-center z-[9999] p-4"
+            onClick={closeGallery}
           >
-            <X size={24} />
-          </button>
-          <img
-            src={zoomedImage}
-            alt="Property"
-            className="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          />
-          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 text-white/70 text-sm">
-            Tap outside or X to close
+            {/* Close Button */}
+            <button
+              onClick={closeGallery}
+              className="absolute top-4 right-4 p-3 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors touch-manipulation z-50"
+            >
+              <X size={24} />
+            </button>
+
+            {/* Image Container */}
+            <div className="flex items-center justify-center relative max-w-6xl max-h-[90vh]">
+              {/* Previous Button */}
+              {images.length > 1 && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handlePreviousImage()
+                  }}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40"
+                >
+                  <ChevronLeft size={28} />
+                </button>
+              )}
+
+              {/* Image */}
+              <div className="flex items-center justify-center overflow-auto max-w-full max-h-full">
+                <img
+                  src={currentImage}
+                  alt="Gallery"
+                  className="max-w-full max-h-[80vh] object-contain"
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </div>
+
+              {/* Next Button */}
+              {images.length > 1 && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handleNextImageGallery()
+                  }}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40"
+                >
+                  <ChevronRight size={28} />
+                </button>
+              )}
+
+              {/* Bottom Controls */}
+              <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center space-x-4 bg-black/50 px-6 py-3 rounded-full z-40">
+                {/* Image Counter */}
+                <div className="text-white/80 text-sm font-medium">
+                  {galleryView.imageIndex + 1}/{images.length}
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        )
+      })()}
 
       {/* City Land Properties Modal */}
-            {showCityModal && selectedCity && (
+      {showCityModal && selectedCity && (
               <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-2 sm:p-4">
                 <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
                   <div className="p-4 sm:p-6">
@@ -1478,6 +1560,6 @@ export default function MapPage() {
                 </div>
               </div>
             )}
-          </div>
-        )
-      }
+    </div>
+  )
+}

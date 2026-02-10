@@ -67,113 +67,152 @@ export const cities = [
 const mockProperties = [
   {
     id: 1,
-    title: 'Modern Villa in Duhok Center',
+    title: 'Luxury Modern Villa - Downtown Duhok',
     type: 'Villa',
     status: 'Sale',
-    price: 250000,
-    area: 300,
-    areaNumber: 'A-1',
-    rooms: 5,
-    bedrooms: 3,
-    bathrooms: 2,
+    price: 350000,
+    area: 400,
+    areaNumber: 'A-1001',
+    rooms: 6,
+    bedrooms: 4,
+    bathrooms: 3,
     floors: 2,
-    yearBuilt: 2020,
+    yearBuilt: 2022,
     facing: 'North',
     city: 'Downtown Duhok',
     lat: 36.8676,
     lng: 43.0059,
-    ownerName: 'Ahmad Hassan',
+    description: 'Stunning modern villa with panoramic views, spacious gardens, and premium finishes. Perfect for families seeking luxury and comfort.',
+    ownerName: 'Ahmad Hassan Al-Rasheed',
     ownerPhone: '+964 750 123 4567',
     images: [
-      'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=400',
-      'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=400',
-      'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=400'
+      'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=600',
+      'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=600',
+      'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=600',
+      'https://images.unsplash.com/photo-1570129477492-45c003cedd07?w=600',
+      'https://images.unsplash.com/photo-1552321554-5fefe8c9ef14?w=600',
+      'https://images.unsplash.com/photo-1600566753086-00c9c2b0b358?w=600',
+      'https://images.unsplash.com/photo-1576941089067-e96d80dd4d10?w=600',
+      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600',
+      'https://images.unsplash.com/photo-1600607688969-4e11a41bf1bf?w=600',
+      'https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=600'
     ],
     addedBy: 2,
     dateAdded: '2024-01-15'
   },
   {
     id: 2,
-    title: 'Family House Near University',
+    title: 'Spacious Family Home - University Area',
     type: 'House',
     status: 'Rent',
-    price: 800,
-    area: 200,
-    areaNumber: 'B-5',
-    rooms: 4,
-    bedrooms: 2,
+    price: 1200,
+    area: 250,
+    areaNumber: 'B-2005',
+    rooms: 5,
+    bedrooms: 3,
     bathrooms: 2,
     floors: 1,
-    yearBuilt: 2018,
+    yearBuilt: 2019,
     facing: 'South',
     city: 'University District',
     lat: 36.8542,
     lng: 43.0189,
-    ownerName: 'Sara Mohammed',
+    description: 'Well-maintained family home near university with excellent amenities, secure surroundings, and modern utilities. Ideal for expat families.',
+    ownerName: 'Sara Mohammed Abdullah',
     ownerPhone: '+964 751 987 6543',
     images: [
-      'https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=400',
-      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=400'
+      'https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=600',
+      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600',
+      'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=600',
+      'https://images.unsplash.com/photo-1570129477492-45c003cedd07?w=600',
+      'https://images.unsplash.com/photo-1552321554-5fefe8c9ef14?w=600',
+      'https://images.unsplash.com/photo-1600566753086-00c9c2b0b358?w=600',
+      'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=600',
+      'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=600',
+      'https://images.unsplash.com/photo-1576941089067-e96d80dd4d10?w=600',
+      'https://images.unsplash.com/photo-1600607688969-4e11a41bf1bf?w=600'
     ],
     addedBy: 2,
     dateAdded: '2024-01-20'
   },
   {
     id: 3,
-    title: 'Prime Land in Downtown Duhok',
-    type: 'Land',
+    title: 'Premium Apartment Complex - Downtown',
+    type: 'Apartment',
     status: 'Sale',
-    price: 150000,
-    area: 500,
-    areaNumber: 'A-2',
-    rooms: 0,
-    bedrooms: 0,
-    bathrooms: 0,
-    floors: 0,
-    yearBuilt: null,
+    price: 280000,
+    area: 180,
+    areaNumber: 'C-3010',
+    rooms: 4,
+    bedrooms: 2,
+    bathrooms: 2,
+    floors: 5,
+    yearBuilt: 2021,
     facing: 'East',
     city: 'Downtown Duhok',
     lat: 36.8690,
     lng: 43.0045,
-    ownerName: 'Mohammed Ali',
+    description: 'Modern apartment in upscale complex with 24-hour security, parking, gym, and rooftop lounge. Close to shopping and dining.',
+    ownerName: 'Mohammed Ali Hassan',
     ownerPhone: '+964 750 555 6666',
     images: [
-      'https://images.unsplash.com/photo-1500382017468-7049ead1998e?w=400'
+      'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=600',
+      'https://images.unsplash.com/photo-1512917774080-9a485dc8d008?w=600',
+      'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=600',
+      'https://images.unsplash.com/photo-1496307653316-b0dbc20e27b3?w=600',
+      'https://images.unsplash.com/photo-1543959588470-64cb83e1b8a7?w=600',
+      'https://images.unsplash.com/photo-1519052537078-e6302a4968d4?w=600',
+      'https://images.unsplash.com/photo-1554995207-c18360217e41?w=600',
+      'https://images.unsplash.com/photo-1520932057778-2f9fcc77af5d?w=600',
+      'https://images.unsplash.com/photo-1515263487990-61b07816b324?w=600',
+      'https://images.unsplash.com/photo-1536155365196-11520cea8e98?w=600'
     ],
     addedBy: 2,
     dateAdded: '2024-01-25'
   },
   {
     id: 4,
-    title: 'Agricultural Land in Akre',
-    type: 'Land',
+    title: 'Prime Commercial Building - Akre',
+    type: 'Building',
     status: 'Sale',
-    price: 80000,
-    area: 2000,
-    rooms: 0,
+    price: 450000,
+    area: 600,
+    areaNumber: 'D-4001',
+    rooms: 12,
     bedrooms: 0,
-    bathrooms: 0,
-    floors: 0,
-    yearBuilt: null,
+    bathrooms: 4,
+    floors: 4,
+    yearBuilt: 2020,
     facing: 'North',
     city: 'Akre',
     lat: 36.7265,
     lng: 43.4394,
-    ownerName: 'Hassan Ibrahim',
+    description: 'Multi-story commercial building with retail outlets, offices, and parking. High foot traffic area with excellent ROI potential.',
+    ownerName: 'Hassan Ibrahim Mahmoud',
     ownerPhone: '+964 751 222 3333',
     images: [
-      'https://images.unsplash.com/photo-1625246333195-78d9c38ad576?w=400'
+      'https://images.unsplash.com/photo-1486325212027-8081e485255e?w=600',
+      'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=600',
+      'https://images.unsplash.com/photo-1486323534023-a419a2a475cc?w=600',
+      'https://images.unsplash.com/photo-1486406146850-481cad720f4f?w=600',
+      'https://images.unsplash.com/photo-1486323534034-3c57f3cf498e?w=600',
+      'https://images.unsplash.com/photo-1486403391857-5d4a4e31aa59?w=600',
+      'https://images.unsplash.com/photo-1486323534049-1a91e9d457da?w=600',
+      'https://images.unsplash.com/photo-1486323533589-6a40adc60433?w=600',
+      'https://images.unsplash.com/photo-1486323534019-a14f6abb26ea?w=600',
+      'https://images.unsplash.com/photo-1486323533522-36de0f3baba6?w=600'
     ],
     addedBy: 2,
     dateAdded: '2024-02-01'
   },
   {
     id: 5,
-    title: 'Residential Land in University District',
+    title: 'Development Land - University District',
     type: 'Land',
     status: 'Sale',
-    price: 120000,
-    area: 400,
+    price: 175000,
+    area: 800,
+    areaNumber: 'E-5002',
     rooms: 0,
     bedrooms: 0,
     bathrooms: 0,
@@ -183,109 +222,198 @@ const mockProperties = [
     city: 'University District',
     lat: 36.8560,
     lng: 43.0170,
-    ownerName: 'Fatima Omar',
+    description: 'Large vacant land ideal for residential or commercial development. Close to university with high appreciation potential.',
+    ownerName: 'Fatima Omar Mohammed',
     ownerPhone: '+964 750 999 8888',
     images: [
-      'https://images.unsplash.com/photo-1500382017468-7049ead1998e?w=400'
+      'https://images.unsplash.com/photo-1500382017468-7049ead1998e?w=600',
+      'https://images.unsplash.com/photo-1625246333195-78d9c38ad576?w=600',
+      'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600',
+      'https://images.unsplash.com/photo-1500595046891-716986d342d7?w=600',
+      'https://images.unsplash.com/photo-1500603720222-65db513eee2b?w=600',
+      'https://images.unsplash.com/photo-1500451993987-c71033394307?w=600',
+      'https://images.unsplash.com/photo-1500451333852-f4d14326834d?w=600',
+      'https://images.unsplash.com/photo-1500451993987-531573787d49?w=600',
+      'https://images.unsplash.com/photo-1500403320340-351cc3c3dd0c?w=600',
+      'https://images.unsplash.com/photo-1500320315663-c8bb62b63360?w=600'
     ],
     addedBy: 2,
     dateAdded: '2024-02-05'
   },
   {
     id: 6,
-    title: 'Commercial Land in Zakho',
-    type: 'Land',
+    title: 'Boutique Hotel Building - Zakho',
+    type: 'Building',
     status: 'Sale',
-    price: 200000,
-    area: 1000,
-    rooms: 0,
+    price: 520000,
+    area: 1200,
+    areaNumber: 'F-6003',
+    rooms: 30,
     bedrooms: 0,
-    bathrooms: 0,
-    floors: 0,
-    yearBuilt: null,
+    bathrooms: 20,
+    floors: 6,
+    yearBuilt: 2018,
     facing: 'South',
     city: 'Zakho',
     lat: 37.1024,
     lng: 42.7077,
-    ownerName: 'Rashid Hassan',
+    description: 'Fully operational boutique hotel with restaurant, bar, spa, and event spaces. Strong rental income with tourism growth potential.',
+    ownerName: 'Rashid Hassan Saleh',
     ownerPhone: '+964 751 777 6666',
     images: [
-      'https://images.unsplash.com/photo-1625246333195-78d9c38ad576?w=400'
+      'https://images.unsplash.com/photo-1562832135-14a3bdc3d612?w=600',
+      'https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=600',
+      'https://images.unsplash.com/photo-1564078309130-c8e74ad4d970?w=600',
+      'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600',
+      'https://images.unsplash.com/photo-1631049535286-40d1c5514ffa?w=600',
+      'https://images.unsplash.com/photo-1631049534406-cfda655dc267?w=600',
+      'https://images.unsplash.com/photo-1566615419606-52b61eea2bde?w=600',
+      'https://images.unsplash.com/photo-1560448204-e02f11cb3801?w=600',
+      'https://images.unsplash.com/photo-1566605274945-5115f9b39752?w=600',
+      'https://images.unsplash.com/photo-1565182999555-2dd203b0f112?w=600'
     ],
     addedBy: 2,
     dateAdded: '2024-02-10'
   },
   {
     id: 7,
-    title: 'Hillside Land in Amedi',
-    type: 'Land',
+    title: 'Mountain View Villa - Amedi',
+    type: 'Villa',
     status: 'Sale',
-    price: 95000,
-    area: 1500,
-    rooms: 0,
-    bedrooms: 0,
-    bathrooms: 0,
-    floors: 0,
-    yearBuilt: null,
+    price: 380000,
+    area: 450,
+    areaNumber: 'G-7004',
+    rooms: 7,
+    bedrooms: 4,
+    bathrooms: 3,
+    floors: 2,
+    yearBuilt: 2021,
     facing: 'North',
     city: 'Amedi',
     lat: 36.8942,
     lng: 43.6854,
-    ownerName: 'Ahmed Rashid',
+    description: 'Spectacular villa with breathtaking mountain views, infinity pool, terraced gardens, and smart home automation throughout.',
+    ownerName: 'Ahmed Rashid Omar',
     ownerPhone: '+964 750 444 5555',
     images: [
-      'https://images.unsplash.com/photo-1625246333195-78d9c38ad576?w=400'
+      'https://images.unsplash.com/photo-1570129477492-45c003cedd07?w=600',
+      'https://images.unsplash.com/photo-1552321554-5fefe8c9ef14?w=600',
+      'https://images.unsplash.com/photo-1600566753086-00c9c2b0b358?w=600',
+      'https://images.unsplash.com/photo-1576941089067-e96d80dd4d10?w=600',
+      'https://images.unsplash.com/photo-1600607688969-4e11a41bf1bf?w=600',
+      'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=600',
+      'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=600',
+      'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=600',
+      'https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=600',
+      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600'
     ],
     addedBy: 2,
     dateAdded: '2024-02-15'
   },
   {
     id: 8,
-    title: 'Land Near Market in Downtown Duhok',
-    type: 'Land',
+    title: 'Spacious Rental House - Downtown Duhok',
+    type: 'House',
     status: 'Rent',
     price: 1500,
     area: 300,
-    rooms: 0,
-    bedrooms: 0,
-    bathrooms: 0,
-    floors: 0,
-    yearBuilt: null,
+    areaNumber: 'H-8005',
+    rooms: 5,
+    bedrooms: 3,
+    bathrooms: 2,
+    floors: 1,
+    yearBuilt: 2017,
     facing: 'East',
     city: 'Downtown Duhok',
     lat: 36.8705,
     lng: 43.0025,
-    ownerName: 'Leila Ahmed',
+    description: 'Large family home in premium location with garden, garage, and all modern conveniences. Perfect for discerning tenants.',
+    ownerName: 'Leila Ahmed Ibrahim',
     ownerPhone: '+964 751 333 4444',
     images: [
-      'https://images.unsplash.com/photo-1500382017468-7049ead1998e?w=400'
+      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600',
+      'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=600',
+      'https://images.unsplash.com/photo-1570129477492-45c003cedd07?w=600',
+      'https://images.unsplash.com/photo-1552321554-5fefe8c9ef14?w=600',
+      'https://images.unsplash.com/photo-1600566753086-00c9c2b0b358?w=600',
+      'https://images.unsplash.com/photo-1576941089067-e96d80dd4d10?w=600',
+      'https://images.unsplash.com/photo-1600607688969-4e11a41bf1bf?w=600',
+      'https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=600',
+      'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=600',
+      'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=600'
     ],
     addedBy: 2,
     dateAdded: '2024-02-18'
   },
   {
     id: 9,
-    title: 'Scenic Land in Akre',
-    type: 'Land',
+    title: 'Gated Community Estate - Akre',
+    type: 'Villa',
     status: 'Sale',
-    price: 90000,
-    area: 1800,
-    rooms: 0,
-    bedrooms: 0,
-    bathrooms: 0,
-    floors: 0,
-    yearBuilt: null,
+    price: 410000,
+    area: 500,
+    areaNumber: 'I-9006',
+    rooms: 8,
+    bedrooms: 5,
+    bathrooms: 4,
+    floors: 2,
+    yearBuilt: 2022,
     facing: 'South',
     city: 'Akre',
     lat: 36.7280,
     lng: 43.4410,
-    ownerName: 'Omar Karim',
+    description: 'Exclusive gated villa with private security, community amenities, championship golf course access, and tennis courts nearby.',
+    ownerName: 'Omar Karim Abdullah',
     ownerPhone: '+964 750 555 6666',
     images: [
-      'https://images.unsplash.com/photo-1625246333195-78d9c38ad576?w=400'
+      'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=600',
+      'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=600',
+      'https://images.unsplash.com/photo-1570129477492-45c003cedd07?w=600',
+      'https://images.unsplash.com/photo-1552321554-5fefe8c9ef14?w=600',
+      'https://images.unsplash.com/photo-1600566753086-00c9c2b0b358?w=600',
+      'https://images.unsplash.com/photo-1576941089067-e96d80dd4d10?w=600',
+      'https://images.unsplash.com/photo-1600607688969-4e11a41bf1bf?w=600',
+      'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=600',
+      'https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=600',
+      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=600'
     ],
     addedBy: 2,
     dateAdded: '2024-02-20'
+  },
+  {
+    id: 10,
+    title: 'Modern Studio Apartments - University Area',
+    type: 'Apartment',
+    status: 'Rent',
+    price: 650,
+    area: 120,
+    areaNumber: 'J-10007',
+    rooms: 2,
+    bedrooms: 1,
+    bathrooms: 1,
+    floors: 3,
+    yearBuilt: 2020,
+    facing: 'West',
+    city: 'University District',
+    lat: 36.8520,
+    lng: 43.0210,
+    description: 'Furnished studio apartment ideal for students and young professionals. Walking distance to university, shops, and restaurants.',
+    ownerName: 'Noor Majid Hassan',
+    ownerPhone: '+964 750 666 7777',
+    images: [
+      'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=600',
+      'https://images.unsplash.com/photo-1512917774080-9a485dc8d008?w=600',
+      'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=600',
+      'https://images.unsplash.com/photo-1496307653316-b0dbc20e27b3?w=600',
+      'https://images.unsplash.com/photo-1543959588470-64cb83e1b8a7?w=600',
+      'https://images.unsplash.com/photo-1519052537078-e6302a4968d4?w=600',
+      'https://images.unsplash.com/photo-1554995207-c18360217e41?w=600',
+      'https://images.unsplash.com/photo-1520932057778-2f9fcc77af5d?w=600',
+      'https://images.unsplash.com/photo-1515263487990-61b07816b324?w=600',
+      'https://images.unsplash.com/photo-1536155365196-11520cea8e98?w=600'
+    ],
+    addedBy: 2,
+    dateAdded: '2024-02-25'
   }
 ]
 
@@ -595,6 +723,9 @@ export const usePropertyStore = create((set, get) => ({
       },
 
       // Archive a property with owner history
+      // Supports infinite archive/restore cycles by appending ownerHistory,
+      // updating a snapshot of propertyData, marking current archived state,
+      // removing the property from active listings, and persisting archive.
       archiveProperty: (propertyId, ownerName, ownerPhone, soldPrice) => {
         set(state => {
           const property = state.properties.find(p => p.id === propertyId)
@@ -612,25 +743,47 @@ export const usePropertyStore = create((set, get) => ({
           }
 
           if (existingArchiveIndex >= 0) {
-            // Property already archived - add new owner to history
+            // Property already has an archive entry — append owner history,
+            // update the archived snapshot, mark as currently archived,
+            // and remove from active listings.
             const updatedArchived = [...state.archivedProperties]
+            const existing = updatedArchived[existingArchiveIndex]
+
             updatedArchived[existingArchiveIndex] = {
-              ...updatedArchived[existingArchiveIndex],
-              ownerHistory: [
-                ...updatedArchived[existingArchiveIndex].ownerHistory,
-                newOwnerEntry
-              ]
+              ...existing,
+              propertyData: { ...property },
+              ownerHistory: [...(existing.ownerHistory || []), newOwnerEntry],
+              restored: false
             }
-            return { archivedProperties: updatedArchived }
+
+            const updatedProperties = state.properties.filter(p => p.id !== propertyId)
+
+            // Persist archived properties
+            try {
+              saveToLocalStorage('propertyStore_archivedProperties', updatedArchived)
+            } catch (e) {
+              console.error('Failed to persist archived properties after archive', e)
+            }
+
+            return { archivedProperties: updatedArchived, properties: updatedProperties }
           } else {
             // First time archiving this property
+            const newArchived = [...state.archivedProperties, {
+              propertyId,
+              propertyData: { ...property },
+              ownerHistory: [newOwnerEntry],
+              restored: false
+            }]
+
+            // Persist archived properties
+            try {
+              saveToLocalStorage('propertyStore_archivedProperties', newArchived)
+            } catch (e) {
+              console.error('Failed to persist archived properties after archive', e)
+            }
+
             return {
-              archivedProperties: [...state.archivedProperties, {
-                propertyId,
-                propertyData: { ...property },
-                ownerHistory: [newOwnerEntry]
-              }],
-              // Remove from active listings if needed
+              archivedProperties: newArchived,
               properties: state.properties.filter(p => p.id !== propertyId)
             }
           }
@@ -638,6 +791,8 @@ export const usePropertyStore = create((set, get) => ({
       },
 
       // Restore archived property back to listings
+      // Keeps ownerHistory intact and marks the archived record as restored.
+      // Avoids creating duplicate properties on repeated restores.
       restoreProperty: (propertyId, newPrice, newOwnerName, newOwnerPhone) => {
         set(state => {
           const archivedItem = state.archivedProperties.find(
@@ -654,22 +809,42 @@ export const usePropertyStore = create((set, get) => ({
             ownerPhone: newOwnerPhone
           }
 
+          // Mark archived item as restored (preserve its ownerHistory for audit)
+          const updatedArchived = state.archivedProperties.map(item =>
+            item.propertyId === propertyId ? { ...item, restored: true } : item
+          )
+
+          // Remove any existing duplicate property (avoid duplicates on repeated restores)
+          const existingIndex = state.properties.findIndex(p => p.id === restoredProperty.id)
+          let updatedProperties = [...state.properties]
+          if (existingIndex >= 0) {
+            updatedProperties[existingIndex] = restoredProperty
+          } else {
+            updatedProperties = [...state.properties, restoredProperty]
+          }
+
+          // Persist archived properties to localStorage
+          try {
+            saveToLocalStorage('propertyStore_archivedProperties', updatedArchived)
+          } catch (e) {
+            console.error('Failed to persist archived properties after restore', e)
+          }
+
           return {
-            properties: [...state.properties, restoredProperty],
-            // Keep in archive for history tracking
-            archivedProperties: state.archivedProperties
+            properties: updatedProperties,
+            archivedProperties: updatedArchived
           }
         })
       },
 
-      // Get archived properties for user
+      // Get archived properties for user (exclude restored items)
       getArchivedProperties: (user) => {
         const { archivedProperties } = get()
         if (!user) return []
 
-        return archivedProperties.filter(item => 
-          item.propertyData.addedBy === user.id || user.role === 'super_admin'
-        )
+        return archivedProperties.filter(item => (
+          (item.propertyData.addedBy === user.id || user.role === 'super_admin') && !item.restored
+        ))
       },
 
       // Get owner history for an archived property

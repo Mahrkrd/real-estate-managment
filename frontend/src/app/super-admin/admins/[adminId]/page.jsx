@@ -83,18 +83,24 @@ export default function AdminProfilePage() {
     setTimeout(() => {
       try {
         if (mapRef.current) {
-          // Zoom to property location with smooth animation
+          // Zoom to property location with smooth animation (1.5 seconds)
           mapRef.current.flyTo([property.lat, property.lng], 17, {
-            duration: 1
+            duration: 1.5,
+            animate: true
           })
           
-          // Attempt to open popup if marker exists
+          // Attempt to open popup after flyTo animation completes + extra buffer
+          // flyTo takes 1.5 seconds, add 500ms buffer for marker to be fully rendered
           if (markersRef.current[propertyId]) {
             setTimeout(() => {
-              if (markersRef.current[propertyId] && markersRef.current[propertyId].openPopup) {
-                markersRef.current[propertyId].openPopup()
+              try {
+                if (markersRef.current[propertyId] && typeof markersRef.current[propertyId].openPopup === 'function') {
+                  markersRef.current[propertyId].openPopup()
+                }
+              } catch (e) {
+                console.warn('Could not open popup:', e)
               }
-            }, 500)
+            }, 2000)
           }
         }
       } catch (error) {
@@ -650,9 +656,15 @@ export default function AdminProfilePage() {
                             L = require('leaflet')
                           }
                           
+                          const isSelected = selectedPropertyId === marker.id
+                          
                           const markerIcon = L?.divIcon({
                             className: 'custom-marker',
-                            html: `<div class="bg-primary w-8 h-8 rounded-full border-3 border-white flex items-center justify-center cursor-pointer hover:scale-110 transition-all duration-300" style="box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);">
+                            html: `<div class="w-8 h-8 rounded-full border-3 border-white flex items-center justify-center cursor-pointer hover:scale-110 transition-all duration-300" style="background:#EF4444; box-shadow: ${
+                              isSelected 
+                                ? '0 0 0 8px rgba(59, 130, 246, 0.4), 0 4px 14px rgba(239, 68, 68, 0.8); transform: scale(1.3);'
+                                : '0 4px 14px rgba(59, 130, 246, 0.4);'
+                            }">
                                      <svg class="w-4 h-4 text-white fill-current" viewBox="0 0 24 24">
                                        <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
                                      </svg>
@@ -667,8 +679,10 @@ export default function AdminProfilePage() {
                               key={marker.id} 
                               position={[marker.lat, marker.lng]} 
                               icon={markerIcon}
-                              ref={el => {
-                                if (el) markersRef.current[marker.id] = el
+                              eventHandlers={{
+                                add: (event) => {
+                                  markersRef.current[marker.id] = event.target
+                                }
                               }}
                             >
                               <Popup className="custom-popup">

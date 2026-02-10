@@ -30,7 +30,7 @@ export default function SoldPage() {
   const [filteredProperties, setFilteredProperties] = useState([])
   const [viewMode, setViewMode] = useState('grid')
   const [searchTerm, setSearchTerm] = useState('')
-  const [zoomedImage, setZoomedImage] = useState(null)
+  const [galleryView, setGalleryView] = useState(null) // {propertyId, imageIndex}
   const [cardImageIndices, setCardImageIndices] = useState({})
   const [showArchiveModal, setShowArchiveModal] = useState(false)
   const [archivePropertyId, setArchivePropertyId] = useState(null)
@@ -124,6 +124,32 @@ export default function SoldPage() {
     setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
   }
 
+  const handleOpenImageGallery = (propertyId, imageIndex = 0) => {
+    setGalleryView({ propertyId, imageIndex })
+  }
+
+  const handlePreviousImage = () => {
+    if (!galleryView) return
+    const property = properties.find(p => p.id === galleryView.propertyId)
+    if (!property) return
+    const images = property.images || [property.image]
+    const newIndex = (galleryView.imageIndex - 1 + images.length) % images.length
+    setGalleryView({ ...galleryView, imageIndex: newIndex })
+  }
+
+  const handleNextImage = () => {
+    if (!galleryView) return
+    const property = properties.find(p => p.id === galleryView.propertyId)
+    if (!property) return
+    const images = property.images || [property.image]
+    const newIndex = (galleryView.imageIndex + 1) % images.length
+    setGalleryView({ ...galleryView, imageIndex: newIndex })
+  }
+
+  const closeGallery = () => {
+    setGalleryView(null)
+  }
+
   // Grid Card Component
   const PropertyCard = ({ property }) => {
     const images = property.images || [property.image]
@@ -139,10 +165,10 @@ export default function SoldPage() {
             src={currentImage}
             alt={property.title}
             className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300 cursor-pointer"
-            onClick={() => setZoomedImage(currentImage)}
+            onClick={() => handleOpenImageGallery(property.id, currentIndex)}
           />
-          
-          {/* Image Navigation */}
+
+          {/* Navigation Arrows */}
           {images.length > 1 && (
             <>
               <button
@@ -181,7 +207,7 @@ export default function SoldPage() {
 
           {/* Maximize Button */}
           <button
-            onClick={() => setZoomedImage(currentImage)}
+            onClick={() => handleOpenImageGallery(property.id, currentIndex)}
             className="absolute top-2 right-2 p-2 bg-black/50 hover:bg-black/70 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity touch-manipulation"
           >
             <Maximize size={16} />
@@ -281,7 +307,7 @@ export default function SoldPage() {
               src={currentImage}
               alt={property.title}
               className="w-full h-full object-cover cursor-pointer group-hover:scale-110 transition-transform"
-              onClick={() => setZoomedImage(currentImage)}
+              onClick={() => handleOpenImageGallery(property.id, currentIndex)}
             />
             <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
               <CheckCircle className="text-white" size={32} />
@@ -528,29 +554,75 @@ export default function SoldPage() {
         </div>
       )}
 
-      {/* Image Zoom Modal */}
-      {zoomedImage && (
-        <div 
-          className="fixed inset-0 bg-black/90 flex items-center justify-center z-[9999] p-4"
-          onClick={() => setZoomedImage(null)}
-        >
-          <button
-            onClick={() => setZoomedImage(null)}
-            className="absolute top-4 right-4 p-3 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors touch-manipulation"
+      {/* Image Gallery Modal */}
+      {galleryView && (() => {
+        const property = properties.find(p => p.id === galleryView.propertyId)
+        if (!property) return null
+        const images = property.images || [property.image]
+        const currentImage = images[galleryView.imageIndex]
+        
+        return (
+          <div 
+            className="fixed inset-0 bg-black/95 flex items-center justify-center z-[9999] p-4"
+            onClick={closeGallery}
           >
-            <X size={24} />
-          </button>
-          <img
-            src={zoomedImage}
-            alt="Property"
-            className="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          />
-          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 text-white/70 text-sm">
-            Tap outside or X to close
+            {/* Close Button */}
+            <button
+              onClick={closeGallery}
+              className="absolute top-4 right-4 p-3 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors touch-manipulation z-50"
+            >
+              <X size={24} />
+            </button>
+
+            {/* Image Container */}
+            <div className="flex items-center justify-center relative max-w-6xl max-h-[90vh]">
+              {/* Previous Button */}
+              {images.length > 1 && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handlePreviousImage()
+                  }}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40"
+                >
+                  <ChevronLeft size={28} />
+                </button>
+              )}
+
+              {/* Image */}
+              <div className="flex items-center justify-center overflow-auto max-w-full max-h-full">
+                <img
+                  src={currentImage}
+                  alt="Gallery"
+                  className="max-w-full max-h-[80vh] object-contain"
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </div>
+
+              {/* Next Button */}
+              {images.length > 1 && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handleNextImage()
+                  }}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40"
+                >
+                  <ChevronRight size={28} />
+                </button>
+              )}
+
+              {/* Bottom Controls */}
+              <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center space-x-4 bg-black/50 px-6 py-3 rounded-full z-40">
+                {/* Image Counter */}
+                <div className="text-white/80 text-sm font-medium">
+                  {galleryView.imageIndex + 1}/{images.length}
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        )
+      })()}
     </div>
   )
 }
