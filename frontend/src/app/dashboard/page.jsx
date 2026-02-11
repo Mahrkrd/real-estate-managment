@@ -13,7 +13,10 @@ import {
   Home,
   Calendar,
   Eye,
-  Building
+  Building,
+  ArrowRight,
+  Plus,
+  ChevronRight,
 } from 'lucide-react'
 
 export default function DashboardPage() {
@@ -37,11 +40,9 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!user) return
 
-    // Get properties based on user role
     const properties = getProperties(user)
     const admins = user.role === 'super_admin' ? getAdmins() : []
     
-    // Calculate property statistics
     const forSale = properties.filter(p => p.status === 'Sale')
     const forRent = properties.filter(p => p.status === 'Rent')
     const totalValue = forSale.reduce((sum, p) => sum + p.price, 0)
@@ -65,205 +66,274 @@ export default function DashboardPage() {
     }
   }, [user, getProperties, getAdmins])
 
-  const StatCard = ({ icon: Icon, title, value, subtitle, color = 'blue' }) => (
-    <div className="bg-white rounded-lg shadow-md border-l-4 border-accent hover:shadow-lg transition-all duration-300 p-6 hover:-translate-y-1">
-      <div className="flex items-center">
-        <div className={`p-3 rounded-lg ${
-          color === 'green' ? 'bg-green-50' :
-          color === 'blue' ? 'bg-blue-50' :
-          color === 'purple' ? 'bg-purple-50' :
-          'bg-primary-50'
-        }`}>
-          <Icon className={`h-6 w-6 ${
-            color === 'green' ? 'text-green-600' :
-            color === 'blue' ? 'text-blue-600' :
-            color === 'purple' ? 'text-purple-600' :
-            'text-primary-600'
-          }`} />
-        </div>
-        <div className="ml-4 flex-1">
-          <p className="text-sm font-semibold text-text-light uppercase tracking-wide">{title}</p>
-          <p className="text-2xl font-bold text-primary mt-1">{value}</p>
-          {subtitle && <p className="text-xs text-text-light mt-1">{subtitle}</p>}
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <div className="bg-white border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">
+                {t('dashboard.welcomeBack')}, {user?.name}
+              </h1>
+              <p className="text-gray-500 mt-1">
+                {user?.role === 'super_admin' 
+                  ? t('dashboard.manageOffice')
+                  : t('dashboard.manageListings')
+                }
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <button 
+                onClick={() => router.push('/listings')}
+                className="flex items-center gap-2 px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors font-medium"
+              >
+                <Eye size={18} />
+                <span className="hidden sm:inline">{t('navigation.listings')}</span>
+              </button>
+              <button 
+                onClick={() => router.push('/map')}
+                className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-700 transition-colors font-medium"
+              >
+                <Plus size={18} />
+                <span className="hidden sm:inline">Add Property</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
-  )
 
-  return (
-    <div className="space-y-8">
-      {/* Premium Header */}
-      <div className="bg-gradient-to-r from-primary-800 via-primary-700 to-primary-900 rounded-lg shadow-lg p-8 text-white">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-4xl font-bold font-heading">
-              {t('dashboard.welcomeBack')}, {user?.name}!
-            </h1>
-            <p className="text-primary-100 mt-2 text-lg">
-              {user?.role === 'super_admin' 
-                ? t('dashboard.manageOffice')
-                : t('dashboard.manageListings')
-              }
-            </p>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        {/* Stats Grid */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Total Properties */}
+          <div className="bg-white rounded-xl p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <div className="w-10 h-10 flex items-center justify-center bg-blue-50 rounded-lg">
+                <Building size={20} className="text-blue-600" />
+              </div>
+            </div>
+            <div className="mt-4">
+              <p className="text-2xl font-bold text-gray-900">{stats.totalProperties}</p>
+              <p className="text-sm text-gray-500 mt-0.5">{t('dashboard.totalProperties')}</p>
+            </div>
           </div>
-          <div className="hidden md:flex items-center space-x-4">
+
+          {/* For Sale */}
+          <div className="bg-white rounded-xl p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <div className="w-10 h-10 flex items-center justify-center bg-emerald-50 rounded-lg">
+                <Home size={20} className="text-emerald-600" />
+              </div>
+            </div>
+            <div className="mt-4">
+              <p className="text-2xl font-bold text-gray-900">{stats.forSale}</p>
+              <p className="text-sm text-gray-500 mt-0.5">{t('dashboard.forSaleLabel')}</p>
+            </div>
+          </div>
+
+          {/* For Rent */}
+          <div className="bg-white rounded-xl p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <div className="w-10 h-10 flex items-center justify-center bg-violet-50 rounded-lg">
+                <Calendar size={20} className="text-violet-600" />
+              </div>
+            </div>
+            <div className="mt-4">
+              <p className="text-2xl font-bold text-gray-900">{stats.forRent}</p>
+              <p className="text-sm text-gray-500 mt-0.5">{t('dashboard.forRentLabel')}</p>
+            </div>
+          </div>
+
+          {/* Total Value */}
+          <div className="bg-white rounded-xl p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <div className="w-10 h-10 flex items-center justify-center bg-amber-50 rounded-lg">
+                <DollarSign size={20} className="text-amber-600" />
+              </div>
+            </div>
+            <div className="mt-4">
+              <p className="text-2xl font-bold text-gray-900">${(stats.totalValue / 1000).toFixed(0)}K</p>
+              <p className="text-sm text-gray-500 mt-0.5">{t('dashboard.propertyValue')}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Super Admin Stats */}
+        {user?.role === 'super_admin' && (
+          <div className="grid grid-cols-2 gap-4">
+            <div className="bg-white rounded-xl p-5 shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 flex items-center justify-center bg-indigo-50 rounded-lg">
+                  <Users size={20} className="text-indigo-600" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-gray-900">{adminStats.totalAdmins}</p>
+                  <p className="text-sm text-gray-500">{t('dashboard.totalAdmins')}</p>
+                </div>
+              </div>
+            </div>
+            <div className="bg-white rounded-xl p-5 shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 flex items-center justify-center bg-teal-50 rounded-lg">
+                  <TrendingUp size={20} className="text-teal-600" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-gray-900">{adminStats.activeAdmins}</p>
+                  <p className="text-sm text-gray-500">{t('dashboard.activeAdmins')}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Main Content Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Recent Properties */}
+          <div className="lg:col-span-2 bg-white rounded-xl shadow-sm">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+              <h2 className="font-semibold text-gray-900">{t('dashboard.recentProperties')}</h2>
+              <button 
+                onClick={() => router.push('/listings')}
+                className="text-sm text-primary hover:text-primary-700 font-medium flex items-center gap-1"
+              >
+                {t('dashboard.viewAll')}
+                <ChevronRight size={16} />
+              </button>
+            </div>
+
+            {stats.recentProperties.length === 0 ? (
+              <div className="p-8 text-center">
+                <div className="w-12 h-12 mx-auto mb-3 flex items-center justify-center bg-gray-100 rounded-full">
+                  <Building size={24} className="text-gray-400" />
+                </div>
+                <h3 className="font-medium text-gray-900 mb-1">{t('dashboard.noProperties')}</h3>
+                <p className="text-sm text-gray-500 mb-4">{t('dashboard.startAdding')}</p>
+                <button 
+                  onClick={() => router.push('/map')}
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white text-sm rounded-lg hover:bg-primary-700 transition-colors"
+                >
+                  <Plus size={16} />
+                  {t('dashboard.addPropertyOnMap')}
+                </button>
+              </div>
+            ) : (
+              <div className="divide-y divide-gray-100">
+                {stats.recentProperties.map(property => {
+                  const images = property.images || [property.image]
+                  const currentImage = images[0]
+                  
+                  return (
+                    <div 
+                      key={property.id} 
+                      className="flex items-center gap-4 px-5 py-4 hover:bg-gray-50 transition-colors cursor-pointer"
+                      onClick={() => router.push(`/map?propertyId=${property.id}`)}
+                    >
+                      <img 
+                        src={currentImage || property.image} 
+                        alt={property.title}
+                        className="w-14 h-14 rounded-lg object-cover bg-gray-100 flex-shrink-0"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-gray-900 truncate">{property.title}</p>
+                        <p className="text-sm text-gray-500">{property.type} · {property.area}m²</p>
+                      </div>
+                      <div className="text-right flex-shrink-0">
+                        <p className="font-semibold text-gray-900">${property.price.toLocaleString()}</p>
+                        <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded ${
+                          property.status === 'Sale' 
+                            ? 'bg-emerald-100 text-emerald-700' 
+                            : 'bg-blue-100 text-blue-700'
+                        }`}>
+                          {property.status}
+                        </span>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Quick Actions */}
+          <div className="space-y-4">
+            <h2 className="font-semibold text-gray-900 px-1">Quick Actions</h2>
+            
             <button 
               onClick={() => router.push('/map')}
-              className="px-6 py-2.5 bg-white text-primary rounded-lg hover:bg-accent hover:text-white transition-all duration-300 font-medium shadow-md hover:shadow-lg"
+              className="w-full bg-white rounded-xl p-5 shadow-sm text-left hover:shadow-md transition-shadow group"
             >
-              <MapPin className="inline w-4 h-4 mr-2" />
-              {t('actions.viewOnMap')}
+              <div className="flex items-start gap-4">
+                <div className="w-10 h-10 flex items-center justify-center bg-primary-50 rounded-lg group-hover:bg-primary-100 transition-colors">
+                  <MapPin size={20} className="text-primary" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-medium text-gray-900">{t('dashboard.addPropertyOnMap')}</h3>
+                  <p className="text-sm text-gray-500 mt-0.5">{t('dashboard.clickToAdd')}</p>
+                </div>
+                <ArrowRight size={18} className="text-gray-400 group-hover:text-primary transition-colors mt-1" />
+              </div>
             </button>
+
             <button 
               onClick={() => router.push('/listings')}
-              className="px-6 py-2.5 bg-accent text-primary rounded-lg hover:bg-accent-600 transition-all duration-300 font-medium shadow-md hover:shadow-lg"
+              className="w-full bg-white rounded-xl p-5 shadow-sm text-left hover:shadow-md transition-shadow group"
             >
-              <Eye className="inline w-4 h-4 mr-2" />
-              {t('navigation.listings')}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Statistics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard
-          icon={Building}
-          title={t('dashboard.totalProperties')}
-          value={stats.totalProperties}
-          subtitle={t('dashboard.activeListings')}
-        />
-        <StatCard
-          icon={Home}
-          title={t('dashboard.forSaleLabel')}
-          value={stats.forSale}
-          subtitle={t('dashboard.available')}
-          color="accent"
-        />
-        <StatCard
-          icon={Calendar}
-          title={t('dashboard.forRentLabel')}
-          value={stats.forRent}
-          subtitle={t('property.forRent')}
-          color="green"
-        />
-        <StatCard
-          icon={DollarSign}
-          title={t('dashboard.title')}
-          value={`$${stats.totalValue.toLocaleString()}`}
-          subtitle={t('dashboard.propertyValue')}
-          color="purple"
-        />
-      </div>
-
-      {/* Super Admin Stats */}
-      {user?.role === 'super_admin' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <StatCard
-            icon={Users}
-            title={t('dashboard.totalAdmins')}
-            value={adminStats.totalAdmins}
-            subtitle={t('dashboard.systemUsers')}
-          />
-          <StatCard
-            icon={TrendingUp}
-            title={t('dashboard.activeAdmins')}
-            value={adminStats.activeAdmins}
-            subtitle={t('dashboard.adminUsers')}
-            color="accent"
-          />
-        </div>
-      )}
-
-      {/* Recent Properties */}
-      <div className="bg-white rounded-lg shadow-md border-l-4 border-accent p-6">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold text-primary font-heading">{t('dashboard.recentProperties')}</h2>
-          <button 
-            onClick={() => router.push('/listings')}
-            className="text-accent hover:text-accent-600 font-semibold transition-colors"
-          >
-            {t('dashboard.viewAll')} →
-          </button>
-        </div>
-
-        {stats.recentProperties.length === 0 ? (
-          <div className="text-center py-12">
-            <Building className="mx-auto h-12 w-12 text-primary-200 mb-4" />
-            <h3 className="text-lg font-semibold text-primary mb-2">{t('dashboard.noProperties')}</h3>
-            <p className="text-text-light mb-6">{t('dashboard.startAdding')}</p>
-            <button 
-              onClick={() => router.push('/map')}
-              className="px-6 py-3 bg-primary text-white rounded-lg hover:bg-primary-700 transition-all duration-300 font-medium"
-            >
-              <MapPin className="inline w-4 h-4 mr-2" />
-              {t('dashboard.addPropertyOnMap')}
-            </button>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {stats.recentProperties.map(property => {
-              const images = property.images || [property.image]
-              const currentImage = images[0]
-              
-              return (
-                <div key={property.id} className="flex items-center space-x-4 p-4 bg-surface rounded-lg hover:bg-primary-50 transition-colors cursor-pointer border border-primary-100">
-                  <img 
-                    src={currentImage || property.image} 
-                    alt={property.title}
-                    className="w-16 h-16 rounded-lg object-cover shadow-sm"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-primary truncate">{property.title}</p>
-                    <p className="text-xs text-text-light">{property.type} • {property.area}m²</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm font-bold text-primary">${property.price.toLocaleString()}</p>
-                    <p className={`text-xs font-semibold ${property.status === 'Sale' ? 'text-green-600' : 'text-blue-600'}`}>{property.status}</p>
-                  </div>
-                  <button 
-                    onClick={() => router.push('/map')}
-                    className="p-2 text-primary-300 hover:text-accent hover:bg-accent/10 rounded-lg transition-colors"
-                  >
-                    <MapPin size={16} />
-                  </button>
+              <div className="flex items-start gap-4">
+                <div className="w-10 h-10 flex items-center justify-center bg-emerald-50 rounded-lg group-hover:bg-emerald-100 transition-colors">
+                  <Building size={20} className="text-emerald-600" />
                 </div>
-              )
-            })}
+                <div className="flex-1">
+                  <h3 className="font-medium text-gray-900">{t('dashboard.browseListings')}</h3>
+                  <p className="text-sm text-gray-500 mt-0.5">{t('dashboard.viewManage')}</p>
+                </div>
+                <ArrowRight size={18} className="text-gray-400 group-hover:text-emerald-600 transition-colors mt-1" />
+              </div>
+            </button>
+
+            {user?.role === 'super_admin' && (
+              <button 
+                onClick={() => router.push('/super-admin/admins')}
+                className="w-full bg-white rounded-xl p-5 shadow-sm text-left hover:shadow-md transition-shadow group"
+              >
+                <div className="flex items-start gap-4">
+                  <div className="w-10 h-10 flex items-center justify-center bg-violet-50 rounded-lg group-hover:bg-violet-100 transition-colors">
+                    <Users size={20} className="text-violet-600" />
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="font-medium text-gray-900">{t('dashboard.manageAdmins')}</h3>
+                    <p className="text-sm text-gray-500 mt-0.5">{t('dashboard.manageAdminsDesc')}</p>
+                  </div>
+                  <ArrowRight size={18} className="text-gray-400 group-hover:text-violet-600 transition-colors mt-1" />
+                </div>
+              </button>
+            )}
+
+            {/* Stats Summary Card */}
+            <div className="bg-gradient-to-br from-primary to-primary-800 rounded-xl p-5 text-white">
+              <h3 className="font-medium mb-3">Portfolio Summary</h3>
+              <div className="space-y-2">
+                <div className="flex justify-between items-center">
+                  <span className="text-primary-100 text-sm">Total Listings</span>
+                  <span className="font-semibold">{stats.totalProperties}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-primary-100 text-sm">For Sale</span>
+                  <span className="font-semibold">{stats.forSale}</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-primary-100 text-sm">For Rent</span>
+                  <span className="font-semibold">{stats.forRent}</span>
+                </div>
+                <div className="border-t border-primary-600 my-2"></div>
+                <div className="flex justify-between items-center">
+                  <span className="text-primary-100 text-sm">Total Value</span>
+                  <span className="font-bold text-lg">${stats.totalValue.toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
           </div>
-        )}
-      </div>
-
-      {/* Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <button 
-          onClick={() => router.push('/map')}
-          className="bg-white rounded-lg shadow-md border-l-4 border-accent p-6 text-left hover:shadow-lg transition-all duration-300 hover:-translate-y-1 group"
-        >
-          <MapPin className="h-8 w-8 text-primary mb-4 group-hover:scale-110 transition-transform" />
-          <h3 className="text-lg font-semibold text-primary mb-2 font-heading">{t('dashboard.addPropertyOnMap')}</h3>
-          <p className="text-text-light">{t('dashboard.clickToAdd')}</p>
-        </button>
-
-        <button 
-          onClick={() => router.push('/listings')}
-          className="bg-white rounded-lg shadow-md border-l-4 border-accent p-6 text-left hover:shadow-lg transition-all duration-300 hover:-translate-y-1 group"
-        >
-          <Building className="h-8 w-8 text-accent mb-4 group-hover:scale-110 transition-transform" />
-          <h3 className="text-lg font-semibold text-primary mb-2 font-heading">{t('dashboard.browseListings')}</h3>
-          <p className="text-text-light">{t('dashboard.viewManage')}</p>
-        </button>
-
-        {user?.role === 'super_admin' && (
-          <button 
-            onClick={() => router.push('/admins')}
-            className="bg-white rounded-lg shadow-md border-l-4 border-accent p-6 text-left hover:shadow-lg transition-all duration-300 hover:-translate-y-1 group"
-          >
-            <Users className="h-8 w-8 text-primary mb-4 group-hover:scale-110 transition-transform" />
-            <h3 className="text-lg font-semibold text-primary mb-2 font-heading">{t('dashboard.manageAdmins')}</h3>
-            <p className="text-text-light">{t('dashboard.manageAdminsDesc')}</p>
-          </button>
-        )}
+        </div>
       </div>
     </div>
   )

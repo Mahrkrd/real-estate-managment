@@ -13,25 +13,33 @@ import {
   ChevronDown,
   ChevronUp,
   Search,
-  Grid,
+  LayoutGrid,
   List,
   X,
-  Plus,
+  RotateCcw,
   Maximize,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  TrendingUp,
+  User,
+  Clock,
+  FileText,
+  ShoppingBag,
+  Bed,
+  Bath,
+  Square
 } from 'lucide-react'
 
-export default function ArchivePage() {
+export default function SalesArchivePage() {
   const router = useRouter()
   const { user } = useAuthStore()
   const { t } = useLanguageStore()
-  const { getArchivedProperties, getArchiveHistory, getArchivedPropertyData, restoreProperty } = usePropertyStore()
+  const { getArchivedProperties, restoreProperty } = usePropertyStore()
   const [archivedProperties, setArchivedProperties] = useState([])
   const [filteredProperties, setFilteredProperties] = useState([])
   const [viewMode, setViewMode] = useState('grid')
   const [searchTerm, setSearchTerm] = useState('')
-  const [galleryView, setGalleryView] = useState(null) // {propertyId, imageIndex}
+  const [galleryView, setGalleryView] = useState(null)
   const [cardImageIndices, setCardImageIndices] = useState({})
   const [expandedProperty, setExpandedProperty] = useState(null)
   const [showRestoreModal, setShowRestoreModal] = useState(false)
@@ -42,11 +50,32 @@ export default function ArchivePage() {
     ownerPhone: ''
   })
 
+  // Stats
+  const [stats, setStats] = useState({
+    totalSales: 0,
+    totalRevenue: 0,
+    avgSalePrice: 0
+  })
+
   useEffect(() => {
     if (user) {
       const archived = getArchivedProperties(user)
       setArchivedProperties(archived)
       setFilteredProperties(archived)
+      
+      // Calculate stats
+      let totalRevenue = 0
+      archived.forEach(item => {
+        item.ownerHistory?.forEach(owner => {
+          totalRevenue += parseFloat(owner.soldPrice) || 0
+        })
+      })
+      
+      setStats({
+        totalSales: archived.length,
+        totalRevenue,
+        avgSalePrice: archived.length > 0 ? totalRevenue / archived.length : 0
+      })
     }
   }, [user, getArchivedProperties])
 
@@ -59,8 +88,8 @@ export default function ArchivePage() {
         const propData = item.propertyData
         return (
           propData.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          propData.city.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          item.ownerHistory.some(owner => owner.ownerName.toLowerCase().includes(searchTerm.toLowerCase()))
+          propData.city?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          item.ownerHistory?.some(owner => owner.ownerName.toLowerCase().includes(searchTerm.toLowerCase()))
         )
       })
     }
@@ -68,9 +97,7 @@ export default function ArchivePage() {
     setFilteredProperties(filtered)
   }, [searchTerm, archivedProperties])
 
-  const getCardImageIndex = (propertyId) => {
-    return cardImageIndices[propertyId] || 0
-  }
+  const getCardImageIndex = (propertyId) => cardImageIndices[propertyId] || 0
 
   const nextCardImage = (propertyId, totalImages) => {
     setCardImageIndices(prev => ({
@@ -88,7 +115,7 @@ export default function ArchivePage() {
 
   const handleRestoreClick = (propertyId) => {
     const archived = archivedProperties.find(a => a.propertyId === propertyId)
-    const ownerHistory = archived.ownerHistory
+    const ownerHistory = archived?.ownerHistory
     const lastOwner = ownerHistory && ownerHistory.length > 0 
       ? ownerHistory[ownerHistory.length - 1]
       : null
@@ -103,7 +130,6 @@ export default function ArchivePage() {
   }
 
   const handleRestoreSubmit = () => {
-    // Only allow non-super_admin users to perform restore
     if (user?.role === 'super_admin') return
 
     if (restorePropertyId && restoreData.price && restoreData.ownerName && restoreData.ownerPhone) {
@@ -146,173 +172,161 @@ export default function ArchivePage() {
     setGalleryView({ ...galleryView, imageIndex: newIndex })
   }
 
-  const closeGallery = () => {
-    setGalleryView(null)
-  }
-
+  const closeGallery = () => setGalleryView(null)
   const closeRestoreModal = () => {
     setShowRestoreModal(false)
     setRestorePropertyId(null)
     setRestoreData({ price: '', ownerName: '', ownerPhone: '' })
   }
 
-  // Grid Card Component
+  const formatDate = (dateStr) => {
+    const date = new Date(dateStr)
+    return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+  }
+
+  // Property Card Component
   const PropertyCard = ({ item }) => {
     const propData = item.propertyData
     const images = propData.images || [propData.image]
     const currentIndex = getCardImageIndex(propData.id)
     const currentImage = images[currentIndex]
-    const ownerHistory = item.ownerHistory
+    const ownerHistory = item.ownerHistory || []
+    const latestSale = ownerHistory[ownerHistory.length - 1]
     const isExpanded = expandedProperty === propData.id
 
     return (
-      <div className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300 group relative">
-        {/* Archive Badge */}
-        <div className="absolute top-4 left-4 z-10">
-          <span className="px-3 py-1 rounded-full text-xs font-medium bg-purple-600 text-white flex items-center space-x-1">
-            <Building size={12} />
-            <span>Archived</span>
-          </span>
-        </div>
-
-        {/* Property Image Carousel */}
-        <div className="relative h-48 overflow-hidden">
+      <div className="bg-white rounded-2xl shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden group">
+        {/* Image */}
+        <div className="relative h-48 overflow-hidden bg-gray-100">
           <img
             src={currentImage}
             alt={propData.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300 cursor-pointer"
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 cursor-pointer"
             onClick={() => handleOpenImageGallery(propData.id, currentIndex)}
           />
           
-          {/* Navigation Arrows */}
+          {/* Navigation */}
           {images.length > 1 && (
             <>
               <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  prevCardImage(propData.id, images.length)
-                }}
-                className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors touch-manipulation z-10"
+                onClick={(e) => { e.stopPropagation(); prevCardImage(propData.id, images.length) }}
+                className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors opacity-0 group-hover:opacity-100"
               >
                 <ChevronLeft size={16} />
               </button>
               <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  nextCardImage(propData.id, images.length)
-                }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors touch-manipulation z-10"
+                onClick={(e) => { e.stopPropagation(); nextCardImage(propData.id, images.length) }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors opacity-0 group-hover:opacity-100"
               >
                 <ChevronRight size={16} />
               </button>
-              
-              {/* Image Counter */}
-              <div className="absolute bottom-4 right-4 px-2 py-0.5 bg-black/60 text-white text-xs rounded-full z-10">
+              <div className="absolute bottom-3 right-3 px-2 py-0.5 bg-black/60 text-white text-xs rounded-full">
                 {currentIndex + 1}/{images.length}
               </div>
             </>
           )}
           
+          {/* Sold Badge */}
+          <div className="absolute top-3 left-3">
+            <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-emerald-600 to-emerald-700 text-white flex items-center gap-1.5 shadow-lg">
+              <ShoppingBag size={12} />
+              SOLD
+            </span>
+          </div>
+          
           <button
             onClick={() => handleOpenImageGallery(propData.id, currentIndex)}
-            className="absolute top-4 right-4 p-2 bg-black/50 hover:bg-black/70 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity touch-manipulation z-10"
+            className="absolute top-3 right-3 p-2 bg-black/50 hover:bg-black/70 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-all"
           >
             <Maximize size={14} />
           </button>
-          
-          <div className="absolute bottom-4 left-4 z-10">
-            <span className="px-3 py-1 rounded-full text-xs font-medium bg-white text-text shadow-md">
-              {propData.type}
-            </span>
-          </div>
         </div>
 
-        {/* Property Details */}
-        <div className="p-6">
-          <h3 className="text-lg font-bold text-text mb-2 group-hover:text-primary transition-colors">
-            {propData.title}
-          </h3>
-
-          <div className="flex items-center space-x-2 text-sm text-gray-600 mb-4">
-            <MapPin size={14} />
-            <span>{propData.city}</span>
+        {/* Content */}
+        <div className="p-5">
+          {/* Title & Type */}
+          <div className="flex items-start justify-between mb-2">
+            <h3 className="text-lg font-bold text-gray-900 line-clamp-1 flex-1">{propData.title}</h3>
+            <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded ml-2">{propData.type}</span>
           </div>
 
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center space-x-2">
-              <DollarSign size={18} className="text-primary" />
-              <span className="text-xl font-bold text-primary">
-                ${propData.price.toLocaleString()}
-              </span>
-            </div>
-            <span className="text-gray-600">{propData.area}m²</span>
+          {/* Location */}
+          <div className="flex items-center text-sm text-gray-500 mb-3">
+            <MapPin size={14} className="mr-1" />
+            <span>{propData.city || 'Location N/A'}</span>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 mb-4">
-            <div className="text-center p-2 bg-gray-50 rounded-xl">
-              <p className="text-xs text-gray-500">Rooms</p>
-              <p className="font-semibold text-text">{propData.rooms}</p>
-            </div>
-            <div className="text-center p-2 bg-gray-50 rounded-xl">
-              <p className="text-xs text-gray-500">Bedrooms</p>
-              <p className="font-semibold text-text">{propData.bedrooms}</p>
-            </div>
-            <div className="text-center p-2 bg-gray-50 rounded-xl">
-              <p className="text-xs text-gray-500">Bathrooms</p>
-              <p className="font-semibold text-text">{propData.bathrooms}</p>
-            </div>
+          {/* Quick Stats */}
+          <div className="flex items-center gap-3 text-sm text-gray-600 mb-4 pb-4 border-b border-gray-100">
+            <span className="flex items-center gap-1"><Bed size={14} className="text-gray-400" /> {propData.bedrooms}</span>
+            <span className="flex items-center gap-1"><Bath size={14} className="text-gray-400" /> {propData.bathrooms}</span>
+            <span className="flex items-center gap-1"><Square size={14} className="text-gray-400" /> {propData.area}m²</span>
           </div>
 
-          {/* Owner History Section */}
-          <div className="border-t pt-4 mb-4">
-            <button
-              onClick={() => setExpandedProperty(isExpanded ? null : propData.id)}
-              className="w-full flex items-center justify-between py-2 px-3 bg-gray-50 hover:bg-gray-100 rounded-xl transition-colors"
-            >
-              <span className="font-medium text-sm text-text">
-                Owner History ({ownerHistory.length})
-              </span>
-              {isExpanded ? (
-                <ChevronUp size={16} className="text-primary" />
-              ) : (
-                <ChevronDown size={16} className="text-gray-500" />
-              )}
-            </button>
+          {/* Sale Info */}
+          {latestSale && (
+            <div className="bg-gradient-to-r from-emerald-50 to-teal-50 rounded-xl p-4 mb-4 border border-emerald-100">
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-xs font-medium text-emerald-700 flex items-center gap-1">
+                  <TrendingUp size={12} />
+                  Sale Price
+                </span>
+                <span className="text-xs text-gray-500">{formatDate(latestSale.soldDate)}</span>
+              </div>
+              <p className="text-2xl font-bold text-emerald-700">${parseFloat(latestSale.soldPrice).toLocaleString()}</p>
+              <div className="mt-2 pt-2 border-t border-emerald-100">
+                <p className="text-sm text-gray-600 flex items-center gap-1">
+                  <User size={12} />
+                  <span className="font-medium">{latestSale.ownerName}</span>
+                </p>
+                <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
+                  <Phone size={10} />
+                  {latestSale.ownerPhone}
+                </p>
+              </div>
+            </div>
+          )}
 
-            {isExpanded && (
-              <div className="mt-3 space-y-3 max-h-64 overflow-y-auto">
-                {ownerHistory.map((owner, idx) => (
-                  <div key={idx} className="p-3 bg-purple-50 rounded-lg border border-purple-200">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="font-semibold text-sm text-text">
-                        Owner {ownerHistory.length - idx}
-                      </span>
-                      <span className="text-xs text-gray-500">
-                        {new Date(owner.soldDate).toLocaleDateString()}
-                      </span>
-                    </div>
-                    <div className="space-y-1 text-sm">
-                      <p className="text-gray-700"><span className="font-medium">Name:</span> {owner.ownerName}</p>
-                      <p className="text-gray-700"><span className="font-medium">Phone:</span> {owner.ownerPhone}</p>
-                      <p className="text-green-600 font-medium">
-                        <DollarSign size={12} className="inline mr-1" />
-                        ${owner.soldPrice.toLocaleString()}
+          {/* Owner History Toggle */}
+          {ownerHistory.length > 1 && (
+            <div className="mb-4">
+              <button
+                onClick={() => setExpandedProperty(isExpanded ? null : propData.id)}
+                className="w-full flex items-center justify-between py-2 px-3 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors text-sm"
+              >
+                <span className="font-medium text-gray-700 flex items-center gap-2">
+                  <Clock size={14} />
+                  Sale History ({ownerHistory.length})
+                </span>
+                {isExpanded ? <ChevronUp size={16} className="text-gray-500" /> : <ChevronDown size={16} className="text-gray-400" />}
+              </button>
+
+              {isExpanded && (
+                <div className="mt-2 space-y-2 max-h-48 overflow-y-auto">
+                  {ownerHistory.slice(0, -1).reverse().map((owner, idx) => (
+                    <div key={idx} className="p-3 bg-gray-50 rounded-lg text-sm border border-gray-100">
+                      <div className="flex justify-between items-center mb-1">
+                        <span className="font-medium text-gray-700">{owner.ownerName}</span>
+                        <span className="text-xs text-gray-400">{formatDate(owner.soldDate)}</span>
+                      </div>
+                      <p className="text-emerald-600 font-semibold">
+                        ${parseFloat(owner.soldPrice).toLocaleString()}
                       </p>
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
-          {/* Restore Button */}
-          {propData.addedBy === user?.id && (
+          {/* Actions */}
+          {propData.addedBy === user?.id && user?.role !== 'super_admin' && (
             <button
               onClick={() => handleRestoreClick(propData.id)}
-              className="w-full flex items-center justify-center space-x-2 py-2 px-3 bg-green-600 text-white rounded-xl hover:bg-green-700 transition-colors"
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-primary text-white rounded-xl hover:bg-primary-700 transition-colors font-medium text-sm"
             >
-              <Plus size={14} />
-              <span>Restore to Listings</span>
+              <RotateCcw size={16} />
+              Restore to Listings
             </button>
           )}
         </div>
@@ -320,284 +334,250 @@ export default function ArchivePage() {
     )
   }
 
-  // List Item Component
+  // List View Component
   const PropertyListItem = ({ item }) => {
     const propData = item.propertyData
     const images = propData.images || [propData.image]
     const currentImage = images[0]
-    const ownerHistory = item.ownerHistory
-    const isExpanded = expandedProperty === propData.id
+    const ownerHistory = item.ownerHistory || []
+    const latestSale = ownerHistory[ownerHistory.length - 1]
 
     return (
-      <div className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 p-4 sm:p-6">
-        <div className="flex flex-col sm:flex-row sm:items-start space-y-4 sm:space-y-0 sm:space-x-4">
-          {/* Property Image */}
-          <div className="relative w-full sm:w-32 h-40 sm:h-32 flex-shrink-0 bg-gray-200 rounded-xl overflow-hidden group">
-            <img
-              src={currentImage}
-              alt={propData.title}
-              className="w-full h-full object-cover group-hover:scale-110 transition-transform cursor-pointer"
-              onClick={() => handleOpenImageGallery(propData.id, currentIndex)}
-            />
-            <div className="absolute top-2 left-2">
-              <span className="px-3 py-1 rounded-full text-xs font-medium bg-purple-600 text-white flex items-center space-x-1">
-                <Building size={12} />
-                <span>Archived</span>
-              </span>
+      <div className="bg-white rounded-xl shadow-sm hover:shadow-md transition-all p-4 flex gap-4">
+        {/* Image */}
+        <div className="relative w-32 h-24 flex-shrink-0 rounded-lg overflow-hidden bg-gray-100 group">
+          <img
+            src={currentImage}
+            alt={propData.title}
+            className="w-full h-full object-cover cursor-pointer"
+            onClick={() => handleOpenImageGallery(propData.id, 0)}
+          />
+          <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-600 text-white">
+            SOLD
+          </span>
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start justify-between">
+            <div className="min-w-0 flex-1">
+              <h3 className="font-semibold text-gray-900 truncate">{propData.title}</h3>
+              <p className="text-sm text-gray-500 flex items-center gap-1 mt-0.5">
+                <MapPin size={12} /> {propData.city}
+              </p>
             </div>
-          </div>
-
-          {/* Property Details */}
-          <div className="flex-1 min-w-0">
-            <h3 className="text-lg font-bold text-text mb-2">{propData.title}</h3>
-
-            <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600 mb-4">
-              <div className="flex items-center space-x-1">
-                <MapPin size={14} />
-                <span>{propData.city}</span>
+            {latestSale && (
+              <div className="text-right ml-3">
+                <p className="text-lg font-bold text-emerald-600">${parseFloat(latestSale.soldPrice).toLocaleString()}</p>
+                <p className="text-xs text-gray-400">{formatDate(latestSale.soldDate)}</p>
               </div>
-              <div className="flex items-center space-x-1">
-                <Building size={14} />
-                <span>{propData.area}m²</span>
-              </div>
-              <div className="flex items-center space-x-1">
-                <Calendar size={14} />
-                <span>{propData.yearBuilt}</span>
-              </div>
-            </div>
-
-            <div className="mb-4">
-              <div className="flex items-center space-x-2">
-                <DollarSign size={16} className="text-primary" />
-                <span className="text-lg font-bold text-primary">
-                  ${propData.price.toLocaleString()}
-                </span>
-              </div>
-            </div>
-
-            {/* Owner History */}
-            <div className="mb-4">
-              <button
-                onClick={() => setExpandedProperty(isExpanded ? null : propData.id)}
-                className="w-full flex items-center justify-between py-2 px-3 bg-gray-50 hover:bg-gray-100 rounded-xl transition-colors"
-              >
-                <span className="font-medium text-sm text-text">
-                  Owner History ({ownerHistory.length})
-                </span>
-                {isExpanded ? (
-                  <ChevronUp size={16} className="text-primary" />
-                ) : (
-                  <ChevronDown size={16} className="text-gray-500" />
-                )}
-              </button>
-
-              {isExpanded && (
-                <div className="mt-3 space-y-3 max-h-48 overflow-y-auto">
-                  {ownerHistory.map((owner, idx) => (
-                    <div key={idx} className="p-3 bg-purple-50 rounded-lg border border-purple-200">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="font-semibold text-sm text-text">
-                          Owner {ownerHistory.length - idx}
-                        </span>
-                        <span className="text-xs text-gray-500">
-                          {new Date(owner.soldDate).toLocaleDateString()}
-                        </span>
-                      </div>
-                      <div className="space-y-1 text-sm">
-                        <p className="text-gray-700"><span className="font-medium">Name:</span> {owner.ownerName}</p>
-                        <p className="text-gray-700"><span className="font-medium">Phone:</span> {owner.ownerPhone}</p>
-                        <p className="text-green-600 font-medium">
-                          <DollarSign size={12} className="inline mr-1" />
-                          ${owner.soldPrice.toLocaleString()}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Restore Button */}
-            {propData.addedBy === user?.id && (
-              <button
-                onClick={() => handleRestoreClick(propData.id)}
-                className="w-full flex items-center justify-center space-x-2 py-2 px-3 bg-green-600 text-white rounded-xl hover:bg-green-700 transition-colors"
-              >
-                <Plus size={14} />
-                <span>Restore to Listings</span>
-              </button>
             )}
           </div>
+          
+          {latestSale && (
+            <div className="flex items-center gap-4 mt-2 text-sm text-gray-600">
+              <span className="flex items-center gap-1"><User size={12} /> {latestSale.ownerName}</span>
+              <span className="flex items-center gap-1"><Phone size={12} /> {latestSale.ownerPhone}</span>
+            </div>
+          )}
         </div>
+
+        {/* Actions */}
+        {propData.addedBy === user?.id && user?.role !== 'super_admin' && (
+          <button
+            onClick={() => handleRestoreClick(propData.id)}
+            className="self-center px-4 py-2 bg-primary/10 text-primary rounded-lg hover:bg-primary/20 transition-colors text-sm font-medium flex items-center gap-1.5"
+          >
+            <RotateCcw size={14} />
+            Restore
+          </button>
+        )}
       </div>
     )
   }
 
   return (
-    <div className="space-y-6">
+    <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <div className="bg-white rounded-2xl shadow-lg p-6">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
-          <div>
-            <h1 className="text-2xl font-bold text-text mb-2">Archived Properties</h1>
-            <p className="text-gray-600">
-              {user?.role === 'super_admin' 
-                ? `All archived properties (${filteredProperties.length} of ${archivedProperties.length})`
-                : `Your archived properties (${filteredProperties.length} of ${archivedProperties.length})`
-              }
-            </p>
-          </div>
-          <div className="flex items-center space-x-3">
-            {/* View Mode Toggle */}
-            <div className="flex items-center bg-gray-100 rounded-xl p-1">
+      <div className="bg-white border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+          {/* Title */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
+                  <ShoppingBag className="w-5 h-5 text-white" />
+                </div>
+                Sales Archive
+              </h1>
+              <p className="text-gray-500 mt-1">
+                {filteredProperties.length} {filteredProperties.length === 1 ? 'property' : 'properties'} sold
+              </p>
+            </div>
+            
+            {/* View Toggle */}
+            <div className="flex items-center bg-gray-100 rounded-lg p-1">
               <button
                 onClick={() => setViewMode('grid')}
-                className={`p-2 rounded-lg transition-colors ${
-                  viewMode === 'grid' ? 'bg-white shadow-sm text-primary' : 'text-gray-500'
-                }`}
+                className={`p-2 rounded-md transition-colors ${viewMode === 'grid' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}
               >
-                <Grid size={16} />
+                <LayoutGrid size={18} />
               </button>
               <button
                 onClick={() => setViewMode('list')}
-                className={`p-2 rounded-lg transition-colors ${
-                  viewMode === 'list' ? 'bg-white shadow-sm text-primary' : 'text-gray-500'
-                }`}
+                className={`p-2 rounded-md transition-colors ${viewMode === 'list' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}
               >
-                <List size={16} />
+                <List size={18} />
               </button>
             </div>
           </div>
-        </div>
 
-        {/* Search */}
-        <div className="mt-6">
+          {/* Stats */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+            <div className="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-xl p-4 border border-emerald-100">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-emerald-700 font-medium">Total Sales</p>
+                  <p className="text-2xl font-bold text-emerald-800">{stats.totalSales}</p>
+                </div>
+                <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center">
+                  <FileText className="w-6 h-6 text-emerald-600" />
+                </div>
+              </div>
+            </div>
+            
+            <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-4 border border-blue-100">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-blue-700 font-medium">Total Revenue</p>
+                  <p className="text-2xl font-bold text-blue-800">${stats.totalRevenue.toLocaleString()}</p>
+                </div>
+                <div className="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
+                  <DollarSign className="w-6 h-6 text-blue-600" />
+                </div>
+              </div>
+            </div>
+            
+            <div className="bg-gradient-to-br from-purple-50 to-violet-50 rounded-xl p-4 border border-purple-100">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-purple-700 font-medium">Avg. Sale Price</p>
+                  <p className="text-2xl font-bold text-purple-800">${Math.round(stats.avgSalePrice).toLocaleString()}</p>
+                </div>
+                <div className="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center">
+                  <TrendingUp className="w-6 h-6 text-purple-600" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Search */}
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
-              placeholder="Search archived properties..."
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
+              placeholder="Search sold properties..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-colors"
             />
           </div>
         </div>
       </div>
 
       {/* Content */}
-      {archivedProperties.length === 0 ? (
-        <div className="bg-white rounded-2xl shadow-lg p-12 text-center">
-          <Building size={48} className="mx-auto text-gray-400 mb-4" />
-          <h3 className="text-xl font-semibold text-text mb-2">No Archived Properties</h3>
-          <p className="text-gray-600">
-            Properties will appear here when you move sold listings to the archive.
-          </p>
-        </div>
-      ) : (
-        <>
-          {/* Results count */}
-          <div className="text-sm text-gray-600">
-            Showing {filteredProperties.length} of {archivedProperties.length} archived properties
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+        {filteredProperties.length === 0 ? (
+          <div className="bg-white rounded-2xl shadow-sm p-12 text-center">
+            <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center bg-emerald-100 rounded-full">
+              <ShoppingBag className="w-8 h-8 text-emerald-600" />
+            </div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-1">No Sales Yet</h3>
+            <p className="text-gray-500">
+              Properties will appear here once you complete a sale from the listings page.
+            </p>
           </div>
+        ) : viewMode === 'grid' ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredProperties.map(item => (
+              <PropertyCard key={item.propertyId} item={item} />
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {filteredProperties.map(item => (
+              <PropertyListItem key={item.propertyId} item={item} />
+            ))}
+          </div>
+        )}
+      </div>
 
-          {/* Grid View */}
-          {viewMode === 'grid' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredProperties.map(item => (
-                <PropertyCard key={item.propertyId} item={item} />
-              ))}
-            </div>
-          )}
-
-          {/* List View */}
-          {viewMode === 'list' && (
-            <div className="space-y-4">
-              {filteredProperties.map(item => (
-                <PropertyListItem key={item.propertyId} item={item} />
-              ))}
-            </div>
-          )}
-        </>
-      )}
-
-      {/* Restore Property Modal */}
+      {/* Restore Modal */}
       {showRestoreModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full mx-4 overflow-hidden">
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold text-text">Restore to Listings</h2>
-                <button
-                  onClick={closeRestoreModal}
-                  className="p-2 hover:bg-gray-100 rounded-xl transition-colors"
-                >
-                  <X size={20} />
-                </button>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                <RotateCcw className="w-5 h-5 text-primary" />
+                Restore to Listings
+              </h2>
+              <button onClick={closeRestoreModal} className="p-1 hover:bg-gray-100 rounded-lg transition-colors">
+                <X size={20} className="text-gray-500" />
+              </button>
+            </div>
+            
+            <p className="text-gray-600 mb-4 text-sm">
+              Update the property information to restore it to active listings.
+            </p>
+            
+            <div className="space-y-3 mb-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">New Price ($) *</label>
+                <input
+                  type="number"
+                  value={restoreData.price}
+                  onChange={(e) => setRestoreData({ ...restoreData, price: e.target.value })}
+                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                  placeholder="250000"
+                />
               </div>
-              
-              <p className="text-gray-600 mb-4">
-                Update property information before restoring to active listings:
-              </p>
-              
-              <div className="space-y-4 mb-6">
-                <div>
-                  <label className="block text-sm font-medium text-text mb-2">
-                    Property Price ($) *
-                  </label>
-                  <input
-                    type="number"
-                    value={restoreData.price}
-                    onChange={(e) => setRestoreData({ ...restoreData, price: e.target.value })}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
-                    placeholder="250000"
-                    autoFocus
-                  />
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-text mb-2">
-                    Current Owner Name *
-                  </label>
-                  <input
-                    type="text"
-                    value={restoreData.ownerName}
-                    onChange={(e) => setRestoreData({ ...restoreData, ownerName: e.target.value })}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
-                    placeholder="Owner name"
-                  />
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-text mb-2">
-                    Current Owner Phone *
-                  </label>
-                  <input
-                    type="tel"
-                    value={restoreData.ownerPhone}
-                    onChange={(e) => setRestoreData({ ...restoreData, ownerPhone: e.target.value })}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
-                    placeholder="+964 750 000 0000"
-                  />
-                </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Owner Name *</label>
+                <input
+                  type="text"
+                  value={restoreData.ownerName}
+                  onChange={(e) => setRestoreData({ ...restoreData, ownerName: e.target.value })}
+                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                  placeholder="Owner name"
+                />
               </div>
-              
-              <div className="flex space-x-3">
-                <button
-                  onClick={closeRestoreModal}
-                  className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors touch-manipulation"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleRestoreSubmit}
-                  disabled={!restoreData.price || !restoreData.ownerName || !restoreData.ownerPhone}
-                  className="flex-1 px-4 py-3 bg-green-600 text-white rounded-xl hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2 touch-manipulation"
-                >
-                  <Plus size={16} />
-                  <span>Restore</span>
-                </button>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Owner Phone *</label>
+                <input
+                  type="tel"
+                  value={restoreData.ownerPhone}
+                  onChange={(e) => setRestoreData({ ...restoreData, ownerPhone: e.target.value })}
+                  className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+                  placeholder="+964 750 000 0000"
+                />
               </div>
+            </div>
+            
+            <div className="flex gap-3">
+              <button
+                onClick={closeRestoreModal}
+                className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleRestoreSubmit}
+                disabled={!restoreData.price || !restoreData.ownerName || !restoreData.ownerPhone}
+                className="flex-1 px-4 py-2.5 bg-primary text-white rounded-xl hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 font-medium"
+              >
+                <RotateCcw size={16} />
+                Restore
+              </button>
             </div>
           </div>
         </div>
@@ -612,62 +592,41 @@ export default function ArchivePage() {
         const currentImage = images[galleryView.imageIndex]
         
         return (
-          <div 
-            className="fixed inset-0 bg-black/95 flex items-center justify-center z-[9999] p-4"
-            onClick={closeGallery}
-          >
-            {/* Close Button */}
+          <div className="fixed inset-0 bg-black/95 flex items-center justify-center z-50" onClick={closeGallery}>
             <button
               onClick={closeGallery}
-              className="absolute top-4 right-4 p-3 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors touch-manipulation z-50"
+              className="absolute top-4 right-4 w-10 h-10 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors"
             >
-              <X size={24} />
+              <X size={20} />
             </button>
 
-            {/* Image Container */}
-            <div className="flex items-center justify-center relative max-w-6xl max-h-[90vh]">
-              {/* Previous Button */}
+            <div className="relative max-w-5xl w-full px-16">
               {images.length > 1 && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    handlePreviousImage()
-                  }}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40"
-                >
-                  <ChevronLeft size={28} />
-                </button>
+                <>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); handlePreviousImage() }}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors"
+                  >
+                    <ChevronLeft size={24} />
+                  </button>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); handleNextImage() }}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors"
+                  >
+                    <ChevronRight size={24} />
+                  </button>
+                </>
               )}
-
-              {/* Image */}
-              <div className="flex items-center justify-center overflow-auto max-w-full max-h-full">
-                <img
-                  src={currentImage}
-                  alt="Gallery"
-                  className="max-w-full max-h-[80vh] object-contain"
-                  onClick={(e) => e.stopPropagation()}
-                />
-              </div>
-
-              {/* Next Button */}
-              {images.length > 1 && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    handleNextImage()
-                  }}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40"
-                >
-                  <ChevronRight size={28} />
-                </button>
-              )}
-
-              {/* Bottom Controls */}
-              <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center space-x-4 bg-black/50 px-6 py-3 rounded-full z-40">
-                {/* Image Counter */}
-                <div className="text-white/80 text-sm font-medium">
-                  {galleryView.imageIndex + 1}/{images.length}
-                </div>
+              
+              <img
+                src={currentImage}
+                alt="Gallery"
+                className="max-h-[85vh] w-full object-contain"
+                onClick={(e) => e.stopPropagation()}
+              />
+              
+              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 bg-black/50 text-white text-sm rounded-full">
+                {galleryView.imageIndex + 1} / {images.length}
               </div>
             </div>
           </div>

@@ -719,7 +719,8 @@ export const usePropertyStore = create((set, get) => ({
       // Get property by ID
       getPropertyById: (id) => {
         const { properties } = get()
-        return properties.find(property => property.id === id)
+        const numId = typeof id === 'string' ? parseInt(id, 10) : id
+        return properties.find(property => property.id === numId || property.id === id)
       },
 
       // Archive a property with owner history

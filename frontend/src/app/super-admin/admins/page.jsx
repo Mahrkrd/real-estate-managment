@@ -20,6 +20,13 @@ export default function SuperAdminAdminsPage() {
   const [admins, setAdmins] = useState([])
   const [adminStats, setAdminStats] = useState({})
   const [loading, setLoading] = useState(true)
+  const { addLocalAdmin, findLocalUserByEmail } = useAuthStore()
+  const { addAdmin } = useAdminStore()
+
+  // Form state for creating admin
+  const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' })
+  const [formError, setFormError] = useState(null)
+  const [formLoading, setFormLoading] = useState(false)
 
   useEffect(() => {
     // Check if super admin
@@ -51,6 +58,64 @@ export default function SuperAdminAdminsPage() {
     setAdminStats(stats)
     setLoading(false)
   }, [user, getAdmins, getProperties, getArchivedProperties, router])
+
+  // Refresh admins when store changes or after creation
+  useEffect(() => {
+    setAdmins(getAdmins())
+  }, [getAdmins])
+
+  const handleCreateAdmin = async (e) => {
+    e.preventDefault()
+    setFormError(null)
+
+    if (!form.email || !form.password || !form.confirm) {
+      setFormError('Email and password are required')
+      return
+    }
+    if (form.password !== form.confirm) {
+      setFormError('Passwords do not match')
+      return
+    }
+
+    // Check uniqueness in frontend store
+    const existing = getAdmins().find(a => a.email === form.email) || findLocalUserByEmail(form.email)
+    if (existing) {
+      setFormError('An account with this email already exists')
+      return
+    }
+
+    setFormLoading(true)
+    // Try backend API first
+    try {
+      const res = await fetch('/api/admins', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: form.name, email: form.email, password: form.password })
+      })
+
+      if (res.ok) {
+        const created = await res.json()
+        // Update frontend admin store
+        addAdmin({ name: created.name || form.name, email: created.email })
+        setForm({ name: '', email: '', password: '', confirm: '' })
+        setFormLoading(false)
+        setAdmins(getAdmins())
+        return
+      }
+
+      // If backend returns validation error, show it
+      const err = await res.json().catch(() => ({ message: 'Failed to create on server' }))
+      // Fallback to local creation if server not available
+      throw new Error(err.message || 'Server error')
+    } catch (e) {
+      // Fallback: add local admin for dev/demo
+      const local = addLocalAdmin({ name: form.name || '', email: form.email, password: form.password })
+      addAdmin({ name: local.name || form.email.split('@')[0], email: local.email })
+      setForm({ name: '', email: '', password: '', confirm: '' })
+      setFormLoading(false)
+      setAdmins(getAdmins())
+    }
+  }
 
   if (loading) {
     return (
@@ -150,6 +215,50 @@ export default function SuperAdminAdminsPage() {
           })}
         </div>
       )}
+
+      {/* Create Admin Form (Super Admin Only) */}
+      <div className="bg-white rounded-2xl shadow-lg p-6">
+        <h2 className="text-lg font-semibold mb-3">Create New Admin</h2>
+        {formError && <div className="text-sm text-red-600 mb-2">{formError}</div>}
+        <form onSubmit={handleCreateAdmin} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input
+            type="text"
+            placeholder="Admin Name (optional)"
+            value={form.name}
+            onChange={(e) => setForm({...form, name: e.target.value})}
+            className="px-3 py-2 border rounded-lg"
+          />
+          <input
+            type="email"
+            placeholder="Admin Email"
+            value={form.email}
+            onChange={(e) => setForm({...form, email: e.target.value})}
+            className="px-3 py-2 border rounded-lg"
+            required
+          />
+          <input
+            type="password"
+            placeholder="Password"
+            value={form.password}
+            onChange={(e) => setForm({...form, password: e.target.value})}
+            className="px-3 py-2 border rounded-lg"
+            required
+          />
+          <input
+            type="password"
+            placeholder="Confirm Password"
+            value={form.confirm}
+            onChange={(e) => setForm({...form, confirm: e.target.value})}
+            className="px-3 py-2 border rounded-lg"
+            required
+          />
+          <div className="sm:col-span-2">
+            <button type="submit" disabled={formLoading} className="px-4 py-2 bg-primary text-white rounded-lg">
+              {formLoading ? 'Creating...' : 'Create Admin'}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   )
 }

@@ -1,7 +1,7 @@
 {
-  "/map/page": "app/map/page.js",
   "/listings/page": "app/listings/page.js",
-  "/dashboard/page": "app/dashboard/page.js",
+  "/favorites/page": "app/favorites/page.js",
   "/archive/page": "app/archive/page.js",
-  "/favorites/page": "app/favorites/page.js"
+  "/dashboard/page": "app/dashboard/page.js",
+  "/listings/sale/[id]/page": "app/listings/sale/[id]/page.js"
 }

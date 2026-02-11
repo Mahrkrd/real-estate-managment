@@ -1,7 +1,18 @@
 import { create } from 'zustand'
 
-// Mock users data - Private system for Super Admin + Admin only
-const mockUsers = [
+// Load persisted mock users if available (dev-only mock auth)
+let storedMockUsers = []
+try {
+  if (typeof window !== 'undefined') {
+    const raw = localStorage.getItem('mock-users')
+    if (raw) storedMockUsers = JSON.parse(raw)
+  }
+} catch (e) {
+  console.error('Failed to parse mock-users from localStorage', e)
+}
+
+// Default mock users
+const defaultMockUsers = [
   {
     id: 1,
     name: 'Super Admin',
@@ -19,6 +30,8 @@ const mockUsers = [
     createdAt: '2024-01-05'
   }
 ]
+
+const mockUsers = (storedMockUsers && storedMockUsers.length > 0) ? storedMockUsers : defaultMockUsers
 
 export const useAuthStore = create(
   (set, get) => ({
@@ -58,8 +71,16 @@ export const useAuthStore = create(
       try {
         // Simulate API call delay
         await new Promise(resolve => setTimeout(resolve, 800))
-        
-        const user = mockUsers.find(u => u.email === email && u.password === password)
+        // First check persisted mock users
+        let users = mockUsers
+        try {
+          const raw = localStorage.getItem('mock-users')
+          if (raw) users = JSON.parse(raw)
+        } catch (e) {
+          // ignore
+        }
+
+        const user = users.find(u => u.email === email && u.password === password)
         
         if (!user) {
           throw new Error('Invalid email or password')
@@ -126,6 +147,42 @@ export const useAuthStore = create(
     isAdmin: () => {
       const state = get()
       return state.user?.role === 'admin'
+    }
+,
+
+    // Add a local admin to mock users (dev fallback) and persist
+    addLocalAdmin: ({ name, email, password }) => {
+      const newAdmin = {
+        id: Date.now(),
+        name,
+        email,
+        password,
+        role: 'admin',
+        createdAt: new Date().toISOString().split('T')[0]
+      }
+
+      try {
+        const raw = localStorage.getItem('mock-users')
+        const list = raw ? JSON.parse(raw) : mockUsers.slice()
+        list.push(newAdmin)
+        localStorage.setItem('mock-users', JSON.stringify(list))
+      } catch (e) {
+        // Fallback: push to in-memory mockUsers
+        try { mockUsers.push(newAdmin) } catch (e) {}
+      }
+
+      return newAdmin
+    },
+
+    // Helper to find a local user by email
+    findLocalUserByEmail: (email) => {
+      try {
+        const raw = localStorage.getItem('mock-users')
+        const list = raw ? JSON.parse(raw) : mockUsers
+        return list.find(u => u.email === email)
+      } catch (e) {
+        return mockUsers.find(u => u.email === email)
+      }
     }
   })
 )
