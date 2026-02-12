@@ -514,9 +514,9 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
                 <Building2 className="w-10 h-10 text-white" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold">قفیسنگەها مکتب</h1>
+                <h1 className="text-2xl font-bold">نووسینگەها مکتب</h1>
                 <p className="text-emerald-100">بابی یوسفی</p>
-                <p className="text-sm text-emerald-200 mt-1">بو کرین و فروشتنا ئەرد و خانیا و شقە</p>
+                <p className="text-sm text-emerald-200 mt-1">بو کرین و فروتنا ئەرد و خانیا و شقە</p>
               </div>
             </div>
             <div className="text-left">
@@ -534,7 +534,7 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
 
         {/* Contract Title */}
         <div className="bg-emerald-600 py-2 text-center">
-          <h2 className="text-xl font-bold text-white">هەڵبەستا فروشتن - Sale Contract</h2>
+          <h2 className="text-xl font-bold text-white">هەڤبەستا فروتنێ - Sale Contract</h2>
         </div>
 
         {/* Contract Info */}
@@ -585,7 +585,7 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
 
           {/* Agreement Statement */}
           <p className="text-sm text-gray-700 mb-4 leading-relaxed text-center">
-            هەردوو لا سەر ڕەزی هەڵبەستی ل دێف بەلگان مرجیین ل خارێ ڕکەفتن
+            هەردوو لا لسەر ئەڤێ هەڤبەستێ ل دیڤ ئەڤان مەرجێن ل خارێ رێککەفتن
           </p>
 
           {/* Property Details Table */}
@@ -646,16 +646,43 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
           {/* Contract Terms */}
           <div className="mb-6">
             <h3 className="font-bold text-gray-700 mb-3">مەرجێن هەڵبەستی (Contract Terms)</h3>
-            <ol className="text-xs text-gray-600 space-y-2 list-decimal list-inside leading-relaxed">
-              <li>فروشیار دەبێت دەست کو تەف ناقاهین ساتلەتین وی ل خارێ بن فروتیە بکری.</li>
-              <li>بهایین فروشتنی دەم ل سەر پنکهاتین ژ بکری و مرکزتن و پشتی مامەلەت راپورت ل تایبەین بەدەماهینک دەهین دی ئاری مای ومرکزیت.</li>
-              <li>هەکە فروشیاری مامەلە بریژە دیار بن لێفەیو بینقیە ھسیمی بو بکری بزقریبت. ژ پلی هندی دی دی سوژی دەمت کو دلارا دبەدەتی و بینقی چ هوزدارییەن ڤەرمس نیبە.</li>
-              <li>هە کە بکر ب مرجین ل سەری ڕازی بوو. دی سوژی دەمت کو هەفتی کریلی بدەتی فروشیاری نموی بشتی مامەلەت وراپورت ل ڤەرماکەها تایبەین بەدەماهێنك هێین و هەکە ژ کریین بان هەماتی لن ڤەیو سوتن.ئ فروشیاری و بینقی چ هوزداریین ڤەرمس نیبە داخان دەسیمەین بکەت.</li>
-              <li>هەمس خویکین فروتنی و مەزاختنین دی دی بو کەڤن.</li>
-              <li>باچین ومرکیان و ژنک جواکردو راستکرین و خویکا ماکی دی سەر فروشیاری بن.</li>
-              <li>هەر دوو لا دی سوژی دەمن کو هەر نیک ژ ڤان دەلالین ب زێزا ژ سەده ب دەتی دەلالی.</li>
-              <li>ژڤانی ڤالاکرنا خانی بەر: ___/___/20___</li>
-              <li>فروشیار دی سوژی دەمت کو خانی ل ژڤانی دیارکری ل سەری ڤالاکمەت بەرنقازی وی دی کریا هەدرەنا.</li>
+            <ol className="text-xs text-gray-600 space-y-2 leading-relaxed">
+              <li className="flex gap-2">
+                <span className="font-bold">1.</span>
+                <span>فروشیار دوپات دکەت کو ئەڤ ئاڤاهیێ ساخلەتێن وی ل خوارێ یێن فروتیە بکری.</span>
+              </li>
+              <li className="flex gap-2">
+                <span className="font-bold">2.</span>
+                <span>بهایێ فروتنێ ئەو ل سەر پێکهاتین <span className="border-b border-gray-400 px-2 font-medium bg-gray-50">{data.salePrice ? formatCurrency(data.salePrice) : '.........'}</span> دینار و فروشیاری <span className="border-b border-gray-400 px-2 font-medium bg-gray-50">{data.paidAmount ? formatCurrency(data.paidAmount) : '.........'}</span> وەک دەسیع ژ بکری وەرگرتن و پشتی مامەلەت و راپورت ل تاپویێ ب دوماهیک دهێن دێ پارێ مای وەرگریت .</span>
+              </li>
+              <li className="flex gap-2">
+                <span className="font-bold">3.</span>
+                <span>هەکە فروشیاری مامەلە برێڤە نەبر یان لێڤەبو پێتڤیە دسبعی بو بکری بزڤرینیت . ژ بلی هندێ دێ سوزێ دەت کو <span className="border-b border-gray-400 px-2 font-medium bg-gray-50">{data.paidAmount ? formatCurrency(data.paidAmount) : '.........'}</span> دینارا بدەتی و پێتڤی چ هوژداریێن فەرمی نینە .</span>
+              </li>
+              <li className="flex gap-2">
+                <span className="font-bold">4.</span>
+                <span>هە کە بکر ب مەرجێن ل سەری رازی بوو . دێ سوزێ دەت کو هەقی کرینێ بدەتە فروشیاری ئەوژی پشتی مامەلەت وراپورت ل فەرمانگەها تاپویێ بدوماهیک دهێن و هەکە ژ کرینێ یان هەقی لێڤەبو دێ سوزێ دەت <span className="border-b border-gray-400 px-2 font-medium bg-gray-50">.........</span> دینارا بدەتە فروشیاری و پێتڤی چ هوژداریێن فەرمی نینە داخوا دسبعی بکەت</span>
+              </li>
+              <li className="flex gap-2">
+                <span className="font-bold">5.</span>
+                <span>هەمى خويكێن فروتنێ و مەزاختنێن دی دێ بو <span className="border-b border-gray-400 px-2 font-medium bg-gray-50">.........</span> كه‌ڤن .</span>
+              </li>
+              <li className="flex gap-2">
+                <span className="font-bold">6.</span>
+                <span>باجێن وەرگرتن و ژێک جوداکرن و راستکرنێ و خويكا ملكى دێ ل سه‌ر فروشيارى بن .</span>
+              </li>
+              <li className="flex gap-2">
+                <span className="font-bold">7.</span>
+                <span>هه‌ر دوو لا دێ سوزێ ده‌ن كو هه‌ر ئيك ژ وان ده‌لالين ب رێژا <span className="border-b border-gray-400 px-2 font-medium bg-gray-50">.........</span> ژ سه‌دێ ب ده‌ته‌ ده‌لالى ..................... يێ كو ب ناڤبژێڤانى د هه‌ڤبه‌ستا فروتنێ دا كرى و هه‌كه‌ ئيك ژ هه‌ردوكا ل مه‌رجێن ڤێ هه‌ڤبه‌ستێ لێڤه‌بوو دێ سوزێ ده‌ت كو دووجاركى ده‌لاليا ل سه‌رى بده‌ت . به‌لێ هه‌كه‌ هه‌ردو لا پێك هاتن كو ل هه‌ڤبه‌ستێ لێ ڤه‌بنه‌ڤه دێ ده‌لاليا ل سه‌رى ده‌ن ل ديف رازيبون و پيكهاتنا هه‌ردوو لا ئه‌ڤ هه‌ڤبه‌سته هاته‌ ئيمزاكرن .</span>
+              </li>
+              <li className="flex gap-2">
+                <span className="font-bold">8.</span>
+                <span>ژڤانێ ڤالاکرنا خانی بەر : <span className="border-b border-gray-400 px-2 font-medium bg-gray-50">   /   / 20</span></span>
+              </li>
+              <li className="flex gap-2">
+                <span className="font-bold">9.</span>
+                <span>فروشیار دێ سوزێ دەت کو خانی ل ژڤانێ دیارکری ل سەری ڤالاکەت بەرەڤاژى وێ دێ کریا هەيڤانه <span className="border-b border-gray-400 px-2 font-medium bg-gray-50">.........</span> دينارا ده‌ت .</span>
+              </li>
             </ol>
           </div>
 

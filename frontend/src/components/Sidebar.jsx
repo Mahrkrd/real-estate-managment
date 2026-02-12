@@ -13,7 +13,8 @@ import {
   X,
   CheckCircle,
   Heart,
-  Archive
+  Archive,
+  FileText
 } from 'lucide-react'
 
 const Sidebar = () => {
@@ -28,6 +29,7 @@ const Sidebar = () => {
     { name: t('navigation.map'), key: 'map', icon: Map, href: '/map' },
     { name: t('navigation.listings'), key: 'listings', icon: Building, href: '/listings' },
     { name: 'Archive', key: 'archive', icon: Archive, href: '/archive' },
+    { name: 'Contracts', key: 'contracts-archive', icon: FileText, href: '/contracts-archive' },
     { name: t('navigation.favorites'), key: 'favorites', icon: Heart, href: '/favorites' },
     ...(user?.role === 'super_admin' ? [{ name: 'Admin Management', key: 'admin-management', icon: Users, href: '/super-admin/admins' }] : []),
   ]

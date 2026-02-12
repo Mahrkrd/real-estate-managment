@@ -870,6 +870,144 @@ export const usePropertyStore = create((set, get) => ({
     })
 )
 
+// ========================================
+// CONTRACT ARCHIVE STORE
+// ========================================
+
+// Helper function for contracts localStorage
+const getInitialContracts = () => {
+  if (typeof window === 'undefined') return []
+  const stored = localStorage.getItem('contractStore_contracts')
+  try {
+    return stored ? JSON.parse(stored) : []
+  } catch (e) {
+    console.error('Failed to load contracts:', e)
+    return []
+  }
+}
+
+export const useContractStore = create((set, get) => ({
+  contracts: getInitialContracts(),
+
+  // Add a new contract
+  addContract: (contractData, userId) => {
+    const newContract = {
+      id: Date.now(),
+      ...contractData,
+      createdBy: userId,
+      createdAt: new Date().toISOString(),
+      dateAdded: new Date().toISOString().split('T')[0]
+    }
+    
+    set(state => {
+      const updatedContracts = [...state.contracts, newContract]
+      saveToLocalStorage('contractStore_contracts', updatedContracts)
+      return { contracts: updatedContracts }
+    })
+    
+    return newContract
+  },
+
+  // Update an existing contract
+  updateContract: (contractId, updates) => {
+    set(state => {
+      const updatedContracts = state.contracts.map(contract =>
+        contract.id === contractId ? { ...contract, ...updates, updatedAt: new Date().toISOString() } : contract
+      )
+      saveToLocalStorage('contractStore_contracts', updatedContracts)
+      return { contracts: updatedContracts }
+    })
+  },
+
+  // Delete a contract
+  deleteContract: (contractId) => {
+    set(state => {
+      const updatedContracts = state.contracts.filter(contract => contract.id !== contractId)
+      saveToLocalStorage('contractStore_contracts', updatedContracts)
+      return { contracts: updatedContracts }
+    })
+  },
+
+  // Get contracts for user (role-based)
+  getContracts: (user) => {
+    const { contracts } = get()
+    if (!user) return []
+    
+    // Super admin sees all contracts
+    if (user.role === 'super_admin') {
+      return contracts
+    }
+    
+    // Admin sees only their own contracts
+    return contracts.filter(contract => contract.createdBy === user.id)
+  },
+
+  // Get contract by ID
+  getContractById: (contractId) => {
+    const { contracts } = get()
+    return contracts.find(contract => contract.id === contractId)
+  },
+
+  // Search contracts by multiple criteria
+  searchContracts: (user, searchQuery, filters = {}) => {
+    let results = get().getContracts(user)
+    
+    const query = searchQuery?.toLowerCase().trim()
+    
+    if (query) {
+      results = results.filter(contract => {
+        const sellerName = contract.sellerName?.toLowerCase() || ''
+        const sellerPhone = contract.sellerPhone?.toLowerCase() || ''
+        const buyerName = contract.buyerName?.toLowerCase() || ''
+        const buyerPhone = contract.buyerPhone?.toLowerCase() || ''
+        const propertyTitle = contract.propertyTitle?.toLowerCase() || ''
+        const contractNumber = contract.contractNumber?.toLowerCase() || ''
+        
+        return sellerName.includes(query) ||
+               sellerPhone.includes(query) ||
+               buyerName.includes(query) ||
+               buyerPhone.includes(query) ||
+               propertyTitle.includes(query) ||
+               contractNumber.includes(query)
+      })
+    }
+    
+    // Filter by date range
+    if (filters.startDate) {
+      results = results.filter(contract => 
+        new Date(contract.contractDate) >= new Date(filters.startDate)
+      )
+    }
+    
+    if (filters.endDate) {
+      results = results.filter(contract => 
+        new Date(contract.contractDate) <= new Date(filters.endDate)
+      )
+    }
+    
+    // Filter by specific date
+    if (filters.date) {
+      results = results.filter(contract => 
+        contract.contractDate === filters.date
+      )
+    }
+    
+    return results
+  },
+
+  // Get contract count for user
+  getContractCount: (user) => {
+    if (!user) return 0
+    return get().getContracts(user).length
+  },
+
+  // Get total sale value of all contracts
+  getTotalContractValue: (user) => {
+    const contracts = get().getContracts(user)
+    return contracts.reduce((total, contract) => total + (parseFloat(contract.salePrice) || 0), 0)
+  }
+}))
+
 // Admin management store - For Super Admin to manage admin accounts
 export const useAdminStore = create((set, get) => ({
       admins: [
