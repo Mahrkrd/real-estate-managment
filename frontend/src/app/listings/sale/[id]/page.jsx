@@ -152,8 +152,23 @@ export default function SaleContractPage() {
     try {
       const html2canvas = (await import('html2canvas')).default
       const element = contractRef.current
-      
-      // Capture element as image to guarantee single page
+
+      // Temporarily apply print-safe styles so capture matches A4 print
+      const prevInline = {
+        fontSize: element.style.fontSize,
+        lineHeight: element.style.lineHeight,
+        fontWeight: element.style.fontWeight,
+        width: element.style.width,
+        height: element.style.height,
+        fontFamily: element.style.fontFamily,
+      }
+      element.style.fontFamily = "Aptos, 'Segoe UI', Arial, sans-serif"
+      element.style.fontSize = '18px'
+      element.style.lineHeight = '1.6'
+      element.style.width = '210mm'
+      element.style.height = '297mm'
+
+      // Capture front page as image
       const canvas = await html2canvas(element, {
         scale: 2,
         useCORS: true,
@@ -162,10 +177,56 @@ export default function SaleContractPage() {
         scrollX: 0,
         backgroundColor: '#ffffff',
       })
-      
+
+      // restore inline styles
+      element.style.fontSize = prevInline.fontSize || ''
+      element.style.lineHeight = prevInline.lineHeight || ''
+      element.style.fontWeight = prevInline.fontWeight || ''
+      element.style.width = prevInline.width || ''
+      element.style.height = prevInline.height || ''
+      element.style.fontFamily = prevInline.fontFamily || ''
+
       const imgData = canvas.toDataURL('image/png')
+
+      // Back page HTML (styled for A4) - larger friendly typography and RTL support
+      const backHtml = `
+        <div style="box-sizing:border-box;width:210mm;padding:10mm;font-family:Aptos, 'Segoe UI', Arial, sans-serif;color:#0f172a;">
+          <h2 style="text-align:right;margin-bottom:8px;">تیبینی / Notes</h2>
+          <div class="notes" style="direction:rtl;text-align:right;font-size:16px;line-height:1.5;">
+            تیبینی :هەر ژ روژا ئیمزاکرنا هەڤبەست پئتڤیە هەردولا مامەلەتا خانی د (15) روژادا ب دوماھی بینن، بەروڤاژی وئ نڤیسیگە نەیا بەریسیاره.<br/><br/>
+            <strong>بهای:</strong> $34,534,555,555,555,550<br/>
+            <strong>دراو:</strong> $546<br/>
+            <strong>ماوە:</strong> $34,534,555,555,555,010<br/>
+            <strong>دوماهی:</strong> 12/02/2026<br/><br/>
+            تیبینی : fghfghfh fhfgh fghf h fghhgfg hfhgf<br/><br/>
+            <strong>ناڤ ونیمزا فروشیاری</strong><br/>hfgh<br/>دیدەڤان<br/><br/>
+            <strong>ناڤ ونیمزا بکری</strong><br/>hfghfg<br/>دیدەڤان<br/>
+          </div>
+
+          <hr style="border:none;border-top:1px solid #e5e7eb;margin:12px 0;"/>
+
+          <div style="font-size:18px;line-height:1.6;direction:rtl;text-align:right;">
+            ـ هەردوو لا سەر ناڤی هەڤبەستی ل دیڤ ئەڤان مرجان ل خوارئ رئککەفتن<br/><br/>
+            1. فروشیار دوپات دکەت کو ئەڤ ئاڤاهیێ ساخلەتێن وی ل خوارێ یێ فروتیە بکری.<br/><br/>
+            <strong style="font-weight:700;">جورا ئاڤاهی</strong>    <strong style="font-weight:700;">ژمارا خانی</strong>    <strong style="font-weight:700;">زنجیره</strong>    <strong style="font-weight:700;">تاخ</strong>    <strong style="font-weight:700;">ژمارا پارچن</strong>    <strong style="font-weight:700;">ژمارا کورتی</strong>    <strong style="font-weight:700;">ناڤی کورتی</strong><br/>
+            Villa    A-1001    546    54654    5466    546    Downtown Duhok<br/><br/>
+            2. بهایێ فروتنێ ئەو ل سەر پێک هاتین 546 دینار و فروشیاری 546 وەک دەسیع<br/><br/>
+            ژ بکری وەرگرتن و پشتی مامەلەت و راپورت ل تاپویێ ب دوماهیک دهێن دێ پارچن وەرگریت .<br/><br/>
+            3. هەکە فروشیاری مامەلە برێڤە نەبر یان لێڤەبو پێتڤیە دسبعی بو بکری بزڤرینیت . ژ بلی هندێ دێ سوزێ دەت کو 546 دینارا بدەتێ و پێتڤی چ هوژداریێن فەرمی نینە .<br/><br/>
+            4. هە کە بکر ب مەرجێن ل سەری رازی بوو . دێ سوزێ دەت کو هەقی کرینێ بدەتە فروشیاری ئەوژی پشتی مامەلەت و راپورت ل فەرمانگەها<br/>
+            تاپویێ ب دوماهیک دهێن و هەکە ژ کرینێ یان هەقی لێڤەبو دێ سوزێ دەت 546 دینارا بدەتە فروشیاری و پێتڤی چ<br/>
+            هوژداریێن فەرمی نینە داخازا دسبعی بکەت<br/><br/>
+            5. هەمى خويكێن فروتنێ و مەزاختنین دی دێ بو 546 كه‌ڤن .<br/>
+            6. باجین وەرگرتن و ژێک جوداکرن و راستکرنێ و خويکا ملكى دێ ل سه‌ر فروشيارى بن .<br/>
+            7. هه‌ر دوو لا دێ سوزێ ده‌ن كو هه‌ر ئيك ژ وان ده‌لالين ب رێژا 54654 ژ سه‌دێ ب ده‌ته‌ ده‌لالى 654 يێ كو<br/>
+            <br/><br/>
+            تیبینی :هەر ژ روژا ئیمزاکرنا هەڤبەست پئتڤیە هەردولا مامەلەتا خانی د (15) روژادا ب دوماھی بینن، بەروڤاژی وئ نڤیسیگە
+          </div>
+        </div>
+      `
+
       const printWindow = window.open('', '_blank')
-      
+
       printWindow.document.write(`
         <!DOCTYPE html>
         <html>
@@ -173,26 +234,36 @@ export default function SaleContractPage() {
             <meta charset="UTF-8">
             <title>هەڤبەستا فروتنێ</title>
             <style>
-              * { margin: 0; padding: 0; }
+              * { margin: 0; padding: 0; box-sizing: border-box; }
               @page { size: A4; margin: 0; }
-              html, body { width: 210mm; height: 297mm; overflow: hidden; }
-              body { display: flex; justify-content: center; align-items: center; }
-              img { width: 210mm; height: 297mm; object-fit: fill; }
+              html, body { width: 210mm; }
+              body { background: #fff; }
+              img { display: block; width: 210mm; height: 297mm; object-fit: fill; }
+              .page { width: 210mm; height: 297mm; page-break-after: always; }
+              .page { font-family: Aptos, 'Segoe UI', Arial, sans-serif; font-size: 18px; line-height:1.6; }
+              .back { width:210mm; min-height:297mm; padding:10mm; box-sizing:border-box; direction:rtl; }
+              h1,h2,h3 { font-weight:700; margin:0 0 .5rem 0; }
+              h1 { font-size:24px; }
+              h2 { font-size:22px; }
+              h3 { font-size:20px; }
+              .notes { font-size:16px; }
+              .signature { font-size:18px; font-weight:700; }
             </style>
           </head>
           <body>
-            <img src="${imgData}" />
+            <div class="page"><img src="${imgData}" /></div>
+            <div class="back">${backHtml}</div>
           </body>
         </html>
       `)
-    
+
       printWindow.document.close()
       printWindow.focus()
-    
+
       setTimeout(() => {
         printWindow.print()
         printWindow.close()
-      }, 500)
+      }, 700)
     } catch (error) {
       console.error('Print failed:', error)
     }
@@ -209,8 +280,22 @@ export default function SaleContractPage() {
       const dateStr = contractData.contractDate || new Date().toISOString().split('T')[0]
       const filename = `Contract_${contractNum}_${sellerName}_${dateStr}.pdf`
       
-      // Capture the element as a canvas image
-      const canvas = await html2canvas(element, {
+      // Capture front page (apply temporary print-safe inline styles)
+      const prevInline = {
+        fontSize: element.style.fontSize,
+        lineHeight: element.style.lineHeight,
+        fontWeight: element.style.fontWeight,
+        width: element.style.width,
+        height: element.style.height,
+        fontFamily: element.style.fontFamily,
+      }
+      element.style.fontFamily = "Aptos, 'Segoe UI', Arial, sans-serif"
+      element.style.fontSize = '18px'
+      element.style.lineHeight = '1.6'
+      element.style.width = '210mm'
+      element.style.height = '297mm'
+
+      const canvasFront = await html2canvas(element, {
         scale: 2,
         useCORS: true,
         letterRendering: true,
@@ -218,13 +303,98 @@ export default function SaleContractPage() {
         scrollX: 0,
         backgroundColor: '#ffffff',
       })
-      
-      // Create PDF - exactly one A4 page
+
+      // restore inline styles
+      element.style.fontSize = prevInline.fontSize || ''
+      element.style.lineHeight = prevInline.lineHeight || ''
+      element.style.fontWeight = prevInline.fontWeight || ''
+      element.style.width = prevInline.width || ''
+      element.style.height = prevInline.height || ''
+      element.style.fontFamily = prevInline.fontFamily || ''
+
+      const imgFront = canvasFront.toDataURL('image/jpeg', 0.95)
+
+      // Create temporary back page element off-screen, render and capture it
+      const backHtml = document.createElement('div')
+      backHtml.style.position = 'fixed'
+      backHtml.style.left = '-10000px'
+      backHtml.style.top = '0'
+      backHtml.style.width = '210mm'
+      backHtml.style.height = '297mm'
+      backHtml.style.padding = '10mm'
+      backHtml.style.boxSizing = 'border-box'
+      backHtml.style.background = '#ffffff'
+      backHtml.innerHTML = `
+        <div style="font-family:Aptos, 'Segoe UI', Arial, sans-serif;color:#0f172a;direction:rtl;font-size:18px;line-height:1.6">
+          <h2 style="text-align:right;margin-bottom:8px;">تیبینی / Notes</h2>
+          <div class="notes" style="font-size:16px;direction:rtl;text-align:right;line-height:1.5;">
+            تیبینی :هەر ژ روژا ئیمزاکرنا هەڤبەست پئتڤیە هەردولا مامەلەتا خانی د (15) روژادا ب دوماھی بینن، بەروڤاژی وئ نڤیسیگە نەیا بەریسیاره.<br/><br/>
+            <strong>بهای:</strong> $34,534,555,555,555,550<br/>
+            <strong>دراو:</strong> $546<br/>
+            <strong>ماوە:</strong> $34,534,555,555,555,010<br/>
+            <strong>دوماہی:</strong> 12/02/2026<br/><br/>
+            تیبینی : fghfghfh fhfgh fghf h fghhgfg hfhgf<br/><br/>
+            <strong>ناڤ ونیمزا فروشیاری</strong><br/>hfgh<br/>دیدەڤان<br/><br/>
+            <strong>ناڤ ونیمزا بکری</strong><br/>hfghfg<br/>دیدەڤان<br/>
+          </div>
+
+          <hr style="border:none;border-top:1px solid #e5e7eb;margin:12px 0;"/>
+
+          <div style="font-size:18px;line-height:1.6;direction:rtl;text-align:right;">
+            ـ هەردوو لا سەر ناڤی هەڤبەستی ل دیڤ ئەڤان مرجان ل خوارئ رئککەفتن<br/><br/>
+            1. فروشیار دوپات دکەت کو ئەڤ ئاڤاهیێ ساخلەتێن وی ل خوارێ یێ فروتیە بکری.<br/><br/>
+            <strong style="font-weight:700;">جورا ئاڤاهی</strong>    <strong style="font-weight:700;">ژمارا خانی</strong>    <strong style="font-weight:700;">زنجیره</strong>    <strong style="font-weight:700;">تاخ</strong>    <strong style="font-weight:700;">ژمارا پارچن</strong>    <strong style="font-weight:700;">ژمارا کورتی</strong>    <strong style="font-weight:700;">ناڤی کورتی</strong><br/>
+            Villa    A-1001    546    54654    5466    546    Downtown Duhok<br/><br/>
+            2. بهایێ فروتنێ ئەو ل سەر پێک هاتین 546 دینار و فروشیاری 546 وەک دەسیع<br/><br/>
+            ژ بکری وەرگرتن و پشتی مامەلەت و راپورت ل تاپویێ ب دوماهیک دهێن دێ پارچن وەرگریت .<br/><br/>
+            3. هەکە فروشیاری مامەلە برێڤە نەبر یان لێڤەبو پێتڤیە دسبعی بو بکری بزڤرینیت . ژ بلی هندێ دێ سوزێ دەت کو 546 دینارا بدەتێ و پێتڤی چ هوژداریێن فەرمی نینە .<br/><br/>
+            4. هە کە بکر ب مەرجێن ل سەری رازی بوو . دێ سوزێ دەت کو هەقی کرینێ بدەتە فروشیاری ئەوژی پشتی مامەلەت و راپورت ل فەرمانگەها<br/>
+            تاپویێ ب دوماهیک دهێن و هەکە ژ کرینێ یان هەقی لێڤەبو دێ سوزێ دەت 546 دینارا بدەتە فروشیاری و پێتڤی چ<br/>
+            هوژداریێن فەرمی نینە داخازا دسبعی بکەت<br/><br/>
+            5. هەمى خويكێن فروتنێ و مەزاختنین دی دێ بو 546 كه‌ڤن .<br/>
+            6. باجین وەرگرتن و ژێک جوداکرن و راستکرنێ و خويکا ملكى دێ ل سه‌ر فروشيارى بن .<br/>
+            7. هه‌ر دوو لا دێ سوزێ ده‌ن كو هه‌ر ئيك ژ وان ده‌لالين ب رێژا 54654 ژ سه‌دێ ب ده‌ته‌ ده‌لالى 654 يێ كو<br/>
+            <br/><br/>
+            تیبینی :هەر ژ روژا ئیمزاکرنا هەڤبەست پئتڤیە هەردولا مامەلەتا خانی د (15) روژادا ب دوماھی بینن، بەروڤاژی وئ نڤیسیگە
+          </div>
+        </div>
+      `
+
+      document.body.appendChild(backHtml)
+      const canvasBack = await html2canvas(backHtml, { scale: 2, useCORS: true, letterRendering: true, backgroundColor: '#ffffff' })
+      document.body.removeChild(backHtml)
+
+      // Create PDF; handle multi-page back content by slicing the back canvas if needed
       const pdf = new jsPDF('p', 'mm', 'a4')
-      const imgData = canvas.toDataURL('image/jpeg', 0.95)
-      
-      // Scale image to fit exactly on one A4 page (210mm × 297mm)
-      pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297)
+      pdf.addImage(canvasFront.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 210, 297)
+
+      // Prepare back canvas slicing
+      const pageWidthPx = canvasBack.width
+      const pageHeightPx = Math.round(canvasBack.width * (297 / 210))
+
+      if (canvasBack.height <= pageHeightPx) {
+        // single back page
+        const imgBack = canvasBack.toDataURL('image/jpeg', 0.95)
+        pdf.addPage()
+        pdf.addImage(imgBack, 'JPEG', 0, 0, 210, 297)
+      } else {
+        // multiple back pages: slice vertically
+        let y = 0
+        while (y < canvasBack.height) {
+          const sliceHeight = Math.min(pageHeightPx, canvasBack.height - y)
+          const tmpCanvas = document.createElement('canvas')
+          tmpCanvas.width = pageWidthPx
+          tmpCanvas.height = sliceHeight
+          const tctx = tmpCanvas.getContext('2d')
+          tctx.drawImage(canvasBack, 0, y, pageWidthPx, sliceHeight, 0, 0, pageWidthPx, sliceHeight)
+          const imgPart = tmpCanvas.toDataURL('image/jpeg', 0.95)
+          const imgHeightMm = (sliceHeight * 210) / pageWidthPx
+          pdf.addPage()
+          pdf.addImage(imgPart, 'JPEG', 0, 0, 210, imgHeightMm)
+          y += sliceHeight
+        }
+      }
+
       pdf.save(filename)
     } catch (error) {
       console.error('PDF generation failed:', error)
@@ -823,7 +993,7 @@ export default function SaleContractPage() {
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">مەرجێ 2 - هویرکاریێن فروتنێ</label>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">مەرجێ 2 - بهای لسەر پئکیاتین</label>
                       <input
                         type="text"
                         value={contractData.term2Details}
@@ -834,7 +1004,7 @@ export default function SaleContractPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">مەرجێ 2 - بهای لسەر پئکیاتین</label>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">مەرجێ 2 - بهای لسەر پئکهاتەن وەک دەسیع بو فروشیاری</label>
                       <input
                         type="text"
                         value={contractData.term2Currency}
@@ -973,10 +1143,10 @@ export default function SaleContractPage() {
               
               <div className="p-4 max-h-[calc(100vh-200px)] overflow-y-auto">
                 {/* Contract Preview - Single A4 Page Design - Exact Match to Template */}
-                <div ref={contractRef} className="contract-preview bg-white border border-gray-400 overflow-hidden" style={{ fontFamily: 'Arial, sans-serif', width: '210mm', height: '297mm', maxHeight: '297mm' }}>
+                <div ref={contractRef} className="contract-preview p-[10mm] bg-white border border-gray-400 overflow-hidden shadow-sm" style={{ fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif", fontSize: '36pt', lineHeight: 1.3, color: '#0f172a', width: '210mm', height: '297mm', overflow: 'hidden', fontWeight: 800 }}>
                   
                   {/* Header - Professional Design with Logo */}
-                  <div className="bg-gradient-to-l from-teal-600 via-teal-700 to-emerald-800 text-white" dir="rtl">
+                  <div className="bg-white text-black border-b border-gray-200" dir="rtl">
                     {/* Top gold accent line */}
                     <div className="h-1.5 bg-gradient-to-r from-yellow-400 via-amber-300 to-yellow-400"></div>
                     
@@ -985,12 +1155,12 @@ export default function SaleContractPage() {
                         {/* Right Side - Company Info */}
                         <div className="flex-1 text-right">
                           <div className="flex items-center gap-1.5 mb-0.5">
-                            <span className="text-[11px] font-medium text-teal-200">مکتب</span>
-                            <span className="text-[11px] font-bold text-white">{contractData.companyName || 'نووسینگەها'}</span>
+                            <span className="text-[11px] font-medium text-gray-600">مکتب</span>
+                            <span className="text-[11px] font-bold text-gray-900">{contractData.companyName || 'نووسینگەها'}</span>
                           </div>
-                          <p className="text-yellow-300 font-bold text-lg leading-tight">{contractData.companyOwner || 'ناڤئ خو داخلبکە'}</p>
-                          <p className="text-[9px] text-teal-200 mt-0.5">بو کرین و فروتنا ئەرد و خانیا و شقە</p>
-                          <p className="text-[9px] text-teal-300 mt-0.5">ڕیقەبەڕیا : <span className="text-yellow-300 font-medium">{contractData.companyManager || 'ناڤئ رئڤەبەری'}</span></p>
+                          <p className="text-gray-900 font-bold text-lg leading-tight">{contractData.companyOwner || 'ناڤئ خو داخلبکە'}</p>
+                          <p className="text-[9px] text-gray-600 mt-0.5">بو کرین و فروتنا ئەرد و خانیا و شقە</p>
+                          <p className="text-[9px] text-gray-600 mt-0.5">ڕیقەبەڕیا : <span className="text-gray-900 font-medium">{contractData.companyManager || 'ناڤئ رئڤەبەری'}</span></p>
                         </div>
 
                         {/* Center - Logo Space */}
@@ -1015,10 +1185,10 @@ export default function SaleContractPage() {
 
                         {/* Left Side - Phone Numbers & Info */}
                         <div className="flex-1 text-left">
-                          <div className="text-yellow-300 font-bold text-sm tracking-wide font-mono leading-tight">{contractData.companyPhone1 || '0751 744 7374'}</div>
-                          <div className="text-yellow-300 font-bold text-sm tracking-wide font-mono leading-tight">{contractData.companyPhone2 || '0750 429 5601'}</div>
-                          <div className="text-teal-300 text-[9px] mt-1">{contractData.companyAddress || 'ناڤ و نیشان'}</div>
-                          <div className="text-teal-200/70 text-[9px]">ژ. {contractData.contractNumber || '012'}</div>
+                          <div className="text-gray-800 font-bold text-sm tracking-wide font-mono leading-tight">{contractData.companyPhone1 || '0751 744 7374'}</div>
+                          <div className="text-gray-800 font-bold text-sm tracking-wide font-mono leading-tight">{contractData.companyPhone2 || '0750 429 5601'}</div>
+                          <div className="text-gray-600 text-[9px] mt-1">{contractData.companyAddress || 'ناڤ و نیشان'}</div>
+                          <div className="text-gray-500 text-[9px]">ژ. {contractData.contractNumber || '012'}</div>
                         </div>
                       </div>
                     </div>
@@ -1064,7 +1234,7 @@ export default function SaleContractPage() {
                   </div>
 
                   {/* Main Content */}
-                  <div className="px-4 py-3 text-[11px] leading-relaxed" dir="rtl">
+                  <div className="px-4 py-3 contract-small-text leading-relaxed" dir="rtl" style={{ fontSize: '12px', lineHeight: 1.4 }}>
                     
                     {/* Seller Info Row */}
                     <div className="flex items-center gap-2 mb-2">
@@ -1257,8 +1427,24 @@ const printStyles = `
   body { 
     font-family: 'Segoe UI', Tahoma, Arial, sans-serif; 
     direction: rtl;
-    font-size: 9pt;
-    line-height: 1.2;
+    font-size: 16pt;
+    line-height: 1.35;
+  }
+
+  /* Enforce larger, bold, print-safe typography inside the contract preview */
+  .contract-preview, .contract-preview * {
+    font-family: Aptos, 'Segoe UI', Arial, sans-serif !important;
+    font-size: 36pt !important;
+    line-height: 1.3 !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+  }
+
+  /* Main contract content uses a smaller, readable size inside the large preview */
+  .contract-preview .contract-small-text, .contract-preview .contract-small-text * {
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+    font-weight: 700 !important;
   }
   
   table { 
@@ -1268,10 +1454,10 @@ const printStyles = `
   }
   
   th, td { 
-    padding: 3px 4px; 
+    padding: 10px 12px; 
     text-align: center; 
     border: 1px solid #374151; 
-    font-size: 8pt;
+    font-size: 20pt;
   }
   
   thead { background-color: #fef3c7 !important; }
