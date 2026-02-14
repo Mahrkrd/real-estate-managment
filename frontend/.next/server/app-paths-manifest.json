@@ -1,7 +1,7 @@
 {
-  "/contracts-archive/page": "app/contracts-archive/page.js",
+  "/super-admin/admins/[adminId]/page": "app/super-admin/admins/[adminId]/page.js",
+  "/dashboard/page": "app/dashboard/page.js",
   "/archive/page": "app/archive/page.js",
-  "/map/page": "app/map/page.js",
   "/listings/sale/[id]/page": "app/listings/sale/[id]/page.js",
-  "/dashboard/page": "app/dashboard/page.js"
+  "/contracts-archive/page": "app/contracts-archive/page.js"
 }

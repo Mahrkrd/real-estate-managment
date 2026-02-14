@@ -683,10 +683,11 @@ return (
                 {selectedContract.notes && (
                 <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
                     <h4 className="text-sm font-semibold text-gray-700 mb-2">Notes</h4>
-                    <p className="text-gray-600 text-sm">{selectedContract.notes}</p>
+                    <p className="text-gray-600 text-sm whitespace-pre-wrap break-words">
+                        {selectedContract.notes}
+                    </p>
                 </div>
                 )}
-
                 {/* Meta Info */}
                 <div className="text-xs text-gray-400 text-center pt-4 border-t border-gray-100">
                     Created: {new Date(selectedContract.createdAt).toLocaleString()}
@@ -773,7 +774,8 @@ return (
                                         </div>
                                         <p className="text-blue-900 font-bold text-lg leading-tight mb-1">
                                             {showContractPreview.companyOwner || 'ناڤئ خو داخلبکە'}</p>
-                                        <p className="text-[9.5pt] text-black font-medium mt-0.5">بو کرین و فروتنا ئەرد و
+                                        <p className="text-[9.5pt] text-black font-medium mt-0.5">بو کرین و فروتنا ئەرد
+                                            و
                                             خانیا و شقە</p>
                                         <p className="text-[9.5pt] text-black mt-0.5">ڕیقەبەڕیا : <span
                                                 className="text-blue-900 font-bold">{showContractPreview.companyManager
@@ -816,7 +818,7 @@ return (
                         </div>
 
                         {/* Contract Title Row - Simple B&W */}
-                        <div className="pt-2 pb-6 border-gray-300" dir="rtl">
+                        <div className="pt-2 pb-25 border-gray-300" dir="rtl">
                             <div className="flex justify-between items-center">
                                 {/* Unit Type Checkboxes */}
                                 <div className="flex gap-4 text-xs">
@@ -893,48 +895,51 @@ return (
                             </div>
 
                             {/* Property Details Table */}
-                            <div className="mb-3">
-                                <p className="text-[9.5pt] mb-1 font-medium">1. فروشیار دوپات دکەت کو ئەڤ ئاڤاهیێ
-                                    ساخلەتێن وی ل خوارێ یێ فروتیە بکری.</p>
+                            <div className="mb-2"> {/* increase margin-bottom for spacing */}
+                                <p className="text-[9.5pt] font-medium mb-3">
+                                    1. فروشیار دوپات دکەت کو ئەڤ ئاڤاهیێ ساخلەتێن وی ل خوارێ یێ فروتیە بکری.
+                                </p>
                                 <div className="border border-gray-400">
-                                    <table className="w-full text-[9.5pt]">
+                                    <table className="w-full text-[9.5pt] border-collapse">
                                         <thead className="bg-gray-100">
                                             <tr>
-                                                <th className="py-1.5 px-1 border-l border-gray-400 font-bold">جورا
+                                                <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">جورا
                                                     ئاڤاهی</th>
-                                                <th className="py-1.5 px-1 border-l border-gray-400 font-bold">ژمارا
+                                                <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">ژمارا
                                                     خانی</th>
-                                                <th className="py-1.5 px-1 border-l border-gray-400 font-bold">زنجیره
+                                                <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">زنجیره
                                                 </th>
-                                                <th className="py-1.5 px-1 border-l border-gray-400 font-bold">تاخ</th>
-                                                <th className="py-1.5 px-1 border-l border-gray-400 font-bold">ژمارا
+                                                <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">تاخ
+                                                </th>
+                                                <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">ژمارا
                                                     پارچن</th>
-                                                <th className="py-1.5 px-1 border-l border-gray-400 font-bold">ژمارا
+                                                <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">ژمارا
                                                     کورتی</th>
-                                                <th className="py-1.5 px-1 font-bold">ناڤی کورتی</th>
+                                                <th className="pb-3 pt-0 px-1 font-bold">ناڤی کورتی</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             <tr className="border-t border-gray-400 text-blue-900 font-bold">
-                                                <td className="py-2 px-1 border-l border-gray-400 text-center">
+                                                <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center">
                                                     {showContractPreview.propertyType || '............'}</td>
-                                                <td className="py-2 px-1 border-l border-gray-400 text-center"
+                                                <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center"
                                                     dir="ltr">{showContractPreview.houseNumber || '............'}</td>
-                                                <td className="py-2 px-1 border-l border-gray-400 text-center"
+                                                <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center"
                                                     dir="ltr">{showContractPreview.chainNumber || '............'}</td>
-                                                <td className="py-2 px-1 border-l border-gray-400 text-center">
+                                                <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center">
                                                     {showContractPreview.district || '............'}</td>
-                                                <td className="py-2 px-1 border-l border-gray-400 text-center"
+                                                <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center"
                                                     dir="ltr">{showContractPreview.parcelNumber || '............'}</td>
-                                                <td className="py-2 px-1 border-l border-gray-400 text-center"
+                                                <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center"
                                                     dir="ltr">{showContractPreview.sectorNumber || '............'}</td>
-                                                <td className="py-2 px-1 text-center">{showContractPreview.sectorName ||
-                                                    '............'}</td>
+                                                <td className="pb-3 pt-0 px-1 text-center">
+                                                    {showContractPreview.sectorName || '............'}</td>
                                             </tr>
                                         </tbody>
                                     </table>
                                 </div>
                             </div>
+
 
                             {/* Contract Terms - 9 Terms with Dotted Input Lines */}
                             <div className="text-[9.5pt] leading-[1.6] space-y-1 mb-3">
@@ -980,7 +985,8 @@ return (
 
                                 <p>8. ژڤانێ ڤالاکرنا خانی بەر : <span
                                         className="border-b border-dotted border-gray-500 px-3 text-blue-900 font-bold">{showContractPreview.vacateDate
-                                        ? formatDate(showContractPreview.vacateDate) : '........ / ........ /20........'}</span></p>
+                                        ? formatDate(showContractPreview.vacateDate) :
+                                        '......../......../20........'}</span></p>
 
                                 <p>9. فروشیار دێ سوزێ دەت کو خانی ل ژڤانێ دیارکری ل سەری ڤالاکەت بەرەڤاژى وێ دێ کریا
                                     هەيڤانه <span
@@ -989,12 +995,14 @@ return (
                             </div>
 
                             {/* Important Notice */}
-                            <div className="text-[9.5pt] mb-3 p-2 bg-gray-50 border border-gray-300 rounded">
-                                <span className="font-bold text-black">تیبینی :</span>
-                                <span className="text-gray-700">هەر ژ روژا ئیمزاکرنا هەڤبەست پئتڤیە هەردولا مامەلەتا
-                                    خانی د (15) روژادا ب دوماهی بینن، بەروڤاژی وئ نڤیسیگە</span>
-                                <br />
-                                <span className="text-gray-700 pr-8">نەیا بەریسیاره.</span>
+                            <div
+                                className="text-[9.5pt] mb-1 p-1 pb-2 bg-gray-50 border border-gray-300 rounded flex justify-center flex-col ">
+                                <div className='flex gap-1 -mt-2'><span className="font-bold text-black ">تیبینی
+                                        :</span>
+                                    <span className="text-gray-700  ">هەر ژ روژا ئیمزاکرنا هەڤبەست پئتڤیە هەردولا
+                                        مامەلەتا
+                                        خانی د (15) روژادا ب دوماهی بینن، بەروڤاژی وئ نڤیسیگە</span></div>
+                                <span className="text-gray-700 pr-10">نەیا بەریسیاره.</span>
                             </div>
 
                             {/* Price Summary Box */}
@@ -1029,38 +1037,63 @@ return (
 
                             {/* Additional Notes - User's Custom Notes */}
                             {showContractPreview.notes && (
-                            <div className="text-[9.5pt] mb-3 p-2 bg-gray-50 border border-gray-300 rounded">
-                                <span className="font-bold text-black">تیبینی :</span>
-                                <span className="text-gray-700"> {showContractPreview.notes}</span>
+                            <div className="text-[9.5pt] mb-3 p-2.5 pt-1 bg-gray-50 border border-gray-300 rounded">
+                                <div className="-mt-2">
+                                    <div className="font-bold text-black mb-1">تیبینی :</div>
+                                    <div className="text-gray-700 whitespace-pre-wrap break-words" style={{
+                                              minHeight: '6em', // reserves space for ~4 lines (adjust if needed)
+                                              lineHeight: '1.5em', // ensures proper line spacing
+                                            }}>
+                                        {showContractPreview.notes}
+                                    </div>
+                                </div>
                             </div>
                             )}
 
                             {/* Signatures Section */}
-                            <div className="grid grid-cols-2 gap-8 mt-6 text-center text-[9.5pt]">
-                                {/* Right - Seller */}
-                                <div className="text-right">
-                                    <p className="font-bold mb-2">ناڤ ونیمزا فروشیاری</p>
-                                    <p
-                                        className="border-b border-dotted border-gray-500 pb-1 mb-4 min-h-[15pt] text-blue-900 font-bold">
-                                        {showContractPreview.sellerSignatureName || '................................'}
-                                    </p>
-                                    <div className="border-b border-gray-400 mb-2"></div>
-                                    <p className="text-[9.5pt] text-gray-500">دیدەڤان</p>
-                                </div>
+                            <table className="w-full mt-6 text-[9.5pt] border-collapse table-fixed" dir="rtl">
+                                <tr>
+                                    {/* Right - Seller */}
+                                    <td className="w-1/4 text-right align-top px-2 break-words">
+                                        <p className="font-bold mb-1">ناڤ ونیمزا فروشیاری</p>
+                                        <p
+                                            className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">
+                                            {showContractPreview.sellerSignatureName || ''}
+                                        </p>
+                                    </td>
 
-                                {/* Left - Buyer */}
-                                <div className="text-left">
-                                    <p className="font-bold mb-2">ناڤ ونیمزا بکری</p>
-                                    <p
-                                        className="border-b border-dotted border-gray-500 pb-1 mb-4 min-h-[15pt] text-blue-900 font-bold">
-                                        {showContractPreview.buyerSignatureName || '................................'}
-                                    </p>
-                                    <div className="border-b border-gray-400 mb-2"></div>
-                                    <p className="text-[9.5pt] text-gray-500">دیدەڤان</p>
-                                </div>
-                            </div>
+                                    {/* Middle - Witness 1 */}
+                                    <td className="w-1/4 text-center align-top px-2 break-words">
+                                        <p className="font-bold mb-1">ناڤ ونیمزا شاهید 1</p>
+                                        <p
+                                            className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">
+                                            {showContractPreview.witness1 || ''}
+                                        </p>
+                                    </td>
 
-                          
+                                    {/* Middle - Witness 2 */}
+                                    <td className="w-1/4 text-center align-top px-2 break-words">
+                                        <p className="font-bold mb-1">ناڤ ونیمزا شاهید 2</p>
+                                        <p
+                                            className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">
+                                            {showContractPreview.witness2 || ''}
+                                        </p>
+                                    </td>
+
+                                    {/* Left - Buyer */}
+                                    <td className="w-1/4 text-left align-top px-2 break-words">
+                                        <p className="font-bold mb-1">ناڤ ونیمزا بکری</p>
+                                        <p
+                                            className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">
+                                            {showContractPreview.buyerSignatureName || ''}
+                                        </p>
+                                    </td>
+                                </tr>
+                            </table>
+
+
+
+
                         </div>
 
                     </div>
@@ -1106,90 +1139,94 @@ return (
 const contractPrintStyles = `
 /* Use A4 with 15mm page margins and real-world typographic sizes (pt) */
 @page {
-    size: A4;
-    margin: 15mm;
+size: A4;
+margin: 15mm;
 }
 
 /* Base adjustments for screen and for explicit print override below */
 * {
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-    color-adjust: exact !important;
-    font-family: Aptos, 'Segoe UI', Arial, sans-serif !important;
+-webkit-print-color-adjust: exact !important;
+print-color-adjust: exact !important;
+color-adjust: exact !important;
+font-family: Aptos, 'Segoe UI', Arial, sans-serif !important;
 }
 
 html, body {
-    margin: 0;
-    padding: 0;
-    background: #fff;
-    color: #0f172a;
+margin: 0;
+padding: 0;
+background: #fff;
+color: #0f172a;
 }
 
 /* Contract preview element: define sizes in mm and typographic sizes in pt */
 .contract-preview {
-    box-sizing: border-box;
-    /* Full A4 sheet but content area is reduced by page margins (handled in @media print) */
-    width: 210mm;
-    height: 297mm;
-    padding: 10mm;
-    overflow: hidden;
-    page-break-after: avoid;
-    page-break-inside: avoid;
-    font-family: Aptos, 'Segoe UI', Arial, sans-serif !important;
-    font-size: 11pt; /* body between 12-13pt */
-    line-height: 1.45;
-    color: #0f172a;
-    font-weight: 600 !important;
+box-sizing: border-box;
+/* Full A4 sheet but content area is reduced by page margins (handled in @media print) */
+width: 210mm;
+height: 297mm;
+padding: 10mm;
+overflow: hidden;
+page-break-after: avoid;
+page-break-inside: avoid;
+font-family: Aptos, 'Segoe UI', Arial, sans-serif !important;
+font-size: 11pt; /* body between 12-13pt */
+line-height: 1.45;
+color: #0f172a;
+font-weight: 600 !important;
 }
 
 /* Semantic typographic scale for print */
 .contract-preview .text-lg.font-bold { font-size: 20pt !important; } /* Title */
-.contract-preview h3, .contract-preview h4, .contract-preview .font-semibold { font-size: 15pt !important; } /* Headings */
-.contract-preview p, .contract-preview .font-medium, .contract-preview .text-sm { font-size: 9.5pt !important; } /* Notes / body */
+.contract-preview h3, .contract-preview h4, .contract-preview .font-semibold { font-size: 15pt !important; } /* Headings
+*/
+.contract-preview p, .contract-preview .font-medium, .contract-preview .text-sm { font-size: 9.5pt !important; } /*
+Notes / body */
 
 table { width: 100%; border-collapse: collapse; page-break-inside: avoid; }
 th, td { font-size: 9.5pt !important; font-weight: 600; padding: 3mm 4mm !important; }
 
 /* Footer inside printed A4 */
-.contract-footer { position: absolute; left: 10mm; right: 10mm; bottom: 8mm; text-align: center; font-size: 9.5pt; color: #6b7280; }
+.contract-footer { position: absolute; left: 10mm; right: 10mm; bottom: 8mm; text-align: center; font-size: 9.5pt;
+color: #6b7280; }
 
 img { max-width: 100%; height: auto; }
 
 /* Print-specific overrides to ensure layout fits the printable area and nothing is scaled down */
 @media print {
-    html, body { width: 210mm; height: 297mm; margin: 0; padding: 0; }
+html, body { width: 210mm; height: 297mm; margin: 0; padding: 0; }
 
-    /* Ensure the visible contract content fits within the page margins (15mm each side) */
-    .contract-preview {
-        /* printable content area = 210mm - 2*15mm = 180mm */
-        width: calc(210mm - 30mm);
-        height: calc(297mm - 30mm);
-        padding: 10mm;
-        overflow: visible;
-        font-size: 12.5pt; /* maintain readable body size */
-        line-height: 1.45;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-    }
+/* Ensure the visible contract content fits within the page margins (15mm each side) */
+.contract-preview {
+/* printable content area = 210mm - 2*15mm = 180mm */
+width: calc(210mm - 30mm);
+height: calc(297mm - 30mm);
+padding: 10mm;
+overflow: visible;
+font-size: 12.5pt; /* maintain readable body size */
+line-height: 1.45;
+-webkit-print-color-adjust: exact !important;
+print-color-adjust: exact !important;
+}
 
-    /* Typography for print */
-    .contract-preview .text-lg.font-bold { font-size: 20pt !important; }
-    .contract-preview h3, .contract-preview h4, .contract-preview .font-semibold { font-size: 15pt !important; }
-    .contract-preview p, .contract-preview .font-medium, .contract-preview .text-sm { font-size: 9.5pt !important; }
+/* Typography for print */
+.contract-preview .text-lg.font-bold { font-size: 20pt !important; }
+.contract-preview h3, .contract-preview h4, .contract-preview .font-semibold { font-size: 15pt !important; }
+.contract-preview p, .contract-preview .font-medium, .contract-preview .text-sm { font-size: 9.5pt !important; }
 
-    /* Tables use pt/mm units for spacing */
-    th, td { font-size: 9.5pt !important; padding: 3mm 4mm !important; }
+/* Tables use pt/mm units for spacing */
+th, td { font-size: 9.5pt !important; padding: 3mm 4mm !important; }
 
-    /* Keep footer pinned to bottom of printable area */
-    .contract-footer { position: absolute; left: 10mm; right: 10mm; bottom: 8mm; font-size: 9.5pt; }
+/* Keep footer pinned to bottom of printable area */
+.contract-footer { position: absolute; left: 10mm; right: 10mm; bottom: 8mm; font-size: 9.5pt; }
 
-    /* Force colors and avoid scaling */
-    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
+/* Force colors and avoid scaling */
+* { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important;
+}
 
-    /* Prevent page breaks inside signature blocks */
-    .signatures-section { page-break-inside: avoid; }
+/* Prevent page breaks inside signature blocks */
+.signatures-section { page-break-inside: avoid; }
 
-    /* Ensure no downscaling by browser print settings */
-    body { -webkit-transform: none !important; transform: none !important; }
+/* Ensure no downscaling by browser print settings */
+body { -webkit-transform: none !important; transform: none !important; }
 }
 `;

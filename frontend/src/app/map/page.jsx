@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useRef, useCallback } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useSearchParams, useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { useAuthStore } from '../../lib/auth'
 import { usePropertyStore, useLanguageStore, useAdminStore, cities } from '../../lib/data'
@@ -37,6 +37,7 @@ import {
   List as ListIcon,
   LayoutList
 } from 'lucide-react'
+import { FileText } from 'lucide-react'
 
 // Dynamically import map components to avoid SSR issues
 const MapContainer = dynamic(
@@ -78,13 +79,6 @@ function MapControls({ onZoomIn, onZoomOut, onLocate, onAddMarker, isAddMode, ca
           title={t('map.zoomIn')}
         >
           <ZoomIn size={20} className="text-primary" />
-        </button>
-        <button
-          onClick={onZoomOut}
-          className="p-3 hover:bg-gray-100 transition-colors block touch-manipulation"
-          title={t('map.zoomOut')}
-        >
-          <ZoomOut size={20} className="text-primary" />
         </button>
       </div>
       
@@ -164,6 +158,7 @@ function CityBadge({ city, landCount, onCityClick }) {
 
 export default function MapPage() {
   const searchParams = useSearchParams()
+  const router = useRouter()
   const { user } = useAuthStore()
   const { t } = useLanguageStore()
   const { getProperties, addProperty, setSelectedProperty, selectedProperty, toggleFavorite, isFavorite, archiveProperty, getArchiveHistory, getCityLandStats, getLandsByCity } = usePropertyStore()
@@ -474,9 +469,8 @@ export default function MapPage() {
 
   // Archive handlers
   const handleArchiveClick = (propertyId) => {
-    setArchivePropertyId(propertyId)
-    setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
-    setShowArchiveModal(true)
+    // Open sale contract page so buyer info can be entered and contract saved
+    router.push(`/listings/sale/${propertyId}`)
   }
 
   const handleArchiveSubmit = () => {
@@ -810,9 +804,9 @@ export default function MapPage() {
                                 handleArchiveClick(property.id)
                               }}
                               className="p-1.5 bg-purple-600 text-white rounded-full transition-all duration-300 touch-manipulation hover:bg-purple-700"
-                              title="Move to Archive"
+                              title="هەڤبەستا فروتنێ"
                             >
-                              <Building size={16} />
+                              <FileText size={16} />
                             </button>
                           )}
                           {/* Favorite Heart Button */}
@@ -1308,7 +1302,7 @@ export default function MapPage() {
           <div className="bg-white rounded-2xl max-w-md w-full mx-4 overflow-hidden">
             <div className="p-6">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold text-text">Move to Archive</h2>
+                <h2 className="text-xl font-bold text-text">هەڤبەستا فروتنێ</h2>
                 <button
                   onClick={closeArchiveModal}
                   className="p-2 hover:bg-gray-100 rounded-xl transition-colors"
@@ -1376,7 +1370,7 @@ export default function MapPage() {
                   className="flex-1 px-4 py-3 bg-purple-600 text-white rounded-xl hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2 touch-manipulation"
                 >
                   <Building size={16} />
-                  <span>Archive</span>
+                  <span>هەڤبەستا فروتنێ</span>
                 </button>
               </div>
             </div>

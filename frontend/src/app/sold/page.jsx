@@ -10,6 +10,7 @@ import {
   Calendar, 
   Phone, 
   Building,
+  FileText,
   MapPin,
   Search,
   Grid,
@@ -87,17 +88,8 @@ export default function SoldPage() {
   }
 
   const handleArchiveClick = (propertyId) => {
-    const property = soldProperties.find(p => p.id === propertyId)
-    const soldData = getSoldData(propertyId)
-    if (property) {
-      setArchivePropertyId(propertyId)
-      setArchiveData({
-        ownerName: property.ownerName || '',
-        ownerPhone: property.ownerPhone || '',
-        soldPrice: soldData ? soldData.lastPrice.toString() : ''
-      })
-      setShowArchiveModal(true)
-    }
+    // Open sale contract page for this property so buyer info can be entered
+    router.push(`/listings/sale/${propertyId}`)
   }
 
   const handleArchiveSubmit = () => {
@@ -282,8 +274,8 @@ export default function SoldPage() {
                 onClick={() => handleArchiveClick(property.id)}
                 className="w-full px-4 py-2 bg-purple-600 text-white rounded-xl hover:bg-purple-700 transition-colors flex items-center justify-center space-x-2 touch-manipulation"
               >
-                <Building size={14} />
-                <span>Move to Archive</span>
+                <FileText size={14} />
+                <span>هەڤبەستا فروتنێ</span>
               </button>
             )}
           </div>
@@ -361,7 +353,7 @@ export default function SoldPage() {
                 className="mt-3 w-full px-4 py-2 bg-purple-600 text-white rounded-xl hover:bg-purple-700 transition-colors flex items-center justify-center space-x-2 touch-manipulation"
               >
                 <Building size={14} />
-                <span>Move to Archive</span>
+                <span>هەڤبەستا فروتنێ</span>
               </button>
             )}
           </div>
@@ -478,7 +470,7 @@ export default function SoldPage() {
           <div className="bg-white rounded-2xl max-w-md w-full mx-4 overflow-hidden">
             <div className="p-6">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold text-text">Move to Archive</h2>
+                <h2 className="text-xl font-bold text-text">هەڤبەستا فروتنێ</h2>
                 <button
                   onClick={closeArchiveModal}
                   className="p-2 hover:bg-gray-100 rounded-xl transition-colors"
@@ -546,7 +538,7 @@ export default function SoldPage() {
                   className="flex-1 px-4 py-3 bg-purple-600 text-white rounded-xl hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2 touch-manipulation"
                 >
                   <Building size={16} />
-                  <span>Archive</span>
+                  <span>هەڤبەستا فروتنێ</span>
                 </button>
               </div>
             </div>

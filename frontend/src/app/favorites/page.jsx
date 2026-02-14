@@ -22,7 +22,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Heart,
-  Archive,
+  FileText,
   AlertCircle
 } from 'lucide-react'
 
@@ -92,9 +92,8 @@ export default function FavoritesPage() {
   }
 
   const handleArchiveClick = (propertyId) => {
-    setArchivePropertyId(propertyId)
-    setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
-    setShowArchiveModal(true)
+    // Redirect to sale contract page to enter buyer info
+    router.push(`/listings/sale/${propertyId}`)
   }
 
   const handleArchiveSubmit = () => {
@@ -288,8 +287,8 @@ export default function FavoritesPage() {
                     onClick={() => handleArchiveClick(property.id)}
                     className="flex-1 px-3 py-2 bg-orange-500 text-white text-sm font-medium rounded-lg hover:bg-orange-600 transition-colors flex items-center justify-center space-x-1 touch-manipulation"
                   >
-                    <Archive size={14} />
-                    <span>Archive</span>
+                    <FileText size={14} />
+                    <span>هەڤبەستا فروتنێ</span>
                   </button>
                   
                   <button
@@ -502,7 +501,7 @@ export default function FavoritesPage() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4">
           <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-800">Archive Property</h3>
+                    <h3 className="text-lg font-semibold text-gray-800">هەڤبەستا فروتنێ</h3>
               <button
                 onClick={closeArchiveModal}
                 className="p-1 hover:bg-gray-100 rounded-full transition-colors"
