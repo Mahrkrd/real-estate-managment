@@ -1,3 +1,10 @@
+// Helper to generate user number like ژ. 2026-001
+function getUserNumber(index) {
+  // 2026 is the current year, can be dynamic if needed
+  const year = 2026;
+  const num = String(index + 1).padStart(3, '0');
+  return `ژ. ${year}-${num}`;
+}
 'use client'
 
 import { useEffect, useState } from 'react'
@@ -149,9 +156,9 @@ export default function SuperAdminAdminsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {admins.map(admin => {
+          {admins.map((admin, idx) => {
             const stats = adminStats[admin.id] || { listingsCount: 0, archivedCount: 0 }
-            
+            const userNumber = getUserNumber(idx);
             return (
               <div key={admin.id} className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden group">
                 <div className="p-6">
@@ -159,9 +166,10 @@ export default function SuperAdminAdminsPage() {
                   <div className="flex items-start justify-between mb-4">
                     <div>
                       <h3 className="text-lg font-bold text-text mb-1">{admin.name}</h3>
-                      <div className="flex items-center space-x-1 text-sm text-gray-600 mb-2">
+                      <div className="flex items-center space-x-2 text-sm text-gray-600 mb-2">
                         <Mail size={14} />
                         <span>{admin.email}</span>
+                        <span className="ml-2 px-2 py-0.5 bg-primary/10 text-primary font-bold rounded">{userNumber}</span>
                       </div>
                       {admin.office && (
                         <div className="flex items-center space-x-1 text-sm text-gray-600">

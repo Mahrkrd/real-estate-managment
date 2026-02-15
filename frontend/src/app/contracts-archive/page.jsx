@@ -772,8 +772,6 @@ return (
                                                 className="text-[9.5pt] font-bold text-blue-900">{showContractPreview.companyName
                                                 || 'ناڤئ مەکتەبئ داخلبلکە'}</span>
                                         </div>
-                                        <p className="text-blue-900 font-bold text-lg leading-tight mb-1">
-                                            {showContractPreview.companyOwner || 'ناڤئ خو داخلبکە'}</p>
                                         <p className="text-[9.5pt] text-black font-medium mt-0.5">بو کرین و فروتنا ئەرد
                                             و
                                             خانیا و شقە</p>
@@ -1039,16 +1037,23 @@ return (
                             {showContractPreview.notes && (
                             <div className="text-[9.5pt] mb-3 p-2.5 pt-1 bg-gray-50 border border-gray-300 rounded">
                                 <div className="-mt-2">
-                                    <div className="font-bold text-black mb-1">تیبینی :</div>
-                                    <div className="text-gray-700 whitespace-pre-wrap break-words" style={{
-                                              minHeight: '6em', // reserves space for ~4 lines (adjust if needed)
-                                              lineHeight: '1.5em', // ensures proper line spacing
-                                            }}>
-                                        {showContractPreview.notes}
-                                    </div>
+                                    <div className="font-bold text-black mb-1">تئبینی :</div>
+
+                                    <pre className="
+                                     text-gray-700
+                                     font-sans text-[9.5pt]
+                                     whitespace-pre-wrap break-words
+                                     leading-[1.5em]
+                                     h-[6.2em]
+                                     overflow-hidden
+                                     block
+                                   ">
+                                   {showContractPreview.notes}
+                                 </pre>
                                 </div>
                             </div>
                             )}
+
 
                             {/* Signatures Section */}
                             <table className="w-full mt-6 text-[9.5pt] border-collapse table-fixed" dir="rtl">
