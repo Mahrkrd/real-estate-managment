@@ -943,7 +943,7 @@ return (
                             <div className="text-[9.5pt] leading-[1.6] space-y-1 mb-3">
                                 <p>2. بهایێ فروتنێ ئەو ل سەر پێک هاتین <span
                                         className="border-b border-dotted border-gray-500 px-2 text-blue-900 font-bold">{showContractPreview.term2Details
-                                        || '................................'}</span> دینار و فروشیاری <span
+                                        || '................................'}</span>  بو فروشیاری<span
                                         className="border-b border-dotted border-gray-500 px-2 text-blue-900 font-bold">{showContractPreview.term2Currency
                                         || '..................'}</span> وەک دەسیع</p>
                                 <p className="pr-4">ژ بکری وەرگرتن و پشتی مامەلەت و راپورت ل تاپویێ ب دوماهیک دهێن دێ
@@ -952,7 +952,7 @@ return (
                                 <p>3. هەکە فروشیاری مامەلە برێڤە نەبر یان لێڤەبو پێتڤیە دسبعی بو بکری بزڤرینیت . ژ بلی
                                     هندێ دێ سوزێ دەت کو <span
                                         className="border-b border-dotted border-gray-500 px-2 text-blue-900 font-bold font-medium">{showContractPreview.term3Penalty
-                                        || '..................'}</span> دینارا بدەتێ و پێتڤی چ هوژداریێن فەرمی نینە .
+                                        || '..................'}</span>  بدەتێ و پێتڤی چ هوژداریێن فەرمی نینە .
                                 </p>
 
                                 <p>4. هە کە بکر ب مەرجێن ل سەری رازی بوو . دێ سوزێ دەت کو هەقی کرینێ بدەتە فروشیاری
@@ -960,7 +960,7 @@ return (
                                 <p className="pr-4">تاپویێ ب دوماهیک دهێن و هەکە ژ کرینێ یان هەقی لێڤەبو دێ سوزێ دەت
                                     <span
                                         className="border-b border-dotted border-gray-500 px-2 text-blue-900 font-bold">{showContractPreview.guarantor
-                                        || '..............................'}</span> دینارا بدەتە فروشیاری و پێتڤی چ</p>
+                                        || '..............................'}</span>  بدەتە فروشیاری و پێتڤی چ</p>
                                 <p className="pr-4">هوژداریێن فەرمی نینە داخازا دسبعی بکەت</p>
 
                                 <p>5. هەمى خويكێن فروتنێ و مەزاختنین دی دێ بو <span
@@ -989,7 +989,7 @@ return (
                                 <p>9. فروشیار دێ سوزێ دەت کو خانی ل ژڤانێ دیارکری ل سەری ڤالاکەت بەرەڤاژى وێ دێ کریا
                                     هەيڤانه <span
                                         className="border-b border-dotted border-gray-500 px-2 text-blue-900 font-bold">{showContractPreview.witnessDetails
-                                        || '..................'}</span> دينارا ده‌ت .</p>
+                                        || '..................'}</span>  ده‌ت .</p>
                             </div>
 
                             {/* Important Notice */}
