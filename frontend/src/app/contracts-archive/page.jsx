@@ -28,12 +28,14 @@ Grid3X3,
 List,
 Printer
 } from 'lucide-react'
+import { useSearchParams } from 'next/navigation'
 
 export default function ContractsArchivePage() {
 const router = useRouter()
 const { user } = useAuthStore()
 const { contracts, getContracts, searchContracts, deleteContract, getTotalContractValue, getContractCount } =
 useContractStore()
+const getContractById = useContractStore(s => s.getContractById)
 
 const [searchQuery, setSearchQuery] = useState('')
 const [dateFilter, setDateFilter] = useState('')
@@ -45,17 +47,37 @@ const [selectedContract, setSelectedContract] = useState(null)
 const [showDeleteConfirm, setShowDeleteConfirm] = useState(null)
 const [showContractPreview, setShowContractPreview] = useState(null)
 const contractPreviewRef = useRef(null)
+const [forcedContract, setForcedContract] = useState(null)
+    const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null
 
 // Redirect if not logged in
 useEffect(() => {
 if (!user) {
 router.push('/login')
 }
+    // If a contract id is passed via query param, open its preview
+    try {
+        if (searchParams) {
+            const id = searchParams.get('contract')
+            if (id) {
+                const found = getContractById ? getContractById(parseInt(id, 10)) : contracts.find(c => String(c.id) === String(id))
+                if (found) {
+                    setShowContractPreview(found)
+                    setForcedContract(found)
+                }
+            }
+        }
+    } catch (e) {
+        // ignore
+    }
 }, [user, router])
 
 // Get filtered and sorted contracts
 const filteredContracts = useMemo(() => {
 if (!user) return []
+
+// If a specific contract was requested via query param, show only that one
+if (forcedContract) return [forcedContract]
 
 let results = searchContracts(user, searchQuery, { date: dateFilter })
 
@@ -81,7 +103,7 @@ return sortOrder === 'asc' ? -comparison : comparison
 })
 
 return results
-}, [user, searchQuery, dateFilter, sortBy, sortOrder, contracts, searchContracts])
+}, [user, searchQuery, dateFilter, sortBy, sortOrder, contracts, searchContracts, forcedContract])
 
 // Stats
 const stats = useMemo(() => {
@@ -125,9 +147,34 @@ const imgData = canvas.toDataURL('image/jpeg', 0.95)
 // Scale image to fit exactly on one A4 page (210mm × 297mm)
 pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297)
 pdf.save(filename)
-} catch (error) {
-console.error('PDF generation failed:', error)
-alert('PDF نەچووە - تکایە دووبارە هەوڵبدە.')
+    } catch (error) {
+    console.error('PDF generation failed:', error)
+    alert('PDF نەچووە - تکایە دووبارە هەوڵبدە.')
+    }
+
+}
+
+const handleDownloadRawPdf = (contract) => {
+    try {
+        if (!contract || !contract.contractPdf) return
+        const url = contract.contractPdf
+        const a = document.createElement('a')
+        a.href = url
+        a.download = `Contract_${contract.contractNumber || contract.id}.pdf`
+        document.body.appendChild(a)
+        a.click()
+        a.remove()
+    } catch (e) { console.error('Download raw PDF failed', e) }
+}
+
+const handlePrintRawPdf = (contract) => {
+    try {
+        if (!contract || !contract.contractPdf) return
+        const w = window.open(contract.contractPdf, '_blank')
+        if (!w) return
+        // attempt to print once loaded
+        w.onload = () => { try { w.print() } catch (e) { console.error(e) } }
+    } catch (e) { console.error('Print raw PDF failed', e) }
 }
 }
 
@@ -712,52 +759,72 @@ return (
     </div>
     )}
 
-    {/* Full Contract Preview Modal with PDF/Print */}
-    {showContractPreview && (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
-        <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full my-4">
-            {/* Modal Header with Actions */}
-            <div
-                className="bg-gradient-to-r from-emerald-600 to-emerald-700 px-6 py-4 text-white flex items-center justify-between sticky top-0 z-10 rounded-t-2xl">
-                <div>
-                    <h3 className="text-lg font-bold flex items-center gap-2">
-                        <FileText className="w-5 h-5" />
-                        Contract #{showContractPreview.contractNumber || showContractPreview.id}
-                    </h3>
-                    <p className="text-sm text-emerald-100">Official A4 Format - Ready to Print/Download</p>
-                </div>
-                <div className="flex items-center gap-2">
-                    <button onClick={()=> handleDownloadPDF(showContractPreview)}
-                        className="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg transition-colors flex
-                        items-center gap-2"
-                        title="Download PDF"
-                        >
-                        <Download className="w-4 h-4" />
-                        <span className="hidden sm:inline">PDF</span>
-                    </button>
-                    <button onClick={()=> handlePrintContract(showContractPreview)}
-                        className="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg transition-colors flex
-                        items-center gap-2"
-                        title="Print Contract"
-                        >
-                        <Printer className="w-4 h-4" />
-                        <span className="hidden sm:inline">Print</span>
-                    </button>
-                    <button onClick={()=> setShowContractPreview(null)}
-                        className="p-2 hover:bg-white/20 rounded-lg transition-colors ml-2"
-                        >
-                        <X className="w-5 h-5" />
-                    </button>
-                </div>
-            </div>
+        {/* Full Contract Preview Modal with PDF/Print */}
+        {showContractPreview && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+                <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full my-4">
+                        {/* Modal Header with Actions */}
+                        <div
+                                className="bg-gradient-to-r from-emerald-600 to-emerald-700 px-6 py-4 text-white flex items-center justify-between sticky top-0 z-10 rounded-t-2xl">
+                                <div>
+                                        <h3 className="text-lg font-bold flex items-center gap-2">
+                                                <FileText className="w-5 h-5" />
+                                                Contract #{showContractPreview.contractNumber || showContractPreview.id}
+                                        </h3>
+                                        <p className="text-sm text-emerald-100">Official A4 Format - Ready to Print/Download</p>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                        {showContractPreview.contractPdf ? (
+                                            <>
+                                                <button onClick={()=> handleDownloadRawPdf(showContractPreview)}
+                                                    className="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg transition-colors flex items-center gap-2"
+                                                    title="Download PDF">
+                                                    <Download className="w-4 h-4" />
+                                                    <span className="hidden sm:inline">Download PDF</span>
+                                                </button>
+                                                <button onClick={()=> handlePrintRawPdf(showContractPreview)}
+                                                    className="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg transition-colors flex items-center gap-2"
+                                                    title="Print PDF">
+                                                    <Printer className="w-4 h-4" />
+                                                    <span className="hidden sm:inline">Print</span>
+                                                </button>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <button onClick={()=> handleDownloadPDF(showContractPreview)}
+                                                    className="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg transition-colors flex items-center gap-2"
+                                                    title="Download PDF">
+                                                    <Download className="w-4 h-4" />
+                                                    <span className="hidden sm:inline">PDF</span>
+                                                </button>
+                                                <button onClick={()=> handlePrintContract(showContractPreview)}
+                                                    className="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg transition-colors flex items-center gap-2"
+                                                    title="Print Contract">
+                                                    <Printer className="w-4 h-4" />
+                                                    <span className="hidden sm:inline">Print</span>
+                                                </button>
+                                            </>
+                                        )}
+                                        <button onClick={()=> setShowContractPreview(null)}
+                                                className="p-2 hover:bg-white/20 rounded-lg transition-colors ml-2"
+                                                >
+                                                <X className="w-5 h-5" />
+                                        </button>
+                                </div>
+                        </div>
 
-            {/* Contract Preview - A4 Format */}
-            <div className="p-6 bg-gray-100 overflow-y-auto max-h-[calc(100vh-135pt)]">
-                <div ref={contractPreviewRef} className="bg-white mx-auto shadow-lg overflow-hidden relative"
-                    style={{ width: '210mm', height: '297mm', maxHeight: '297mm', maxWidth: '100%' }}>
-                    {/* Contract Content - A4 Layout - Exact Template Match */}
-                    <div className="contract-preview p-[10mm]"
-                        style={{ position: 'relative', fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif", fontSize: '9.5pt', lineHeight: 1.45, color: '#0f172a', width: '210mm', height: '297mm', overflow: 'hidden', fontWeight: 600 }}>
+                        {/* Contract Preview - A4 Format or embedded PDF */}
+                        <div className="p-6 bg-gray-100 overflow-y-auto max-h-[calc(100vh-135pt)]">
+                                {showContractPreview.contractPdf ? (
+                                    <div className="bg-white mx-auto shadow-lg overflow-hidden relative" style={{ maxWidth: '100%', minHeight: '60vh' }}>
+                                        <iframe src={showContractPreview.contractPdf} title="Contract PDF" style={{ width: '100%', height: '80vh', border: 'none' }} />
+                                    </div>
+                                ) : (
+                                <div ref={contractPreviewRef} className="bg-white mx-auto shadow-lg overflow-hidden relative"
+                                        style={{ width: '210mm', height: '297mm', maxHeight: '297mm', maxWidth: '100%' }}>
+                                        {/* Contract Content - A4 Layout - Exact Template Match */}
+                                        <div className="contract-preview p-[10mm]"
+                                                style={{ position: 'relative', fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif", fontSize: '9.5pt', lineHeight: 1.45, color: '#0f172a', width: '210mm', height: '297mm', overflow: 'hidden', fontWeight: 600 }}>
 
                         {/* Header - Simple White Design */}
                         <div className="bg-white text-black border-b-2 border-black" dir="rtl">
@@ -802,10 +869,10 @@ return (
                                     <div className="flex-1 text-left">
                                         <div
                                             className="text-blue-900 font-bold text-sm tracking-wide font-mono leading-tight mb-1">
-                                            {showContractPreview.companyPhone1 || '075# ### ####'}</div>
+                                            {showContractPreview.companyPhone1 || ''}</div>
                                         <div
                                             className="text-blue-900 font-bold text-sm tracking-wide font-mono leading-tight mb-1">
-                                            {showContractPreview.companyPhone2 || '075# ### ####'}</div>
+                                            {showContractPreview.companyPhone2 || ''}</div>
                                         <div className="text-blue-900 text-[9.5pt] mt-1 font-medium">
                                             {showContractPreview.companyAddress || 'ناڤ و نیشان'}</div>
                                         <div className="text-blue-900 text-[9.5pt] mt-0.5 font-mono">ژ.

@@ -28,6 +28,7 @@ const Sidebar = () => {
     { name: t('navigation.dashboard'), key: 'dashboard', icon: LayoutDashboard, href: '/dashboard' },
     { name: t('navigation.map'), key: 'map', icon: Map, href: '/map' },
     { name: t('navigation.listings'), key: 'listings', icon: Building, href: '/listings' },
+    { name: 'Client Profile', key: 'clients', icon: Users, href: '/clients' },
     { name: 'Archive', key: 'archive', icon: Archive, href: '/archive' },
     { name: 'Contracts', key: 'contracts-archive', icon: FileText, href: '/contracts-archive' },
     { name: t('navigation.favorites'), key: 'favorites', icon: Heart, href: '/favorites' },

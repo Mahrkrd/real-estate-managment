@@ -1,6 +1,1 @@
-{
-  "/dashboard/page": "app/dashboard/page.js",
-  "/listings/sale/[id]/page": "app/listings/sale/[id]/page.js",
-  "/listings/page": "app/listings/page.js",
-  "/contracts-archive/page": "app/contracts-archive/page.js"
-}
+{}

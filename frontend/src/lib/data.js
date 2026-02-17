@@ -891,20 +891,75 @@ export const useContractStore = create((set, get) => ({
 
   // Add a new contract
   addContract: (contractData, userId) => {
+    // Create contract object
     const newContract = {
       id: Date.now(),
+      // contract `type` (defaults to 'sale')
+      type: contractData.type || 'sale',
       ...contractData,
       createdBy: userId,
       createdAt: new Date().toISOString(),
-      dateAdded: new Date().toISOString().split('T')[0]
+      dateAdded: new Date().toISOString().split('T')[0],
+      clientId: null
     }
-    
+
+    // Ensure client exists and link contract to client (by clientId or phone)
+    try {
+      if (typeof useClientStore !== 'undefined' && useClientStore && useClientStore.getState) {
+        const cs = useClientStore.getState()
+
+        // Try explicit clientId (could be phone or id), then fall back to phone fields
+        let client = null
+        const clientIdRaw = contractData.clientId || contractData.clientPhone || contractData.phone || ''
+        if (clientIdRaw) {
+          // get by id first
+          client = cs.clients.find(c => String(c.id) === String(clientIdRaw)) || cs.getClientByPhone(clientIdRaw)
+        }
+
+        // If still no client, try buyerPhone
+        if (!client) {
+          const phoneRaw = (contractData.buyerPhone || '')
+          const phone = phoneRaw ? String(phoneRaw) : ''
+          if (phone) client = cs.getClientByPhone(phone)
+        }
+
+        // If still not found, create new client if we have any phone/id
+        if (!client) {
+          const phoneCreate = clientIdRaw || (contractData.buyerPhone || '')
+          if (phoneCreate) {
+            client = cs.addClient({ name: contractData.buyerName || contractData.clientName || '', phone: phoneCreate })
+          }
+        }
+
+        if (client && client.id) {
+          newContract.clientId = client.id
+
+          const purchase = {
+            propertyId: contractData.propertyId || (contractData.property && contractData.property.id) || null,
+            propertyTitle: contractData.propertyTitle || (contractData.property && contractData.property.title) || '',
+            finalPrice: contractData.salePrice || contractData.finalPrice || null,
+            date: contractData.contractDate || newContract.createdAt,
+            contractId: newContract.id,
+            contractPdf: contractData.contractPdf || null,
+            clientName: contractData.buyerName || contractData.clientName || '',
+            // track which contract type this purchase came from
+            contractType: contractData.type || 'sale'
+          }
+
+          cs.addPurchaseToClient(client.phone, purchase)
+        }
+      }
+    } catch (e) {
+      console.error('Failed to link contract to client:', e)
+    }
+
+    // Save contract (with clientId if available)
     set(state => {
       const updatedContracts = [...state.contracts, newContract]
       saveToLocalStorage('contractStore_contracts', updatedContracts)
       return { contracts: updatedContracts }
     })
-    
+
     return newContract
   },
 
@@ -1105,3 +1160,101 @@ export const useAdminStore = create((set, get) => ({
       }
     })
 )
+
+// Client profiles store: keyed by normalized phone number
+export const useClientStore = create((set, get) => {
+  const getInitialClients = () => {
+    if (typeof window === 'undefined') return []
+    const raw = localStorage.getItem('clients_v1')
+    return raw ? JSON.parse(raw) : []
+  }
+
+  const saveClients = (clients) => {
+    if (typeof window === 'undefined') return
+    localStorage.setItem('clients_v1', JSON.stringify(clients))
+  }
+
+  const normalizePhone = (phone = '') => {
+    return String(phone).replace(/[^0-9+]/g, '')
+  }
+
+  return {
+    clients: getInitialClients(),
+
+    getAllClients: () => get().clients,
+
+    getClientByPhone: (phone) => {
+      const p = normalizePhone(phone)
+      return get().clients.find(c => normalizePhone(c.phone) === p)
+    },
+
+    addClient: (client) => {
+      const phone = normalizePhone(client.phone || client.id || '')
+      if (!phone) return null
+
+      let added = null
+      set(state => {
+        const exists = state.clients.find(c => normalizePhone(c.phone) === phone)
+        if (exists) {
+          added = exists
+          return state
+        }
+
+        const newClient = {
+          id: phone,
+          name: client.name || '',
+          phone,
+          address: client.address || '',
+          notes: client.notes || '',
+          purchases: client.purchases || []
+        }
+
+        const next = [...state.clients, newClient]
+        saveClients(next)
+        added = newClient
+        return { clients: next }
+      })
+
+      return added
+    },
+
+    addPurchaseToClient: (phone, purchase) => {
+      const p = normalizePhone(phone)
+      if (!p) return
+
+      set(state => {
+        const clients = [...state.clients]
+        let client = clients.find(c => normalizePhone(c.phone) === p)
+        if (!client) {
+          client = { id: p, name: (purchase.clientName || ''), phone: p, purchases: [] }
+          clients.push(client)
+        }
+
+        client.purchases = [...(client.purchases || []), purchase]
+
+        const next = clients.map(c => (c.id === client.id ? client : c))
+        saveClients(next)
+        return { clients: next }
+      })
+    },
+
+    importFromContracts: (contracts) => {
+      if (!Array.isArray(contracts)) return
+      contracts.forEach(contract => {
+        const phone = normalizePhone(contract.buyerPhone || contract.clientPhone || contract.phone || '')
+        if (!phone) return
+
+        const purchase = {
+          propertyId: contract.propertyId || (contract.property && contract.property.id) || null,
+          propertyTitle: contract.propertyTitle || (contract.property && contract.property.title) || '',
+          finalPrice: contract.finalPrice || contract.price || null,
+          date: contract.date || contract.createdAt || new Date().toISOString(),
+          contractId: contract.id || null,
+          contractPdf: contract.contractPdf || null
+        }
+
+        get().addPurchaseToClient(phone, purchase)
+      })
+    }
+  }
+})

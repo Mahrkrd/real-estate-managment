@@ -38,13 +38,14 @@ export default function SaleContractPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [notFound, setNotFound] = useState(false)
   const [companyLogo, setCompanyLogo] = useState(null)
+  const [savedContract, setSavedContract] = useState(null)
   
   const [contractData, setContractData] = useState({
     // Company Info
     companyName: 'ناڤئ مەکتەبئ داخلبلکە',
     companyOwner: 'ناڤئ خو داخلبکە',
-    companyPhone1: '075# ### ####',
-    companyPhone2: '075# ### ####',
+    companyPhone1: '',
+    companyPhone2: '',
     companyManager: 'ناڤئ رئڤەبەری',  // Manager/Representative
     companyAddress: 'ناڤ و نیشان',
     
@@ -420,7 +421,7 @@ export default function SaleContractPage() {
     )
     
     // Save contract to contract archive
-    addContract({
+    const saved = addContract({
       // Contract Info
       contractNumber: contractData.contractNumber,
       contractDate: contractData.contractDate,
@@ -479,11 +480,19 @@ export default function SaleContractPage() {
       // Notes
       notes: contractData.notes
     }, user?.id)
-    
-    // Navigate to archive/sales page
-    setTimeout(() => {
-      router.push('/archive')
-    }, 500)
+
+    // keep saved contract
+    setSavedContract(saved)
+
+    // If contract linked to client, navigate to client's A4 contracts page for printing
+    try {
+      if (saved && saved.clientId) {
+        router.push(`/clients/${saved.clientId}/contracts/a4?autoprint=1`)
+        return
+      }
+    } catch (e) {
+      // ignore navigation errors
+    }
   }
 
   const formatDate = (dateStr) => {
@@ -501,6 +510,7 @@ export default function SaleContractPage() {
                        contractData.buyerPhone && 
                        contractData.salePrice && 
                        contractData.paidAmount
+
 
   if (notFound) {
     return (
@@ -644,17 +654,7 @@ export default function SaleContractPage() {
                         placeholder="نڤیسینگەها مکتب"
                       />
                     </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">ناڤێ خودانی</label>
-                      <input
-                        type="text"
-                        value={contractData.companyOwner}
-                        onChange={(e) => handleInputChange('companyOwner', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none bg-white text-sm text-right"
-                        dir="rtl"
-                        placeholder="بابی یوسفی"
-                      />
-                    </div>
+                    {/* companyOwner removed per request */}
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">تەلەفون 1</label>
                       <input
@@ -1376,6 +1376,12 @@ export default function SaleContractPage() {
                         <p className="text-[10px] text-gray-500">دیدەڤان</p>
                       </div>
                     </div>
+
+                    {savedContract && (
+                      <div className="mt-6 flex items-center gap-3">
+                        <button onClick={() => router.push('/archive')} className="px-4 py-2 bg-gray-200 rounded">Done</button>
+                      </div>
+                    )}
 
                   </div>
                 </div>

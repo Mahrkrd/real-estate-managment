@@ -1,3 +1,4 @@
+ 'use client'
 // Helper to generate user number like ژ. 2026-001
 function getUserNumber(index) {
   // 2026 is the current year, can be dynamic if needed
@@ -5,7 +6,6 @@ function getUserNumber(index) {
   const num = String(index + 1).padStart(3, '0');
   return `ژ. ${year}-${num}`;
 }
-'use client'
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
