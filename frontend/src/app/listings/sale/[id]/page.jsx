@@ -322,14 +322,14 @@ export default function SaleContractPage() {
       backHtml.style.top = '0'
       backHtml.style.width = '210mm'
       backHtml.style.height = '297mm'
-      backHtml.style.padding = '10mm'
+      backHtml.style.padding = '10mm'                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   
       backHtml.style.boxSizing = 'border-box'
       backHtml.style.background = '#ffffff'
       backHtml.innerHTML = `
         <div style="font-family:Aptos, 'Segoe UI', Arial, sans-serif;color:#0f172a;direction:rtl;font-size:18px;line-height:1.6">
           <h2 style="text-align:right;margin-bottom:8px;">تیبینی / Notes</h2>
           <div class="notes" style="font-size:16px;direction:rtl;text-align:right;line-height:1.5;">
-            تیبینی :هەر ژ روژا ئیمزاکرنا هەڤبەست پئتڤیە هەردولا مامەلەتا خانی د (15) روژادا ب دوماھی بینن، بەروڤاژی وئ نڤیسیگە نەیا بەریسیاره.<br/><br/>
+            تیبینی :هەر ژ روژا ئیمزاکرنا هەڤبەست پئتڤیە هەردولا مامەلەتا خانی د (15) روژادا ب دوماھی بینن، بەروڤاژی وئ نڤیسیگە نەیا بەریسیاره.<br/><br/>    
             <strong>بهای:</strong> $34,534,555,555,555,550<br/>
             <strong>دراو:</strong> $546<br/>
             <strong>ماوە:</strong> $34,534,555,555,555,010<br/>
