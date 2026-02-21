@@ -54,7 +54,7 @@ const [forcedContract, setForcedContract] = useState(null)
 useEffect(() => {
 if (!user) {
 router.push('/login')
-}
+    }
     // If a contract id is passed via query param, open its preview
     try {
         if (searchParams) {
@@ -146,12 +146,11 @@ const imgData = canvas.toDataURL('image/jpeg', 0.95)
 
 // Scale image to fit exactly on one A4 page (210mm × 297mm)
 pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297)
-pdf.save(filename)
+    pdf.save(filename)
     } catch (error) {
     console.error('PDF generation failed:', error)
     alert('PDF نەچووە - تکایە دووبارە هەوڵبدە.')
     }
-
 }
 
 const handleDownloadRawPdf = (contract) => {
@@ -175,7 +174,6 @@ const handlePrintRawPdf = (contract) => {
         // attempt to print once loaded
         w.onload = () => { try { w.print() } catch (e) { console.error(e) } }
     } catch (e) { console.error('Print raw PDF failed', e) }
-}
 }
 
 const handlePrintContract = async (contract) => {
@@ -423,8 +421,10 @@ return (
             </p>
             <p className="text-xs text-gray-400 dir-rtl">هیچ گرێبەستێک نەدۆزرایەوە</p>
         </div>
-        ) : viewMode === 'table' ? (
-        /* Table View */
+        ) : (
+        <div>
+        {viewMode === 'table' ? (
+        // Table View
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
             <div className="overflow-x-auto">
                 <table className="w-full">
@@ -545,7 +545,7 @@ return (
             </div>
         </div>
         ) : (
-        /* Cards View */
+        // Cards View
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredContracts.map((contract) => (
             <div key={contract.id}
@@ -621,7 +621,8 @@ return (
             </div>
             ))}
         </div>
-        )}
+    </div>
+    )}
     </div>
 
     {/* Contract Details Modal */}
