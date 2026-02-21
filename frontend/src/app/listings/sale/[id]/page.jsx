@@ -4,9 +4,9 @@ import { useState, useEffect, useRef } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { useAuthStore } from '../../../../lib/auth'
 import { usePropertyStore, useContractStore } from '../../../../lib/data'
-import { 
-  ArrowLeft, 
-  Printer, 
+import {
+  ArrowLeft,
+  Printer,
   CheckCircle2,
   Building2,
   Phone,
@@ -29,17 +29,17 @@ export default function SaleContractPage() {
   const params = useParams()
   const propertyId = params.id
   const contractRef = useRef(null)
-  
+
   const { user } = useAuthStore()
   const { getPropertyById, archiveProperty } = usePropertyStore()
   const { addContract } = useContractStore()
-  
+
   const [property, setProperty] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [notFound, setNotFound] = useState(false)
   const [companyLogo, setCompanyLogo] = useState(null)
   const [savedContract, setSavedContract] = useState(null)
-  
+
   const [contractData, setContractData] = useState({
     // Company Info
     companyName: 'ناڤئ مەکتەبئ داخلبلکە',
@@ -48,19 +48,19 @@ export default function SaleContractPage() {
     companyPhone2: '',
     companyManager: 'ناڤئ رئڤەبەری',  // Manager/Representative
     companyAddress: 'ناڤ و نیشان',
-    
+
     // Contract Info
     contractNumber: '',
     contractDate: new Date().toISOString().split('T')[0],
-    
+
     // Seller Info
     sellerName: '',
     sellerPhone: '',
-    
+
     // Buyer Info
     buyerName: '',
     buyerPhone: '',
-    
+
     // Property Details
     propertyType: 'House',
     houseNumber: '',
@@ -73,17 +73,17 @@ export default function SaleContractPage() {
     chainNumber: '',
     district: '',
     unitType: 'meter',
-    
+
     // Sale Info
     salePrice: '',
     paidAmount: '',
     remainingAmount: '',
     paymentDeadline: '',
     vacateDate: '',
-    
+
     // Additional Terms
     notes: '',
-    
+
     // Contract Term Fields
     term3Penalty: '',       // Term 3 - penalty amount if seller backs out
     guarantor: '',           // Term 4 - کەفل
@@ -93,10 +93,12 @@ export default function SaleContractPage() {
     term2Details: '',        // Term 2 - sale price agreement details (first input)
     term2Currency: '',       // Term 2 - currency type (second input - وەڵت دەسیج)
     term5Details: '',        // Term 5 - selling costs details
-    
+
     // Signature Names
     sellerSignatureName: '', // Seller's full name for signature
-    buyerSignatureName: ''   // Buyer's full name for signature
+    buyerSignatureName: '',  // Buyer's full name for signature
+    witness1: '',            // Witness 1 name for signature
+    witness2: ''             // Witness 2 name for signature
   })
 
   useEffect(() => {
@@ -126,14 +128,14 @@ export default function SaleContractPage() {
   const handleInputChange = (field, value) => {
     setContractData(prev => {
       const newData = { ...prev, [field]: value }
-      
+
       // Auto-calculate remaining amount
       if (field === 'salePrice' || field === 'paidAmount') {
         const sale = parseFloat(field === 'salePrice' ? value : newData.salePrice) || 0
         const paid = parseFloat(field === 'paidAmount' ? value : newData.paidAmount) || 0
         newData.remainingAmount = Math.max(0, sale - paid).toString()
       }
-      
+
       return newData
     })
   }
@@ -274,13 +276,13 @@ export default function SaleContractPage() {
     try {
       const html2canvas = (await import('html2canvas')).default
       const { jsPDF } = await import('jspdf')
-      
+
       const element = contractRef.current
       const contractNum = contractData.contractNumber || 'contract'
       const sellerName = contractData.sellerName || 'seller'
       const dateStr = contractData.contractDate || new Date().toISOString().split('T')[0]
       const filename = `Contract_${contractNum}_${sellerName}_${dateStr}.pdf`
-      
+
       // Capture front page (apply temporary print-safe inline styles)
       const prevInline = {
         fontSize: element.style.fontSize,
@@ -410,7 +412,7 @@ export default function SaleContractPage() {
     }
 
     setIsSubmitting(true)
-    
+
     // Archive the property with sale info
     const numId = parseInt(propertyId, 10)
     archiveProperty(
@@ -419,21 +421,21 @@ export default function SaleContractPage() {
       contractData.buyerPhone,
       contractData.salePrice
     )
-    
+
     // Save contract to contract archive
     const saved = addContract({
       // Contract Info
       contractNumber: contractData.contractNumber,
       contractDate: contractData.contractDate,
-      
+
       // Seller Info
       sellerName: contractData.sellerName,
       sellerPhone: contractData.sellerPhone,
-      
+
       // Buyer Info
       buyerName: contractData.buyerName,
       buyerPhone: contractData.buyerPhone,
-      
+
       // Property Info
       propertyId: numId,
       propertyTitle: property?.title || '',
@@ -446,14 +448,14 @@ export default function SaleContractPage() {
       district: contractData.district,
       areaMeter: contractData.areaMeter,
       unitType: contractData.unitType,
-      
+
       // Payment Info
       salePrice: contractData.salePrice,
       paidAmount: contractData.paidAmount,
       remainingAmount: contractData.remainingAmount,
       paymentDeadline: contractData.paymentDeadline,
       vacateDate: contractData.vacateDate,
-      
+
       // Contract Terms
       term3Penalty: contractData.term3Penalty,
       guarantor: contractData.guarantor,
@@ -463,7 +465,7 @@ export default function SaleContractPage() {
       term2Details: contractData.term2Details,
       term2Currency: contractData.term2Currency,
       term5Details: contractData.term5Details,
-      
+
       // Company Info
       companyName: contractData.companyName,
       companyOwner: contractData.companyOwner,
@@ -472,11 +474,13 @@ export default function SaleContractPage() {
       companyManager: contractData.companyManager,
       companyAddress: contractData.companyAddress,
       companyLogo: companyLogo,
-      
+
       // Signature Names
       sellerSignatureName: contractData.sellerSignatureName,
       buyerSignatureName: contractData.buyerSignatureName,
-      
+      witness1: contractData.witness1,
+      witness2: contractData.witness2,
+
       // Notes
       notes: contractData.notes
     }, user?.id)
@@ -506,10 +510,10 @@ export default function SaleContractPage() {
     return Number(amount).toLocaleString()
   }
 
-  const isFormValid = contractData.buyerName && 
-                       contractData.buyerPhone && 
-                       contractData.salePrice && 
-                       contractData.paidAmount
+  const isFormValid = contractData.buyerName &&
+    contractData.buyerPhone &&
+    contractData.salePrice &&
+    contractData.paidAmount
 
 
   if (notFound) {
@@ -550,8 +554,8 @@ export default function SaleContractPage() {
         <div className="max-w-7xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
-              <button 
-                onClick={() => router.back()} 
+              <button
+                onClick={() => router.back()}
                 className="p-2 hover:bg-white/20 rounded-lg transition-colors"
               >
                 <ArrowLeft className="w-5 h-5 text-white" />
@@ -566,7 +570,7 @@ export default function SaleContractPage() {
                 </p>
               </div>
             </div>
-            
+
             <div className="flex items-center gap-2 sm:gap-3">
               <button
                 onClick={handleDownloadPDF}
@@ -602,7 +606,7 @@ export default function SaleContractPage() {
       {/* Main Content - Split Layout */}
       <div className="max-w-7xl mx-auto px-4 py-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          
+
           {/* Left Side - Form */}
           <div className="space-y-5">
             <div className="bg-white rounded-2xl shadow-sm p-6 sticky top-6">
@@ -614,8 +618,8 @@ export default function SaleContractPage() {
               {/* Property Preview Card */}
               <div className="bg-gray-50 rounded-xl p-4 mb-6 flex gap-4">
                 {property.images?.[0] && (
-                  <img 
-                    src={property.images[0]} 
+                  <img
+                    src={property.images[0]}
                     alt={property.title}
                     className="w-20 h-20 rounded-lg object-cover"
                   />
@@ -687,15 +691,15 @@ export default function SaleContractPage() {
                       />
                     </div>
                     <div className="sm:col-span-2">
-                       <label className="block text-xs font-medium text-gray-600 mb-1">ناڤونیشان</label>
-                       <input
-                         type="text"
-                         value={contractData.companyAddress}
-                         onChange={(e) => handleInputChange('companyAddress', e.target.value)}
-                         className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none bg-white text-sm text-right"
-                         dir="rtl"
-                         placeholder="دەهوك - قەسارا"
-                       />
+                      <label className="block text-xs font-medium text-gray-600 mb-1">ناڤونیشان</label>
+                      <input
+                        type="text"
+                        value={contractData.companyAddress}
+                        onChange={(e) => handleInputChange('companyAddress', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none bg-white text-sm text-right"
+                        dir="rtl"
+                        placeholder="دەهوك - قەسارا"
+                      />
                     </div>
                     {/* Logo Upload */}
                     <div className="sm:col-span-2">
@@ -817,7 +821,7 @@ export default function SaleContractPage() {
                     <Building2 className="w-4 h-4" />
                     زانیاریێن مولکی
                   </h4>
-                  
+
                   {/* Unit Type Selection */}
                   <div className="flex gap-4 mb-4 bg-white p-3 rounded-lg border border-amber-200">
                     <label className="text-sm font-medium text-gray-700">جۆرێ یەکێ:</label>
@@ -855,7 +859,7 @@ export default function SaleContractPage() {
                       <span className="text-sm">مەتر</span>
                     </label>
                   </div>
-                  
+
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">جور (جۆری)</label>
@@ -1090,24 +1094,46 @@ export default function SaleContractPage() {
                   </h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">ئیمزا فروشیاری</label>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">ناڤ ونیمزا فروشیاری</label>
                       <input
                         type="text"
                         value={contractData.sellerSignatureName}
                         onChange={(e) => handleInputChange('sellerSignatureName', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white text-sm"
-                        placeholder="ناڤێ سیانی یێ فروشیاری..."
+                        placeholder="ناڤ ونیمزا فروشیاری..."
                         dir="rtl"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">ئیمزا بکری</label>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">ناڤ ونیمزا بکری</label>
                       <input
                         type="text"
                         value={contractData.buyerSignatureName}
                         onChange={(e) => handleInputChange('buyerSignatureName', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white text-sm"
-                        placeholder="ناڤێ سیانی یێ بکری..."
+                        placeholder="ناڤ ونیمزا بکری..."
+                        dir="rtl"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">شاهید 1</label>
+                      <input
+                        type="text"
+                        value={contractData.witness1}
+                        onChange={(e) => handleInputChange('witness1', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white text-sm"
+                        placeholder="ناڤێ شاهیدی یەکەم..."
+                        dir="rtl"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">شاهید 2</label>
+                      <input
+                        type="text"
+                        value={contractData.witness2}
+                        onChange={(e) => handleInputChange('witness2', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white text-sm"
+                        placeholder="ناڤێ شاهیدی دووەم..."
                         dir="rtl"
                       />
                     </div>
@@ -1140,249 +1166,216 @@ export default function SaleContractPage() {
                 </h2>
                 <span className="text-xs text-gray-500">پێشبینینا زیندی</span>
               </div>
-              
+
               <div className="p-4 max-h-[calc(100vh-200px)] overflow-y-auto">
                 {/* Contract Preview - Single A4 Page Design - Exact Match to Template */}
-                <div ref={contractRef} className="contract-preview p-[10mm] bg-white border border-gray-400 overflow-hidden shadow-sm" style={{ fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif", fontSize: '36pt', lineHeight: 1.3, color: '#0f172a', width: '210mm', height: '297mm', overflow: 'hidden', fontWeight: 800 }}>
-                  
-                  {/* Header - Professional Design with Logo */}
-                  <div className="bg-white text-black border-b border-gray-200" dir="rtl">
-                    {/* Top gold accent line */}
-                    <div className="h-1.5 bg-gradient-to-r from-yellow-400 via-amber-300 to-yellow-400"></div>
-                    
-                    <div className="px-5 py-3">
-                      <div className="flex items-center justify-between">
-                        {/* Right Side - Company Info */}
-                        <div className="flex-1 text-right">
-                          <div className="flex items-center gap-1.5 mb-0.5">
-                            <span className="text-[11px] font-medium text-gray-600">مکتب</span>
-                            <span className="text-[11px] font-bold text-gray-900">{contractData.companyName || 'نووسینگەها'}</span>
+                <div ref={contractRef} className="bg-white border border-gray-300 overflow-hidden shadow-sm" style={{ width: '210mm', height: '297mm', maxHeight: '297mm', overflow: 'hidden' }}>
+                  {/* Contract Content - A4 Layout - Exact Match to Contract Archive Page */}
+                  <div className="contract-preview p-[10mm]"
+                    style={{ position: 'relative', fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif", fontSize: '9.5pt', lineHeight: 1.45, color: '#0f172a', width: '210mm', height: '297mm', overflow: 'hidden', fontWeight: 600 }}>
+
+                    {/* Header - Simple White Design (matches Contract Archive exactly) */}
+                    <div className="bg-white text-black border-b-2 border-black" dir="rtl">
+                      <div className="py-3">
+                        <div className="flex items-center justify-between">
+                          {/* Right Side - Company Info */}
+                          <div className="flex-1 text-right">
+                            <div className="flex items-center gap-1.5 mb-1">
+                              <span className="text-[9.5pt] font-medium text-black">مکتب</span>
+                              <span className="text-[9.5pt] font-bold text-blue-900">{contractData.companyName || 'ناڤئ مەکتەبئ داخلبلکە'}</span>
+                            </div>
+                            <p className="text-[9.5pt] text-black font-medium mt-0.5">بو کرین و فروتنا ئەرد و خانیا و شقە</p>
+                            <p className="text-[9.5pt] text-black mt-0.5">ڕیقەبەڕیا : <span className="text-blue-900 font-bold">{contractData.companyManager || 'ناڤئ رئڤەبەری'}</span></p>
                           </div>
-                          <p className="text-gray-900 font-bold text-lg leading-tight">{contractData.companyOwner || 'ناڤئ خو داخلبکە'}</p>
-                          <p className="text-[9px] text-gray-600 mt-0.5">بو کرین و فروتنا ئەرد و خانیا و شقە</p>
-                          <p className="text-[9px] text-gray-600 mt-0.5">ڕیقەبەڕیا : <span className="text-gray-900 font-medium">{contractData.companyManager || 'ناڤئ رئڤەبەری'}</span></p>
-                        </div>
 
-                        {/* Center - Logo Space */}
-                        <div className="flex-shrink-0 mx-4">
-                          {companyLogo ? (
-                            <div className="w-[70px] h-[70px] rounded-full border-2 border-yellow-400/70 shadow-lg overflow-hidden bg-white flex items-center justify-center">
-                              <img src={companyLogo} alt="Logo" className="w-full h-full object-contain p-1" />
-                            </div>
-                          ) : (
-                            <div className="w-[70px] h-[70px] rounded-full border-2 border-dashed border-teal-300/50 flex items-center justify-center bg-teal-800/40">
-                              <div className="text-center">
-                                <div className="flex items-end justify-center gap-[2px] mb-1">
-                                  <div className="w-[5px] h-[10px] bg-teal-400/60 rounded-t-sm"></div>
-                                  <div className="w-[5px] h-[14px] bg-teal-300/60 rounded-t-sm"></div>
-                                  <div className="w-[5px] h-[18px] bg-yellow-400/60 rounded-t-sm"></div>
-                                </div>
-                                <p className="text-[6px] text-teal-300/70">لۆگۆ</p>
+                          {/* Center - Logo Space */}
+                          <div className="flex-shrink-0 mx-6">
+                            {companyLogo ? (
+                              <div style={{ width: '60pt', height: '60pt' }} className="overflow-hidden bg-white flex items-center justify-center">
+                                <img src={companyLogo} alt="Logo" className="w-full h-full object-contain" />
                               </div>
-                            </div>
-                          )}
+                            ) : (
+                              <div style={{ width: '60pt', height: '60pt' }} className="border border-gray-300 flex items-center justify-center bg-gray-50">
+                                <div className="text-center"><p className="text-[9.5pt] text-gray-400">Logo</p></div>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Left Side - Phone Numbers & Info */}
+                          <div className="flex-1 text-left">
+                            <div className="text-blue-900 font-bold text-sm tracking-wide font-mono leading-tight mb-1">{contractData.companyPhone1 || ''}</div>
+                            <div className="text-blue-900 font-bold text-sm tracking-wide font-mono leading-tight mb-1">{contractData.companyPhone2 || ''}</div>
+                            <div className="text-blue-900 text-[9.5pt] mt-1 font-medium">{contractData.companyAddress || 'ناڤ و نیشان'}</div>
+                            <div className="text-blue-900 text-[9.5pt] mt-0.5 font-mono">ژ. {contractData.contractNumber || '2026-834'}</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Contract Title Row - Simple B&W (matches Contract Archive) */}
+                    <div className="pt-2 pb-25 border-gray-300" dir="rtl">
+                      <div className="flex justify-between items-center">
+                        {/* Unit Type Checkboxes */}
+                        <div className="flex gap-4 text-xs">
+                          <label className="flex items-center gap-1">
+                            <input type="checkbox" checked={contractData.unitType === 'donum'} readOnly className="w-3.5 h-3.5 accent-black" />
+                            <span className="font-medium">دونەم</span>
+                          </label>
+                          <label className="flex items-center gap-1">
+                            <input type="checkbox" checked={contractData.unitType === 'nolk'} readOnly className="w-3.5 h-3.5 accent-black" />
+                            <span className="font-medium">نولک</span>
+                          </label>
+                          <label className="flex items-center gap-1">
+                            <input type="checkbox" checked={contractData.unitType === 'meter'} readOnly className="w-3.5 h-3.5 accent-black" />
+                            <span className="font-medium">مەتر</span>
+                          </label>
                         </div>
 
-                        {/* Left Side - Phone Numbers & Info */}
-                        <div className="flex-1 text-left">
-                          <div className="text-gray-800 font-bold text-sm tracking-wide font-mono leading-tight">{contractData.companyPhone1 || '0751 744 7374'}</div>
-                          <div className="text-gray-800 font-bold text-sm tracking-wide font-mono leading-tight">{contractData.companyPhone2 || '0750 429 5601'}</div>
-                          <div className="text-gray-600 text-[9px] mt-1">{contractData.companyAddress || 'ناڤ و نیشان'}</div>
-                          <div className="text-gray-500 text-[9px]">ژ. {contractData.contractNumber || '012'}</div>
+                        {/* Title Box */}
+                        <div className="px-4 py-1 bg-white">
+                          <span className="text-black font-bold text-lg">هەڤبەستا فروتنێ</span>
+                        </div>
+
+                        {/* Date */}
+                        <div className="flex items-center gap-1 text-sm font-medium">
+                          <span>بەروار :</span>
+                          <span className="border-b border-gray-400 px-1 min-w-[15pt] text-center text-blue-900 font-bold">{contractData.contractDate ? new Date(contractData.contractDate).getDate() : '....'}</span>
+                          <span>/</span>
+                          <span className="border-b border-gray-400 px-1 min-w-[15pt] text-center text-blue-900 font-bold">{contractData.contractDate ? new Date(contractData.contractDate).getMonth() + 1 : '....'}</span>
+                          <span>/</span>
+                          <span className="text-blue-900 font-bold">202{contractData.contractDate ? new Date(contractData.contractDate).getFullYear().toString().slice(-1) : '...'}</span>
                         </div>
                       </div>
                     </div>
-                    
-                    {/* Bottom gold accent line */}
-                    <div className="h-0.5 bg-gradient-to-r from-yellow-400/60 via-amber-300/40 to-yellow-400/60"></div>
-                  </div>
 
-                  {/* Contract Title Row */}
-                  <div className="px-4 py-2 border-b border-gray-300 bg-gray-50" dir="rtl">
-                    <div className="flex justify-between items-center">
-                      {/* Unit Type Checkboxes */}
-                      <div className="flex gap-4 text-xs">
-                        <label className="flex items-center gap-1">
-                          <input type="checkbox" checked={contractData.unitType === 'donum'} readOnly className="w-3.5 h-3.5 accent-teal-600" />
-                          <span className="font-medium">دونەم</span>
-                        </label>
-                        <label className="flex items-center gap-1">
-                          <input type="checkbox" checked={contractData.unitType === 'nolk'} readOnly className="w-3.5 h-3.5 accent-teal-600" />
-                          <span className="font-medium">نولک</span>
-                        </label>
-                        <label className="flex items-center gap-1">
-                          <input type="checkbox" checked={contractData.unitType === 'meter'} readOnly className="w-3.5 h-3.5 accent-teal-600" />
-                          <span className="font-medium">مەتر</span>
-                        </label>
-                      </div>
-                      
-                      {/* Title in Red Box */}
-                      <div className="border-2 border-red-500 px-4 py-1 bg-white">
-                        <span className="text-red-600 font-bold text-sm">هەڤبەستا فروشنی</span>
-                      </div>
-                      
-                      {/* Date */}
-                      <div className="flex items-center gap-1 text-sm font-medium">
-                        <span>بەروار :</span>
-                        <span className="border-b border-gray-400 px-1 min-w-[20px] text-center">{contractData.contractDate ? new Date(contractData.contractDate).getDate() : '....'}</span>
-                        <span>/</span>
-                        <span className="border-b border-gray-400 px-1 min-w-[20px] text-center">{contractData.contractDate ? new Date(contractData.contractDate).getMonth() + 1 : '....'}</span>
-                        <span>/</span>
-                        <span>202{contractData.contractDate ? new Date(contractData.contractDate).getFullYear().toString().slice(-1) : '...'}</span>
-                      </div>
-                    </div>
-                  </div>
+                    {/* Main Content */}
+                    <div className="py-3 text-[9.5pt] leading-relaxed" dir="rtl">
 
-                  {/* Main Content */}
-                  <div className="px-4 py-3 contract-small-text leading-relaxed" dir="rtl" style={{ fontSize: '12px', lineHeight: 1.4 }}>
-                    
-                    {/* Seller Info Row */}
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className="font-bold text-sm">فروشیار :</span>
-                      <span className="flex-1 border-b border-dotted border-gray-500 min-h-[18px] px-1">{contractData.sellerName || '............................................................'}</span>
-                      <span className="font-medium">تەلەفون :</span>
-                      <span className="w-32 border-b border-dotted border-gray-500 px-1 text-left" dir="ltr">{contractData.sellerPhone || '..........................'}</span>
-                    </div>
-                    
-                    {/* Buyer Info Row */}
-                    <div className="flex items-center gap-2 mb-3">
-                      <span className="font-bold text-sm">بکر :</span>
-                      <span className="flex-1 border-b border-dotted border-gray-500 min-h-[18px] px-1 mr-4">{contractData.buyerName || '............................................................'}</span>
-                      <span className="font-medium">تەلەفون :</span>
-                      <span className="w-32 border-b border-dotted border-gray-500 px-1 text-left" dir="ltr">{contractData.buyerPhone || '..........................'}</span>
-                    </div>
-                    
-                    {/* Notice Line */}
-                    <div className="text-[10px] text-gray-600 mb-3 leading-tight">
-                      ـ هەردوو لا سەر ناڤی هەڤبەستی ل دیڤ ئەڤان مرجان ل خوارئ رئککەفتن
-                    </div>
-
-                    {/* Property Details Table */}
-                    <div className="mb-3">
-                      <p className="text-[10px] mb-1 font-medium">1. فروشیار دوپات دکەت کو ئەڤ ئاڤاهیێ ساخلەتێن وی ل خوارێ یێ فروتیە بکری.</p>
-                      <div className="border border-gray-400">
-                        <table className="w-full text-[10px]">
-                          <thead className="bg-amber-50">
-                            <tr>
-                              <th className="py-1.5 px-1 border-l border-gray-400 font-bold">جورا ئاڤاهی</th>
-                              <th className="py-1.5 px-1 border-l border-gray-400 font-bold">ژمارا خانی</th>
-                              <th className="py-1.5 px-1 border-l border-gray-400 font-bold">زنجیره</th>
-                              <th className="py-1.5 px-1 border-l border-gray-400 font-bold">تاخ</th>
-                              <th className="py-1.5 px-1 border-l border-gray-400 font-bold">ژمارا پارچن</th>
-                              <th className="py-1.5 px-1 border-l border-gray-400 font-bold">ژمارا کورتی</th>
-                              <th className="py-1.5 px-1 font-bold">ناڤی کورتی</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            <tr className="border-t border-gray-400">
-                              <td className="py-2 px-1 border-l border-gray-400 text-center">
-                                {contractData.propertyType === 'House' ? 'خانی' : 
-                                 contractData.propertyType === 'Villa' ? 'ڤێلا' : 
-                                 contractData.propertyType === 'Building' ? 'ئاڤاهی' : 
-                                 contractData.propertyType === 'Land' ? 'ئەرد' : 
-                                 contractData.propertyType === 'Apartment' ? 'شووقە' : 
-                                 contractData.propertyType || '............'}
-                              </td>
-                              <td className="py-2 px-1 border-l border-gray-400 text-center">{contractData.houseNumber || '............'}</td>
-                              <td className="py-2 px-1 border-l border-gray-400 text-center">{contractData.chainNumber || '............'}</td>
-                              <td className="py-2 px-1 border-l border-gray-400 text-center">{contractData.district || '............'}</td>
-                              <td className="py-2 px-1 border-l border-gray-400 text-center">{contractData.parcelNumber || '............'}</td>
-                              <td className="py-2 px-1 border-l border-gray-400 text-center">{contractData.sectorNumber || '............'}</td>
-                              <td className="py-2 px-1 text-center">{contractData.sectorName || '............'}</td>
-                            </tr>
-                          </tbody>
-                        </table>
+                      {/* Seller Info Row */}
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="font-bold text-sm">فروشیار :</span>
+                        <span className="flex-1 border-b border-dotted border-gray-500 min-h-[13.5pt] px-1 text-blue-900 font-bold text-sm">{contractData.sellerName || '............................................................'}</span>
+                        <span className="font-medium">تەلەفون :</span>
+                        <span className="w-32 border-b border-dotted border-gray-500 px-1 text-left text-blue-900 font-bold" dir="ltr">{contractData.sellerPhone || '..........................'}</span>
                       </div>
-                    </div>
 
-                    {/* Contract Terms - 9 Terms with Dotted Input Lines */}
-                    <div className="text-[10px] leading-[1.6] space-y-1 mb-3">
-                      <p>2. بهایێ فروتنێ ئەو ل سەر پێک هاتین <span className="border-b border-dotted border-gray-500 px-2">{contractData.term2Details || '................................'}</span>بو فروشیاری <span className="border-b border-dotted border-gray-500 px-2">{contractData.term2Currency || '..................'}</span> وەک دەسیع</p>
-                      <p className="pr-4">ژ بکری وەرگرتن و پشتی مامەلەت و راپورت ل تاپویێ ب دوماهیک دهێن دێ پارێ مای وەرگریت .</p>
-                      
-                      <p>3. هەکە فروشیاری مامەلە برێڤە نەبر یان لێڤەبو پێتڤیە دسبعی بو بکری بزڤرینیت . ژ بلی هندێ دێ سوزێ دەت کو <span className="border-b border-dotted border-gray-500 px-2 text-blue-600 font-medium">{contractData.term3Penalty || '..................'}</span> بدەتێ و پێتڤی چ هوژداریێن فەرمی نینە .</p>
-                      
-                      <p>4. هە کە بکر ب مەرجێن ل سەری رازی بوو . دێ سوزێ دەت کو هەقی کرینێ بدەتە فروشیاری ئەوژی پشتی مامەلەت و راپورت ل فەرمانگەها</p>
-                      <p className="pr-4">تاپویێ ب دوماهیک دهێن و هەکە ژ کرینێ یان هەقی لێڤەبو دێ سوزێ دەت <span className="border-b border-dotted border-gray-500 px-2">{contractData.guarantor || '..............................'}</span>  بدەتە فروشیاری و پێتڤی چ</p>
-                      <p className="pr-4">هوژداریێن فەرمی نینە داخازا دسبعی بکەت</p>
-                      
-                      <p>5. هەمى خويكێن فروتنێ و مەزاختنین دی دێ بو <span className="border-b border-dotted border-gray-500 px-2">{contractData.term5Details || '................................'}</span> كه‌ڤن .</p>
-                      
-                      <p>6. باجین وەرگرتن و ژێک جوداکرن و راستکرنێ و خويكا ملكى دێ ل سه‌ر فروشيارى بن .</p>
-                      
-                      <p>7. هه‌ر دوو لا دێ سوزێ ده‌ن كو هه‌ر ئيك ژ وان ده‌لالين ب رێژا <span className="border-b border-dotted border-gray-500 px-2">{contractData.commissionPercent || '........'}</span> ژ سه‌دێ ب ده‌ته‌ ده‌لالى <span className="border-b border-dotted border-gray-500 px-2">{contractData.brokerName || '.....................'}</span> يێ كو</p>
-                      <p className="pr-4">ب ناڤبژێڤانى د هه‌ڤبه‌ستا فروتنێ دا كرى و هه‌كه‌ ئيك ژ هه‌ردوكا ل مه‌رجێن ڤێ هه‌ڤبه‌ستێ لێڤه‌بوو دێ سوزێ ده‌ت كو دووجاركى ده‌لاليا ل سه‌رى</p>
-                      <p className="pr-4">بده‌ت . به‌لێ هه‌كه‌ هه‌ردو لا پێك هاتن كو ل هه‌ڤبه‌ستێ لێ ڤه‌بنه‌ڤه دێ ده‌لاليا ل سه‌رى ده‌ن ل ديف رازيبون و پيكهاتنا هه‌ردوو لا</p>
-                      <p className="pr-4">ئه‌ڤ هه‌ڤبه‌سته هاته‌ ئيمزاكرن .</p>
-                      
-                      <p>8. ژڤانێ ڤالاکرنا خانی بەر : <span className="border-b border-dotted border-gray-500 px-3">{contractData.vacateDate ? formatDate(contractData.vacateDate) : '........ / ........ /........'}</span></p>
-                      
-                      <p>9. فروشیار دێ سوزێ دەت کو خانی ل ژڤانێ دیارکری ل سەری ڤالاکەت بەرەڤاژى وێ دێ کریا هەيڤانه <span className="border-b border-dotted border-gray-500 px-2">{contractData.witnessDetails || '..................'}</span>  ده‌ت .</p>
-                    </div>
+                      {/* Buyer Info Row */}
+                      <div className="flex items-center gap-2 mb-3">
+                        <span className="font-bold text-sm">بکر :</span>
+                        <span className="flex-1 border-b border-dotted border-gray-500 min-h-[13.5pt] px-1 mr-4 text-blue-900 font-bold text-sm">{contractData.buyerName || '............................................................'}</span>
+                        <span className="font-medium">تەلەفون :</span>
+                        <span className="w-32 border-b border-dotted border-gray-500 px-1 text-left text-blue-900 font-bold" dir="ltr">{contractData.buyerPhone || '..........................'}</span>
+                      </div>
 
-                    {/* Important Notice */}
-                    <div className="text-[9px] mb-3 p-2 bg-gray-50 border border-gray-300 rounded">
-                      <span className="font-bold text-red-600">تیبینی :</span>
-                      <span className="text-gray-700">هەر ژ روژا ئیمزاکرنا هەڤبەست پئتڤیە هەردولا مامەلەتا خانی د (15) روژادا ب دوماهی بینن، بەروڤاژی وئ نڤیسیگە</span>
-                      <br />
-                      <span className="text-gray-700 pr-8">نەیا بەریسیاره.</span>
-                    </div>
+                      {/* Notice Line */}
+                      <div className="text-[11pt] text-gray-600 mb-3 leading-tight">
+                        ـ هەردوو لا سەر ناڤی هەڤبەستی ل دیڤ ئەڤان مرجان ل خوارئ رئککەفتن
+                      </div>
 
-                    {/* Price Summary Box */}
-                    <div className="flex items-center justify-between gap-4 mb-4 text-[11px] bg-emerald-50 px-3 py-2 rounded border border-emerald-300">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold">بهای:</span>
-                        <span className="text-base font-bold text-emerald-700" dir="ltr">${formatCurrency(contractData.salePrice) || ''}</span>
+                      {/* Property Details Table */}
+                      <div className="mb-2">
+                        <p className="text-[9.5pt] font-medium mb-3">
+                          1. فروشیار دوپات دکەت کو ئەڤ ئاڤاهیێ ساخلەتێن وی ل خوارێ یێ فروتیە بکری.
+                        </p>
+                        <div className="border border-gray-400">
+                          <table className="w-full text-[9.5pt] border-collapse">
+                            <thead className="bg-gray-100">
+                              <tr>
+                                <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">جورا ئاڤاهی</th>
+                                <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">ژمارا خانی</th>
+                                <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">زنجیره</th>
+                                <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">تاخ</th>
+                                <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">ژمارا پارچن</th>
+                                <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">ژمارا کورتی</th>
+                                <th className="pb-3 pt-0 px-1 font-bold">ناڤی کورتی</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              <tr className="border-t border-gray-400 text-blue-900 font-bold">
+                                <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center">{contractData.propertyType || '............'}</td>
+                                <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center" dir="ltr">{contractData.houseNumber || '............'}</td>
+                                <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center" dir="ltr">{contractData.chainNumber || '............'}</td>
+                                <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center">{contractData.district || '............'}</td>
+                                <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center" dir="ltr">{contractData.parcelNumber || '............'}</td>
+                                <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center" dir="ltr">{contractData.sectorNumber || '............'}</td>
+                                <td className="pb-3 pt-0 px-1 text-center">{contractData.sectorName || '............'}</td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium">دراو:</span>
-                        <span className="font-bold text-blue-600" dir="ltr">${formatCurrency(contractData.paidAmount) || ''}</span>
+
+                      {/* Contract Terms - 9 Terms with Dotted Input Lines */}
+                      <div className="text-[9.5pt] leading-[1.6] space-y-1 mb-3">
+                        <p>2. بهایێ فروتنێ ئەو ل سەر پێک هاتین <span className="border-b border-dotted border-gray-500 px-2 text-blue-900 font-bold">{contractData.term2Details || '................................'}</span>  بو فروشیاری<span className="border-b border-dotted border-gray-500 px-2 text-blue-900 font-bold">{contractData.term2Currency || '..................'}</span> وەک دەسیع</p>
+                        <p className="pr-4">ژ بکری وەرگرتن و پشتی مامەلەت و راپورت ل تاپویێ ب دوماهیک دهێن دێ پارچن وەرگریت .</p>
+
+                        <p>3. هەکە فروشیاری مامەلە برێڤە نەبر یان لێڤەبو پێتڤیە دسبعی بو بکری بزڤرینیت . ژ بلی هندێ دێ سوزێ دەت کو <span className="border-b border-dotted border-gray-500 px-2 text-blue-900 font-bold">{contractData.term3Penalty || '..................'}</span>  بدەتێ و پێتڤی چ هوژداریێن فەرمی نینە .</p>
+
+                        <p>4. هە کە بکر ب مەرجێن ل سەری رازی بوو . دێ سوزێ دەت کو هەقی کرینێ بدەتە فروشیاری ئەوژی پشتی مامەلەت و راپورت ل فەرمانگەها</p>
+                        <p className="pr-4">تاپویێ ب دوماهیک دهێن و هەکە ژ کرینێ یان هەقی لێڤەبو دێ سوزێ دەت <span className="border-b border-dotted border-gray-500 px-2 text-blue-900 font-bold">{contractData.guarantor || '..............................'}</span>  بدەتە فروشیاری و پێتڤی چ</p>
+                        <p className="pr-4">هوژداریێن فەرمی نینە داخازا دسبعی بکەت</p>
+
+                        <p>5. هەمى خویکێن فروتنێ و مەزاختنین دی دێ بو <span className="border-b border-dotted border-gray-500 px-2 text-blue-900 font-bold">{contractData.term5Details || '................................'}</span> کەڤن .</p>
+
+                        <p>6. باجین وەرگرتن و ژێک جوداکرن و راستکرنێ و خویکا ملکى دێ ل سەر فروشیارى بن .</p>
+
+                        <p>7. هەر دوو لا دێ سوزێ دەن کو هەر ئيک ژ وان دەلالين ب رێژا <span className="border-b border-dotted border-gray-500 px-2 text-blue-900 font-bold" dir="ltr">{contractData.commissionPercent || '........'}</span> ژ سەدێ ب دەتە دەلالى <span className="border-b border-dotted border-gray-500 px-2 text-blue-900 font-bold">{contractData.brokerName || '.....................'}</span> يێ کو</p>
+                        <p className="pr-4">ب ناڤبژێڤانى د هەڤبەستا فروتنێ دا کرى و هەکە ئيک ژ هەردوکا ل مەرجێن ڤێ هەڤبەستێ لێڤەبوو دێ سوزێ دەت کو دووجارکى دەلاليا ل سەرى</p>
+                        <p className="pr-4">بدەت . بەلێ هەکە هەردو لا پێک هاتن کو ل هەڤبەستێ لێ ڤەبنەڤە دێ دەلاليا ل سەرى دەن ل ديف رازيبون و پيکهاتنا هەردوو لا</p>
+                        <p className="pr-4">ئەڤ هەڤبەسته هاتە ئيمزاکرن .</p>
+
+                        <p>8. ژڤانێ ڤالاکرنا خانی بەر : <span className="border-b border-dotted border-gray-500 px-3 text-blue-900 font-bold">{contractData.vacateDate ? formatDate(contractData.vacateDate) : '......../......../20........'}</span></p>
+
+                        <p>9. فروشیار دێ سوزێ دەت کو خانی ل ژڤانێ دیارکری ل سەری ڤالاکەت بەرەڤاژى وێ دێ کریا هەيڤانه <span className="border-b border-dotted border-gray-500 px-2 text-blue-900 font-bold">{contractData.witnessDetails || '..................'}</span>  دەت .</p>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium">ماوە:</span>
-                        <span className="font-bold text-red-600" dir="ltr">${formatCurrency(contractData.remainingAmount) || ''}</span>
+
+                      {/* Important Notice */}
+                      <div className="text-[9.5pt] mb-1 p-1 pb-2 bg-gray-50 border border-gray-300 rounded flex justify-center flex-col">
+                        <div className="flex gap-1 -mt-2"><span className="font-bold text-black">تیبینی :</span>
+                          <span className="text-gray-700">هەر ژ روژا ئیمزاکرنا هەڤبەست پئتڤیە هەردولا مامەلەتا خانی د (15) روژادا ب دوماهی بینن، بەروڤاژی وئ نڤیسیگە</span></div>
+                        <span className="text-gray-700 pr-10">نەیا بەریسیاره.</span>
                       </div>
-                      {contractData.paymentDeadline && (
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium">دوماهی:</span>
-                          <span className="font-bold text-purple-600">{formatDate(contractData.paymentDeadline)}</span>
+
+                      {/* Additional Notes */}
+                      {contractData.notes && (
+                        <div className="text-[9.5pt] mb-3 p-2.5 pt-1 bg-gray-50 border border-gray-300 rounded">
+                          <div className="-mt-2">
+                            <div className="font-bold text-black mb-1">تئبینی :</div>
+                            <pre className="text-gray-700 font-sans text-[9.5pt] whitespace-pre-wrap break-words leading-[1.5em] h-[6.2em] overflow-hidden block">{contractData.notes}</pre>
+                          </div>
                         </div>
                       )}
+
+                      {/* Signatures Section - 4 columns (matches Contract Archive exactly) */}
+                      <table className="w-full mt-6 text-[9.5pt] border-collapse table-fixed" dir="rtl">
+                        <tbody>
+                          <tr>
+                            {/* Seller */}
+                            <td className="w-1/4 text-right align-top px-2 break-words">
+                              <p className="font-bold mb-1">ناڤ ونیمزا فروشیاری</p>
+                              <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{contractData.sellerSignatureName || ''}</p>
+                            </td>
+                            {/* Witness 1 */}
+                            <td className="w-1/4 text-center align-top px-2 break-words">
+                              <p className="font-bold mb-1">ناڤ ونیمزا شاهید 1</p>
+                              <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{contractData.witness1 || ''}</p>
+                            </td>
+                            {/* Witness 2 */}
+                            <td className="w-1/4 text-center align-top px-2 break-words">
+                              <p className="font-bold mb-1">ناڤ ونیمزا شاهید 2</p>
+                              <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{contractData.witness2 || ''}</p>
+                            </td>
+                            {/* Buyer */}
+                            <td className="w-1/4 text-left align-top px-2 break-words">
+                              <p className="font-bold mb-1">ناڤ ونیمزا بکری</p>
+                              <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{contractData.buyerSignatureName || ''}</p>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+
                     </div>
-
-                    {/* Additional Notes - User's Custom Notes */}
-                    {contractData.notes && (
-                      <div className="text-[10px] mb-3 p-2 bg-blue-50 border border-blue-200 rounded">
-                        <span className="font-bold text-blue-700">تیبینی :</span>
-                        <span className="text-gray-700"> {contractData.notes}</span>
-                      </div>
-                    )}
-
-                    {/* Signatures Section */}
-                    <div className="grid grid-cols-2 gap-8 mt-6 text-center text-[11px]">
-                      {/* Right - Seller */}
-                      <div className="text-right">
-                        <p className="font-bold mb-2">ناڤ ونیمزا فروشیارى</p>
-                        <p className="border-b border-dotted border-gray-500 pb-1 mb-4 min-h-[20px] text-blue-600 font-medium">{contractData.sellerSignatureName || '................................'}</p>
-                        <div className="border-b border-gray-400 mb-2"></div>
-                        <p className="text-[10px] text-gray-500">دیدەڤان</p>
-                      </div>
-                      
-                      {/* Left - Buyer */}
-                      <div className="text-left">
-                        <p className="font-bold mb-2">ناڤ ونیمزا بکرى</p>
-                        <p className="border-b border-dotted border-gray-500 pb-1 mb-4 min-h-[20px] text-blue-600 font-medium">{contractData.buyerSignatureName || '................................'}</p>
-                        <div className="border-b border-gray-400 mb-2"></div>
-                        <p className="text-[10px] text-gray-500">دیدەڤان</p>
-                      </div>
-                    </div>
-
-                    {savedContract && (
-                      <div className="mt-6 flex items-center gap-3">
-                        <button onClick={() => router.push('/archive')} className="px-4 py-2 bg-gray-200 rounded">Done</button>
-                      </div>
-                    )}
-
                   </div>
                 </div>
               </div>
@@ -1437,20 +1430,13 @@ const printStyles = `
     line-height: 1.35;
   }
 
-  /* Enforce larger, bold, print-safe typography inside the contract preview */
+  /* Enforce clean, matching typography inside the contract preview */
   .contract-preview, .contract-preview * {
     font-family: Aptos, 'Segoe UI', Arial, sans-serif !important;
-    font-size: 36pt !important;
-    line-height: 1.3 !important;
-    font-weight: 800 !important;
+    font-size: 9.5pt !important;
+    line-height: 1.45 !important;
+    font-weight: 600 !important;
     color: #0f172a !important;
-  }
-
-  /* Main contract content uses a smaller, readable size inside the large preview */
-  .contract-preview .contract-small-text, .contract-preview .contract-small-text * {
-    font-size: 12px !important;
-    line-height: 1.4 !important;
-    font-weight: 700 !important;
   }
   
   table { 
@@ -1460,13 +1446,13 @@ const printStyles = `
   }
   
   th, td { 
-    padding: 10px 12px; 
+    padding: 0 4px 8px 4px; 
     text-align: center; 
-    border: 1px solid #374151; 
-    font-size: 20pt;
+    border: 1px solid #9ca3af; 
+    font-size: 9.5pt;
   }
   
-  thead { background-color: #fef3c7 !important; }
+  thead { background-color: #f3f4f6 !important; }
   
   /* Header gradient - print safe */
   .bg-gradient-to-l { background: linear-gradient(to left, #0d9488, #0f766e, #065f46) !important; }

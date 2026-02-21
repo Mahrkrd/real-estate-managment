@@ -1,4 +1,23 @@
 {
+  "/_not-found": "app/_not-found.js",
+  "/admins/page": "app/admins/page.js",
+  "/archive/page": "app/archive/page.js",
+  "/client-profile/[id]/page": "app/client-profile/[id]/page.js",
+  "/clients/[id]/contracts/a4/page": "app/clients/[id]/contracts/a4/page.js",
+  "/client-profile/page": "app/client-profile/page.js",
+  "/clients/[id]/contracts/page": "app/clients/[id]/contracts/page.js",
+  "/clients/page": "app/clients/page.js",
+  "/dashboard/page": "app/dashboard/page.js",
+  "/clients/[id]/contracts/[contractId]/page": "app/clients/[id]/contracts/[contractId]/page.js",
+  "/listings/page": "app/listings/page.js",
+  "/contracts-archive/page": "app/contracts-archive/page.js",
+  "/listings/sale/[id]/page": "app/listings/sale/[id]/page.js",
+  "/favorites/page": "app/favorites/page.js",
+  "/login/page": "app/login/page.js",
   "/page": "app/page.js",
-  "/dashboard/page": "app/dashboard/page.js"
+  "/map/page": "app/map/page.js",
+  "/trash/page": "app/trash/page.js",
+  "/super-admin/admins/[adminId]/page": "app/super-admin/admins/[adminId]/page.js",
+  "/sold/page": "app/sold/page.js",
+  "/super-admin/admins/page": "app/super-admin/admins/page.js"
 }
