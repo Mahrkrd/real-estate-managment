@@ -1002,6 +1002,33 @@ export const useContractStore = create((set, get) => ({
     })
   },
 
+  // Copy/Duplicate an entire contract group
+  copyContractGroup: (contractId, userId) => {
+    let newRecord = null
+    set(state => {
+      const original = state.contracts.find(c => c.id === contractId)
+      if (!original) return state
+
+      const nextNumber = state.getNextContractNumber(userId)
+      const newId = Date.now()
+
+      newRecord = {
+        ...original,
+        id: newId,
+        contractNumber: nextNumber,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        createdBy: userId,
+        // The nested financeContract is copied naturally as part of the object
+      }
+
+      const updatedContracts = [...state.contracts, newRecord]
+      saveToLocalStorage('contractStore_contracts', updatedContracts)
+      return { contracts: updatedContracts }
+    })
+    return newRecord
+  },
+
   // Delete a contract
   deleteContract: (contractId) => {
     set(state => {

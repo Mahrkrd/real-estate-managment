@@ -96,8 +96,8 @@ function MapControls({ onZoomIn, onZoomOut, onLocate, onAddMarker, isAddMode, ca
         <button
           onClick={onAddMarker}
           className={`p-4 rounded-2xl shadow-lg transition-all duration-300 touch-manipulation ${isAddMode
-              ? 'bg-accent text-white scale-110'
-              : 'bg-primary text-white hover:bg-primary-700'
+            ? 'bg-accent text-white scale-110'
+            : 'bg-primary text-white hover:bg-primary-700'
             }`}
           title={isAddMode ? t('map.clickToPlace') : t('map.addMarker')}
         >
@@ -125,17 +125,17 @@ function MapEventHandler({ isAddMode, onMapClick, mapRef }) {
     if (!container) return
 
     if (isAddMode) {
-      // SVG for a marker pin (Data URL)
-      // Hotspot at 16, 30 (bottom tip of the pin)
+      // Modern Teardrop SVG Marker Pointer
       const pinSvg = `
-        <svg width="32" height="32" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
-          <path d="M16 2C11.58 2 8 5.58 8 10C8 18 16 30 16 30C16 30 24 18 24 10C24 5.58 20.42 2 16 2Z" fill="#EF4444" stroke="white" stroke-width="2"/>
-          <circle cx="16" cy="10" r="4" fill="white"/>
+        <svg width="36" height="42" viewBox="0 0 36 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18 0C8.06 0 0 8.06 0 18C0 30.5 16.5 41 17.2 41.5C17.43 41.67 17.72 41.77 18 41.77C18.28 41.77 18.57 41.67 18.8 41.5C19.5 41 36 30.5 36 18C36 8.06 27.94 0 18 0Z" fill="#1A2A4C" stroke="#fff" stroke-width="2"/>
+          <path d="M24 16L18 11.5L12 16V23H16V19H20V23H24V16Z" fill="white"/>
         </svg>
       `.trim()
 
       const base64 = window.btoa(pinSvg)
-      const cursorUrl = `url("data:image/svg+xml;base64,${base64}") 16 30, crosshair`
+      // Hotspot at bottom center
+      const cursorUrl = `url("data:image/svg+xml;base64,${base64}") 18 41, crosshair`
       container.style.cursor = cursorUrl
     } else {
       container.style.cursor = ''
@@ -712,25 +712,48 @@ export default function MapPage() {
 
               const isHighlighted = highlightedPropertyId === property.id
               const highlightStyle = isHighlighted
-                ? 'box-shadow: 0 0 0 8px rgba(59, 130, 246, 0.4), 0 4px 14px rgba(239, 68, 68, 0.8); transform: scale(1.3);'
-                : 'box-shadow: 0 4px 14px rgba(239, 68, 68, 0.5);'
+                ? 'transform: scale(1.15) translateY(-5px); filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.9));'
+                : 'filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.3));'
 
-              const redIcon = L?.divIcon({
-                className: 'custom-marker',
-                html: `<div class="w-8 h-8 rounded-full border-3 border-white flex items-center justify-center cursor-pointer hover:scale-110 transition-all duration-300" style="background:#EF4444; ${highlightStyle}">
-                       <svg class="w-4 h-4 text-white fill-current" viewBox="0 0 24 24">
-                         <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
-                       </svg>
-                     </div>`,
-                iconSize: [32, 32],
-                iconAnchor: [16, 32]
+              // Color based on active status: Amber for active, strict System Primary for default
+              const baseColor = isHighlighted ? '#D97706' : '#1A2A4C'
+
+              // Centered White House Icon
+              const iconPath = '<path d="M24 16L18 11.5L12 16V23H16V19H20V23H24V16Z" fill="white" />'
+
+              // Custom Map Marker HTML (Modern Rounded Teardrop shape)
+              const customMarkerHtml = `
+                <div style="transition: all 0.3s ease; transform-origin: bottom center; ${highlightStyle}">
+                  <svg width="36" height="42" viewBox="0 0 36 42" fill="none" xmlns="http://www.w3.org/2000/svg" class="hover:scale-110 transition-transform cursor-pointer origin-bottom">
+                    <!-- Drop Shadow -->
+                    <defs>
+                      <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+                        <feDropShadow dx="0" dy="4" stdDeviation="3" flood-opacity="0.3"/>
+                      </filter>
+                    </defs>
+                    <!-- Teardrop body -->
+                    <path d="M18 0C8.06 0 0 8.06 0 18C0 30.5 16.5 41 17.2 41.5C17.43 41.67 17.72 41.77 18 41.77C18.28 41.77 18.57 41.67 18.8 41.5C19.5 41 36 30.5 36 18C36 8.06 27.94 0 18 0Z" 
+                          fill="${baseColor}" stroke="white" stroke-width="2.5" filter="${isHighlighted ? '' : 'url(#shadow)'}"/>
+                    
+                    <!-- Inner Icon -->
+                    ${iconPath}
+                  </svg>
+                </div>
+              `
+
+              const customIcon = L?.divIcon({
+                className: 'bg-transparent border-0',
+                html: customMarkerHtml,
+                iconSize: [36, 42],
+                iconAnchor: [18, 42], // Anchor at the very bottom tip
+                popupAnchor: [0, -42]
               })
 
               return (
                 <Marker
                   key={property.id}
                   position={[property.lat, property.lng]}
-                  icon={redIcon}
+                  icon={customIcon}
                   eventHandlers={{
                     click: () => flyToProperty(property),
                     add: (event) => {
@@ -797,8 +820,8 @@ export default function MapPage() {
                         })()}
                         <div className="absolute bottom-2 left-2 flex space-x-1">
                           <span className={`px-2 py-1 rounded-full text-xs font-bold ${property.status === 'Sale'
-                              ? 'bg-green-500 text-white'
-                              : 'bg-blue-500 text-white'
+                            ? 'bg-green-500 text-white'
+                            : 'bg-blue-500 text-white'
                             }`}>
                             {property.status}
                           </span>
@@ -841,10 +864,10 @@ export default function MapPage() {
                               }}
                               title={user?.role === 'super_admin' ? 'Read-only' : 'Toggle favorite'}
                               className={`p-1.5 rounded-full transition-all duration-300 touch-manipulation ${isFavorite(property.id, user?.id) && user?.role !== 'super_admin'
-                                  ? 'bg-red-50 text-red-500 scale-110'
-                                  : user?.role === 'super_admin'
-                                    ? 'text-gray-300 opacity-70 cursor-not-allowed'
-                                    : 'text-gray-400 hover:text-red-500 hover:bg-red-50 hover:scale-110'
+                                ? 'bg-red-50 text-red-500 scale-110'
+                                : user?.role === 'super_admin'
+                                  ? 'text-gray-300 opacity-70 cursor-not-allowed'
+                                  : 'text-gray-400 hover:text-red-500 hover:bg-red-50 hover:scale-110'
                                 }`}
                             >
                               <Heart size={16} className={isFavorite(property.id, user?.id) && user?.role !== 'super_admin' ? 'fill-current' : ''} />
@@ -976,8 +999,8 @@ export default function MapPage() {
                       }
                     }}
                     className={`p-3 rounded-lg cursor-pointer transition-all border-2 hover:shadow-md ${highlightedPropertyId === property.id
-                        ? 'border-primary bg-blue-50'
-                        : 'border-gray-200 bg-gray-50 hover:bg-white'
+                      ? 'border-primary bg-blue-50'
+                      : 'border-gray-200 bg-gray-50 hover:bg-white'
                       }`}
                   >
                     <div className="flex items-start justify-between mb-1">
@@ -1519,8 +1542,8 @@ export default function MapPage() {
                             </div>
                             <div className="flex items-center text-gray-600">
                               <span className={`inline-block px-2 py-1 rounded text-xs font-semibold ${land.status === 'Sale'
-                                  ? 'bg-green-100 text-green-700'
-                                  : 'bg-blue-100 text-blue-700'
+                                ? 'bg-green-100 text-green-700'
+                                : 'bg-blue-100 text-blue-700'
                                 }`}>
                                 {land.status}
                               </span>

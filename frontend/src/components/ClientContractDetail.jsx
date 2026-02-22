@@ -1,6 +1,7 @@
 "use client"
 import React, { useRef } from 'react'
 import { useContractStore, useClientStore } from '../lib/data'
+import FinancialReceiptA5 from './FinancialReceiptA5'
 
 export default function ClientContractDetail({ clientId, contractId }) {
   const contract = useContractStore(s => s.getContractById(parseInt(contractId, 10)))
@@ -9,14 +10,22 @@ export default function ClientContractDetail({ clientId, contractId }) {
 
   if (!contract) return <div className="p-6">Contract not found.</div>
 
+  const isReceipt = contract.type === 'financial_receipt'
+
   const handleDownloadPDF = async () => {
     try {
       const html2canvas = (await import('html2canvas')).default
       const { jsPDF } = await import('jspdf')
       const canvas = await html2canvas(ref.current, { scale: 2, useCORS: true, backgroundColor: '#ffffff' })
       const imgData = canvas.toDataURL('image/jpeg', 0.95)
-      const pdf = new jsPDF('p', 'mm', 'a4')
-      pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297)
+
+      const pdf = isReceipt ? new jsPDF('l', 'mm', 'a5') : new jsPDF('p', 'mm', 'a4')
+      if (isReceipt) {
+        pdf.addImage(imgData, 'JPEG', 0, 0, 210, 148)
+      } else {
+        pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297)
+      }
+
       const filename = `Contract_${contract.contractNumber || contract.id}_${contract.buyerName || 'buyer'}.pdf`
       pdf.save(filename)
     } catch (e) {
@@ -31,7 +40,13 @@ export default function ClientContractDetail({ clientId, contractId }) {
       const canvas = await html2canvas(ref.current, { scale: 2, useCORS: true, backgroundColor: '#ffffff' })
       const imgData = canvas.toDataURL('image/png')
       const w = window.open('', '_blank')
-      w.document.write(`<img src="${imgData}" style="width:210mm;height:297mm;object-fit:cover;"/>`)
+
+      if (isReceipt) {
+        w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Contract #${contract.contractNumber || contract.id}</title><style>*{margin:0;padding:0}@page{size:210mm 148mm landscape;margin:0}html,body{width:210mm;height:148mm;overflow:hidden}body{display:flex;justify-content:center;align-items:center}img{width:210mm;height:148mm;object-fit:fill}</style></head><body><img src="${imgData}" /></body></html>`)
+      } else {
+        w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Contract #${contract.contractNumber || contract.id}</title><style>*{margin:0;padding:0}@page{size:A4;margin:0}html,body{width:210mm;height:297mm;overflow:hidden}body{display:flex;justify-content:center;align-items:center}img{width:210mm;height:297mm;object-fit:fill}</style></head><body><img src="${imgData}" /></body></html>`)
+      }
+
       w.document.close()
       setTimeout(() => { w.print(); w.close() }, 500)
     } catch (e) {
@@ -53,46 +68,54 @@ export default function ClientContractDetail({ clientId, contractId }) {
         </div>
       </div>
 
-      <div ref={ref} className="bg-white rounded shadow p-6 contract-preview" style={{ width: '210mm', height: '297mm' }}>
-        <div className="mb-4">
-          <div className="text-sm font-semibold">Company: {contract.companyName || ''}</div>
-          <div className="text-lg font-bold">Contract #{contract.contractNumber || contract.id}</div>
-          <div className="text-sm text-gray-600">Date: {contract.contractDate ? new Date(contract.contractDate).toLocaleDateString() : ''}</div>
-        </div>
+      <div className="overflow-x-auto bg-gray-200 p-4 mt-6 rounded-lg">
+        <div ref={ref} className="mx-auto bg-white shadow-lg w-fit">
+          {isReceipt ? (
+            <FinancialReceiptA5 contract={contract} />
+          ) : (
+            <div className="p-10" style={{ width: '210mm', minHeight: '297mm', boxSizing: 'border-box' }}>
+              <div className="mb-4">
+                <div className="text-sm font-semibold">Company: {contract.companyName || ''}</div>
+                <div className="text-lg font-bold">Contract #{contract.contractNumber || contract.id}</div>
+                <div className="text-sm text-gray-600">Date: {contract.contractDate ? new Date(contract.contractDate).toLocaleDateString() : ''}</div>
+              </div>
 
-        <div className="mb-3">
-          <div className="text-sm">Seller: <strong>{contract.sellerName || ''}</strong></div>
-          <div className="text-sm">Buyer: <strong>{contract.buyerName || ''}</strong> — {contract.buyerPhone || ''}</div>
-        </div>
+              <div className="mb-3">
+                <div className="text-sm">Seller: <strong>{contract.sellerName || ''}</strong></div>
+                <div className="text-sm">Buyer: <strong>{contract.buyerName || ''}</strong> — {contract.buyerPhone || ''}</div>
+              </div>
 
-        <table className="w-full border-collapse" style={{ borderCollapse: 'collapse' }}>
-          <thead>
-            <tr>
-              <th className="border p-2">Property</th>
-              <th className="border p-2">Type</th>
-              <th className="border p-2">Price</th>
-              <th className="border p-2">Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td className="border p-2">{contract.propertyTitle || contract.propertyId || '—'}</td>
-              <td className="border p-2">{contract.type || contract.contractType || (contract.salePrice ? 'Sale' : 'Rent')}</td>
-              <td className="border p-2">{contract.salePrice != null ? `$${Number(contract.salePrice).toLocaleString()}` : '—'}</td>
-              <td className="border p-2">{contract.contractDate ? new Date(contract.contractDate).toLocaleDateString() : ''}</td>
-            </tr>
-          </tbody>
-        </table>
+              <table className="w-full border-collapse" style={{ borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr>
+                    <th className="border p-2">Property</th>
+                    <th className="border p-2">Type</th>
+                    <th className="border p-2">Price</th>
+                    <th className="border p-2">Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td className="border p-2">{contract.propertyTitle || contract.propertyId || '—'}</td>
+                    <td className="border p-2">{contract.type || contract.contractType || (contract.salePrice ? 'Sale' : 'Rent')}</td>
+                    <td className="border p-2">{contract.salePrice != null ? `$${Number(contract.salePrice).toLocaleString()}` : '—'}</td>
+                    <td className="border p-2">{contract.contractDate ? new Date(contract.contractDate).toLocaleDateString() : ''}</td>
+                  </tr>
+                </tbody>
+              </table>
 
-        <div className="mt-4 text-sm">Notes: {contract.notes || '—'}</div>
+              <div className="mt-4 text-sm">Notes: {contract.notes || '—'}</div>
 
-        <div className="signatures-section mt-12 flex justify-between text-center">
-          <div className="w-1/2">
-            <div className="border-t pt-2">Seller Signature</div>
-          </div>
-          <div className="w-1/2">
-            <div className="border-t pt-2">Buyer Signature</div>
-          </div>
+              <div className="signatures-section mt-12 flex justify-between text-center">
+                <div className="w-1/2">
+                  <div className="border-t pt-2 mx-8">Seller Signature<br /><br />{contract.sellerSignatureName || contract.sellerName}</div>
+                </div>
+                <div className="w-1/2">
+                  <div className="border-t pt-2 mx-8">Buyer Signature<br /><br />{contract.buyerSignatureName || contract.buyerName}</div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

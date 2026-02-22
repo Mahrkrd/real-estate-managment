@@ -32,7 +32,6 @@ const Sidebar = () => {
     { name: 'Client Profile', key: 'clients', icon: Users, href: '/clients' },
     { name: 'Archive', key: 'archive', icon: Archive, href: '/archive' },
     { name: 'Contracts', key: 'contracts-archive', icon: FileText, href: '/contracts-archive' },
-    { name: 'بسوولا وەرگرتنا پاری', key: 'financial-contract', icon: Receipt, href: '/financial-contract/new' },
     { name: t('navigation.favorites'), key: 'favorites', icon: Heart, href: '/favorites' },
     ...(user?.role === 'super_admin' ? [{ name: 'Admin Management', key: 'admin-management', icon: Users, href: '/super-admin/admins' }] : []),
   ]

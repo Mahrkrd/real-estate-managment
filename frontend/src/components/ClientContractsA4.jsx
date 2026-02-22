@@ -2,6 +2,7 @@
 import React, { useEffect } from 'react'
 import { useContractStore, useClientStore } from '../lib/data'
 import { useSearchParams } from 'next/navigation'
+import FinancialReceiptA5 from './FinancialReceiptA5'
 
 export default function ClientContractsA4({ clientId }) {
   const client = useClientStore(s => s.getClientByPhone(clientId))
@@ -42,55 +43,64 @@ export default function ClientContractsA4({ clientId }) {
           <div className="bg-white rounded-2xl shadow p-6 text-center text-gray-600">No contracts found for this client.</div>
         )}
 
-        {contracts.map((ct) => (
-          <div key={ct.id} className="contract-preview bg-white mx-auto shadow-lg overflow-hidden relative mb-6 p-6" style={{ width: '210mm', height: '297mm' }}>
-            <div className="flex items-start justify-between mb-4">
-              <div>
-                <div className="text-sm font-bold">{ct.companyName || 'Company'}</div>
-                <div className="text-lg font-bold">Contract #{ct.contractNumber || ct.id}</div>
-                <div className="text-sm text-gray-600">{ct.contractDate ? new Date(ct.contractDate).toLocaleDateString() : ''}</div>
+        {contracts.map((ct) => {
+          if (ct.type === 'financial_receipt') {
+            return (
+              <div key={ct.id} className="contract-preview bg-white mx-auto shadow-lg overflow-hidden relative mb-6 rounded-lg text-black bg-white" style={{ width: '210mm', minHeight: '148mm', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <FinancialReceiptA5 contract={ct} />
               </div>
-              <div className="text-right">
-                <div className="text-sm">Buyer: <strong>{ct.buyerName || '-'}</strong></div>
-                <div className="text-sm">Phone: <strong>{ct.buyerPhone || '-'}</strong></div>
+            )
+          }
+          return (
+            <div key={ct.id} className="contract-preview bg-white mx-auto shadow-lg overflow-hidden relative mb-6 p-6" style={{ width: '210mm', height: '297mm' }}>
+              <div className="flex items-start justify-between mb-4">
+                <div>
+                  <div className="text-sm font-bold">{ct.companyName || 'Company'}</div>
+                  <div className="text-lg font-bold">Contract #{ct.contractNumber || ct.id}</div>
+                  <div className="text-sm text-gray-600">{ct.contractDate ? new Date(ct.contractDate).toLocaleDateString() : ''}</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-sm">Buyer: <strong>{ct.buyerName || '-'}</strong></div>
+                  <div className="text-sm">Phone: <strong>{ct.buyerPhone || '-'}</strong></div>
+                </div>
               </div>
-            </div>
 
-            <div className="mb-4">
-              <table className="w-full text-left table-auto border-collapse" style={{ borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr className="bg-amber-50">
-                    <th className="p-2 border">Property</th>
-                    <th className="p-2 border">Type</th>
-                    <th className="p-2 border">Price</th>
-                    <th className="p-2 border">Date</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td className="p-2 border">{ct.propertyTitle || ct.propertyId || '—'}</td>
-                    <td className="p-2 border">{ct.type || ct.contractType || (ct.salePrice ? 'Sale' : 'Rent')}</td>
-                    <td className="p-2 border">{ct.salePrice != null ? `$${Number(ct.salePrice).toLocaleString()}` : '—'}</td>
-                    <td className="p-2 border">{ct.contractDate ? new Date(ct.contractDate).toLocaleDateString() : (ct.createdAt ? new Date(ct.createdAt).toLocaleDateString() : '')}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div className="mt-6 text-sm">
-              <div className="mb-2">Notes: {ct.notes || '—'}</div>
-            </div>
-
-            <div className="signatures-section absolute bottom-6 left-6 right-6 flex justify-between text-center">
-              <div>
-                <div className="border-t pt-2">Seller Signature</div>
+              <div className="mb-4">
+                <table className="w-full text-left table-auto border-collapse" style={{ borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr className="bg-amber-50">
+                      <th className="p-2 border">Property</th>
+                      <th className="p-2 border">Type</th>
+                      <th className="p-2 border">Price</th>
+                      <th className="p-2 border">Date</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td className="p-2 border">{ct.propertyTitle || ct.propertyId || '—'}</td>
+                      <td className="p-2 border">{ct.type || ct.contractType || (ct.salePrice ? 'Sale' : 'Rent')}</td>
+                      <td className="p-2 border">{ct.salePrice != null ? `$${Number(ct.salePrice).toLocaleString()}` : '—'}</td>
+                      <td className="p-2 border">{ct.contractDate ? new Date(ct.contractDate).toLocaleDateString() : (ct.createdAt ? new Date(ct.createdAt).toLocaleDateString() : '')}</td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
-              <div>
-                <div className="border-t pt-2">Buyer Signature</div>
+
+              <div className="mt-6 text-sm">
+                <div className="mb-2">Notes: {ct.notes || '—'}</div>
+              </div>
+
+              <div className="signatures-section absolute bottom-6 left-6 right-6 flex justify-between text-center">
+                <div>
+                  <div className="border-t pt-2 mt-4 px-6 text-sm">Seller Signature<br /><br />{ct.sellerSignatureName || ct.sellerName}</div>
+                </div>
+                <div>
+                  <div className="border-t pt-2 mt-4 px-6 text-sm">Buyer Signature<br /><br />{ct.buyerSignatureName || ct.buyerName}</div>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
       </div>
     </div>
   )
