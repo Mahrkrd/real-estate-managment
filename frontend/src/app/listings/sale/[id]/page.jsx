@@ -156,22 +156,7 @@ export default function SaleContractPage() {
       const html2canvas = (await import('html2canvas')).default
       const element = contractRef.current
 
-      // Temporarily apply print-safe styles so capture matches A4 print
-      const prevInline = {
-        fontSize: element.style.fontSize,
-        lineHeight: element.style.lineHeight,
-        fontWeight: element.style.fontWeight,
-        width: element.style.width,
-        height: element.style.height,
-        fontFamily: element.style.fontFamily,
-      }
-      element.style.fontFamily = "Aptos, 'Segoe UI', Arial, sans-serif"
-      element.style.fontSize = '18px'
-      element.style.lineHeight = '1.6'
-      element.style.width = '210mm'
-      element.style.height = '297mm'
-
-      // Capture front page as image
+      // Capture the preview as-is — no style overrides
       const canvas = await html2canvas(element, {
         scale: 2,
         useCORS: true,
@@ -181,84 +166,29 @@ export default function SaleContractPage() {
         backgroundColor: '#ffffff',
       })
 
-      // restore inline styles
-      element.style.fontSize = prevInline.fontSize || ''
-      element.style.lineHeight = prevInline.lineHeight || ''
-      element.style.fontWeight = prevInline.fontWeight || ''
-      element.style.width = prevInline.width || ''
-      element.style.height = prevInline.height || ''
-      element.style.fontFamily = prevInline.fontFamily || ''
-
       const imgData = canvas.toDataURL('image/png')
 
-      // Back page HTML (styled for A4) - larger friendly typography and RTL support
-      const backHtml = `
-        <div style="box-sizing:border-box;width:210mm;padding:10mm;font-family:Aptos, 'Segoe UI', Arial, sans-serif;color:#0f172a;">
-          <h2 style="text-align:right;margin-bottom:8px;">تیبینی / Notes</h2>
-          <div class="notes" style="direction:rtl;text-align:right;font-size:16px;line-height:1.5;">
-            تیبینی :هەر ژ روژا ئیمزاکرنا هەڤبەست پئتڤیە هەردولا مامەلەتا خانی د (15) روژادا ب دوماھی بینن، بەروڤاژی وئ نڤیسیگە نەیا بەریسیاره.<br/><br/>
-            <strong>بهای:</strong> $34,534,555,555,555,550<br/>
-            <strong>دراو:</strong> $546<br/>
-            <strong>ماوە:</strong> $34,534,555,555,555,010<br/>
-            <strong>دوماهی:</strong> 12/02/2026<br/><br/>
-            تیبینی : fghfghfh fhfgh fghf h fghhgfg hfhgf<br/><br/>
-            <strong>ناڤ ونیمزا فروشیاری</strong><br/>hfgh<br/>دیدەڤان<br/><br/>
-            <strong>ناڤ ونیمزا بکری</strong><br/>hfghfg<br/>دیدەڤان<br/>
-          </div>
-
-          <hr style="border:none;border-top:1px solid #e5e7eb;margin:12px 0;"/>
-
-          <div style="font-size:18px;line-height:1.6;direction:rtl;text-align:right;">
-            ـ هەردوو لا سەر ناڤی هەڤبەستی ل دیڤ ئەڤان مرجان ل خوارئ رئککەفتن<br/><br/>
-            1. فروشیار دوپات دکەت کو ئەڤ ئاڤاهیێ ساخلەتێن وی ل خوارێ یێ فروتیە بکری.<br/><br/>
-            <strong style="font-weight:700;">جورا ئاڤاهی</strong>    <strong style="font-weight:700;">ژمارا خانی</strong>    <strong style="font-weight:700;">زنجیره</strong>    <strong style="font-weight:700;">تاخ</strong>    <strong style="font-weight:700;">ژمارا پارچن</strong>    <strong style="font-weight:700;">ژمارا کورتی</strong>    <strong style="font-weight:700;">ناڤی کورتی</strong><br/>
-            Villa    A-1001    546    54654    5466    546    Downtown Duhok<br/><br/>
-            2. بهایێ فروتنێ ئەو ل سەر پێک هاتین 546 دینار و فروشیاری 546 وەک دەسیع<br/><br/>
-            ژ بکری وەرگرتن و پشتی مامەلەت و راپورت ل تاپویێ ب دوماهیک دهێن دێ پارچن وەرگریت .<br/><br/>
-            3. هەکە فروشیاری مامەلە برێڤە نەبر یان لێڤەبو پێتڤیە دسبعی بو بکری بزڤرینیت . ژ بلی هندێ دێ سوزێ دەت کو 546 دینارا بدەتێ و پێتڤی چ هوژداریێن فەرمی نینە .<br/><br/>
-            4. هە کە بکر ب مەرجێن ل سەری رازی بوو . دێ سوزێ دەت کو هەقی کرینێ بدەتە فروشیاری ئەوژی پشتی مامەلەت و راپورت ل فەرمانگەها<br/>
-            تاپویێ ب دوماهیک دهێن و هەکە ژ کرینێ یان هەقی لێڤەبو دێ سوزێ دەت 546 دینارا بدەتە فروشیاری و پێتڤی چ<br/>
-            هوژداریێن فەرمی نینە داخازا دسبعی بکەت<br/><br/>
-            5. هەمى خويكێن فروتنێ و مەزاختنین دی دێ بو 546 كه‌ڤن .<br/>
-            6. باجین وەرگرتن و ژێک جوداکرن و راستکرنێ و خويکا ملكى دێ ل سه‌ر فروشيارى بن .<br/>
-            7. هه‌ر دوو لا دێ سوزێ ده‌ن كو هه‌ر ئيك ژ وان ده‌لالين ب رێژا 54654 ژ سه‌دێ ب ده‌ته‌ ده‌لالى 654 يێ كو<br/>
-            <br/><br/>
-            تیبینی :هەر ژ روژا ئیمزاکرنا هەڤبەست پئتڤیە هەردولا مامەلەتا خانی د (15) روژادا ب دوماھی بینن، بەروڤاژی وئ نڤیسیگە
-          </div>
-        </div>
-      `
-
+      // Single A4 page — matches Contract Archive print exactly
       const printWindow = window.open('', '_blank')
-
       printWindow.document.write(`
-        <!DOCTYPE html>
-        <html>
-          <head>
-            <meta charset="UTF-8">
-            <title>هەڤبەستا فروتنێ</title>
-            <style>
-              * { margin: 0; padding: 0; box-sizing: border-box; }
-              @page { size: A4; margin: 0; }
-              html, body { width: 210mm; }
-              body { background: #fff; }
-              img { display: block; width: 210mm; height: 297mm; object-fit: fill; }
-              .page { width: 210mm; height: 297mm; page-break-after: always; }
-              .page { font-family: Aptos, 'Segoe UI', Arial, sans-serif; font-size: 18px; line-height:1.6; }
-              .back { width:210mm; min-height:297mm; padding:10mm; box-sizing:border-box; direction:rtl; }
-              h1,h2,h3 { font-weight:700; margin:0 0 .5rem 0; }
-              h1 { font-size:24px; }
-              h2 { font-size:22px; }
-              h3 { font-size:20px; }
-              .notes { font-size:16px; }
-              .signature { font-size:18px; font-weight:700; }
-            </style>
-          </head>
-          <body>
-            <div class="page"><img src="${imgData}" /></div>
-            <div class="back">${backHtml}</div>
-          </body>
-        </html>
-      `)
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>هەڤبەستا فروتنێ - ${contractData.contractNumber || ''}</title>
+    <style>
+        * { margin: 0; padding: 0; }
+        @page { size: A4; margin: 0; }
+        html, body { width: 210mm; height: 297mm; overflow: hidden; }
+        body { display: flex; justify-content: center; align-items: center; }
+        img { width: 210mm; height: 297mm; object-fit: fill; }
+    </style>
+</head>
+<body>
+    <img src="${imgData}" />
+</body>
+</html>
+`)
 
       printWindow.document.close()
       printWindow.focus()
@@ -266,7 +196,7 @@ export default function SaleContractPage() {
       setTimeout(() => {
         printWindow.print()
         printWindow.close()
-      }, 700)
+      }, 500)
     } catch (error) {
       console.error('Print failed:', error)
     }
@@ -283,22 +213,8 @@ export default function SaleContractPage() {
       const dateStr = contractData.contractDate || new Date().toISOString().split('T')[0]
       const filename = `Contract_${contractNum}_${sellerName}_${dateStr}.pdf`
 
-      // Capture front page (apply temporary print-safe inline styles)
-      const prevInline = {
-        fontSize: element.style.fontSize,
-        lineHeight: element.style.lineHeight,
-        fontWeight: element.style.fontWeight,
-        width: element.style.width,
-        height: element.style.height,
-        fontFamily: element.style.fontFamily,
-      }
-      element.style.fontFamily = "Aptos, 'Segoe UI', Arial, sans-serif"
-      element.style.fontSize = '18px'
-      element.style.lineHeight = '1.6'
-      element.style.width = '210mm'
-      element.style.height = '297mm'
-
-      const canvasFront = await html2canvas(element, {
+      // Capture the preview as-is — no style overrides
+      const canvas = await html2canvas(element, {
         scale: 2,
         useCORS: true,
         letterRendering: true,
@@ -307,97 +223,11 @@ export default function SaleContractPage() {
         backgroundColor: '#ffffff',
       })
 
-      // restore inline styles
-      element.style.fontSize = prevInline.fontSize || ''
-      element.style.lineHeight = prevInline.lineHeight || ''
-      element.style.fontWeight = prevInline.fontWeight || ''
-      element.style.width = prevInline.width || ''
-      element.style.height = prevInline.height || ''
-      element.style.fontFamily = prevInline.fontFamily || ''
+      const imgData = canvas.toDataURL('image/jpeg', 0.95)
 
-      const imgFront = canvasFront.toDataURL('image/jpeg', 0.95)
-
-      // Create temporary back page element off-screen, render and capture it
-      const backHtml = document.createElement('div')
-      backHtml.style.position = 'fixed'
-      backHtml.style.left = '-10000px'
-      backHtml.style.top = '0'
-      backHtml.style.width = '210mm'
-      backHtml.style.height = '297mm'
-      backHtml.style.padding = '10mm'
-      backHtml.style.boxSizing = 'border-box'
-      backHtml.style.background = '#ffffff'
-      backHtml.innerHTML = `
-        <div style="font-family:Aptos, 'Segoe UI', Arial, sans-serif;color:#0f172a;direction:rtl;font-size:18px;line-height:1.6">
-          <h2 style="text-align:right;margin-bottom:8px;">تیبینی / Notes</h2>
-          <div class="notes" style="font-size:16px;direction:rtl;text-align:right;line-height:1.5;">
-            تیبینی :هەر ژ روژا ئیمزاکرنا هەڤبەست پئتڤیە هەردولا مامەلەتا خانی د (15) روژادا ب دوماھی بینن، بەروڤاژی وئ نڤیسیگە نەیا بەریسیاره.<br/><br/>
-            <strong>بهای:</strong> $34,534,555,555,555,550<br/>
-            <strong>دراو:</strong> $546<br/>
-            <strong>ماوە:</strong> $34,534,555,555,555,010<br/>
-            <strong>دوماہی:</strong> 12/02/2026<br/><br/>
-            تیبینی : fghfghfh fhfgh fghf h fghhgfg hfhgf<br/><br/>
-            <strong>ناڤ ونیمزا فروشیاری</strong><br/>hfgh<br/>دیدەڤان<br/><br/>
-            <strong>ناڤ ونیمزا بکری</strong><br/>hfghfg<br/>دیدەڤان<br/>
-          </div>
-
-          <hr style="border:none;border-top:1px solid #e5e7eb;margin:12px 0;"/>
-
-          <div style="font-size:18px;line-height:1.6;direction:rtl;text-align:right;">
-            ـ هەردوو لا سەر ناڤی هەڤبەستی ل دیڤ ئەڤان مرجان ل خوارئ رئککەفتن<br/><br/>
-            1. فروشیار دوپات دکەت کو ئەڤ ئاڤاهیێ ساخلەتێن وی ل خوارێ یێ فروتیە بکری.<br/><br/>
-            <strong style="font-weight:700;">جورا ئاڤاهی</strong>    <strong style="font-weight:700;">ژمارا خانی</strong>    <strong style="font-weight:700;">زنجیره</strong>    <strong style="font-weight:700;">تاخ</strong>    <strong style="font-weight:700;">ژمارا پارچن</strong>    <strong style="font-weight:700;">ژمارا کورتی</strong>    <strong style="font-weight:700;">ناڤی کورتی</strong><br/>
-            Villa    A-1001    546    54654    5466    546    Downtown Duhok<br/><br/>
-            2. بهایێ فروتنێ ئەو ل سەر پێک هاتین 546 دینار و فروشیاری 546 وەک دەسیع<br/><br/>
-            ژ بکری وەرگرتن و پشتی مامەلەت و راپورت ل تاپویێ ب دوماهیک دهێن دێ پارچن وەرگریت .<br/><br/>
-            3. هەکە فروشیاری مامەلە برێڤە نەبر یان لێڤەبو پێتڤیە دسبعی بو بکری بزڤرینیت . ژ بلی هندێ دێ سوزێ دەت کو 546 دینارا بدەتێ و پێتڤی چ هوژداریێن فەرمی نینە .<br/><br/>
-            4. هە کە بکر ب مەرجێن ل سەری رازی بوو . دێ سوزێ دەت کو هەقی کرینێ بدەتە فروشیاری ئەوژی پشتی مامەلەت و راپورت ل فەرمانگەها<br/>
-            تاپویێ ب دوماهیک دهێن و هەکە ژ کرینێ یان هەقی لێڤەبو دێ سوزێ دەت 546 دینارا بدەتە فروشیاری و پێتڤی چ<br/>
-            هوژداریێن فەرمی نینە داخازا دسبعی بکەت<br/><br/>
-            5. هەمى خويكێن فروتنێ و مەزاختنین دی دێ بو 546 كه‌ڤن .<br/>
-            6. باجین وەرگرتن و ژێک جوداکرن و راستکرنێ و خويکا ملكى دێ ل سه‌ر فروشيارى بن .<br/>
-            7. هه‌ر دوو لا دێ سوزێ ده‌ن كو هه‌ر ئيك ژ وان ده‌لالين ب رێژا 54654 ژ سه‌دێ ب ده‌ته‌ ده‌لالى 654 يێ كو<br/>
-            <br/><br/>
-            تیبینی :هەر ژ روژا ئیمزاکرنا هەڤبەست پئتڤیە هەردولا مامەلەتا خانی د (15) روژادا ب دوماھی بینن، بەروڤاژی وئ نڤیسیگە
-          </div>
-        </div>
-      `
-
-      document.body.appendChild(backHtml)
-      const canvasBack = await html2canvas(backHtml, { scale: 2, useCORS: true, letterRendering: true, backgroundColor: '#ffffff' })
-      document.body.removeChild(backHtml)
-
-      // Create PDF; handle multi-page back content by slicing the back canvas if needed
+      // Single A4 page PDF — matches Contract Archive exactly
       const pdf = new jsPDF('p', 'mm', 'a4')
-      pdf.addImage(canvasFront.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 210, 297)
-
-      // Prepare back canvas slicing
-      const pageWidthPx = canvasBack.width
-      const pageHeightPx = Math.round(canvasBack.width * (297 / 210))
-
-      if (canvasBack.height <= pageHeightPx) {
-        // single back page
-        const imgBack = canvasBack.toDataURL('image/jpeg', 0.95)
-        pdf.addPage()
-        pdf.addImage(imgBack, 'JPEG', 0, 0, 210, 297)
-      } else {
-        // multiple back pages: slice vertically
-        let y = 0
-        while (y < canvasBack.height) {
-          const sliceHeight = Math.min(pageHeightPx, canvasBack.height - y)
-          const tmpCanvas = document.createElement('canvas')
-          tmpCanvas.width = pageWidthPx
-          tmpCanvas.height = sliceHeight
-          const tctx = tmpCanvas.getContext('2d')
-          tctx.drawImage(canvasBack, 0, y, pageWidthPx, sliceHeight, 0, 0, pageWidthPx, sliceHeight)
-          const imgPart = tmpCanvas.toDataURL('image/jpeg', 0.95)
-          const imgHeightMm = (sliceHeight * 210) / pageWidthPx
-          pdf.addPage()
-          pdf.addImage(imgPart, 'JPEG', 0, 0, 210, imgHeightMm)
-          y += sliceHeight
-        }
-      }
-
+      pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297)
       pdf.save(filename)
     } catch (error) {
       console.error('PDF generation failed:', error)
