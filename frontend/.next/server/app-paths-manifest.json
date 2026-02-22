@@ -1,7 +1,8 @@
 {
   "/not-found": "app/not-found.js",
+  "/listings/page": "app/listings/page.js",
   "/contracts-archive/page": "app/contracts-archive/page.js",
-  "/clients/[id]/contracts/a4/page": "app/clients/[id]/contracts/a4/page.js",
   "/listings/sale/[id]/page": "app/listings/sale/[id]/page.js",
-  "/clients/[id]/contracts/page": "app/clients/[id]/contracts/page.js"
+  "/map/page": "app/map/page.js",
+  "/dashboard/page": "app/dashboard/page.js"
 }

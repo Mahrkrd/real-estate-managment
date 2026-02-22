@@ -32,7 +32,7 @@ export default function SaleContractPage() {
 
   const { user } = useAuthStore()
   const { getPropertyById, archiveProperty } = usePropertyStore()
-  const { addContract } = useContractStore()
+  const { addContract, getNextContractNumber } = useContractStore()
 
   const [property, setProperty] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -110,7 +110,7 @@ export default function SaleContractPage() {
         setNotFound(false)
         setContractData(prev => ({
           ...prev,
-          contractNumber: `${new Date().getFullYear()}-${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`,
+          contractNumber: getNextContractNumber(user?.id),
           sellerName: prop.ownerName || '',
           sellerPhone: prop.ownerPhone || '',
           propertyType: prop.type || 'House',
@@ -318,10 +318,10 @@ export default function SaleContractPage() {
     // keep saved contract
     setSavedContract(saved)
 
-    // If contract linked to client, navigate to client's A4 contracts page for printing
+    // Redirect to the existing Contract Archive page — auto-opens the newly saved contract
     try {
-      if (saved && saved.clientId) {
-        router.push(`/clients/${saved.clientId}/contracts/a4?autoprint=1`)
+      if (saved && saved.id) {
+        router.push(`/contracts-archive?contract=${saved.id}`)
         return
       }
     } catch (e) {
@@ -564,12 +564,12 @@ export default function SaleContractPage() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-600 mb-1.5">ژمارا هەڤبەستێ</label>
+                    <label className="block text-sm font-medium text-gray-600 mb-1.5">ژمارا هەڤبەستێ (ئوتوماتیک)</label>
                     <input
                       type="text"
                       value={contractData.contractNumber}
-                      onChange={(e) => handleInputChange('contractNumber', e.target.value)}
-                      className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all text-sm"
+                      readOnly
+                      className="w-full px-3 py-2.5 border border-gray-200 rounded-xl bg-gray-50 text-gray-700 cursor-not-allowed outline-none text-sm font-mono"
                     />
                   </div>
                   <div>
@@ -1036,7 +1036,7 @@ export default function SaleContractPage() {
                             <div className="text-blue-900 font-bold text-sm tracking-wide font-mono leading-tight mb-1">{contractData.companyPhone1 || ''}</div>
                             <div className="text-blue-900 font-bold text-sm tracking-wide font-mono leading-tight mb-1">{contractData.companyPhone2 || ''}</div>
                             <div className="text-blue-900 text-[9.5pt] mt-1 font-medium">{contractData.companyAddress || 'ناڤ و نیشان'}</div>
-                            <div className="text-blue-900 text-[9.5pt] mt-0.5 font-mono">ژ. {contractData.contractNumber || '2026-834'}</div>
+                            <div className="text-blue-900 text-[9.5pt] mt-0.5 font-mono">{contractData.contractNumber || 'ژ. 2026-1'}</div>
                           </div>
                         </div>
                       </div>

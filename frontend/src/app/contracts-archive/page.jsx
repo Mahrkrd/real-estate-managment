@@ -48,29 +48,33 @@ export default function ContractsArchivePage() {
     const [showContractPreview, setShowContractPreview] = useState(null)
     const contractPreviewRef = useRef(null)
     const [forcedContract, setForcedContract] = useState(null)
-    const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null
+    const qsParams = useSearchParams()
 
     // Redirect if not logged in
     useEffect(() => {
         if (!user) {
             router.push('/login')
         }
-        // If a contract id is passed via query param, open its preview
+    }, [user, router])
+
+    // Auto-open contract preview when ?contract=ID is in URL (after saving)
+    useEffect(() => {
         try {
-            if (searchParams) {
-                const id = searchParams.get('contract')
-                if (id) {
-                    const found = getContractById ? getContractById(parseInt(id, 10)) : contracts.find(c => String(c.id) === String(id))
-                    if (found) {
-                        setShowContractPreview(found)
-                        setForcedContract(found)
-                    }
+            const id = qsParams?.get('contract')
+            if (id && contracts && contracts.length > 0) {
+                const numId = parseInt(id, 10)
+                const found = contracts.find(c => c.id === numId || String(c.id) === String(id))
+                if (found) {
+                    setShowContractPreview(found)
+                    setForcedContract(found)
+                    // Clear the query param so it doesn't re-open on refresh
+                    router.replace('/contracts-archive', undefined, { shallow: true })
                 }
             }
         } catch (e) {
             // ignore
         }
-    }, [user, router])
+    }, [contracts, qsParams])
 
     // Get filtered and sorted contracts
     const filteredContracts = useMemo(() => {
@@ -874,8 +878,8 @@ export default function ContractsArchivePage() {
                                                             {showContractPreview.companyPhone2 || ''}</div>
                                                         <div className="text-blue-900 text-[9.5pt] mt-1 font-medium">
                                                             {showContractPreview.companyAddress || 'ناڤ و نیشان'}</div>
-                                                        <div className="text-blue-900 text-[9.5pt] mt-0.5 font-mono">ژ.
-                                                            {showContractPreview.contractNumber || '2026-834'}</div>
+                                                        <div className="text-blue-900 text-[9.5pt] mt-0.5 font-mono">
+                                                            {showContractPreview.contractNumber || 'ژ. 2026-1'}</div>
                                                     </div>
                                                 </div>
                                             </div>
