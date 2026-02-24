@@ -37,7 +37,7 @@ import FinancialReceiptA5 from '../../components/FinancialReceiptA5'
 export default function ContractsArchivePage() {
     const router = useRouter()
     const { user } = useAuthStore()
-    const { contracts, getContracts, searchContracts, toggleHideContract, getTotalContractValue, getContractCount, copyContractGroup, updateContract } =
+    const { contracts, getContracts, searchContracts, permanentlyHideContract, getTotalContractValue, getContractCount, copyContractGroup, updateContract } =
         useContractStore()
     const getContractById = useContractStore(s => s.getContractById)
 
@@ -230,8 +230,8 @@ export default function ContractsArchivePage() {
         }
     }, [user, contracts, getContractCount, getTotalContractValue])
 
-    const handleDelete = (contractId) => {
-        toggleHideContract(contractId)
+    const handleConfirmHide = (contractId) => {
+        permanentlyHideContract(contractId)
         setShowDeleteConfirm(null)
     }
 
@@ -716,12 +716,14 @@ export default function ContractsArchivePage() {
                                                     >
                                                         <Copy className="w-4 h-4" />
                                                     </button>
-                                                    <button onClick={() => setShowDeleteConfirm(contract.id)}
-                                                        className={`p-2 rounded-lg transition-colors ${contract.status === 'hidden' ? 'text-emerald-600 hover:bg-emerald-100' : 'text-gray-400 hover:bg-gray-100'}`}
-                                                        title={contract.status === 'hidden' ? 'Unhide' : 'Hide'}
-                                                    >
-                                                        {contract.status === 'hidden' ? <Eye className="w-4 h-4" /> : <Eye className="w-4 h-4 opacity-50" />}
-                                                    </button>
+                                                    {contract.status !== 'hidden' && (
+                                                        <button onClick={() => setShowDeleteConfirm(contract.id)}
+                                                            className="p-2 text-gray-400 hover:bg-gray-100 rounded-lg transition-colors"
+                                                            title="Permanently Hide (Releases Number)"
+                                                        >
+                                                            <Eye className="w-4 h-4 opacity-50" />
+                                                        </button>
+                                                    )}
                                                 </div>
                                             </td>
                                         </tr>
@@ -827,16 +829,14 @@ export default function ContractsArchivePage() {
                                             <Plus className="w-4 h-4" /> Finish
                                         </button>
                                     )}
-                                    <button onClick={() => setShowDeleteConfirm(contract.id)}
-                                        className={`px-3 py-1.5 text-sm rounded-lg transition-colors flex items-center gap-1 ${contract.status === 'hidden' ? 'text-emerald-600 hover:bg-emerald-100' : 'text-gray-500 hover:bg-gray-100'}`}
-                                        title={contract.status === 'hidden' ? 'Unhide this contract' : 'Hide this contract (reserve ID)'}
-                                    >
-                                        {contract.status === 'hidden' ? (
-                                            <><Eye className="w-4 h-4" /> Unhide</>
-                                        ) : (
-                                            <><Eye className="w-4 h-4 opacity-50" /> Hide</>
-                                        )}
-                                    </button>
+                                    {contract.status !== 'hidden' && (
+                                        <button onClick={() => setShowDeleteConfirm(contract.id)}
+                                            className="px-3 py-1.5 text-sm text-gray-500 hover:bg-gray-100 rounded-lg transition-colors flex items-center gap-1"
+                                            title="Permanently Hide (Releases Number)"
+                                        >
+                                            <Eye className="w-4 h-4 opacity-50" /> Hide
+                                        </button>
+                                    )}
                                 </div>
                             </div>
                         ))}
@@ -1656,13 +1656,11 @@ export default function ContractsArchivePage() {
                             <AlertCircle className="w-6 h-6 text-amber-600" />
                         </div>
                         <h3 className="text-lg font-bold text-gray-900 mb-2">
-                            {contracts.find(c => c.id === showDeleteConfirm)?.status === 'hidden' ? 'Unhide this Contract?' : 'Hide this Contract?'}
+                            Permanently Hide this Contract?
                         </h3>
                         <p className="text-sm text-gray-500 text-center mb-6 px-2">
-                            {contracts.find(c => c.id === showDeleteConfirm)?.status === 'hidden'
-                                ? 'This will make the contract visible again in active lists and restore it to statistics.'
-                                : 'This will hide the contract from search by default and exclude it from active statistics.'}
-                            <span className="block mt-2 font-bold text-gray-700">The Contract ID remains professional and sequential.</span>
+                            This action is permanent and cannot be undone.
+                            <span className="block mt-2 font-bold text-red-600">This contract number will be released and reused for the next new contract.</span>
                         </p>
                         <div className="flex gap-3">
                             <button onClick={() => setShowDeleteConfirm(null)}
@@ -1670,10 +1668,10 @@ export default function ContractsArchivePage() {
                             >
                                 Cancel
                             </button>
-                            <button onClick={() => handleDelete(showDeleteConfirm)}
-                                className={`flex-[2] px-4 py-2.5 text-white rounded-xl transition-colors font-medium font-sans ${contracts.find(c => c.id === showDeleteConfirm)?.status === 'hidden' ? 'bg-emerald-500 hover:bg-emerald-600' : 'bg-amber-500 hover:bg-amber-600'}`}
+                            <button onClick={() => handleConfirmHide(showDeleteConfirm)}
+                                className="flex-[2] px-4 py-2.5 bg-amber-500 text-white rounded-xl hover:bg-amber-600 transition-colors font-medium font-sans"
                             >
-                                {contracts.find(c => c.id === showDeleteConfirm)?.status === 'hidden' ? 'Confirm & Unhide' : 'Confirm & Hide'}
+                                Confirm & Permanent Hide
                             </button>
                         </div>
                     </div>

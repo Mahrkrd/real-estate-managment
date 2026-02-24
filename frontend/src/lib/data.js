@@ -908,15 +908,23 @@ export const useContractStore = create((set, get) => ({
       return 1
     }
 
-    // Find the highest sequence number for this user
-    let maxNum = 0
-    userContracts.forEach(c => {
-      const num = c.contractNumber
-      const seq = parseInt(num, 10)
-      if (!isNaN(seq) && seq > maxNum) maxNum = seq
-    })
+    // Find all active numbers to ensure a truly continuous sequence with no gaps
+    const activeNumbers = userContracts
+      .filter(c => c.status !== 'hidden')
+      .map(c => parseInt(c.contractNumber, 10))
+      .filter(num => !isNaN(num))
+      .sort((a, b) => a - b)
 
-    return maxNum + 1
+    // Find first available number starting from 1
+    let nextNum = 1
+    for (let i = 0; i < activeNumbers.length; i++) {
+      if (activeNumbers[i] === nextNum) {
+        nextNum++
+      } else if (activeNumbers[i] > nextNum) {
+        break // Found a gap!
+      }
+    }
+    return nextNum
   },
 
   // Reset System: Delete ALL existing contracts
@@ -1034,12 +1042,12 @@ export const useContractStore = create((set, get) => ({
     return newRecord
   },
 
-  // Toggle Hide/Show a contract (Keep in DB to reserve ID)
-  toggleHideContract: (contractId) => {
+  // Permanently Hide a contract (Hide from active system and release ID for reuse)
+  permanentlyHideContract: (contractId) => {
     set(state => {
       const updatedContracts = state.contracts.map(contract =>
         String(contract.id) === String(contractId)
-          ? { ...contract, status: contract.status === 'hidden' ? 'active' : 'hidden', updatedAt: new Date().toISOString() }
+          ? { ...contract, status: 'hidden', updatedAt: new Date().toISOString() }
           : contract
       )
       saveToLocalStorage('contractStore_contracts', updatedContracts)
