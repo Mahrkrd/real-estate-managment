@@ -130,9 +130,15 @@ export default function ClientContractsList({ clientId }) {
                 <td className="p-3 align-top font-semibold text-emerald-700">{ct.salePrice != null ? `$${formatCurrency(ct.salePrice)}` : '—'}</td>
                 <td className="p-3 align-top text-sm">{ct.contractDate ? formatDate(ct.contractDate) : ct.createdAt ? formatDate(ct.createdAt) : '—'}</td>
                 <td className="p-3 align-top">
-                  <span className="px-2 py-0.5 bg-green-50 text-green-700 text-xs font-semibold rounded-full border border-green-100">
-                    {ct.status || 'active'}
-                  </span>
+                  {ct.financeContract || ct.type === 'financial_receipt' ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-1 bg-emerald-100 text-emerald-800 rounded-lg text-xs font-bold border border-emerald-200 whitespace-nowrap">
+                      <span>✅</span> Completed
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-1 bg-amber-100 text-amber-800 rounded-lg text-xs font-bold border border-amber-200 whitespace-nowrap">
+                      <span>⚠️</span> Step 2 Pending
+                    </span>
+                  )}
                 </td>
                 <td className="p-3 align-top">
                   <div className="flex items-center gap-1">

@@ -178,10 +178,13 @@ export default function SaleContractPage() {
 
   const handlePrint = async () => {
     try {
+      const isReceipt = activeStep === 2
       const html2canvas = (await import('html2canvas')).default
-      const element = contractRef.current
+      const element = isReceipt ? contractPreviewRef.current : contractRef.current // Use the correct ref
 
-      // Capture the preview as-is — no style overrides
+      if (!element) return
+
+      // Capture the preview
       const canvas = await html2canvas(element, {
         scale: 2,
         useCORS: true,
@@ -192,10 +195,47 @@ export default function SaleContractPage() {
       })
 
       const imgData = canvas.toDataURL('image/png')
-
-      // Single A4 page — matches Contract Archive print exactly
       const printWindow = window.open('', '_blank')
-      printWindow.document.write(`
+
+      if (isReceipt) {
+        // Step 2 Finance Receipt Print (Matches Archive Exactly)
+        printWindow.document.write(`
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Financial Receipt - ${financialData.contractNumber || ''}</title>
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 0;
+        }
+        * { margin:0; padding:0; box-sizing: border-box; }
+        body { 
+            width: 210mm; 
+            height: 297mm; 
+            margin: 0; 
+            display: flex; 
+            flex-direction: column;
+            align-items: center; 
+            padding-top: 10mm; 
+            background: white; 
+        }
+        img { 
+            width: 190mm; 
+            height: auto; 
+            object-fit: contain; 
+        }
+    </style>
+</head>
+<body>
+    <img src="${imgData}" />
+</body>
+</html>
+`)
+      } else {
+        // Step 1 Land Contract Print
+        printWindow.document.write(`
 <!DOCTYPE html>
 <html>
 <head>
@@ -214,6 +254,7 @@ export default function SaleContractPage() {
 </body>
 </html>
 `)
+      }
 
       printWindow.document.close()
       printWindow.focus()
@@ -350,11 +391,16 @@ export default function SaleContractPage() {
       receivedFrom: contractData.buyerName || '',
       amount: contractData.paidAmount || '',
       totalAmount: contractData.salePrice || '',
+      cashAmount: contractData.paidAmount || '',
       remainingAmount: contractData.remainingAmount || '',
       currencyType: contractData.term2Currency || 'دولار',
+      receiptDate: new Date().toISOString().split('T')[0],
+      paymentPurpose: '',
+      reason: '',
       receiverName: contractData.sellerName || '',
       payerName: contractData.buyerName || '',
       companyName: contractData.companyName || 'نڤیسیگەها مکتب',
+      companySubtitle: contractData.companySubtitle || 'بو کرین وفرۆتنا ئەرد وخانیا وشقە',
       companyPhone1: contractData.companyPhone1 || '',
       companyPhone2: contractData.companyPhone2 || '',
       companyManager: contractData.companyManager || '',
@@ -372,13 +418,15 @@ export default function SaleContractPage() {
         const total = parseFloat(field === 'totalAmount' ? value : newData.totalAmount) || 0
         const cash = parseFloat(field === 'cashAmount' ? value : newData.cashAmount) || 0
         newData.remainingAmount = Math.max(0, total - cash).toString()
+        // Sync amount to totalAmount as per user requirement for the dinar box display
+        newData.amount = newData.totalAmount
       }
       return newData
     })
   }
 
   const handleFinancialSave = () => {
-    if (!financialData.receivedFrom || !financialData.amount) {
+    if (!financialData.receivedFrom || !financialData.totalAmount) {
       alert('تکایە خانێن پێویست پڕ بکە')
       return
     }
@@ -396,8 +444,8 @@ export default function SaleContractPage() {
       totalAmount: financialData.totalAmount,
       cashAmount: financialData.cashAmount,
       remainingAmount: financialData.remainingAmount,
-      amount: financialData.amount, // Field for receipt
-      currencyType: financialData.currencyType,
+      receiptDate: financialData.receiptDate,
+      term2Currency: financialData.currencyType,
       sellerName: financialData.receiverName,
       buyerName: financialData.receivedFrom,
       payerName: financialData.payerName,
@@ -406,8 +454,8 @@ export default function SaleContractPage() {
       companySubtitle: financialData.companySubtitle,
       companyPhone1: financialData.companyPhone1,
       companyPhone2: financialData.companyPhone2,
-      companyAddress: financialData.companyCity,
       companyCity: financialData.companyCity,
+      companyAddress: financialData.companyCity,
       companyManager: financialData.companyManager,
       companyLogo: companyLogo,
       buyerSignatureName: financialData.payerName,
@@ -415,14 +463,20 @@ export default function SaleContractPage() {
       notes: financialData.notes,
     }
 
-    if (savedContract?.id) {
-      const parentId = parseInt(savedContract.id, 10)
-      updateContract(parentId, { financeContract: financePayload })
-      router.push(`/contracts-archive?contract=${parentId}`)
-    } else {
-      // Fallback if somehow Step 1 wasn't saved (shouldn't happen in Step 2)
-      const fresh = addContract(financePayload, user?.id)
-      router.push(`/contracts-archive?contract=${fresh.id}`)
+    try {
+      if (savedContract?.id) {
+        const parentId = parseInt(savedContract.id, 10)
+        updateContract(parentId, { financeContract: financePayload })
+        router.push(`/contracts-archive?contract=${parentId}`)
+      } else {
+        // Fallback if somehow Step 1 wasn't saved (shouldn't happen in Step 2)
+        const fresh = addContract(financePayload, user?.id)
+        router.push(`/contracts-archive?contract=${fresh.id}`)
+      }
+    } catch (e) {
+      console.error('Failed to save Step 2', e)
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -1362,6 +1416,11 @@ export default function SaleContractPage() {
                 </h3>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="col-span-2">
+                    <label className="block text-xs font-medium text-gray-500 mb-1">لۆگۆ</label>
+                    <input type="file" accept="image/*" onChange={handleLogoUpload}
+                      className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none" />
+                  </div>
+                  <div className="col-span-2">
                     <label className="block text-xs font-medium text-gray-500 mb-1">ناڤی نڤیسیگەهێ</label>
                     <input type="text" value={financialData.companyName} onChange={e => handleFinancialInput('companyName', e.target.value)}
                       className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
@@ -1395,96 +1454,88 @@ export default function SaleContractPage() {
               </div>
 
               {/* Receipt Info */}
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-                <h3 className="text-sm font-bold text-gray-700 mb-4 pb-2 border-b border-gray-100 flex items-center gap-2">
+              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+                <h3 className="text-sm font-bold text-gray-700 mb-5 pb-2 border-b border-gray-100 flex items-center gap-2">
                   <span className="w-6 h-6 bg-green-100 text-green-600 rounded-lg flex items-center justify-center text-xs">📋</span>
-                  زانیاریا بسوولایێ
+                  زانینێن بسوولەیێ (Receipt Details)
                 </h3>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">ژمارا بسوولایێ</label>
-                    <input type="text" value={financialData.contractNumber} readOnly
-                      className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-50 text-gray-600 cursor-not-allowed font-mono" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">بەروار</label>
-                    <input type="date" value={financialData.receiptDate} onChange={e => handleFinancialInput('receiptDate', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none" />
-                  </div>
-                  <div className="col-span-2">
-                    <label className="block text-xs font-medium text-gray-500 mb-1">بڕی پارە و دراو 💰</label>
-                    <div className="flex gap-2">
-                      <input type="text" value={financialData.amount} onChange={e => handleFinancialInput('amount', e.target.value)}
-                        placeholder="بڕی پارە"
-                        className="w-full px-3 py-2 border border-blue-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none font-bold text-blue-700 text-right" dir="rtl" />
-                      <input type="text" value={financialData.currencyType} onChange={e => handleFinancialInput('currencyType', e.target.value)}
-                        placeholder="جۆری دراو"
-                        className="w-24 px-3 py-2 border border-blue-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none font-bold text-center text-blue-700" dir="rtl" />
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">ڕێکەفت (Date)</label>
+                      <input type="date" value={financialData.receiptDate} onChange={e => handleFinancialInput('receiptDate', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">ژمارا بسوولایێ (No.)</label>
+                      <input type="text" value={financialData.contractNumber} readOnly
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-50 text-gray-600 cursor-not-allowed font-mono text-center" />
                     </div>
                   </div>
-                </div>
-              </div>
 
-              {/* Details */}
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-                <h3 className="text-sm font-bold text-gray-700 mb-4 pb-2 border-b border-gray-100 flex items-center gap-2">
-                  <span className="w-6 h-6 bg-purple-100 text-purple-600 rounded-lg flex items-center justify-center text-xs">📝</span>
-                  زانیاریا پارەیێ
-                </h3>
-                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">یێ دایە ڤێ (Payer Name)</label>
+                      <input type="text" value={financialData.payerName} onChange={e => handleFinancialInput('payerName', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">یێ وەرگرتی (Receiver Name)</label>
+                      <input type="text" value={financialData.receiverName} onChange={e => handleFinancialInput('receiverName', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
+                    </div>
+                  </div>
+
                   <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">من وەرگرت ژبەرێنز</label>
+                    <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">من وەرگرت ژبەرێز (Received From)</label>
                     <input type="text" value={financialData.receivedFrom} onChange={e => handleFinancialInput('receivedFrom', e.target.value)}
-                      placeholder="ناڤێ کسي کو پارە داوە"
+                      placeholder="ناڤێ کەسێ پارە دای"
                       className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
                   </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">بهایێ گشتی (Total)</label>
+                      <input type="number" value={financialData.totalAmount} onChange={e => handleFinancialInput('totalAmount', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none font-mono" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">دراو (Currency)</label>
+                      <select
+                        value={financialData.currencyType || 'دولار'}
+                        onChange={(e) => handleFinancialInput('currencyType', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none font-bold text-right"
+                      >
+                        <option value="دولار">دولار (USD)</option>
+                        <option value="دینار">دینار (IQD)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">کۆژمێ پارەی (Cash)</label>
+                      <input type="number" value={financialData.cashAmount} onChange={e => handleFinancialInput('cashAmount', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none font-mono" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">پاری مایی (Remain)</label>
+                      <input type="number" value={financialData.remainingAmount} readOnly
+                        className="w-full px-3 py-2 border border-red-100 rounded-lg text-sm bg-red-50 text-red-600 font-bold font-mono" />
+                    </div>
+                  </div>
+
                   <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">هندەك پارە کو بنقیسن دبیتە</label>
+                    <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">مەرەما پێدانێ (Purpose)</label>
                     <input type="text" value={financialData.paymentPurpose} onChange={e => handleFinancialInput('paymentPurpose', e.target.value)}
                       placeholder="مەبەست ژ پاردانێ"
                       className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
                   </div>
+
                   <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">ژبەر</label>
+                    <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">ژبە‌ر (Reason)</label>
                     <input type="text" value={financialData.reason} onChange={e => handleFinancialInput('reason', e.target.value)}
                       placeholder="سەبەب (بو نیشتەجێبوونێ/بازرگانی)"
-                      className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
-                  </div>
-                  <div className="grid grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-xs font-medium text-gray-500 mb-1">سەرجەمی پارەی</label>
-                      <input type="text" value={financialData.totalAmount} onChange={e => handleFinancialInput('totalAmount', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-500 mb-1">پاری گەهشتی</label>
-                      <input type="text" value={financialData.cashAmount} onChange={e => handleFinancialInput('cashAmount', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-500 mb-1">پاری مایی</label>
-                      <input type="text" value={financialData.remainingAmount} readOnly
-                        className="w-full px-3 py-2 border border-red-100 rounded-lg text-sm bg-red-50 text-red-600 font-bold text-right" dir="rtl" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Signatures */}
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-                <h3 className="text-sm font-bold text-gray-700 mb-4 pb-2 border-b border-gray-100 flex items-center gap-2">
-                  <span className="w-6 h-6 bg-orange-100 text-orange-600 rounded-lg flex items-center justify-center text-xs">✍️</span>
-                  ناڤ و ئیمزا
-                </h3>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">دایندە (یی دایەشی)</label>
-                    <input type="text" value={financialData.payerName} onChange={e => handleFinancialInput('payerName', e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">گیرندە (یی وەرگرتی)</label>
-                    <input type="text" value={financialData.receiverName} onChange={e => handleFinancialInput('receiverName', e.target.value)}
                       className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
                   </div>
                 </div>
@@ -1502,8 +1553,8 @@ export default function SaleContractPage() {
                   </div>
                 </div>
 
-                <div className="overflow-x-auto bg-gray-200 p-8 flex justify-center">
-                  <div className="shadow-2xl bg-white origin-top transform scale-[0.65] sm:scale-100">
+                <div className="overflow-hidden bg-gray-200 p-4 sm:p-6 flex justify-center custom-scrollbar max-h-[600px] border-t border-b border-gray-300 relative">
+                  <div className="shadow-2xl bg-white shrink-0 flex flex-col items-center pt-[10mm]" style={{ width: '210mm', height: '297mm', transform: 'scale(0.6)', transformOrigin: 'top center', marginBottom: '-118.8mm' }}>
                     <FinancialReceiptA5 contract={{ ...financialData, companyLogo }} />
                   </div>
                 </div>
