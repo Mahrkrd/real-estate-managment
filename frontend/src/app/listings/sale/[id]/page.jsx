@@ -22,7 +22,7 @@ import {
   ImagePlus,
   X,
   Receipt,
-  Save as ReceiptIcon
+  Save as ReceiptIcon,
 } from 'lucide-react'
 import FinancialReceiptA5 from '../../../../components/FinancialReceiptA5'
 
@@ -31,6 +31,7 @@ export default function SaleContractPage() {
   const params = useParams()
   const propertyId = params.id
   const contractRef = useRef(null)
+  const contractPreviewRef = useRef(null)
 
   const { user } = useAuthStore()
   const { getPropertyById, archiveProperty } = usePropertyStore()
@@ -148,7 +149,7 @@ export default function SaleContractPage() {
         setNotFound(true)
       }
     }
-  }, [propertyId, getPropertyById])
+  }, [propertyId, getPropertyById, user?.id, getNextContractNumber])
 
   const handleInputChange = (field, value) => {
     setContractData(prev => {
@@ -218,11 +219,11 @@ export default function SaleContractPage() {
             display: flex; 
             flex-direction: column;
             align-items: center; 
-            padding-top: 10mm; 
+            padding-top: 3px; 
             background: white; 
         }
         img { 
-            width: 190mm; 
+            width: calc(210mm - 6px); 
             height: auto; 
             object-fit: contain; 
         }
@@ -323,6 +324,7 @@ export default function SaleContractPage() {
       // Contract Info
       contractNumber: contractData.contractNumber,
       contractDate: contractData.contractDate,
+      contractStep: 1,
 
       // Seller Info
       sellerName: contractData.sellerName,
@@ -393,7 +395,7 @@ export default function SaleContractPage() {
       totalAmount: contractData.salePrice || '',
       cashAmount: contractData.paidAmount || '',
       remainingAmount: contractData.remainingAmount || '',
-      currencyType: contractData.term2Currency || 'دولار',
+      currencyType: (contractData.term2Currency === 'دینار' || contractData.term2Currency === 'دولار') ? contractData.term2Currency : 'دولار',
       receiptDate: new Date().toISOString().split('T')[0],
       paymentPurpose: '',
       reason: '',
@@ -409,6 +411,7 @@ export default function SaleContractPage() {
 
     // Instead of redirecting immediately, we show the Step 2 Wizard Modal
     // we commented out the old redirect
+    setIsSubmitting(false)
   }
 
   const handleFinancialInput = (field, value) => {
@@ -426,20 +429,25 @@ export default function SaleContractPage() {
   }
 
   const handleFinancialSave = () => {
-    if (!financialData.receivedFrom || !financialData.totalAmount) {
-      alert('تکایە خانێن پێویست پڕ بکە')
+    if (!financialData.receivedFrom) {
+      alert('هیڤیە ناڤێ کەسێ پارە دای (Payer) بنڤیسە')
+      return
+    }
+    if (!financialData.totalAmount) {
+      alert('هیڤیە کوژمێ پارەی (Total) بنڤیسە')
       return
     }
     setIsSubmitting(true)
 
     const financePayload = {
-      contractNumber: financialData.contractNumber,
+      contractNumber: financialData.contractNumber || contractData.contractNumber,
       contractDate: financialData.receiptDate,
-      type: 'financial_receipt',
       contractStep: 2,
+      type: 'financial_receipt',
       receivedFrom: financialData.receivedFrom,
       paymentPurpose: financialData.paymentPurpose,
       reason: financialData.reason,
+      amount: financialData.totalAmount, // Sync amount for validation legacy
       salePrice: financialData.totalAmount, // Map for archive consistency
       totalAmount: financialData.totalAmount,
       cashAmount: financialData.cashAmount,
@@ -447,7 +455,7 @@ export default function SaleContractPage() {
       receiptDate: financialData.receiptDate,
       term2Currency: financialData.currencyType,
       sellerName: financialData.receiverName,
-      buyerName: financialData.receivedFrom,
+      buyerName: financialData.payerName,
       payerName: financialData.payerName,
       receiverName: financialData.receiverName,
       companyName: financialData.companyName,
@@ -465,16 +473,17 @@ export default function SaleContractPage() {
 
     try {
       if (savedContract?.id) {
-        const parentId = parseInt(savedContract.id, 10)
-        updateContract(parentId, { financeContract: financePayload })
-        router.push(`/contracts-archive?contract=${parentId}`)
+        updateContract(savedContract.id, { financeContract: financePayload })
+        console.log('✅ Step 2 Saved to Parent ID:', savedContract.id)
+        router.push(`/contracts-archive?contract=${savedContract.id}`)
       } else {
         // Fallback if somehow Step 1 wasn't saved (shouldn't happen in Step 2)
         const fresh = addContract(financePayload, user?.id)
         router.push(`/contracts-archive?contract=${fresh.id}`)
       }
     } catch (e) {
-      console.error('Failed to save Step 2', e)
+      console.error('❌ Failed to save Step 2:', e)
+      alert('خەزن نەبوو، تکایە دووبارە هەوڵبدە')
     } finally {
       setIsSubmitting(false)
     }
@@ -608,14 +617,24 @@ export default function SaleContractPage() {
                   </button>
                 </>
               ) : (
-                <button
-                  onClick={handleFinancialSave}
-                  disabled={isSubmitting}
-                  className="px-4 sm:px-5 py-2 bg-white text-blue-700 rounded-lg hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-bold flex items-center gap-2 shadow-lg"
-                >
-                  <ReceiptIcon className="w-4 h-4" />
-                  {isSubmitting ? 'خەزن دکت...' : 'خەزن کرنا بسوولێ'}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={handlePrint}
+                    className="px-3 sm:px-4 py-2 border border-white/30 text-white rounded-lg hover:bg-white/10 transition-colors flex items-center gap-2"
+                    title="چاپکردنا بسوولێ"
+                  >
+                    <Printer className="w-4 h-4" />
+                    <span className="hidden sm:inline">چاپ</span>
+                  </button>
+                  <button
+                    onClick={handleFinancialSave}
+                    disabled={isSubmitting}
+                    className="px-4 sm:px-5 py-2 bg-white text-blue-700 rounded-lg hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-bold flex items-center gap-2 shadow-lg"
+                  >
+                    <ReceiptIcon className="w-4 h-4" />
+                    {isSubmitting ? 'خەزن دکت...' : 'خەزن کرنا بسوولێ'}
+                  </button>
+                </div>
               )}
             </div>
           </div>
@@ -1539,6 +1558,30 @@ export default function SaleContractPage() {
                       className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
                   </div>
                 </div>
+
+                {/* ADDED: Bottom Save Button for Step 2 */}
+                <div className="mt-8 pt-6 border-t border-gray-100">
+                  <button
+                    onClick={handleFinancialSave}
+                    disabled={isSubmitting}
+                    className="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black shadow-xl shadow-blue-100 active:scale-[0.98] transition-all flex items-center justify-center gap-3 text-lg"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                        خەزن دکت...
+                      </>
+                    ) : (
+                      <>
+                        <ReceiptIcon className="w-6 h-6" />
+                        خەزن کرنا بسوولێ و تەمامکرن
+                      </>
+                    )}
+                  </button>
+                  <p className="text-center text-gray-400 text-xs mt-4 font-medium">
+                    ب کلیك کرن ل سەر ڤێ دوگمێ، ئەڤ بسوولە دێ هێتە گرێدان ب هەڤبەستا ژمارە #{contractData.contractNumber}
+                  </p>
+                </div>
               </div>
             </div>
 
@@ -1554,7 +1597,7 @@ export default function SaleContractPage() {
                 </div>
 
                 <div className="overflow-hidden bg-gray-200 p-4 sm:p-6 flex justify-center custom-scrollbar max-h-[600px] border-t border-b border-gray-300 relative">
-                  <div className="shadow-2xl bg-white shrink-0 flex flex-col items-center pt-[10mm]" style={{ width: '210mm', height: '297mm', transform: 'scale(0.6)', transformOrigin: 'top center', marginBottom: '-118.8mm' }}>
+                  <div ref={contractPreviewRef} className="shadow-2xl bg-white shrink-0 flex flex-col items-center" style={{ width: '210mm', height: '297mm', transform: 'scale(0.6)', transformOrigin: 'top center', marginBottom: '-118.8mm', paddingTop: '3px' }}>
                     <FinancialReceiptA5 contract={{ ...financialData, companyLogo }} />
                   </div>
                 </div>
@@ -1571,75 +1614,72 @@ export default function SaleContractPage() {
         </main>
       )}
 
-      {/* ─── STEP 2 WIZARD OVERLAY (Only if still in Step 1) ─── */}
-      {
-        activeStep === 1 && savedContract && (
-          <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-md flex items-center justify-center z-[200] p-4 animate-in fade-in duration-300">
-            <div className="bg-white rounded-[2.5rem] shadow-2xl max-w-lg w-full overflow-hidden animate-in zoom-in-95 slide-in-from-bottom-10 duration-500">
-              {/* Modal Header */}
-              <div className="bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 p-10 text-center relative">
-                <div className="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none">
-                  <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-                    <path d="M0 0 L100 100 M100 0 L0 100" stroke="currentColor" strokeWidth="0.5" />
-                  </svg>
-                </div>
-
-                <div className="w-24 h-24 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-6 border-4 border-white/40 shadow-inner backdrop-blur-sm">
-                  <CheckCircle2 className="w-12 h-12 text-white" />
-                </div>
-
-                <h2 className="text-3xl font-black text-white mb-2 tracking-tight">Step 1 Complete!</h2>
-                <p className="text-emerald-50 font-medium opacity-90">Land Contract #{savedContract.contractNumber} has been successfully registered.</p>
+      {activeStep === 1 && savedContract && (
+        <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-md flex items-center justify-center z-[200] p-4 animate-in fade-in duration-300">
+          <div className="bg-white rounded-[2.5rem] shadow-2xl max-w-lg w-full overflow-hidden animate-in zoom-in-95 slide-in-from-bottom-10 duration-500">
+            {/* Modal Header */}
+            <div className="bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 p-10 text-center relative">
+              <div className="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none">
+                <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+                  <path d="M0 0 L100 100 M100 0 L0 100" stroke="currentColor" strokeWidth="0.5" />
+                </svg>
               </div>
 
-              <div className="p-10">
-                <div className="space-y-6">
-                  <div className="text-center space-y-2 mb-8">
-                    <h3 className="text-gray-900 text-xl font-bold">What's the next step?</h3>
-                    <p className="text-gray-500 text-sm leading-relaxed">
-                      A professional deal usually includes a matching Finance Receipt.
-                      Would you like to complete Step 2 now?
-                    </p>
-                  </div>
+              <div className="w-24 h-24 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-6 border-4 border-white/40 shadow-inner backdrop-blur-sm">
+                <CheckCircle2 className="w-12 h-12 text-white" />
+              </div>
 
-                  <div className="grid gap-4">
-                    <button
-                      onClick={() => setActiveStep(2)}
-                      className="group relative flex items-center justify-between bg-blue-600 hover:bg-blue-700 text-white p-6 rounded-3xl transition-all duration-300 shadow-xl shadow-blue-200 hover:shadow-blue-300 hover:-translate-y-1"
-                    >
-                      <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center font-bold text-xl group-hover:scale-110 transition-transform">
-                          2
-                        </div>
-                        <div className="text-left">
-                          <div className="font-bold text-lg">Continue to Step 2</div>
-                          <div className="text-blue-100 text-xs font-medium uppercase tracking-widest">Finance Receipt</div>
-                        </div>
+              <h2 className="text-3xl font-black text-white mb-2 tracking-tight">Step 1 Complete!</h2>
+              <p className="text-emerald-50 font-medium opacity-90">Land Contract #{savedContract.contractNumber} has been successfully registered.</p>
+            </div>
+
+            <div className="p-10">
+              <div className="space-y-6">
+                <div className="text-center space-y-2 mb-8">
+                  <h3 className="text-gray-900 text-xl font-bold">What's the next step?</h3>
+                  <p className="text-gray-500 text-sm leading-relaxed">
+                    A professional deal usually includes a matching Finance Receipt.
+                    Would you like to complete Step 2 now?
+                  </p>
+                </div>
+
+                <div className="grid gap-4">
+                  <button
+                    onClick={() => setActiveStep(2)}
+                    className="group relative flex items-center justify-between bg-blue-600 hover:bg-blue-700 text-white p-6 rounded-3xl transition-all duration-300 shadow-xl shadow-blue-200 hover:shadow-blue-300 hover:-translate-y-1"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center font-bold text-xl group-hover:scale-110 transition-transform">
+                        2
                       </div>
-                      <ArrowLeft className="w-6 h-6 rotate-180 group-hover:translate-x-2 transition-transform" />
-                    </button>
+                      <div className="text-left">
+                        <div className="font-bold text-lg">Continue to Step 2</div>
+                        <div className="text-blue-100 text-xs font-medium uppercase tracking-widest">Finance Receipt</div>
+                      </div>
+                    </div>
+                    <ArrowLeft className="w-6 h-6 rotate-180 group-hover:translate-x-2 transition-transform" />
+                  </button>
 
-                    <button
-                      onClick={() => router.push(`/contracts-archive?contract=${savedContract.id}`)}
-                      className="flex items-center justify-center gap-3 w-full py-5 px-6 rounded-3xl text-gray-600 font-bold hover:bg-gray-50 hover:text-gray-900 transition-all border-2 border-transparent hover:border-gray-200"
-                    >
-                      Maybe Later, Finish Step 1
-                      <ArrowLeft className="w-4 h-4 rotate-180" />
-                    </button>
-                  </div>
+                  <button
+                    onClick={() => router.push(`/contracts-archive?contract=${savedContract.id}`)}
+                    className="flex items-center justify-center gap-3 w-full py-5 px-6 rounded-3xl text-gray-600 font-bold hover:bg-gray-50 hover:text-gray-900 transition-all border-2 border-transparent hover:border-gray-200"
+                  >
+                    Maybe Later, Finish Step 1
+                    <ArrowLeft className="w-4 h-4 rotate-180" />
+                  </button>
                 </div>
+              </div>
 
-                {/* Step indicator inside modal */}
-                <div className="mt-10 flex items-center justify-center gap-3">
-                  <div className="w-10 h-1.5 rounded-full bg-emerald-500"></div>
-                  <div className="w-10 h-1.5 rounded-full bg-blue-200 animate-pulse"></div>
-                  <div className="w-10 h-1.5 rounded-full bg-gray-100"></div>
-                </div>
+              {/* Step indicator inside modal */}
+              <div className="mt-10 flex items-center justify-center gap-3">
+                <div className="w-10 h-1.5 rounded-full bg-emerald-500"></div>
+                <div className="w-10 h-1.5 rounded-full bg-blue-200 animate-pulse"></div>
+                <div className="w-10 h-1.5 rounded-full bg-gray-100"></div>
               </div>
             </div>
           </div>
-        )}
-
+        </div>
+      )}
     </div>
   )
 }

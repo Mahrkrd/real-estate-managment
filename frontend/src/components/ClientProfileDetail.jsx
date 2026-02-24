@@ -1,13 +1,38 @@
-'use client'
-import React, { useEffect, useState } from 'react'
-import { useClientStore } from '../lib/data'
-import { Download, Printer, Users } from 'lucide-react'
+import React, { useEffect, useState, useMemo, useRef } from 'react'
+import { useClientStore, useContractStore } from '../lib/data'
+import {
+  Download,
+  Printer,
+  Users,
+  FileText,
+  Calendar,
+  DollarSign,
+  ArrowLeft,
+  Eye,
+  CheckCircle2,
+  Clock,
+  Building2,
+  Wallet,
+  Receipt
+} from 'lucide-react'
 import { useRouter } from 'next/navigation'
+import FinancialReceiptA5 from './FinancialReceiptA5'
 
 export default function ClientProfileDetail({ clientId }) {
   const getClientByPhone = useClientStore(s => s.getClientByPhone)
-  const [client, setClient] = useState(null)
+  const allContracts = useContractStore(s => s.contracts)
+  const [selectedContract, setSelectedContract] = useState(null)
+  const [showFullPreview, setShowFullPreview] = useState(null)
+  const [previewTab, setPreviewTab] = useState('land')
+  const contractPreviewRef = useRef(null)
   const router = useRouter()
+
+  // Filter contracts for this client - Single source of truth
+  const clientContracts = useMemo(() => {
+    if (!clientId) return []
+    // Support both ID matching and Phone matching
+    return allContracts.filter(c => String(c.clientId) === String(clientId) || String(c.buyerPhone) === String(clientId))
+  }, [clientId, allContracts])
 
   useEffect(() => {
     if (!clientId) return
@@ -15,106 +40,531 @@ export default function ClientProfileDetail({ clientId }) {
     setClient(c)
   }, [clientId, getClientByPhone])
 
-  if (!client) return <div className="p-6">Client not found.</div>
+  if (!client && !clientContracts.length) return (
+    <div className="min-h-[50vh] flex flex-col items-center justify-center p-6 text-center">
+      <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+        <Users className="w-8 h-8 text-gray-400" />
+      </div>
+      <h2 className="text-xl font-bold text-gray-900">Client not found</h2>
+      <p className="text-gray-500 mt-2">No profile exists for this ID.</p>
+      <button onClick={() => router.back()} className="mt-4 text-blue-600 font-medium">Go Back</button>
+    </div>
+  )
 
-  const handleDownload = (pdfData, filename = 'contract.pdf') => {
-    if (!pdfData) return
-    const a = document.createElement('a')
-    a.href = pdfData
-    a.download = filename
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
+  const formatCurrency = (amount) => new Intl.NumberFormat('en-US').format(amount || 0)
+
+  const formatDate = (dateString) => {
+    if (!dateString) return '-'
+    return new Date(dateString).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })
   }
 
-  const handlePrint = (pdfData) => {
-    if (!pdfData) return
-    const w = window.open('')
-    if (!w) return
-    w.document.write(`<iframe src="${pdfData}" frameborder="0" style="width:100%;height:100%;"></iframe>`)
-    w.document.close()
-    w.focus()
-    setTimeout(() => { w.print() }, 500)
+  const handleDownloadRawPdf = (contract) => {
+    if (!contract?.contractPdf) return
+    const a = document.createElement('a')
+    a.href = contract.contractPdf
+    a.download = `Contract_${contract.contractNumber || contract.id}.pdf`
+    document.body.appendChild(a); a.click(); a.remove()
+  }
+
+  const handlePrintRawPdf = (contract) => {
+    if (!contract?.contractPdf) return
+    const w = window.open(contract.contractPdf, '_blank')
+    if (w) w.onload = () => { try { w.print() } catch (e) { console.error(e) } }
+  }
+
+  const handleDownloadPDF = async (contract) => {
+    try {
+      const html2canvas = (await import('html2canvas')).default
+      const { jsPDF } = await import('jspdf')
+      const element = contractPreviewRef.current
+      const canvas = await html2canvas(element, { scale: 2, useCORS: true, letterRendering: true, scrollY: 0, scrollX: 0, backgroundColor: '#ffffff' })
+      const isReceipt = contract.type === 'financial_receipt' || previewTab === 'finance'
+      const pdf = isReceipt ? new jsPDF('l', 'mm', 'a5') : new jsPDF('p', 'mm', 'a4')
+      const imgData = canvas.toDataURL('image/jpeg', 0.95)
+      if (isReceipt) pdf.addImage(imgData, 'JPEG', 0, 0, 210, 148); else pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297)
+      pdf.save(`Contract_${contract.contractNumber || contract.id}.pdf`)
+    } catch (e) { console.error(e) }
+  }
+
+  const handlePrintContract = async (contract) => {
+    try {
+      const html2canvas = (await import('html2canvas')).default
+      const canvas = await html2canvas(contractPreviewRef.current, { scale: 2, useCORS: true, scrollY: 0, scrollX: 0, backgroundColor: '#ffffff' })
+      const imgData = canvas.toDataURL('image/png')
+      const isReceipt = contract.type === 'financial_receipt' || previewTab === 'finance'
+      const pw = window.open('', '_blank')
+      pw.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><style>* { margin: 0; padding: 0; } @page { size: ${isReceipt ? 'A5 landscape' : 'A4 portrait'}; margin: 0; } html, body { width: 100%; height: 100%; overflow: hidden; display: flex; justify-content: center; align-items: flex-start; } img { width: 210mm; height: ${isReceipt ? '148.5mm' : '297mm'}; object-fit: contain; }</style></head><body><img src="${imgData}" /></body></html>`)
+      pw.document.close(); pw.focus(); setTimeout(() => { pw.print(); pw.close() }, 700)
+    } catch (e) { console.error(e) }
   }
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
-      {/* Header */}
-      <div className="bg-white rounded-2xl shadow p-6 mb-6">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 bg-primary/10 rounded-lg flex items-center justify-center">
-              <Users size={28} className="text-primary" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold">{client.name || '—'}</h1>
-              <div className="text-sm text-gray-600">{client.phone}</div>
-              {client.address && <div className="text-sm text-gray-600 mt-1">{client.address}</div>}
-            </div>
-          </div>
+    <div className="min-h-screen bg-gray-50/50 pb-12">
+      {/* Premium Header */}
+      <div className="bg-white border-b border-gray-200">
+        <div className="max-w-6xl mx-auto px-4 py-8">
+          <button onClick={() => router.back()} className="flex items-center gap-2 text-gray-500 hover:text-gray-900 transition-colors mb-6 text-sm font-medium group">
+            <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+            Back to Clients
+          </button>
 
-          <div className="flex items-center gap-3">
-            <a href={`/clients/${client.id}/contracts`} className="px-3 py-2 bg-blue-600 text-white rounded inline-flex items-center gap-2">
-              View Contracts
-            </a>
-            
-            <button onClick={() => { alert('Download all not implemented') }} className="px-3 py-2 bg-green-600 text-white rounded inline-flex items-center gap-2">
-              <Download size={16} /> Download All
-            </button>
-            <button onClick={() => { window.print() }} className="px-3 py-2 bg-gray-800 text-white rounded inline-flex items-center gap-2">
-              <Printer size={16} /> Print
-            </button>
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="flex items-center gap-5">
+              <div className="w-20 h-20 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center shadow-lg shadow-blue-500/20 text-white">
+                <Users size={36} />
+              </div>
+              <div>
+                <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">{client?.name || 'Unknown Client'}</h1>
+                <div className="flex flex-wrap items-center gap-4 mt-2">
+                  <div className="flex items-center gap-1.5 text-gray-500 font-medium bg-gray-100 px-3 py-1 rounded-full text-sm">
+                    <Clock className="w-4 h-4" />
+                    ID: {clientId}
+                  </div>
+                  {client?.phone && (
+                    <div className="flex items-center gap-1.5 text-blue-600 font-semibold bg-blue-50 px-3 py-1 rounded-full text-sm">
+                      <Wallet className="w-4 h-4" />
+                      {client.phone}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <button onClick={() => window.print()} className="px-5 py-2.5 bg-gray-900 text-white rounded-xl shadow-md hover:bg-black transition-all flex items-center gap-2 font-bold text-sm">
+                <Printer size={18} /> Print Profile
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Notes */}
-      <div className="bg-white rounded-2xl shadow p-6 mb-6">
-        <h2 className="text-lg font-medium mb-2">Notes</h2>
-        <div className="text-sm text-gray-700 min-h-[54px]">{client.notes || 'No notes.'}</div>
-      </div>
+      <div className="max-w-6xl mx-auto px-4 mt-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Sidebar Info */}
+        <div className="space-y-6">
+          <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6">
+            <h2 className="text-sm font-black text-gray-400 uppercase tracking-widest mb-4">Client Notes</h2>
+            <div className="text-gray-700 leading-relaxed text-sm bg-gray-50 p-4 rounded-2xl border border-gray-100 min-h-[80pt]">
+              {client?.notes ? client.notes : <span className="italic text-gray-400">No additional notes for this client.</span>}
+            </div>
+          </div>
 
-      {/* Purchase / Contract List - styled like contract cards */}
-      <div className="space-y-4">
-        {(client.purchases || []).length === 0 ? (
-          <div className="bg-white rounded-2xl shadow p-6 text-center text-gray-600">No purchases recorded.</div>
-        ) : (
-          client.purchases.map((p, idx) => (
-            <div key={p.contractId || idx} className="bg-white rounded-2xl shadow p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <div className="flex-1">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-lg font-semibold">{p.propertyTitle || p.propertyId || 'Property'}</div>
-                    <div className="text-sm text-gray-600 mt-1">Date: {p.date ? new Date(p.date).toLocaleDateString() : '—'}</div>
+          <div className="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-3xl shadow-lg p-6 text-white">
+            <div className="text-emerald-100 text-xs font-bold uppercase tracking-wider mb-1">Total Lifetime Value</div>
+            <div className="text-3xl font-black">
+              ${formatCurrency(clientContracts.reduce((sum, c) => sum + (parseFloat(c.salePrice) || 0), 0))}
+            </div>
+            <div className="mt-4 flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-xl w-fit text-xs font-bold">
+              <FileText className="w-3.5 h-3.5" />
+              {clientContracts.length} Total Contracts
+            </div>
+          </div>
+        </div>
+
+        {/* Contract History - THE CORE SYNCED VIEW */}
+        <div className="lg:col-span-2 space-y-6">
+          <div className="flex items-center justify-between mb-2">
+            <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+              <Receipt className="w-5 h-5 text-blue-600" />
+              Contract History
+            </h2>
+            <span className="text-xs font-bold text-gray-400 bg-white px-2 py-1 rounded-lg border border-gray-100">
+              {clientContracts.length} Records found
+            </span>
+          </div>
+
+          {!clientContracts.length ? (
+            <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-12 text-center">
+              <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4 text-blue-400">
+                <FileText size={32} />
+              </div>
+              <h3 className="text-lg font-bold text-gray-900">No contracts found</h3>
+              <p className="text-gray-500 text-sm mt-1">This client hasn't been linked to any contracts yet.</p>
+            </div>
+          ) : (
+            clientContracts.map((c) => (
+              <div key={c.id} className="bg-white rounded-[2.5rem] shadow-sm border border-gray-200 overflow-hidden group hover:border-blue-300 transition-all hover:shadow-xl hover:shadow-blue-500/5">
+                {/* Header with Contract ID */}
+                <div className="bg-gray-50 px-6 py-4 flex items-center justify-between border-b border-gray-100">
+                  <div className="flex items-center gap-4">
+                    <div className="px-3 py-1.5 bg-white border border-gray-200 rounded-xl shadow-sm font-black text-blue-600 text-sm">
+                      #{c.contractNumber || c.id}
+                    </div>
+                    <div className="flex items-center gap-2 text-gray-500 text-[11px] font-bold uppercase tracking-wider">
+                      <Calendar className="w-3.5 h-3.5" />
+                      {formatDate(c.contractDate || c.createdAt)}
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <div className="text-sm text-gray-600">Final Price</div>
-                    <div className="text-xl font-bold">{p.finalPrice != null ? p.finalPrice : '—'}</div>
+                  <div className="flex items-center gap-2">
+                    {c.financeContract ? (
+                      <span className="flex items-center gap-1 px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-[10px] font-black uppercase tracking-tighter border border-emerald-200 shadow-sm animate-in fade-in">
+                        <CheckCircle2 className="w-3 h-3" /> Fully Synced
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-1 px-3 py-1 bg-amber-50 text-amber-600 rounded-full text-[10px] font-black uppercase tracking-tighter border border-amber-200 flex-shrink-0">
+                        <Clock className="w-3 h-3" /> Finance Pending
+                      </span>
+                    )}
                   </div>
                 </div>
-                {p.notes && <div className="mt-3 text-sm text-gray-700">{p.notes}</div>}
+
+                <div className="p-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    {/* STEP 1: LAND/SALE */}
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-2 mb-1">
+                        <div className="p-1.5 bg-blue-50 rounded-lg text-blue-600">
+                          <Building2 size={16} />
+                        </div>
+                        <h4 className="font-bold text-gray-900 text-sm">Step 1: Land Contract</h4>
+                      </div>
+
+                      <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100 space-y-3">
+                        <div className="text-md font-bold text-gray-800 line-clamp-1">
+                          {c.propertyTitle || c.propertyType || 'Sale Contract'}
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="bg-white p-2 rounded-xl border border-gray-100">
+                            <div className="text-[10px] font-bold text-gray-400">Total Price</div>
+                            <div className="text-md font-black text-emerald-600">${formatCurrency(c.salePrice)}</div>
+                          </div>
+                          <div className="bg-white p-2 rounded-xl border border-gray-100">
+                            <div className="text-[10px] font-bold text-gray-400">Property #</div>
+                            <div className="text-md font-black text-blue-600">#{c.houseNumber || c.parcelNumber || 'N/A'}</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* STEP 2: FINANCE */}
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-2 mb-1">
+                        <div className="p-1.5 bg-emerald-50 rounded-lg text-emerald-600 font-bold">
+                          <DollarSign size={16} />
+                        </div>
+                        <h4 className="font-bold text-gray-900 text-sm">Step 2: Finance Contract</h4>
+                      </div>
+
+                      {c.financeContract ? (
+                        <div className="bg-blue-50/50 rounded-2xl p-4 border border-blue-100 space-y-3">
+                          <div className="text-[11px] font-black text-blue-800 uppercase tracking-wider flex items-center justify-between">
+                            <span>Financial Receipt Details</span>
+                            <span className="text-blue-500 font-mono text-[9px]">DATE: {formatDate(c.financeContract.receiptDate)}</span>
+                          </div>
+                          <div className="grid grid-cols-3 gap-2">
+                            <div className="bg-white/80 p-2 rounded-xl text-center">
+                              <div className="text-[9px] font-bold text-blue-400 uppercase">Paid</div>
+                              <div className="text-xs font-black text-green-600">${formatCurrency(c.financeContract.cashAmount)}</div>
+                            </div>
+                            <div className="bg-white/80 p-2 rounded-xl text-center">
+                              <div className="text-[9px] font-bold text-blue-400 uppercase">Remain</div>
+                              <div className="text-xs font-black text-red-600">${formatCurrency(c.financeContract.remainingAmount)}</div>
+                            </div>
+                            <div className="bg-white/80 p-2 rounded-xl text-center">
+                              <div className="text-[9px] font-bold text-blue-400 uppercase">Total</div>
+                              <div className="text-xs font-black text-gray-900">${formatCurrency(c.financeContract.totalAmount)}</div>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="bg-amber-50/50 rounded-2xl p-4 border border-amber-100 flex flex-col items-center justify-center min-h-[70pt] text-center border-dashed">
+                          <Clock className="w-8 h-8 text-amber-400 mb-2 opacity-50" />
+                          <div className="text-xs font-bold text-amber-700">Payment Details Pending</div>
+                          <p className="text-[10px] text-amber-500 mt-1 max-w-[120pt]">Completion receipt has not been generated for this group.</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Actions Bar inside Card */}
+                  <div className="mt-8 pt-6 border-t border-gray-100 flex items-center justify-between">
+                    <button
+                      onClick={() => setSelectedContract(c)}
+                      className="px-6 py-2 bg-blue-600 text-white rounded-xl font-black text-xs shadow-lg shadow-blue-500/20 hover:bg-blue-700 transition-all flex items-center gap-2 group"
+                    >
+                      <Eye size={14} className="group-hover:scale-110 transition-transform" />
+                      QUICK VIEW DETAILS
+                    </button>
+
+                    <button
+                      onClick={() => router.push(`/contracts-archive?contract=${c.id}`)}
+                      className="text-xs font-bold text-gray-400 hover:text-blue-600 transition-colors flex items-center gap-1 group"
+                    >
+                      View in Archive
+                    </button>
+
+                    <div className="flex items-center gap-2">
+                      <button onClick={() => { setShowFullPreview(c); setPreviewTab('land') }} className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl hover:bg-emerald-100 transition-colors" title="Print/Download Full Document">
+                        <Printer size={16} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+      {/* QUICK VIEW MODAL */}
+      {selectedContract && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-[2.5rem] shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto scale-in-center">
+            {/* Modal Header */}
+            <div className="bg-gradient-to-r from-blue-600 to-indigo-700 px-8 py-6 text-white flex items-center justify-between sticky top-0 z-10">
+              <div>
+                <h3 className="text-xl font-black tracking-tight">Contract Details</h3>
+                <p className="text-blue-100 text-sm font-bold opacity-80">#{selectedContract.contractNumber || selectedContract.id}</p>
+              </div>
+              <button
+                onClick={() => setSelectedContract(null)}
+                className="p-3 hover:bg-white/20 rounded-2xl transition-all hover:rotate-90"
+              >
+                <ArrowLeft className="w-6 h-6 rotate-180" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-8 space-y-8">
+              {/* Step 1 & 2 Badges */}
+              <div className="flex gap-3">
+                <div className="flex-1 bg-blue-50 rounded-2xl p-4 border border-blue-100">
+                  <div className="flex items-center gap-2 text-blue-600 font-black text-[10px] uppercase mb-1">
+                    <Building2 size={12} /> Step 1: Land
+                  </div>
+                  <div className="text-sm font-bold text-gray-900">{selectedContract.propertyTitle || "Main Contract"}</div>
+                  <div className="text-xs text-gray-500 mt-1">Price: ${formatCurrency(selectedContract.salePrice)}</div>
+                </div>
+                <div className={`flex-1 rounded-2xl p-4 border ${selectedContract.financeContract ? 'bg-emerald-50 border-emerald-100' : 'bg-gray-50 border-gray-100'}`}>
+                  <div className={`flex items-center gap-2 font-black text-[10px] uppercase mb-1 ${selectedContract.financeContract ? 'text-emerald-600' : 'text-gray-400'}`}>
+                    <DollarSign size={12} /> Step 2: Finance
+                  </div>
+                  <div className={`text-sm font-bold ${selectedContract.financeContract ? 'text-gray-900' : 'text-gray-400'}`}>
+                    {selectedContract.financeContract ? `Total: $${formatCurrency(selectedContract.financeContract.totalAmount)}` : "Pending Completion"}
+                  </div>
+                  <div className={`text-xs mt-1 ${selectedContract.financeContract ? 'text-emerald-600 font-bold' : 'text-gray-300'}`}>
+                    {selectedContract.financeContract ? `Paid: $${formatCurrency(selectedContract.financeContract.cashAmount)}` : "Waiting for receipt..."}
+                  </div>
+                </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                {p.contractPdf ? (
-                  <>
-                    <button onClick={() => handleDownload(p.contractPdf, `contract-${p.contractId || idx}.pdf`)} className="px-3 py-2 bg-primary text-white rounded inline-flex items-center gap-2">
-                      <Download size={16} />
-                    </button>
-                    <button onClick={() => handlePrint(p.contractPdf)} className="px-3 py-2 bg-gray-800 text-white rounded inline-flex items-center gap-2">
-                      <Printer size={16} />
-                    </button>
-                    <button onClick={() => router.push(`/contracts-archive?contract=${p.contractId}`)} className="px-3 py-2 text-blue-600 underline">View</button>
-                  </>
-                ) : (
-                  <div className="text-sm text-gray-500">No contract</div>
-                )}
+              {/* Parties Section */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="bg-gray-50 rounded-[2rem] p-5 border border-gray-100">
+                  <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Seller (فروشیار)</h4>
+                  <p className="font-bold text-gray-900">{selectedContract.sellerName || '-'}</p>
+                  <p className="text-xs text-blue-600 font-mono mt-1 pt-1 border-t border-gray-200/50">{selectedContract.sellerPhone || '-'}</p>
+                </div>
+                <div className="bg-gray-50 rounded-[2rem] p-5 border border-gray-100">
+                  <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Buyer (بکر)</h4>
+                  <p className="font-bold text-gray-900">{selectedContract.buyerName || '-'}</p>
+                  <p className="text-xs text-blue-600 font-mono mt-1 pt-1 border-t border-gray-200/50">{selectedContract.buyerPhone || '-'}</p>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="pt-6 border-t border-gray-100 flex gap-4">
+                <button
+                  onClick={() => {
+                    setShowFullPreview(selectedContract);
+                    setSelectedContract(null);
+                    setPreviewTab('land');
+                  }}
+                  className="flex-1 py-4 bg-emerald-600 text-white rounded-2xl font-black shadow-xl hover:bg-emerald-700 transition-all flex items-center justify-center gap-2"
+                >
+                  <Printer size={18} />
+                  GENERATE OFFICIAL DOCUMENT
+                </button>
+                <button
+                  onClick={() => {
+                    setSelectedContract(null);
+                    router.push(`/contracts-archive?contract=${selectedContract.id}`);
+                  }}
+                  className="flex-1 py-4 bg-gray-900 text-white rounded-2xl font-black shadow-xl hover:bg-black transition-all flex items-center justify-center gap-2"
+                >
+                  <Eye size={18} />
+                  Go to Archive
+                </button>
               </div>
             </div>
-          ))
-        )}
-      </div>
-      {/* Inline contract viewer removed — View redirects to contracts-archive */}
+          </div>
+        </div>
+      )}
+
+      {/* FULL CONTRACT PREVIEW MODAL (Mirroring Archive) */}
+      {showFullPreview && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-[200] p-4 overflow-y-auto">
+          <div className="bg-white rounded-[2.5rem] shadow-2xl max-w-4xl w-full my-4 overflow-hidden border border-gray-100 scale-in-center">
+            {/* Modal Header */}
+            <div className="bg-gradient-to-r from-emerald-600 to-teal-700 px-8 py-6 text-white flex items-center justify-between sticky top-0 z-10">
+              <div>
+                <h3 className="text-xl font-black tracking-tight flex items-center gap-2">
+                  <FileText className="w-5 h-5" />
+                  {showFullPreview.financeContract ? "Document Group" : "Document"} #{showFullPreview.contractNumber || showFullPreview.id}
+                </h3>
+                <p className="text-emerald-100 text-xs font-bold opacity-80 uppercase tracking-widest mt-1">Official Print/Download Format</p>
+              </div>
+
+              {/* Tab toggles */}
+              {showFullPreview.financeContract && (
+                <div className="flex bg-emerald-900/30 p-1.5 rounded-2xl backdrop-blur-sm border border-white/10">
+                  <button
+                    onClick={() => setPreviewTab('land')}
+                    className={`px-6 py-2 text-xs font-black rounded-xl transition-all ${previewTab === 'land' ? 'bg-white text-emerald-700 shadow-lg' : 'text-emerald-50 hover:bg-white/10'}`}
+                  >
+                    STEP 1: LAND
+                  </button>
+                  <button
+                    onClick={() => setPreviewTab('finance')}
+                    className={`px-6 py-2 text-xs font-black rounded-xl transition-all ${previewTab === 'finance' ? 'bg-white text-emerald-700 shadow-lg' : 'text-emerald-50 hover:bg-white/10'}`}
+                  >
+                    STEP 2: FINANCE
+                  </button>
+                </div>
+              )}
+
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 bg-white/10 p-1.5 rounded-2xl border border-white/10">
+                  {showFullPreview.contractPdf && previewTab === 'land' ? (
+                    <>
+                      <button onClick={() => handleDownloadRawPdf(showFullPreview)} className="p-2.5 hover:bg-white/20 rounded-xl transition-colors text-white" title="Download original PDF">
+                        <Download size={20} />
+                      </button>
+                      <button onClick={() => handlePrintRawPdf(showFullPreview)} className="p-2.5 hover:bg-white/20 rounded-xl transition-colors text-white" title="Print original PDF">
+                        <Printer size={20} />
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button onClick={() => handleDownloadPDF(showFullPreview)} className="p-2.5 hover:bg-white/20 rounded-xl transition-colors text-white" title="Download generated PDF">
+                        <Download size={20} />
+                      </button>
+                      <button onClick={() => handlePrintContract(showFullPreview)} className="p-2.5 hover:bg-white/20 rounded-xl transition-colors text-white" title="Print document">
+                        <Printer size={20} />
+                      </button>
+                    </>
+                  )}
+                </div>
+                <button
+                  onClick={() => setShowFullPreview(null)}
+                  className="p-3 hover:bg-red-500 rounded-2xl transition-all group border border-white/10"
+                >
+                  <ArrowLeft className="w-6 h-6 rotate-180 group-hover:scale-110" />
+                </button>
+              </div>
+            </div>
+
+            {/* PREVIEW CONTAINER */}
+            <div className="p-8 bg-gray-100 flex justify-center items-start overflow-y-auto max-h-[calc(100vh-120pt)] custom-scrollbar">
+              {showFullPreview.contractPdf && previewTab === 'land' ? (
+                <div className="bg-white shadow-2xl rounded-sm overflow-hidden" style={{ width: '210mm', height: '297mm' }}>
+                  <iframe src={showFullPreview.contractPdf} className="w-full h-full border-none" />
+                </div>
+              ) : (
+                <div ref={contractPreviewRef} className="bg-white shadow-2xl flex flex-col items-center shrink-0"
+                  style={{ width: '210mm', minHeight: '297mm', paddingTop: (showFullPreview.type === 'financial_receipt' || previewTab === 'finance') ? '3px' : '0' }}>
+                  {(showFullPreview.type === 'financial_receipt' || previewTab === 'finance') ? (
+                    <div className="flex flex-col items-center">
+                      {/* Customer Copy */}
+                      <div className="w-[210mm] h-[148.5mm] flex justify-center items-center">
+                        <FinancialReceiptA5 contract={{ ...(previewTab === 'finance' ? showFullPreview.financeContract : showFullPreview), isCopy: 'customer' }} />
+                      </div>
+
+                      {/* Dotted Cut Line */}
+                      <div className="w-full border-b-2 border-dashed border-gray-300 relative my-0">
+                        <div className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-4 py-1 border border-gray-200 rounded-full text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2 z-10">
+                          ✂️ میرەک ببرە (Cut Here)
+                        </div>
+                      </div>
+
+                      {/* Office Copy */}
+                      <div className="w-[210mm] h-[148.5mm] flex justify-center items-center">
+                        <FinancialReceiptA5 contract={{ ...(previewTab === 'finance' ? showFullPreview.financeContract : showFullPreview), isCopy: 'office' }} />
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="contract-preview p-[10mm]"
+                      style={{ position: 'relative', fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif", fontSize: '9.5pt', lineHeight: 1.45, color: '#0f172a', width: '210mm', minHeight: '297mm', fontWeight: 600 }}>
+
+                      {/* HEADER */}
+                      <div className="bg-white text-black border-b-2 border-black pb-4" dir="rtl">
+                        <div className="flex items-center justify-between">
+                          <div className="flex-1 text-right">
+                            <div className="flex items-center gap-1.5 mb-1">
+                              <span className="text-[9.5pt] font-medium">مکتب</span>
+                              <span className="text-[9.5pt] font-bold text-blue-900">{showFullPreview.companyName || 'ناڤئ مەکتەبئ داخلبلکە'}</span>
+                            </div>
+                            <p className="text-[9.5pt] font-medium mt-0.5">بو کرین و فروتنا ئەرد و خانیا و شقە</p>
+                            <p className="text-[9.5pt] mt-0.5">ڕیقەبەڕیا : <span className="text-blue-900 font-bold">{showFullPreview.companyManager || 'ناڤئ رئڤەبەری'}</span></p>
+                            <div className="flex items-center gap-3 mt-1.5">
+                              <span className="text-blue-900 font-bold" dir="ltr">{showFullPreview.companyPhone1 || '0750 000 00 00'}</span>
+                              <span className="text-blue-900 font-bold" dir="ltr">{showFullPreview.companyPhone2 || '0750 000 00 00'}</span>
+                            </div>
+                            <p className="text-[9.5pt] font-medium mt-1">ناڤونیشان / <span className="text-blue-900 font-bold">{showFullPreview.companyAddress || 'ناڤونیشان'}</span></p>
+                          </div>
+
+                          <div className="mx-8">
+                            {showFullPreview.companyLogo ? (
+                              <img src={showFullPreview.companyLogo} alt="Logo" className="w-24 h-24 object-contain" />
+                            ) : (
+                              <div className="w-24 h-24 border-2 border-black rounded flex items-center justify-center opacity-20">LOGO</div>
+                            )}
+                          </div>
+
+                          <div className="flex-1 text-left">
+                            <div className="flex items-center gap-2 justify-end">
+                              <span className="font-bold">ژمارە :</span>
+                              <span className="border border-gray-300 bg-gray-50 px-2 min-w-[50pt] text-center text-blue-900 font-bold" dir="ltr">{showFullPreview.contractNumber || showFullPreview.id}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* CONTENT (Simplified to show user request "save like archive") */}
+                      <div className="pt-4" dir="rtl">
+                        <div className="flex justify-center mb-6">
+                          <span className="text-2xl font-black border-2 border-black px-8 py-1 rounded-sm">هەڤبەستا فروتنێ</span>
+                        </div>
+
+                        <div className="space-y-4">
+                          <div className="flex items-center gap-2 border-b border-dotted border-gray-300 pb-1">
+                            <span className="font-bold whitespace-nowrap">فروشیار :</span>
+                            <span className="text-blue-900 font-bold flex-1 text-lg">{showFullPreview.sellerName}</span>
+                            <span className="font-medium mr-4">تەلەفون :</span>
+                            <span className="font-mono text-blue-900" dir="ltr">{showFullPreview.sellerPhone}</span>
+                          </div>
+                          <div className="flex items-center gap-2 border-b border-dotted border-gray-300 pb-1">
+                            <span className="font-bold whitespace-nowrap">بکر :</span>
+                            <span className="text-blue-900 font-bold flex-1 text-lg">{showFullPreview.buyerName}</span>
+                            <span className="font-medium mr-4">تەلەفون :</span>
+                            <span className="font-mono text-blue-900" dir="ltr">{showFullPreview.buyerPhone}</span>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-8 mt-8">
+                            <div className="bg-gray-50 p-4 rounded-xl border border-gray-200">
+                              <h5 className="font-black text-xs uppercase text-gray-400 mb-2">Property Info</h5>
+                              <p className="text-lg font-bold text-gray-900">{showFullPreview.propertyTitle || showFullPreview.propertyType}</p>
+                              <p className="text-sm mt-1">Total Price: <span className="text-emerald-600 font-black">${formatCurrency(showFullPreview.salePrice)}</span></p>
+                            </div>
+                            <div className="bg-gray-50 p-4 rounded-xl border border-gray-200">
+                              <h5 className="font-black text-xs uppercase text-gray-400 mb-2">Dates & Notes</h5>
+                              <p className="font-bold">Date: {formatDate(showFullPreview.contractDate)}</p>
+                              <p className="text-xs text-gray-500 mt-1 italic">Notes: {showFullPreview.notes || "None"}</p>
+                            </div>
+                          </div>
+
+                          <div className="mt-12 text-center text-gray-400 text-[8pt] italic">
+                            This document is for archival purposes and reflects the data stored for this contract group.
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

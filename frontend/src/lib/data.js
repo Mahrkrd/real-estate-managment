@@ -897,33 +897,50 @@ export const useContractStore = create((set, get) => ({
   //   - Example: User A → ژ.2026-1, ژ.2026-2, then ژ.2027-3 (counter continues, year prefix updates)
   //   - User B starts independently from ژ.2026-1 regardless of User A's count.
   getNextContractNumber: (userId) => {
-    const currentYear = new Date().getFullYear()
+    if (!userId) return 1
     const contracts = get().contracts
 
-    // Count ALL contracts ever created by this user (lifetime counter, no year filter)
+    // Find all contracts previously created by this specific user
+    const userContracts = contracts.filter(c => String(c.createdBy) === String(userId))
+
+    // If no contracts, start at 1
+    if (userContracts.length === 0) {
+      return 1
+    }
+
+    // Find the highest sequence number for this user
     let maxNum = 0
-    contracts.forEach(c => {
-      // Only this user's contracts
-      if (String(c.createdBy) !== String(userId)) return
-      const num = c.contractNumber || ''
-      // Strip the "ژ. YYYY-" prefix to get the raw sequential number
-      // Supports: "ژ. 2026-5", "2026-5", "ژ.2026-5"
-      const cleaned = num.replace(/^ژ\.\s*\d{4}-/, '').replace(/^\d{4}-/, '')
-      const seq = parseInt(cleaned, 10)
+    userContracts.forEach(c => {
+      const num = c.contractNumber
+      const seq = parseInt(num, 10)
       if (!isNaN(seq) && seq > maxNum) maxNum = seq
     })
 
-    // Next number = lifetime max + 1, prefixed with CURRENT year from device
-    return `ژ. ${currentYear}-${maxNum + 1}`
+    return maxNum + 1
+  },
+
+  // Reset System: Delete ALL existing contracts
+  clearAllContracts: () => {
+    set({ contracts: [] })
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('contractStore_contracts')
+      // Also clear any related storage if any
+      localStorage.removeItem('contractStore_lastNumber')
+    }
   },
 
   // Add a new contract
   addContract: (contractData, userId) => {
+    // Auto-generate number if not provided or if it's a new main contract
+    const contractNumber = contractData.contractNumber || get().getNextContractNumber(userId)
+
     // Create contract object
     const newContract = {
       id: Date.now(),
+      contractNumber,
       // contract `type` (defaults to 'sale')
       type: contractData.type || 'sale',
+      contractStep: contractData.contractStep || 1,
       ...contractData,
       createdBy: userId,
       createdAt: new Date().toISOString(),
@@ -961,20 +978,8 @@ export const useContractStore = create((set, get) => ({
 
         if (client && client.id) {
           newContract.clientId = client.id
-
-          const purchase = {
-            propertyId: contractData.propertyId || (contractData.property && contractData.property.id) || null,
-            propertyTitle: contractData.propertyTitle || (contractData.property && contractData.property.title) || '',
-            finalPrice: contractData.salePrice || contractData.finalPrice || null,
-            date: contractData.contractDate || newContract.createdAt,
-            contractId: newContract.id,
-            contractPdf: contractData.contractPdf || null,
-            clientName: contractData.buyerName || contractData.clientName || '',
-            // track which contract type this purchase came from
-            contractType: contractData.type || 'sale'
-          }
-
-          cs.addPurchaseToClient(client.phone, purchase)
+          // Link established. No need to duplicate contract data into client.purchases.
+          // UIS now read directly from useContractStore based on clientId.
         }
       }
     } catch (e) {
@@ -995,7 +1000,7 @@ export const useContractStore = create((set, get) => ({
   updateContract: (contractId, updates) => {
     set(state => {
       const updatedContracts = state.contracts.map(contract =>
-        contract.id === contractId ? { ...contract, ...updates, updatedAt: new Date().toISOString() } : contract
+        String(contract.id) === String(contractId) ? { ...contract, ...updates, updatedAt: new Date().toISOString() } : contract
       )
       saveToLocalStorage('contractStore_contracts', updatedContracts)
       return { contracts: updatedContracts }
@@ -1029,10 +1034,12 @@ export const useContractStore = create((set, get) => ({
     return newRecord
   },
 
-  // Delete a contract
+  // Soft Hide a contract (Hide from UI but keep in DB to reserve ID)
   deleteContract: (contractId) => {
     set(state => {
-      const updatedContracts = state.contracts.filter(contract => contract.id !== contractId)
+      const updatedContracts = state.contracts.map(contract =>
+        String(contract.id) === String(contractId) ? { ...contract, status: 'hidden', updatedAt: new Date().toISOString() } : contract
+      )
       saveToLocalStorage('contractStore_contracts', updatedContracts)
       return { contracts: updatedContracts }
     })
@@ -1043,13 +1050,16 @@ export const useContractStore = create((set, get) => ({
     const { contracts } = get()
     if (!user) return []
 
-    // Super admin sees all contracts
+    // Filter out hidden contracts first (Soft hide)
+    const activeContracts = contracts.filter(c => c.status !== 'hidden')
+
+    // Super admin sees all active contracts
     if (user.role === 'super_admin') {
-      return contracts
+      return activeContracts
     }
 
-    // Admin sees only their own contracts
-    return contracts.filter(contract => contract.createdBy === user.id)
+    // Admin sees only their own active contracts
+    return activeContracts.filter(contract => contract.createdBy === user.id)
   },
 
   // Get contract by ID
@@ -1117,6 +1127,16 @@ export const useContractStore = create((set, get) => ({
     return contracts.reduce((total, contract) => total + (parseFloat(contract.salePrice) || 0), 0)
   }
 }))
+
+// Auto-Reset System (One-time execute to clean database as requested)
+if (typeof window !== 'undefined') {
+  const HAS_RESET = localStorage.getItem('contract_system_reset_v1')
+  if (!HAS_RESET) {
+    useContractStore.getState().clearAllContracts()
+    localStorage.setItem('contract_system_reset_v1', 'true')
+    console.log('✅ Contract System Reset Performed Successfully')
+  }
+}
 
 // Admin management store - For Super Admin to manage admin accounts
 export const useAdminStore = create((set, get) => ({

@@ -74,7 +74,7 @@ export default function ContractsArchivePage() {
             contractNumber: contract.contractNumber || '',
             receivedFrom: contract.buyerName || '',
             amount: contract.paidAmount || '',
-            currencyType: contract.term2Currency || 'دولار',
+            currencyType: (contract.term2Currency === 'دینار' || contract.term2Currency === 'دولار') ? contract.term2Currency : 'دولار',
             receiverName: contract.sellerName || '',
             payerName: contract.buyerName || '',
             companyPhone1: contract.companyPhone1 || '',
@@ -112,7 +112,7 @@ export default function ContractsArchivePage() {
 
     const handleFinancialSave = () => {
         if (!financeModalContract || !financeModalContract.id) return
-        if (!financialData.receivedFrom || !financialData.amount) {
+        if (!financialData.receivedFrom || !financialData.totalAmount) {
             alert('تکایە خانێن پێویست پڕ بکە')
             return
         }
@@ -344,11 +344,11 @@ export default function ContractsArchivePage() {
             display: flex; 
             flex-direction: column;
             align-items: center; 
-            padding-top: 10mm; /* 10mm top margin */
+            padding-top: 3px; 
             background: white; 
         }
         img { 
-            width: 190mm; /* 10mm left + 10mm right margin = 20mm total space */
+            width: calc(210mm - 6px); 
             height: auto; 
             object-fit: contain; 
         }
@@ -436,16 +436,27 @@ export default function ContractsArchivePage() {
                             </p>
                         </div>
 
-                        {/* Quick Stats */}
+                        {/* Quick Stats & Reset */}
                         <div className="flex items-center gap-4">
                             <div className="bg-white rounded-xl px-4 py-2 border border-gray-200 shadow-sm">
                                 <div className="text-xs text-gray-500 font-medium">Total Contracts</div>
                                 <div className="text-xl font-bold text-gray-900">{stats.total}</div>
                             </div>
-                            <div className="bg-white rounded-xl px-4 py-2 border border-gray-200 shadow-sm">
-                                <div className="text-xs text-gray-500 font-medium">Total Value</div>
-                                <div className="text-xl font-bold text-gray-900">${formatCurrency(stats.value)}</div>
-                            </div>
+
+                            {/* NEW: RESET BUTTON */}
+                            <button
+                                onClick={() => {
+                                    if (window.confirm('⚠️ WARNING: This will delete ALL contracts from the database. Are you sure you want to start fresh?')) {
+                                        useContractStore.getState().clearAllContracts();
+                                        window.location.reload();
+                                    }
+                                }}
+                                className="p-2.5 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white rounded-xl transition-all border border-red-100 flex items-center gap-2 font-bold text-sm"
+                                title="Reset Database (Delete All Contracts)"
+                            >
+                                <Trash2 className="w-5 h-5" />
+                                <span className="hidden md:inline">Reset System</span>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -1041,11 +1052,26 @@ export default function ContractsArchivePage() {
                                         style={{
                                             width: '210mm',
                                             minHeight: '297mm', // Always show A4 paper size for consistency with "vertical half" design
-                                            paddingTop: (showContractPreview.type === 'financial_receipt' || previewTab === 'finance') ? '10mm' : '0'
+                                            paddingTop: (showContractPreview.type === 'financial_receipt' || previewTab === 'finance') ? '3px' : '0'
                                         }}>
                                         {(showContractPreview.type === 'financial_receipt' || previewTab === 'finance') ? (
-                                            <div className="w-[210mm] min-h-[148mm] flex justify-center">
-                                                <FinancialReceiptA5 contract={previewTab === 'finance' ? showContractPreview.financeContract : showContractPreview} />
+                                            <div className="flex flex-col items-center">
+                                                {/* Customer Copy */}
+                                                <div className="w-[210mm] h-[148.5mm] flex justify-center items-center">
+                                                    <FinancialReceiptA5 contract={{ ...(previewTab === 'finance' ? showContractPreview.financeContract : showContractPreview), isCopy: 'customer' }} />
+                                                </div>
+
+                                                {/* Dotted Cut Line */}
+                                                <div className="w-full border-b-2 border-dashed border-gray-300 relative my-0">
+                                                    <div className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-4 py-1 border border-gray-200 rounded-full text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2 z-10">
+                                                        ✂️ ڤیرە ببرە  (Cut Here)
+                                                    </div>
+                                                </div>
+
+                                                {/* Office Copy */}
+                                                <div className="w-[210mm] h-[148.5mm] flex justify-center items-center">
+                                                    <FinancialReceiptA5 contract={{ ...(previewTab === 'finance' ? showContractPreview.financeContract : showContractPreview), isCopy: 'office' }} />
+                                                </div>
                                             </div>
                                         ) : (
                                             <div className="contract-preview p-[10mm]"
@@ -1578,8 +1604,25 @@ export default function ContractsArchivePage() {
 
                                     <div className="overflow-hidden bg-gray-200 p-4 sm:p-6 flex justify-center custom-scrollbar max-h-[600px] rounded-xl border border-gray-300">
                                         {/* Show an A4 paper in the preview with the receipt at the top to match the "vertical half" print design */}
-                                        <div className="shadow-2xl bg-white shrink-0 flex flex-col items-center pt-[10mm]" style={{ width: '210mm', height: '297mm', transform: 'scale(0.6)', transformOrigin: 'top center', marginBottom: '-118.8mm' }}>
-                                            <FinancialReceiptA5 contract={financialData} />
+                                        <div ref={contractPreviewRef} className="shadow-2xl bg-white shrink-0 flex flex-col items-center"
+                                            style={{ width: '210mm', height: '297mm', transform: 'scale(0.55)', transformOrigin: 'top center', marginBottom: '-133.6mm' }}>
+
+                                            {/* Top Copy */}
+                                            <div className="w-[210mm] h-[148.5mm] flex justify-center items-center pt-2">
+                                                <FinancialReceiptA5 contract={{ ...financialData, isCopy: 'customer' }} />
+                                            </div>
+
+                                            {/* Cut Line */}
+                                            <div className="w-full border-b-2 border-dashed border-gray-300 relative">
+                                                <div className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-3 py-1 border border-gray-100 rounded-full text-[8px] font-bold text-gray-400 uppercase z-10">
+                                                    Cut Here
+                                                </div>
+                                            </div>
+
+                                            {/* Bottom Copy */}
+                                            <div className="w-[210mm] h-[148.5mm] flex justify-center items-center">
+                                                <FinancialReceiptA5 contract={{ ...financialData, isCopy: 'office' }} />
+                                            </div>
                                         </div>
                                     </div>
 
@@ -1673,7 +1716,7 @@ const contractPrintStyles = `
 
             /* Footer inside printed A4 */
             .contract-footer {position: absolute; left: 10mm; right: 10mm; bottom: 8mm; text-align: center; font-size: 9.5pt;
-color: #6b7280; }
+    color: #6b7280; }
 
             img {max - width: 100%; height: auto; }
 
