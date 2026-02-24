@@ -14,6 +14,7 @@ export default function Page() {
   const addClient = useClientStore(s => s.addClient)
   const getClientByPhone = useClientStore(s => s.getClientByPhone)
   const allContracts = useContractStore(s => s.contracts)
+  const activeContracts = useMemo(() => allContracts.filter(c => c.status !== 'hidden'), [allContracts])
 
   const [form, setForm] = useState({ name: '', phone: '' })
   const [query, setQuery] = useState('')
@@ -39,7 +40,7 @@ export default function Page() {
   // ── Client contracts (sorted + searched) ──
   const clientContracts = useMemo(() => {
     if (!selectedClient) return []
-    let results = allContracts.filter(c => String(c.clientId) === String(selectedClient.id))
+    let results = activeContracts.filter(c => String(c.clientId) === String(selectedClient.id))
 
     // Search within contracts
     if (contractSearch.trim()) {
@@ -71,7 +72,7 @@ export default function Page() {
   // ── Stats ──
   const clientStats = useMemo(() => {
     if (!selectedClient) return { total: 0, value: 0 }
-    const cts = allContracts.filter(c => String(c.clientId) === String(selectedClient.id))
+    const cts = activeContracts.filter(c => String(c.clientId) === String(selectedClient.id))
     return {
       total: cts.length,
       value: cts.reduce((sum, c) => sum + (parseFloat(c.salePrice) || 0), 0)
@@ -826,7 +827,7 @@ export default function Page() {
               </div>
               <div className="bg-white rounded-xl px-4 py-2 border border-gray-200 shadow-sm">
                 <div className="text-xs text-gray-500 font-medium">Total Contracts</div>
-                <div className="text-xl font-bold text-gray-900">{allContracts.length}</div>
+                <div className="text-xl font-bold text-gray-900">{activeContracts.length}</div>
               </div>
             </div>
           </div>
@@ -876,8 +877,8 @@ export default function Page() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {filtered.map(c => {
-              const contractCount = allContracts.filter(ct => String(ct.clientId) === String(c.id)).length
-              const totalValue = allContracts
+              const contractCount = activeContracts.filter(ct => String(ct.clientId) === String(c.id)).length
+              const totalValue = activeContracts
                 .filter(ct => String(ct.clientId) === String(c.id))
                 .reduce((sum, ct) => sum + (parseFloat(ct.salePrice) || 0), 0)
 

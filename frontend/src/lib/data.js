@@ -1034,11 +1034,13 @@ export const useContractStore = create((set, get) => ({
     return newRecord
   },
 
-  // Soft Hide a contract (Hide from UI but keep in DB to reserve ID)
-  deleteContract: (contractId) => {
+  // Toggle Hide/Show a contract (Keep in DB to reserve ID)
+  toggleHideContract: (contractId) => {
     set(state => {
       const updatedContracts = state.contracts.map(contract =>
-        String(contract.id) === String(contractId) ? { ...contract, status: 'hidden', updatedAt: new Date().toISOString() } : contract
+        String(contract.id) === String(contractId)
+          ? { ...contract, status: contract.status === 'hidden' ? 'active' : 'hidden', updatedAt: new Date().toISOString() }
+          : contract
       )
       saveToLocalStorage('contractStore_contracts', updatedContracts)
       return { contracts: updatedContracts }
@@ -1046,20 +1048,20 @@ export const useContractStore = create((set, get) => ({
   },
 
   // Get contracts for user (role-based)
-  getContracts: (user) => {
+  getContracts: (user, includeHidden = false) => {
     const { contracts } = get()
     if (!user) return []
 
-    // Filter out hidden contracts first (Soft hide)
-    const activeContracts = contracts.filter(c => c.status !== 'hidden')
+    // Only filter if includeHidden is false
+    const baseContracts = includeHidden ? contracts : contracts.filter(c => c.status !== 'hidden')
 
-    // Super admin sees all active contracts
+    // Super admin sees all requested base contracts
     if (user.role === 'super_admin') {
-      return activeContracts
+      return baseContracts
     }
 
-    // Admin sees only their own active contracts
-    return activeContracts.filter(contract => contract.createdBy === user.id)
+    // Admin sees only their own requested base contracts
+    return baseContracts.filter(contract => contract.createdBy === user.id)
   },
 
   // Get contract by ID
@@ -1070,7 +1072,7 @@ export const useContractStore = create((set, get) => ({
 
   // Search contracts by multiple criteria
   searchContracts: (user, searchQuery, filters = {}) => {
-    let results = get().getContracts(user)
+    let results = get().getContracts(user, filters.includeHidden)
 
     const query = searchQuery?.toLowerCase().trim()
 

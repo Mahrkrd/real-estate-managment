@@ -30,8 +30,11 @@ export default function ClientProfileDetail({ clientId }) {
   // Filter contracts for this client - Single source of truth
   const clientContracts = useMemo(() => {
     if (!clientId) return []
-    // Support both ID matching and Phone matching
-    return allContracts.filter(c => String(c.clientId) === String(clientId) || String(c.buyerPhone) === String(clientId))
+    // Support both ID matching and Phone matching, and filter out hidden contracts
+    return allContracts.filter(c =>
+      (String(c.clientId) === String(clientId) || String(c.buyerPhone) === String(clientId)) &&
+      c.status !== 'hidden'
+    )
   }, [clientId, allContracts])
 
   useEffect(() => {
