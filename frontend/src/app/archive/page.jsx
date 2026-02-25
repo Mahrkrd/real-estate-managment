@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
 import { usePropertyStore, useLanguageStore } from '../../lib/data'
-import { 
+import {
   Building,
   MapPin,
   DollarSign,
@@ -62,7 +62,7 @@ export default function SalesArchivePage() {
       const archived = getArchivedProperties(user)
       setArchivedProperties(archived)
       setFilteredProperties(archived)
-      
+
       // Calculate stats
       let totalRevenue = 0
       archived.forEach(item => {
@@ -70,7 +70,7 @@ export default function SalesArchivePage() {
           totalRevenue += parseFloat(owner.soldPrice) || 0
         })
       })
-      
+
       setStats({
         totalSales: archived.length,
         totalRevenue,
@@ -116,10 +116,10 @@ export default function SalesArchivePage() {
   const handleRestoreClick = (propertyId) => {
     const archived = archivedProperties.find(a => a.propertyId === propertyId)
     const ownerHistory = archived?.ownerHistory
-    const lastOwner = ownerHistory && ownerHistory.length > 0 
+    const lastOwner = ownerHistory && ownerHistory.length > 0
       ? ownerHistory[ownerHistory.length - 1]
       : null
-    
+
     setRestorePropertyId(propertyId)
     setRestoreData({
       price: '',
@@ -195,16 +195,16 @@ export default function SalesArchivePage() {
     const isExpanded = expandedProperty === propData.id
 
     return (
-      <div className="bg-white rounded-2xl shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden group">
+      <div className="bg-white rounded-2xl shadow-sm flex flex-col hover:shadow-lg transition-all duration-300 overflow-hidden group h-full">
         {/* Image */}
-        <div className="relative h-48 overflow-hidden bg-gray-100">
+        <div className="relative h-48 flex-shrink-0 overflow-hidden bg-gray-100">
           <img
             src={currentImage}
             alt={propData.title}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 cursor-pointer"
             onClick={() => handleOpenImageGallery(propData.id, currentIndex)}
           />
-          
+
           {/* Navigation */}
           {images.length > 1 && (
             <>
@@ -225,15 +225,15 @@ export default function SalesArchivePage() {
               </div>
             </>
           )}
-          
+
           {/* Sold Badge */}
           <div className="absolute top-3 left-3">
             <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-emerald-600 to-emerald-700 text-white flex items-center gap-1.5 shadow-lg">
               <ShoppingBag size={12} />
-              SOLD
+              {t('archive.sold')}
             </span>
           </div>
-          
+
           <button
             onClick={() => handleOpenImageGallery(propData.id, currentIndex)}
             className="absolute top-3 right-3 p-2 bg-black/50 hover:bg-black/70 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-all"
@@ -243,11 +243,11 @@ export default function SalesArchivePage() {
         </div>
 
         {/* Content */}
-        <div className="p-5">
+        <div className="p-5 flex flex-col flex-1">
           {/* Title & Type */}
           <div className="flex items-start justify-between mb-2">
             <h3 className="text-lg font-bold text-gray-900 line-clamp-1 flex-1">{propData.title}</h3>
-            <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded ml-2">{propData.type}</span>
+            <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded ml-2">{t(`property.${propData.type?.toLowerCase()}`)}</span>
           </div>
 
           {/* Location */}
@@ -269,7 +269,7 @@ export default function SalesArchivePage() {
               <div className="flex justify-between items-center mb-2">
                 <span className="text-xs font-medium text-emerald-700 flex items-center gap-1">
                   <TrendingUp size={12} />
-                  Sale Price
+                  {t('archive.salePrice')}
                 </span>
                 <span className="text-xs text-gray-500">{formatDate(latestSale.soldDate)}</span>
               </div>
@@ -287,48 +287,32 @@ export default function SalesArchivePage() {
             </div>
           )}
 
-          {/* Owner History Toggle */}
-          {ownerHistory.length > 1 && (
-            <div className="mb-4">
+          <div className="mt-auto space-y-3">
+            {/* Owner History Toggle */}
+            {ownerHistory.length > 1 && (
               <button
-                onClick={() => setExpandedProperty(isExpanded ? null : propData.id)}
+                onClick={() => setExpandedProperty(propData.id)}
                 className="w-full flex items-center justify-between py-2 px-3 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors text-sm"
               >
                 <span className="font-medium text-gray-700 flex items-center gap-2">
                   <Clock size={14} />
-                  Sale History ({ownerHistory.length})
+                  {t('archive.saleHistory')} ({ownerHistory.length})
                 </span>
-                {isExpanded ? <ChevronUp size={16} className="text-gray-500" /> : <ChevronDown size={16} className="text-gray-400" />}
+                <Maximize size={14} className="text-gray-400" />
               </button>
+            )}
 
-              {isExpanded && (
-                <div className="mt-2 space-y-2 max-h-48 overflow-y-auto">
-                  {ownerHistory.slice(0, -1).reverse().map((owner, idx) => (
-                    <div key={idx} className="p-3 bg-gray-50 rounded-lg text-sm border border-gray-100">
-                      <div className="flex justify-between items-center mb-1">
-                        <span className="font-medium text-gray-700">{owner.ownerName}</span>
-                        <span className="text-xs text-gray-400">{formatDate(owner.soldDate)}</span>
-                      </div>
-                      <p className="text-emerald-600 font-semibold">
-                        ${parseFloat(owner.soldPrice).toLocaleString()}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Actions */}
-          {propData.addedBy === user?.id && user?.role !== 'super_admin' && (
-            <button
-              onClick={() => handleRestoreClick(propData.id)}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-primary text-white rounded-xl hover:bg-primary-700 transition-colors font-medium text-sm"
-            >
-              <RotateCcw size={16} />
-              Restore to Listings
-            </button>
-          )}
+            {/* Actions */}
+            {propData.addedBy === user?.id && user?.role !== 'super_admin' && (
+              <button
+                onClick={() => handleRestoreClick(propData.id)}
+                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-primary text-white rounded-xl hover:bg-primary-700 transition-colors font-medium text-sm"
+              >
+                <RotateCcw size={16} />
+                {t('archive.restore')}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     )
@@ -353,7 +337,7 @@ export default function SalesArchivePage() {
             onClick={() => handleOpenImageGallery(propData.id, 0)}
           />
           <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-600 text-white">
-            SOLD
+            {t('archive.sold')}
           </span>
         </div>
 
@@ -373,7 +357,7 @@ export default function SalesArchivePage() {
               </div>
             )}
           </div>
-          
+
           {latestSale && (
             <div className="flex items-center gap-4 mt-2 text-sm text-gray-600">
               <span className="flex items-center gap-1"><User size={12} /> {latestSale.ownerName}</span>
@@ -389,7 +373,7 @@ export default function SalesArchivePage() {
             className="self-center px-4 py-2 bg-primary/10 text-primary rounded-lg hover:bg-primary/20 transition-colors text-sm font-medium flex items-center gap-1.5"
           >
             <RotateCcw size={14} />
-            Restore
+            {t('actions.restore') || 'Restore'}
           </button>
         )}
       </div>
@@ -408,13 +392,15 @@ export default function SalesArchivePage() {
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
                   <ShoppingBag className="w-5 h-5 text-white" />
                 </div>
-                Sales Archive
+                {t('archive.title')}
               </h1>
               <p className="text-gray-500 mt-1">
-                {filteredProperties.length} {filteredProperties.length === 1 ? 'property' : 'properties'} sold
+                {filteredProperties.length === 1
+                  ? t('archive.singleSoldCount')
+                  : t('archive.soldCount', { count: filteredProperties.length })}
               </p>
             </div>
-            
+
             {/* View Toggle */}
             <div className="flex items-center bg-gray-100 rounded-lg p-1">
               <button
@@ -437,7 +423,7 @@ export default function SalesArchivePage() {
             <div className="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-xl p-4 border border-emerald-100">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-emerald-700 font-medium">Total Sales</p>
+                  <p className="text-sm text-emerald-700 font-medium">{t('archive.totalSales')}</p>
                   <p className="text-2xl font-bold text-emerald-800">{stats.totalSales}</p>
                 </div>
                 <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center">
@@ -445,11 +431,11 @@ export default function SalesArchivePage() {
                 </div>
               </div>
             </div>
-            
+
             <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-4 border border-blue-100">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-blue-700 font-medium">Total Revenue</p>
+                  <p className="text-sm text-blue-700 font-medium">{t('archive.totalRevenue')}</p>
                   <p className="text-2xl font-bold text-blue-800">${stats.totalRevenue.toLocaleString()}</p>
                 </div>
                 <div className="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
@@ -457,11 +443,11 @@ export default function SalesArchivePage() {
                 </div>
               </div>
             </div>
-            
+
             <div className="bg-gradient-to-br from-purple-50 to-violet-50 rounded-xl p-4 border border-purple-100">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-purple-700 font-medium">Avg. Sale Price</p>
+                  <p className="text-sm text-purple-700 font-medium">{t('archive.avgSalePrice')}</p>
                   <p className="text-2xl font-bold text-purple-800">${Math.round(stats.avgSalePrice).toLocaleString()}</p>
                 </div>
                 <div className="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center">
@@ -476,7 +462,7 @@ export default function SalesArchivePage() {
             <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
               type="text"
-              placeholder="Search sold properties..."
+              placeholder={t('archive.searchPlaceholder')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-colors"
@@ -492,9 +478,9 @@ export default function SalesArchivePage() {
             <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center bg-emerald-100 rounded-full">
               <ShoppingBag className="w-8 h-8 text-emerald-600" />
             </div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-1">No Sales Yet</h3>
+            <h3 className="text-lg font-semibold text-gray-900 mb-1">{t('archive.noSales')}</h3>
             <p className="text-gray-500">
-              Properties will appear here once you complete a sale from the listings page.
+              {t('archive.noSalesDesc')}
             </p>
           </div>
         ) : viewMode === 'grid' ? (
@@ -512,6 +498,68 @@ export default function SalesArchivePage() {
         )}
       </div>
 
+      {/* Sale History Modal */}
+      {expandedProperty && (() => {
+        const archived = archivedProperties.find(a => a.propertyId === expandedProperty)
+        if (!archived) return null
+        const propData = archived.propertyData
+        const ownerHistory = archived.ownerHistory || []
+
+        return (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl max-h-[85vh] flex flex-col">
+              <div className="flex items-center justify-between mb-4 flex-shrink-0">
+                <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                  <Clock className="w-5 h-5 text-primary" />
+                  {t('archive.saleHistory')}
+                </h2>
+                <button onClick={() => setExpandedProperty(null)} className="p-1 hover:bg-gray-100 rounded-lg transition-colors">
+                  <X size={20} className="text-gray-500" />
+                </button>
+              </div>
+
+              <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 mb-4 flex-shrink-0">
+                <h3 className="font-bold text-gray-900 line-clamp-1">{propData.title}</h3>
+                <p className="text-sm text-gray-500 flex items-center gap-1 mt-1">
+                  <MapPin size={12} /> {propData.city}
+                </p>
+              </div>
+
+              <div className="overflow-y-auto space-y-3 pr-2 flex-1 pb-2">
+                {ownerHistory.slice().reverse().map((owner, idx) => (
+                  <div key={idx} className="p-4 bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative overflow-hidden group">
+                    {idx === 0 && (
+                      <div className="absolute top-0 left-0 w-1.5 h-full bg-emerald-500" />
+                    )}
+                    <div className={idx === 0 ? "pl-2" : ""}>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1 block">
+                        {idx === 0 ? t('archive.currentOwner') : t('archive.previousOwner')}
+                      </span>
+                      <span className="font-bold text-gray-900 block text-base">{owner.ownerName}</span>
+                      <span className="text-sm text-gray-600 flex items-center gap-1.5 mt-1 font-medium">
+                        <Phone size={12} className="text-primary" /> {owner.ownerPhone}
+                      </span>
+                    </div>
+                    <div className="text-left sm:text-right mt-2 sm:mt-0 bg-gray-50/50 p-2 sm:p-0 rounded-lg sm:bg-transparent">
+                      <p className="text-emerald-700 font-extrabold text-lg">${parseFloat(owner.soldPrice).toLocaleString()}</p>
+                      <p className="text-xs text-gray-500 font-medium flex items-center sm:justify-end gap-1.5 mt-1">
+                        <Calendar size={12} /> {formatDate(owner.soldDate)}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-4 border-t border-gray-100 mt-2 flex-shrink-0">
+                <button onClick={() => setExpandedProperty(null)} className="w-full py-2.5 bg-gray-100 text-gray-700 font-bold rounded-xl hover:bg-gray-200 transition-colors">
+                  {t('archive.closeHistory')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )
+      })()}
+
       {/* Restore Modal */}
       {showRestoreModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
@@ -519,20 +567,20 @@ export default function SalesArchivePage() {
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
                 <RotateCcw className="w-5 h-5 text-primary" />
-                Restore to Listings
+                {t('archive.restore')}
               </h2>
               <button onClick={closeRestoreModal} className="p-1 hover:bg-gray-100 rounded-lg transition-colors">
                 <X size={20} className="text-gray-500" />
               </button>
             </div>
-            
+
             <p className="text-gray-600 mb-4 text-sm">
-              Update the property information to restore it to active listings.
+              {t('archive.restoreDesc')}
             </p>
-            
+
             <div className="space-y-3 mb-6">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">New Price ($) *</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.price')} ($) *</label>
                 <input
                   type="number"
                   value={restoreData.price}
@@ -542,7 +590,7 @@ export default function SalesArchivePage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Owner Name *</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.owner')} *</label>
                 <input
                   type="text"
                   value={restoreData.ownerName}
@@ -552,7 +600,7 @@ export default function SalesArchivePage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Owner Phone *</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.phone')} *</label>
                 <input
                   type="tel"
                   value={restoreData.ownerPhone}
@@ -562,13 +610,13 @@ export default function SalesArchivePage() {
                 />
               </div>
             </div>
-            
+
             <div className="flex gap-3">
               <button
                 onClick={closeRestoreModal}
                 className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors"
               >
-                Cancel
+                {t('actions.cancel')}
               </button>
               <button
                 onClick={handleRestoreSubmit}
@@ -576,7 +624,7 @@ export default function SalesArchivePage() {
                 className="flex-1 px-4 py-2.5 bg-primary text-white rounded-xl hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 font-medium"
               >
                 <RotateCcw size={16} />
-                Restore
+                {t('actions.restore') || 'Restore'}
               </button>
             </div>
           </div>
@@ -590,7 +638,7 @@ export default function SalesArchivePage() {
         const propData = archived.propertyData
         const images = propData.images || [propData.image]
         const currentImage = images[galleryView.imageIndex]
-        
+
         return (
           <div className="fixed inset-0 bg-black/95 flex items-center justify-center z-50" onClick={closeGallery}>
             <button
@@ -617,14 +665,14 @@ export default function SalesArchivePage() {
                   </button>
                 </>
               )}
-              
+
               <img
                 src={currentImage}
                 alt="Gallery"
                 className="max-h-[85vh] w-full object-contain"
                 onClick={(e) => e.stopPropagation()}
               />
-              
+
               <div className="absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 bg-black/50 text-white text-sm rounded-full">
                 {galleryView.imageIndex + 1} / {images.length}
               </div>

@@ -21,20 +21,30 @@ import {
 const Sidebar = () => {
   const router = useRouter()
   const pathname = usePathname()
-  const { user } = useAuthStore()
+  const { user, canSee } = useAuthStore()
   const { t } = useLanguageStore()
   const [isMobileOpen, setIsMobileOpen] = useState(false)
 
   const navigation = [
-    { name: t('navigation.dashboard'), key: 'dashboard', icon: LayoutDashboard, href: '/dashboard' },
-    { name: t('navigation.map'), key: 'map', icon: Map, href: '/map' },
-    { name: t('navigation.listings'), key: 'listings', icon: Building, href: '/listings' },
-    { name: 'Client Profile', key: 'clients', icon: Users, href: '/clients' },
-    { name: 'Archive', key: 'archive', icon: Archive, href: '/archive' },
-    { name: 'Contracts', key: 'contracts-archive', icon: FileText, href: '/contracts-archive' },
-    { name: t('navigation.favorites'), key: 'favorites', icon: Heart, href: '/favorites' },
-    ...(user?.role === 'super_admin' ? [{ name: 'Admin Management', key: 'admin-management', icon: Users, href: '/super-admin/admins' }] : []),
-  ]
+    { name: t('navigation.dashboard'), id: 'dashboard', icon: LayoutDashboard, href: '/dashboard' },
+    { name: t('navigation.map'), id: 'map', icon: Map, href: '/map' },
+    { name: t('navigation.listings'), id: 'listings', icon: Building, href: '/listings' },
+    { name: t('navigation.clients'), id: 'clients', icon: Users, href: '/clients' },
+    { name: t('navigation.archive'), id: 'archive', icon: Archive, href: '/archive' },
+    { name: t('navigation.contracts-archive'), id: 'contracts', icon: FileText, href: '/contracts-archive' },
+    { name: t('navigation.favorites'), id: 'favorites', icon: Heart, href: '/favorites' },
+    ...(user?.role === 'super_admin' ? [{ name: t('navigation.admins'), id: 'admin-management', icon: Users, href: '/super-admin/admins' }] : []),
+  ].filter(item => {
+    // Super Admin sees everything
+    if (user?.role === 'super_admin') return true
+
+    // Admin management and favorites are handled specially or always visible
+    if (item.id === 'admin-management') return false // only super admin
+    if (item.id === 'favorites') return true // favorites is usually allowed
+
+    // Check page permission
+    return canSee(item.id)
+  })
 
   const handleNavigation = (href) => {
     router.push(href)
@@ -88,7 +98,7 @@ const Sidebar = () => {
 
               return (
                 <button
-                  key={item.key}
+                  key={item.id}
                   onClick={() => handleNavigation(item.href)}
                   className={`
                     w-full flex items-center px-4 py-3 text-sm font-medium rounded-2xl transition-all duration-200

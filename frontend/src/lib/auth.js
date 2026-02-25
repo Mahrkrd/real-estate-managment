@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { useAdminStore } from './data'
 
 // Load persisted mock users if available (dev-only mock auth)
 let storedMockUsers = []
@@ -67,7 +68,7 @@ export const useAuthStore = create(
 
     login: async (email, password) => {
       set({ isLoading: true, error: null })
-      
+
       try {
         // Simulate API call delay
         await new Promise(resolve => setTimeout(resolve, 800))
@@ -81,19 +82,33 @@ export const useAuthStore = create(
         }
 
         const user = users.find(u => u.email === email && u.password === password)
-        
+
         if (!user) {
           throw new Error('Invalid email or password')
         }
 
         // Remove password from user object
         const { password: _, ...userWithoutPassword } = user
-        
+
+        // Link with useAdminStore to get permissions for admins
+        const adminStore = useAdminStore.getState()
+        const adminData = adminStore.admins.find(a => a.email === email)
+        if (adminData && adminData.permissions) {
+          userWithoutPassword.permissions = adminData.permissions
+        } else if (userWithoutPassword.role === 'super_admin') {
+          // Grant full permissions to super admin
+          userWithoutPassword.permissions = {
+            pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true },
+            actions: { create_contracts: true, edit_contracts: true, hide_contracts: true, delete_listings: true, view_only: false },
+            languages: { badini: true, sorani: true, ar: true, en: true, tr: true }
+          }
+        }
+
         // Save to localStorage
         if (typeof window !== 'undefined') {
           localStorage.setItem('auth-user', JSON.stringify(userWithoutPassword))
         }
-        
+
         set({ user: userWithoutPassword, isLoading: false })
         return { success: true }
       } catch (error) {
@@ -126,10 +141,10 @@ export const useAuthStore = create(
     hasRole: (requiredRole) => {
       const state = get()
       if (!state.user) return false
-      
+
       // Super admin can access everything
       if (state.user.role === 'super_admin') return true
-      
+
       // Check if user has exact role or is super admin
       if (Array.isArray(requiredRole)) {
         return requiredRole.includes(state.user.role)
@@ -147,8 +162,32 @@ export const useAuthStore = create(
     isAdmin: () => {
       const state = get()
       return state.user?.role === 'admin'
+    },
+
+    // Check specific permission
+    can: (action) => {
+      const state = get()
+      if (!state.user) return false
+      if (state.user.role === 'super_admin') return true
+      return state.user.permissions?.actions?.[action] === true
+    },
+
+    // Check page access
+    canSee: (page) => {
+      const state = get()
+      if (!state.user) return false
+      if (state.user.role === 'super_admin') return true
+      return state.user.permissions?.pages?.[page] === true
+    },
+
+    // Check language access
+    canUseLanguage: (lang) => {
+      const state = get()
+      if (!state.user) return false
+      if (state.user.role === 'super_admin') return true
+      return state.user.permissions?.languages?.[lang] === true
     }
-,
+    ,
 
     // Add a local admin to mock users (dev fallback) and persist
     addLocalAdmin: ({ name, email, password }) => {
@@ -168,7 +207,7 @@ export const useAuthStore = create(
         localStorage.setItem('mock-users', JSON.stringify(list))
       } catch (e) {
         // Fallback: push to in-memory mockUsers
-        try { mockUsers.push(newAdmin) } catch (e) {}
+        try { mockUsers.push(newAdmin) } catch (e) { }
       }
 
       return newAdmin

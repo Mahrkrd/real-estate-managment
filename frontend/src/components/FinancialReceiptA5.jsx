@@ -1,6 +1,9 @@
 import React from 'react'
+import { useLanguageStore } from '../lib/data'
 
 export default function FinancialReceiptA5({ contract }) {
+    const { t } = useLanguageStore()
+
     const formatDate = (dateStr) => {
         if (!dateStr) return '___  /  ___  /  ___'
         const d = new Date(dateStr)
@@ -55,7 +58,7 @@ export default function FinancialReceiptA5({ contract }) {
                             alignItems: 'center',
                             minHeight: '8mm'
                         }}>
-                            {contract.currencyType || contract.term2Currency || 'دینار'}
+                            {contract.currencyType || contract.term2Currency || t('contracts.dinar')}
                         </div>
                         <div style={{
                             fontSize: '20px',
@@ -92,7 +95,7 @@ export default function FinancialReceiptA5({ contract }) {
                         )}
                     </div>
                     <div style={{ fontSize: '22px', fontWeight: '900', color: '#B91C1C', marginBottom: '2px' }}>
-                        {contract.companyName || 'نڤیسیگەها مکتب'}
+                        {contract.companyName || t('dashboard.logo')}
                     </div>
                     {contract.companySubtitle && (
                         <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#1E3A8A', marginBottom: '4px' }}>
@@ -123,16 +126,16 @@ export default function FinancialReceiptA5({ contract }) {
                         alignItems: 'center',
                         minHeight: '10mm'
                     }}>
-                        ( بسوولا وەرگرتنا پارەی )
+                        ( {t('contracts.receiptTitle')} )
                         {contract.isCopy && (
                             <span style={{ fontSize: '10px', position: 'absolute', top: '-15px', left: '0', color: '#666', fontWeight: 'normal' }}>
-                                {contract.isCopy === 'office' ? 'کۆپیا نڤیسیگەهێ (Office Copy)' : 'کۆپیا موشتەری (Customer Copy)'}
+                                {contract.isCopy === 'office' ? `${t('contracts.officeCopy')} (Office Copy)` : `${t('contracts.customerCopy')} (Customer Copy)`}
                             </span>
                         )}
                     </div>
                     <div style={{ fontSize: '14px', fontWeight: 'bold', lineHeight: '1.8', width: '100%', textAlign: 'right' }}>
                         <div style={{ borderBottom: '1px dotted #ccc', paddingBottom: '2px' }}>
-                            ڕێکەفت: <span style={{ color: '#1E3A8A' }}>{formatDate(contract.receiptDate || contract.contractDate)}</span>
+                            {t('contracts.date')}: <span style={{ color: '#1E3A8A' }}>{formatDate(contract.receiptDate || contract.contractDate)}</span>
                         </div>
                         <div style={{ direction: 'ltr', textAlign: 'right', marginTop: '2px' }}>
                             No. <span style={{ color: '#1E3A8A' }}>{contract.contractNumber || contract.id || '_____'}</span>
@@ -144,33 +147,33 @@ export default function FinancialReceiptA5({ contract }) {
             {/* ── Body Area ── */}
             <div style={{ flex: 1, fontSize: '15px', fontWeight: 'bold', lineHeight: '2.4', padding: '0 2mm' }}>
                 <div style={{ display: 'flex', alignItems: 'flex-end', marginBottom: '4px' }}>
-                    <span style={{ whiteSpace: 'nowrap', marginLeft: '6px' }}>من وەرگرت ژبەرێز :</span>
+                    <span style={{ whiteSpace: 'nowrap', marginLeft: '6px' }}>{t('contracts.receivedFrom')} :</span>
                     <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#1E3A8A', paddingBottom: '2px', textAlign: 'right', paddingRight: '10px' }}>
                         {contract.receivedFrom || contract.buyerName || ''}
                     </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'flex-end', marginBottom: '4px' }}>
-                    <span style={{ whiteSpace: 'nowrap', marginLeft: '6px' }}>هندەک پارە کو بنڤئسین دبیتە :</span>
+                    <span style={{ whiteSpace: 'nowrap', marginLeft: '6px' }}>{t('contracts.purpose')} :</span>
                     <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#1E3A8A', paddingBottom: '2px', textAlign: 'right', paddingRight: '10px' }}>
                         {contract.paymentPurpose || ''}
                     </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'flex-end', marginBottom: '4px' }}>
-                    <span style={{ whiteSpace: 'nowrap', marginLeft: '6px' }}>ژبەر :</span>
+                    <span style={{ whiteSpace: 'nowrap', marginLeft: '6px' }}>{t('contracts.reason')} :</span>
                     <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#1E3A8A', paddingBottom: '2px', textAlign: 'right', paddingRight: '10px' }}>
                         {contract.reason || ''}
                     </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'flex-end', marginBottom: '4px' }}>
-                    <span style={{ whiteSpace: 'nowrap', marginLeft: '6px' }}>سەرجەمی پارەی :</span>
+                    <span style={{ whiteSpace: 'nowrap', marginLeft: '6px' }}>{t('contracts.totalAmount')} :</span>
                     <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#1E3A8A', paddingBottom: '2px', textAlign: 'center' }}>
                         {contract.totalAmount || ''}
                     </div>
-                    <span style={{ whiteSpace: 'nowrap', margin: '0 6px' }}>پارەی گەهشتی :</span>
+                    <span style={{ whiteSpace: 'nowrap', margin: '0 6px' }}>{t('contracts.cashAmount')} :</span>
                     <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#1E3A8A', paddingBottom: '2px', textAlign: 'center' }}>
                         {contract.cashAmount || ''}
                     </div>
-                    <span style={{ whiteSpace: 'nowrap', margin: '0 6px' }}>پارەی مایی :</span>
+                    <span style={{ whiteSpace: 'nowrap', margin: '0 6px' }}>{t('contracts.remainingAmount')} :</span>
                     <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#B91C1C', paddingBottom: '2px', textAlign: 'center' }}>
                         {contract.remainingAmount || ''}
                     </div>
@@ -180,14 +183,14 @@ export default function FinancialReceiptA5({ contract }) {
             {/* ── Signatures ── */}
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 'auto', padding: '0 10mm', marginBottom: '2mm', direction: 'rtl' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '65mm', textAlign: 'center' }}>
-                    <div style={{ fontSize: '15px', fontWeight: 'bold', marginBottom: '8mm', width: '100%' }}>یێ وەرگرتی</div>
+                    <div style={{ fontSize: '15px', fontWeight: 'bold', marginBottom: '8mm', width: '100%' }}>{t('contracts.receiverName')}</div>
                     <div style={{ width: '60mm', borderBottom: '2px dotted #000', marginBottom: '4mm' }}></div>
                     <div style={{ fontSize: '14px', fontWeight: 'bold', color: '#1E3A8A', width: '100%' }}>
                         {contract.receiverName || contract.sellerSignatureName || ''}
                     </div>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '65mm', textAlign: 'center' }}>
-                    <div style={{ fontSize: '15px', fontWeight: 'bold', marginBottom: '8mm', width: '100%' }}>یێ دایەڤێ</div>
+                    <div style={{ fontSize: '15px', fontWeight: 'bold', marginBottom: '8mm', width: '100%' }}>{t('contracts.payerName')}</div>
                     <div style={{ width: '60mm', borderBottom: '2px dotted #000', marginBottom: '4mm' }}></div>
                     <div style={{ fontSize: '14px', fontWeight: 'bold', color: '#1E3A8A', width: '100%' }}>
                         {contract.payerName || contract.buyerSignatureName || ''}

@@ -6,6 +6,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import { useAuthStore } from '../lib/auth'
 import Sidebar from '../components/Sidebar'
 import TopBar from '../components/TopBar'
+import AccessDenied from '../components/AccessDenied'
 
 // Pages that don't require authentication
 const PUBLIC_PAGES = ['/login']
@@ -13,8 +14,12 @@ const PUBLIC_PAGES = ['/login']
 export default function RootLayout({ children }) {
   const router = useRouter()
   const pathname = usePathname()
-  const { user, hydrate, isHydrated } = useAuthStore()
+  const { user, hydrate, isHydrated, canSee } = useAuthStore()
+  const { language } = useLanguageStore()
   const [isMounted, setIsMounted] = useState(false)
+
+  const isRtl = ['ar', 'sorani', 'badini'].includes(language)
+  const dir = isRtl ? 'rtl' : 'ltr'
 
   // Step 1: Hydrate auth from localStorage ONCE on mount
   useEffect(() => {
@@ -27,7 +32,7 @@ export default function RootLayout({ children }) {
   // Step 2: Route protection - ONLY after hydration completes
   useEffect(() => {
     if (!isMounted || !isHydrated) return
-    
+
     // Prevent any further routing changes during this effect
     const isPublicPage = PUBLIC_PAGES.includes(pathname)
     const isLoggedIn = !!user
@@ -48,7 +53,7 @@ export default function RootLayout({ children }) {
   // Login page without sidebar/topbar
   if (pathname === '/login') {
     return (
-      <html lang="en">
+      <html lang={language} dir={dir}>
         <head>
           <title>Real Estate Office - Login</title>
           <meta name="description" content="Private Real Estate Office Management System" />
@@ -64,7 +69,7 @@ export default function RootLayout({ children }) {
   // Show loading screen during hydration
   if (!isMounted || !isHydrated) {
     return (
-      <html lang="en">
+      <html lang={language} dir={dir}>
         <head>
           <title>Loading...</title>
           <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -84,7 +89,7 @@ export default function RootLayout({ children }) {
   // If still no user after hydration, show loading (will redirect)
   if (!user) {
     return (
-      <html lang="en">
+      <html lang={language} dir={dir}>
         <head>
           <title>Loading...</title>
           <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -103,7 +108,7 @@ export default function RootLayout({ children }) {
 
   // Protected layout for authenticated users
   return (
-    <html lang="en">
+    <html lang={language} dir={dir}>
       <head>
         <title>Real Estate Office System</title>
         <meta name="description" content="Private Real Estate Office Management System" />
@@ -114,12 +119,34 @@ export default function RootLayout({ children }) {
           <div className="flex h-screen bg-background">
             {/* Sidebar */}
             <Sidebar />
-            
+
             {/* Main Content */}
             <div className="flex-1 flex flex-col overflow-hidden">
               <TopBar />
               <main className="flex-1 overflow-x-hidden overflow-y-auto bg-background p-4 md:p-6">
-                {children}
+                {(() => {
+                  if (user?.role === 'super_admin') return children
+
+                  // Protection mapping
+                  const pathMap = {
+                    '/dashboard': 'dashboard',
+                    '/map': 'map',
+                    '/listings': 'listings',
+                    '/clients': 'clients',
+                    '/client-profile': 'clients',
+                    '/archive': 'archive',
+                    '/contracts-archive': 'contracts',
+                    '/contracts': 'contracts'
+                  }
+
+                  // Find which permission key applies to current path
+                  const permissionKey = Object.keys(pathMap).find(p => pathname.startsWith(p))
+                  if (permissionKey && !canSee(pathMap[permissionKey])) {
+                    return <AccessDenied pageName={pathMap[permissionKey].charAt(0).toUpperCase() + pathMap[permissionKey].slice(1)} />
+                  }
+
+                  return children
+                })()}
               </main>
             </div>
           </div>

@@ -5,10 +5,10 @@ import { useRouter } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
 import { usePropertyStore, useAdminStore } from '../../lib/data'
 import { useLanguageStore } from '../../lib/data'
-import { 
-  MapPin, 
-  Users, 
-  DollarSign, 
+import {
+  MapPin,
+  Users,
+  DollarSign,
   TrendingUp,
   Home,
   Calendar,
@@ -42,7 +42,7 @@ export default function DashboardPage() {
 
     const properties = getProperties(user)
     const admins = user.role === 'super_admin' ? getAdmins() : []
-    
+
     const forSale = properties.filter(p => p.status === 'Sale')
     const forRent = properties.filter(p => p.status === 'Rent')
     const totalValue = forSale.reduce((sum, p) => sum + p.price, 0)
@@ -77,26 +77,26 @@ export default function DashboardPage() {
                 {t('dashboard.welcomeBack')}, {user?.name}
               </h1>
               <p className="text-gray-500 mt-1">
-                {user?.role === 'super_admin' 
+                {user?.role === 'super_admin'
                   ? t('dashboard.manageOffice')
                   : t('dashboard.manageListings')
                 }
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <button 
+              <button
                 onClick={() => router.push('/listings')}
                 className="flex items-center gap-2 px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors font-medium"
               >
                 <Eye size={18} />
                 <span className="hidden sm:inline">{t('navigation.listings')}</span>
               </button>
-              <button 
+              <button
                 onClick={() => router.push('/map')}
                 className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-700 transition-colors font-medium"
               >
                 <Plus size={18} />
-                <span className="hidden sm:inline">Add Property</span>
+                <span className="hidden sm:inline">{t('actions.addProperty')}</span>
               </button>
             </div>
           </div>
@@ -193,7 +193,7 @@ export default function DashboardPage() {
           <div className="lg:col-span-2 bg-white rounded-xl shadow-sm">
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
               <h2 className="font-semibold text-gray-900">{t('dashboard.recentProperties')}</h2>
-              <button 
+              <button
                 onClick={() => router.push('/listings')}
                 className="text-sm text-primary hover:text-primary-700 font-medium flex items-center gap-1"
               >
@@ -209,7 +209,7 @@ export default function DashboardPage() {
                 </div>
                 <h3 className="font-medium text-gray-900 mb-1">{t('dashboard.noProperties')}</h3>
                 <p className="text-sm text-gray-500 mb-4">{t('dashboard.startAdding')}</p>
-                <button 
+                <button
                   onClick={() => router.push('/map')}
                   className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white text-sm rounded-lg hover:bg-primary-700 transition-colors"
                 >
@@ -222,30 +222,29 @@ export default function DashboardPage() {
                 {stats.recentProperties.map(property => {
                   const images = property.images || [property.image]
                   const currentImage = images[0]
-                  
+
                   return (
-                    <div 
-                      key={property.id} 
+                    <div
+                      key={property.id}
                       className="flex items-center gap-4 px-5 py-4 hover:bg-gray-50 transition-colors cursor-pointer"
                       onClick={() => router.push(`/map?propertyId=${property.id}`)}
                     >
-                      <img 
-                        src={currentImage || property.image} 
+                      <img
+                        src={currentImage || property.image}
                         alt={property.title}
                         className="w-14 h-14 rounded-lg object-cover bg-gray-100 flex-shrink-0"
                       />
                       <div className="flex-1 min-w-0">
                         <p className="font-medium text-gray-900 truncate">{property.title}</p>
-                        <p className="text-sm text-gray-500">{property.type} · {property.area}m²</p>
+                        <p className="text-sm text-gray-500">{t(`property.${property.type?.toLowerCase()}`)} · {property.area}m²</p>
                       </div>
                       <div className="text-right flex-shrink-0">
                         <p className="font-semibold text-gray-900">${property.price.toLocaleString()}</p>
-                        <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded ${
-                          property.status === 'Sale' 
-                            ? 'bg-emerald-100 text-emerald-700' 
+                        <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded ${property.status === 'Sale'
+                            ? 'bg-emerald-100 text-emerald-700'
                             : 'bg-blue-100 text-blue-700'
-                        }`}>
-                          {property.status}
+                          }`}>
+                          {property.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
                         </span>
                       </div>
                     </div>
@@ -257,9 +256,9 @@ export default function DashboardPage() {
 
           {/* Quick Actions */}
           <div className="space-y-4">
-            <h2 className="font-semibold text-gray-900 px-1">Quick Actions</h2>
-            
-            <button 
+            <h2 className="font-semibold text-gray-900 px-1">{t('dashboard.quickActions')}</h2>
+
+            <button
               onClick={() => router.push('/map')}
               className="w-full bg-white rounded-xl p-5 shadow-sm text-left hover:shadow-md transition-shadow group"
             >
@@ -275,7 +274,7 @@ export default function DashboardPage() {
               </div>
             </button>
 
-            <button 
+            <button
               onClick={() => router.push('/listings')}
               className="w-full bg-white rounded-xl p-5 shadow-sm text-left hover:shadow-md transition-shadow group"
             >
@@ -292,7 +291,7 @@ export default function DashboardPage() {
             </button>
 
             {user?.role === 'super_admin' && (
-              <button 
+              <button
                 onClick={() => router.push('/super-admin/admins')}
                 className="w-full bg-white rounded-xl p-5 shadow-sm text-left hover:shadow-md transition-shadow group"
               >
@@ -311,23 +310,23 @@ export default function DashboardPage() {
 
             {/* Stats Summary Card */}
             <div className="bg-gradient-to-br from-primary to-primary-800 rounded-xl p-5 text-white">
-              <h3 className="font-medium mb-3">Portfolio Summary</h3>
+              <h3 className="font-medium mb-3">{t('dashboard.portfolioSummary')}</h3>
               <div className="space-y-2">
                 <div className="flex justify-between items-center">
-                  <span className="text-primary-100 text-sm">Total Listings</span>
+                  <span className="text-primary-100 text-sm">{t('dashboard.totalListings')}</span>
                   <span className="font-semibold">{stats.totalProperties}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-primary-100 text-sm">For Sale</span>
+                  <span className="text-primary-100 text-sm">{t('dashboard.forSaleLabel')}</span>
                   <span className="font-semibold">{stats.forSale}</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-primary-100 text-sm">For Rent</span>
+                  <span className="text-primary-100 text-sm">{t('dashboard.forRentLabel')}</span>
                   <span className="font-semibold">{stats.forRent}</span>
                 </div>
                 <div className="border-t border-primary-600 my-2"></div>
                 <div className="flex justify-between items-center">
-                  <span className="text-primary-100 text-sm">Total Value</span>
+                  <span className="text-primary-100 text-sm">{t('dashboard.propertyValue')}</span>
                   <span className="font-bold text-lg">${stats.totalValue.toLocaleString()}</span>
                 </div>
               </div>

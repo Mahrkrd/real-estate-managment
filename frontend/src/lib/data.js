@@ -3,13 +3,15 @@ import enTranslations from '../locales/en.json'
 import arTranslations from '../locales/ar.json'
 import soraniTranslations from '../locales/ku-sorani.json'
 import badiniTranslations from '../locales/ku-badini.json'
+import trTranslations from '../locales/tr.json'
 
 // Translation strings loaded from JSON files
 const translations = {
   en: enTranslations,
   ar: arTranslations,
   sorani: soraniTranslations,
-  badini: badiniTranslations
+  badini: badiniTranslations,
+  tr: trTranslations
 }
 
 // Language store
@@ -29,7 +31,7 @@ export const useLanguageStore = create((set, get) => {
       }
       set({ language: lang })
     },
-    t: (key) => {
+    t: (key, replacements = {}) => {
       const state = get()
       const currentTranslations = translations[state.language] || translations.en
 
@@ -43,6 +45,12 @@ export const useLanguageStore = create((set, get) => {
         } else {
           return key // Return key if not found
         }
+      }
+
+      if (typeof value === 'string') {
+        Object.keys(replacements).forEach(k => {
+          value = value.replace(`{${k}}`, replacements[k])
+        })
       }
 
       return value || key // Return value if found, otherwise return key
@@ -927,15 +935,12 @@ export const useContractStore = create((set, get) => ({
     return nextNum
   },
 
-  // Reset System: Delete ALL existing contracts
+  // Clear all contracts (SUPER ADMIN ONLY)
   clearAllContracts: () => {
     set({ contracts: [] })
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('contractStore_contracts')
-      // Also clear any related storage if any
-      localStorage.removeItem('contractStore_lastNumber')
-    }
+    saveToLocalStorage('contractStore_contracts', [])
   },
+
 
   // Add a new contract
   addContract: (contractData, userId) => {
@@ -1042,8 +1047,23 @@ export const useContractStore = create((set, get) => ({
     return newRecord
   },
 
-  // Permanently Hide a contract (Hide from active system and release ID for reuse)
-  permanentlyHideContract: (contractId) => {
+  // Permanently Hide a contract (ONLY allowed for the absolute latest active contract)
+  permanentlyHideContract: (contractId, userId) => {
+    const { contracts } = get()
+
+    // 1. Find the target contract
+    const target = contracts.find(c => String(c.id) === String(contractId))
+    if (!target) return { success: false, message: 'Contract not found' }
+
+    // 2. Security Check: Only the latest active contract can be hidden
+    // We check against the user's specific sequence
+    const userContracts = contracts.filter(c => String(c.createdBy) === String(target.createdBy) && c.status !== 'hidden')
+    const maxActiveNum = Math.max(...userContracts.map(c => parseInt(c.contractNumber, 10) || 0), 0)
+
+    if (parseInt(target.contractNumber, 10) < maxActiveNum) {
+      return { success: false, message: 'Only the most recent contract can be hidden.' }
+    }
+
     set(state => {
       const updatedContracts = state.contracts.map(contract =>
         String(contract.id) === String(contractId)
@@ -1053,6 +1073,8 @@ export const useContractStore = create((set, get) => ({
       saveToLocalStorage('contractStore_contracts', updatedContracts)
       return { contracts: updatedContracts }
     })
+
+    return { success: true }
   },
 
   // Get contracts for user (role-based)
@@ -1138,15 +1160,6 @@ export const useContractStore = create((set, get) => ({
   }
 }))
 
-// Auto-Reset System (One-time execute to clean database as requested)
-if (typeof window !== 'undefined') {
-  const HAS_RESET = localStorage.getItem('contract_system_reset_v1')
-  if (!HAS_RESET) {
-    useContractStore.getState().clearAllContracts()
-    localStorage.setItem('contract_system_reset_v1', 'true')
-    console.log('✅ Contract System Reset Performed Successfully')
-  }
-}
 
 // Admin management store - For Super Admin to manage admin accounts
 export const useAdminStore = create((set, get) => ({
@@ -1158,7 +1171,12 @@ export const useAdminStore = create((set, get) => ({
       role: 'super_admin',
       totalListings: 0,
       dateJoined: '2024-01-01',
-      status: 'active'
+      status: 'active',
+      permissions: {
+        pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true },
+        actions: { create_contracts: true, edit_contracts: true, hide_contracts: true, delete_listings: true, view_only: false },
+        languages: { badini: true, sorani: true, arabic: true, english: true, turkish: true }
+      }
     },
     {
       id: 2,
@@ -1167,7 +1185,12 @@ export const useAdminStore = create((set, get) => ({
       role: 'admin',
       totalListings: 7,
       dateJoined: '2024-01-02',
-      status: 'active'
+      status: 'active',
+      permissions: {
+        pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true },
+        actions: { create_contracts: true, edit_contracts: true, hide_contracts: true, delete_listings: true, view_only: false },
+        languages: { badini: true, sorani: true, ar: true, en: true, tr: true }
+      }
     }
   ],
 
@@ -1204,7 +1227,12 @@ export const useAdminStore = create((set, get) => ({
       role: 'admin',
       totalListings: 0,
       dateJoined: new Date().toISOString().split('T')[0],
-      status: 'active'
+      status: 'active',
+      permissions: adminData.permissions || {
+        pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true },
+        actions: { create_contracts: true, edit_contracts: true, hide_contracts: true, delete_listings: false, view_only: false },
+        languages: { badini: true, sorani: true, ar: true, en: true, tr: true }
+      }
     }
 
     set(state => ({
@@ -1285,8 +1313,16 @@ export const useClientStore = create((set, get) => {
           return state
         }
 
+        const activeNumbers = state.clients.map(c => parseInt(c.clientNumber, 10)).filter(num => !isNaN(num)).sort((a, b) => a - b)
+        let nextId = 1
+        for (let i = 0; i < activeNumbers.length; i++) {
+          if (activeNumbers[i] === nextId) nextId++
+          else if (activeNumbers[i] > nextId) break
+        }
+
         const newClient = {
           id: phone,
+          clientNumber: nextId,
           name: client.name || '',
           phone,
           address: client.address || '',
@@ -1311,7 +1347,13 @@ export const useClientStore = create((set, get) => {
         const clients = [...state.clients]
         let client = clients.find(c => normalizePhone(c.phone) === p)
         if (!client) {
-          client = { id: p, name: (purchase.clientName || ''), phone: p, purchases: [] }
+          const activeNumbers = clients.map(c => parseInt(c.clientNumber, 10)).filter(num => !isNaN(num)).sort((a, b) => a - b)
+          let nextId = 1
+          for (let i = 0; i < activeNumbers.length; i++) {
+            if (activeNumbers[i] === nextId) nextId++
+            else if (activeNumbers[i] > nextId) break
+          }
+          client = { id: p, clientNumber: nextId, name: (purchase.clientName || ''), phone: p, purchases: [] }
           clients.push(client)
         }
 
@@ -1340,6 +1382,12 @@ export const useClientStore = create((set, get) => {
 
         get().addPurchaseToClient(phone, purchase)
       })
+    },
+
+    // Clear all clients (SUPER ADMIN ONLY)
+    clearAllClients: () => {
+      set({ clients: [] })
+      saveClients([])
     }
   }
 })

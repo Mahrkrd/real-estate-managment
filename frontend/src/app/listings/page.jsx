@@ -4,9 +4,9 @@ import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
 import { usePropertyStore, useLanguageStore, useAdminStore } from '../../lib/data'
-import { 
-  Building, 
-  MapPin, 
+import {
+  Building,
+  MapPin,
   Search,
   SlidersHorizontal,
   LayoutGrid,
@@ -30,7 +30,7 @@ import {
 
 export default function ListingsPage() {
   const router = useRouter()
-  const { user } = useAuthStore()
+  const { user, can } = useAuthStore()
   const { t } = useLanguageStore()
   const { getProperties, deleteProperty, toggleFavorite, isFavorite, archiveProperty, updateProperty } = usePropertyStore()
   const { getAdminById } = useAdminStore()
@@ -58,7 +58,7 @@ export default function ListingsPage() {
       const userProperties = getProperties(user)
       setProperties(userProperties)
       setFilteredProperties(userProperties)
-      
+
       if (user.role === 'super_admin') {
         const adminMapping = {}
         userProperties.forEach(prop => {
@@ -278,7 +278,7 @@ export default function ListingsPage() {
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 cursor-pointer"
             onClick={() => handleOpenImageGallery(property.id, currentIndex)}
           />
-          
+
           {/* Image Navigation */}
           {images.length > 1 && (
             <>
@@ -306,22 +306,20 @@ export default function ListingsPage() {
 
           {/* Top Actions */}
           <div className="absolute top-3 left-3 right-3 flex justify-between items-start">
-            <span className={`px-2.5 py-1 text-xs font-medium rounded-full ${
-              property.status === 'Sale' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white'
-            }`}>
-              {property.status === 'Sale' ? 'For Sale' : 'For Rent'}
+            <span className={`px-2.5 py-1 text-xs font-medium rounded-full ${property.status === 'Sale' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white'
+              }`}>
+              {property.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
             </span>
-            
+
             <button
               onClick={(e) => {
                 e.stopPropagation()
                 if (user?.role !== 'super_admin') toggleFavorite(property.id, user?.id)
               }}
-              className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${
-                favorited 
-                  ? 'bg-red-500 text-white' 
-                  : 'bg-white/90 text-gray-600 hover:bg-white hover:text-red-500'
-              }`}
+              className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${favorited
+                ? 'bg-red-500 text-white'
+                : 'bg-white/90 text-gray-600 hover:bg-white hover:text-red-500'
+                }`}
             >
               <Heart size={16} className={favorited ? 'fill-current' : ''} />
             </button>
@@ -342,9 +340,9 @@ export default function ListingsPage() {
           <div className="flex items-baseline justify-between mb-2">
             <div className="flex items-baseline gap-1">
               <span className="text-xl font-bold text-gray-900">${property.price.toLocaleString()}</span>
-              {property.status === 'Rent' && <span className="text-sm text-gray-500">/mo</span>}
+              {property.status === 'Rent' && <span className="text-sm text-gray-500">/{t('listings.monthAbbr') || 'mo'}</span>}
             </div>
-            <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded">{property.type}</span>
+            <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded">{t(`property.${property.type?.toLowerCase()}`)}</span>
           </div>
 
           {/* Title */}
@@ -378,12 +376,12 @@ export default function ListingsPage() {
               <p className="text-sm font-medium text-gray-900 truncate">{property.ownerName}</p>
               <p className="text-xs text-gray-500">{property.ownerPhone}</p>
             </div>
-            
+
             <div className="flex items-center gap-1">
               <button
                 onClick={() => handleViewOnMap(property)}
                 className="p-2 text-gray-500 hover:text-primary hover:bg-gray-100 rounded-lg transition-colors"
-                title="View on map"
+                title={t('actions.viewOnMap')}
               >
                 <Eye size={18} />
               </button>
@@ -392,21 +390,21 @@ export default function ListingsPage() {
                   <button
                     onClick={() => handleEditClick(property)}
                     className="p-2 text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
-                    title="Edit"
+                    title={t('actions.edit')}
                   >
                     <Edit size={18} />
                   </button>
                   <button
                     onClick={() => handleSaleClick(property)}
                     className="p-2 text-gray-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
-                    title="Sell Property"
+                    title={t('actions.markAsSold')}
                   >
                     <ShoppingBag size={18} />
                   </button>
                   <button
                     onClick={() => handleDeleteProperty(property.id)}
                     className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                    title="Delete"
+                    title={t('actions.delete')}
                   >
                     <Trash2 size={18} />
                   </button>
@@ -422,7 +420,7 @@ export default function ListingsPage() {
               className="mt-3 w-full flex items-center justify-center gap-1.5 text-xs py-1.5 bg-primary-50 text-primary rounded-md hover:bg-primary-100 transition-colors"
             >
               <Users size={12} />
-              <span>Managed by {adminMap[property.addedBy]}</span>
+              <span>{t('listings.managedBy', { name: adminMap[property.addedBy] })}</span>
             </button>
           )}
         </div>
@@ -471,12 +469,11 @@ export default function ListingsPage() {
         {/* Content */}
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-start gap-2 mb-1">
-            <span className={`px-2 py-0.5 text-xs font-medium rounded ${
-              property.status === 'Sale' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'
-            }`}>
-              {property.status}
+            <span className={`px-2 py-0.5 text-xs font-medium rounded ${property.status === 'Sale' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'
+              }`}>
+              {property.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
             </span>
-            <span className="px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-600 rounded">{property.type}</span>
+            <span className="px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-600 rounded">{t(`property.${property.type?.toLowerCase()}`)}</span>
           </div>
 
           <h3 className="font-semibold text-gray-900 mb-1 line-clamp-1">{property.title}</h3>
@@ -504,14 +501,18 @@ export default function ListingsPage() {
               <button onClick={() => handleViewOnMap(property)} className="p-2 text-gray-500 hover:text-primary hover:bg-gray-100 rounded-lg transition-colors">
                 <Eye size={16} />
               </button>
-              {property.addedBy === user?.id && (
+              {property.addedBy === user?.id && !can('view_only') && (
                 <>
-                  <button onClick={() => handleSaleClick(property)} className="p-2 text-gray-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors">
-                    <ShoppingBag size={16} />
-                  </button>
-                  <button onClick={() => handleDeleteProperty(property.id)} className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
-                    <Trash2 size={16} />
-                  </button>
+                  {can('create_contracts') && (
+                    <button onClick={() => handleSaleClick(property)} className="p-2 text-gray-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors">
+                      <ShoppingBag size={16} />
+                    </button>
+                  )}
+                  {can('delete_listings') && (
+                    <button onClick={() => handleDeleteProperty(property.id)} className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+                      <Trash2 size={16} />
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -531,7 +532,7 @@ export default function ListingsPage() {
           {/* Super Admin Breadcrumb */}
           {user?.role === 'super_admin' && (
             <div className="flex items-center gap-2 text-sm text-gray-500 mb-4">
-              <span className="text-primary font-medium">Global View</span>
+              <span className="text-primary font-medium">{t('listings.globalView')}</span>
               <span>·</span>
               <button
                 onClick={() => router.push('/super-admin/admins')}
@@ -548,11 +549,13 @@ export default function ListingsPage() {
             <div>
               <h1 className="text-2xl font-bold text-gray-900">{t('listings.title')}</h1>
               <p className="text-gray-500 mt-1">
-                {filteredProperties.length} {filteredProperties.length === 1 ? 'property' : 'properties'} 
-                {filteredProperties.length !== properties.length && ` of ${properties.length}`}
+                {filteredProperties.length === 1
+                  ? t('listings.singlePropertyCount')
+                  : t('listings.countSummary', { count: filteredProperties.length })}
+                {filteredProperties.length !== properties.length && ` ${t('pagination.of')} ${properties.length}`}
               </p>
             </div>
-            
+
             <div className="flex items-center gap-2">
               {/* View Toggle */}
               <div className="flex items-center bg-gray-100 rounded-lg p-1">
@@ -571,13 +574,13 @@ export default function ListingsPage() {
               </div>
 
               {/* Add Property Button */}
-              {user?.role === 'admin' && (
+              {user?.role === 'admin' && !can('view_only') && (
                 <button
                   onClick={() => router.push('/map')}
                   className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-700 transition-colors font-medium"
                 >
                   <Plus size={18} />
-                  <span className="hidden sm:inline">Add Property</span>
+                  <span className="hidden sm:inline">{t('actions.addProperty')}</span>
                 </button>
               )}
             </div>
@@ -590,7 +593,7 @@ export default function ListingsPage() {
               <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
-                placeholder="Search properties..."
+                placeholder={t('listings.searchPlaceholder')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-colors"
@@ -600,14 +603,13 @@ export default function ListingsPage() {
             {/* Filter Toggle */}
             <button
               onClick={() => setShowFilters(!showFilters)}
-              className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border transition-colors ${
-                showFilters || activeFiltersCount > 0
-                  ? 'bg-primary text-white border-primary'
-                  : 'bg-white text-gray-700 border-gray-200 hover:border-gray-300'
-              }`}
+              className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border transition-colors ${showFilters || activeFiltersCount > 0
+                ? 'bg-primary text-white border-primary'
+                : 'bg-white text-gray-700 border-gray-200 hover:border-gray-300'
+                }`}
             >
               <SlidersHorizontal size={18} />
-              <span>Filters</span>
+              <span>{t('listings.filters')}</span>
               {activeFiltersCount > 0 && (
                 <span className={`w-5 h-5 flex items-center justify-center text-xs rounded-full ${showFilters ? 'bg-white/20 text-white' : 'bg-primary text-white'}`}>
                   {activeFiltersCount}
@@ -620,45 +622,46 @@ export default function ListingsPage() {
           {showFilters && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4 pt-4 border-t border-gray-100">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">Property Type</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">{t('listings.typeFilter')}</label>
                 <select
                   value={filters.type}
-                  onChange={(e) => setFilters({...filters, type: e.target.value})}
+                  onChange={(e) => setFilters({ ...filters, type: e.target.value })}
                   className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white"
                 >
-                  <option value="all">All Types</option>
-                  <option value="House">House</option>
-                  <option value="Villa">Villa</option>
-                  <option value="Building">Building</option>
-                  <option value="Land">Land</option>
+                  <option value="all">{t('listings.allTypes')}</option>
+                  <option value="House">{t('property.house')}</option>
+                  <option value="Villa">{t('property.villa')}</option>
+                  <option value="Building">{t('property.building') || 'Building'}</option>
+                  <option value="Land">{t('property.land')}</option>
+                  <option value="Apartment">{t('property.apartment')}</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">Status</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">{t('listings.statusFilter')}</label>
                 <select
                   value={filters.status}
-                  onChange={(e) => setFilters({...filters, status: e.target.value})}
+                  onChange={(e) => setFilters({ ...filters, status: e.target.value })}
                   className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white"
                 >
-                  <option value="all">All Status</option>
-                  <option value="Sale">For Sale</option>
-                  <option value="Rent">For Rent</option>
+                  <option value="all">{t('listings.allStatus')}</option>
+                  <option value="Sale">{t('property.forSale')}</option>
+                  <option value="Rent">{t('property.forRent')}</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">Price Range</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1.5">{t('listings.priceFilter')}</label>
                 <select
                   value={filters.priceRange}
-                  onChange={(e) => setFilters({...filters, priceRange: e.target.value})}
+                  onChange={(e) => setFilters({ ...filters, priceRange: e.target.value })}
                   className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white"
                 >
-                  <option value="all">All Prices</option>
-                  <option value="under-100k">Under $100K</option>
-                  <option value="100k-300k">$100K - $300K</option>
-                  <option value="300k-500k">$300K - $500K</option>
-                  <option value="over-500k">Over $500K</option>
+                  <option value="all">{t('listings.allPrices')}</option>
+                  <option value="under-100k">{t('listings.under100k')}</option>
+                  <option value="100k-300k">{t('listings.100k300k')}</option>
+                  <option value="300k-500k">{t('listings.300k500k')}</option>
+                  <option value="over-500k">{t('listings.over500k')}</option>
                 </select>
               </div>
             </div>
@@ -674,12 +677,12 @@ export default function ListingsPage() {
               <Building className="w-8 h-8 text-gray-400" />
             </div>
             <h3 className="text-lg font-semibold text-gray-900 mb-1">
-              {properties.length === 0 ? 'No properties yet' : 'No matches found'}
+              {properties.length === 0 ? t('listings.noProperties') : t('pagination.noResults') || 'No matches found'}
             </h3>
             <p className="text-gray-500 mb-6">
-              {properties.length === 0 
-                ? 'Start by adding your first property.'
-                : 'Try adjusting your search or filters.'
+              {properties.length === 0
+                ? t('dashboard.noProperties')
+                : t('dashboard.tryAgain') || 'Try adjusting your search or filters.'
               }
             </p>
             {properties.length === 0 && user?.role === 'admin' && (
@@ -688,7 +691,7 @@ export default function ListingsPage() {
                 className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-700 transition-colors"
               >
                 <Plus size={18} />
-                Add Property
+                {t('actions.addProperty')}
               </button>
             )}
           </div>
@@ -714,7 +717,7 @@ export default function ListingsPage() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl">
             <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900">Edit Property</h2>
+              <h2 className="text-lg font-semibold text-gray-900">{t('actions.edit')} {t('property.title')}</h2>
               <button onClick={closeEditModal} className="p-1 hover:bg-gray-100 rounded-lg transition-colors">
                 <X size={20} className="text-gray-500" />
               </button>
@@ -723,82 +726,82 @@ export default function ListingsPage() {
             <form onSubmit={handleEditSave} className="p-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Title *</label>
-                  <input type="text" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.title} onChange={(e) => setEditProperty({...editProperty, title: e.target.value})} />
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.title')} *</label>
+                  <input type="text" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.title} onChange={(e) => setEditProperty({ ...editProperty, title: e.target.value })} />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Price ($) *</label>
-                  <input type="number" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.price} onChange={(e) => setEditProperty({...editProperty, price: e.target.value})} />
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.price')} ($) *</label>
+                  <input type="number" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.price} onChange={(e) => setEditProperty({ ...editProperty, price: e.target.value })} />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Area (m²) *</label>
-                  <input type="number" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.area} onChange={(e) => setEditProperty({...editProperty, area: e.target.value})} />
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.area')} *</label>
+                  <input type="number" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.area} onChange={(e) => setEditProperty({ ...editProperty, area: e.target.value })} />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">City</label>
-                  <input type="text" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.city || ''} onChange={(e) => setEditProperty({...editProperty, city: e.target.value})} />
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.city')}</label>
+                  <input type="text" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.city || ''} onChange={(e) => setEditProperty({ ...editProperty, city: e.target.value })} />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-                  <select className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white" value={editProperty.type || 'House'} onChange={(e) => setEditProperty({...editProperty, type: e.target.value})}>
-                    <option>House</option>
-                    <option>Villa</option>
-                    <option>Building</option>
-                    <option>Land</option>
-                    <option>Apartment</option>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.type')}</label>
+                  <select className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white" value={editProperty.type || 'House'} onChange={(e) => setEditProperty({ ...editProperty, type: e.target.value })}>
+                    <option value="House">{t('property.house')}</option>
+                    <option value="Villa">{t('property.villa')}</option>
+                    <option value="Building">{t('property.building') || 'Building'}</option>
+                    <option value="Land">{t('property.land')}</option>
+                    <option value="Apartment">{t('property.apartment')}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                  <select className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white" value={editProperty.status || 'Sale'} onChange={(e) => setEditProperty({...editProperty, status: e.target.value})}>
-                    <option value="Sale">For Sale</option>
-                    <option value="Rent">For Rent</option>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.status')}</label>
+                  <select className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white" value={editProperty.status || 'Sale'} onChange={(e) => setEditProperty({ ...editProperty, status: e.target.value })}>
+                    <option value="Sale">{t('property.forSale')}</option>
+                    <option value="Rent">{t('property.forRent')}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Owner Name *</label>
-                  <input type="text" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.ownerName || ''} onChange={(e) => setEditProperty({...editProperty, ownerName: e.target.value})} />
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.owner')} *</label>
+                  <input type="text" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.ownerName || ''} onChange={(e) => setEditProperty({ ...editProperty, ownerName: e.target.value })} />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Owner Phone *</label>
-                  <input type="tel" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.ownerPhone || ''} onChange={(e) => setEditProperty({...editProperty, ownerPhone: e.target.value})} />
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.phone')} *</label>
+                  <input type="tel" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.ownerPhone || ''} onChange={(e) => setEditProperty({ ...editProperty, ownerPhone: e.target.value })} />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Bedrooms</label>
-                  <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.bedrooms || 0} onChange={(e) => setEditProperty({...editProperty, bedrooms: e.target.value})} />
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.bedrooms')}</label>
+                  <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.bedrooms || 0} onChange={(e) => setEditProperty({ ...editProperty, bedrooms: e.target.value })} />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Bathrooms</label>
-                  <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.bathrooms || 0} onChange={(e) => setEditProperty({...editProperty, bathrooms: e.target.value})} />
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.bathrooms')}</label>
+                  <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.bathrooms || 0} onChange={(e) => setEditProperty({ ...editProperty, bathrooms: e.target.value })} />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Rooms</label>
-                  <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.rooms || 0} onChange={(e) => setEditProperty({...editProperty, rooms: e.target.value})} />
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.rooms')}</label>
+                  <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.rooms || 0} onChange={(e) => setEditProperty({ ...editProperty, rooms: e.target.value })} />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Floors</label>
-                  <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.floors || 0} onChange={(e) => setEditProperty({...editProperty, floors: e.target.value})} />
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.floors')}</label>
+                  <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.floors || 0} onChange={(e) => setEditProperty({ ...editProperty, floors: e.target.value })} />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Year Built</label>
-                  <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.yearBuilt || ''} onChange={(e) => setEditProperty({...editProperty, yearBuilt: e.target.value})} />
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.yearBuilt')}</label>
+                  <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.yearBuilt || ''} onChange={(e) => setEditProperty({ ...editProperty, yearBuilt: e.target.value })} />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Facing</label>
-                  <select className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white" value={editProperty.facing || 'North'} onChange={(e) => setEditProperty({...editProperty, facing: e.target.value})}>
+                  <select className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white" value={editProperty.facing || 'North'} onChange={(e) => setEditProperty({ ...editProperty, facing: e.target.value })}>
                     <option>North</option>
                     <option>South</option>
                     <option>East</option>
@@ -812,22 +815,22 @@ export default function ListingsPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Area Number</label>
-                  <input type="text" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.areaNumber || ''} onChange={(e) => setEditProperty({...editProperty, areaNumber: e.target.value})} />
+                  <input type="text" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.areaNumber || ''} onChange={(e) => setEditProperty({ ...editProperty, areaNumber: e.target.value })} />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Latitude</label>
-                  <input type="number" step="0.0001" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.lat || ''} onChange={(e) => setEditProperty({...editProperty, lat: parseFloat(e.target.value)})} />
+                  <input type="number" step="0.0001" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.lat || ''} onChange={(e) => setEditProperty({ ...editProperty, lat: parseFloat(e.target.value) })} />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Longitude</label>
-                  <input type="number" step="0.0001" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.lng || ''} onChange={(e) => setEditProperty({...editProperty, lng: parseFloat(e.target.value)})} />
+                  <input type="number" step="0.0001" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.lng || ''} onChange={(e) => setEditProperty({ ...editProperty, lng: parseFloat(e.target.value) })} />
                 </div>
 
                 <div className="sm:col-span-2">
                   <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                  <textarea rows={3} className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none resize-none" value={editProperty.description || ''} onChange={(e) => setEditProperty({...editProperty, description: e.target.value})} />
+                  <textarea rows={3} className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none resize-none" value={editProperty.description || ''} onChange={(e) => setEditProperty({ ...editProperty, description: e.target.value })} />
                 </div>
 
                 <div className="sm:col-span-2">
@@ -873,7 +876,7 @@ export default function ListingsPage() {
         const property = properties.find(p => p.id === galleryView.propertyId)
         const images = property?.images || [property?.image]
         const currentImage = images[galleryView.imageIndex]
-        
+
         return (
           <div className="fixed inset-0 bg-black/95 flex items-center justify-center z-50" onClick={closeGallery}>
             <button
@@ -900,14 +903,14 @@ export default function ListingsPage() {
                   </button>
                 </>
               )}
-              
+
               <img
                 src={currentImage}
                 alt="Gallery"
                 className="max-h-[85vh] w-full object-contain"
                 onClick={(e) => e.stopPropagation()}
               />
-              
+
               <div className="absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 bg-black/50 text-white text-sm rounded-full">
                 {galleryView.imageIndex + 1} / {images.length}
               </div>

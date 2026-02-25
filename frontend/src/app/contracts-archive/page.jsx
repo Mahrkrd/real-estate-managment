@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
-import { useContractStore } from '../../lib/data'
+import { useContractStore, useClientStore } from '../../lib/data'
 import {
     Search,
     FileText,
@@ -36,9 +36,10 @@ import FinancialReceiptA5 from '../../components/FinancialReceiptA5'
 
 export default function ContractsArchivePage() {
     const router = useRouter()
-    const { user } = useAuthStore()
-    const { contracts, getContracts, searchContracts, permanentlyHideContract, getTotalContractValue, getContractCount, copyContractGroup, updateContract } =
+    const { user, can } = useAuthStore()
+    const { contracts, getContracts, searchContracts, permanentlyHideContract, getTotalContractValue, getContractCount, updateContract, clearAllContracts } =
         useContractStore()
+    const { clearAllClients } = useClientStore()
     const getContractById = useContractStore(s => s.getContractById)
 
     const [searchQuery, setSearchQuery] = useState('')
@@ -49,10 +50,12 @@ export default function ContractsArchivePage() {
     const [sortOrder, setSortOrder] = useState('desc')
     const [selectedContract, setSelectedContract] = useState(null)
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(null)
+    const [showResetConfirm, setShowResetConfirm] = useState(false)
     const [showContractPreview, setShowContractPreview] = useState(null)
     const [previewTab, setPreviewTab] = useState('land') // 'land' or 'finance'
     const contractPreviewRef = useRef(null)
-    const [forcedContract, setForcedContract] = useState(null)
+    const [highlightedContractId, setHighlightedContractId] = useState(null)
+    const highlightedCardRef = useRef(null)
     const qsParams = useSearchParams()
 
     // Step 2 Modal state
@@ -169,18 +172,31 @@ export default function ContractsArchivePage() {
         }
     }, [user, router])
 
-    // Auto-open contract preview when ?contract=ID is in URL (after saving)
+    // Auto-open contract preview (and optionally highlight) when ?contract=ID or ?highlight=ID is in URL
     useEffect(() => {
         try {
-            const id = qsParams?.get('contract')
+            const contractId = qsParams?.get('contract')
+            const highlightId = qsParams?.get('highlight')
+            const id = contractId || highlightId
             if (id && contracts && contracts.length > 0) {
-                const numId = parseInt(id, 10)
-                const found = contracts.find(c => c.id === numId || String(c.id) === String(id))
+                const found = contracts.find(c => c.id === parseInt(id, 10) || String(c.id) === String(id))
                 if (found) {
-                    setShowContractPreview(found)
-                    setForcedContract(found)
-                    // Clear the query param so it doesn't re-open on refresh
-                    router.replace('/contracts-archive', undefined, { shallow: true })
+                    // Open preview modal only when ?contract= was used (i.e. user clicked "View")
+                    if (contractId) {
+                        setShowContractPreview(found)
+                    }
+                    // Always set highlight so the card glows in the full list
+                    setHighlightedContractId(found.id)
+                    // Scroll to the highlighted card after a short delay for render
+                    setTimeout(() => {
+                        if (highlightedCardRef.current) {
+                            highlightedCardRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                        }
+                    }, 400)
+                    // Remove highlight after 4 seconds
+                    setTimeout(() => setHighlightedContractId(null), 4000)
+                    // Clear the query param so it doesn't re-trigger on refresh
+                    router.replace('/contracts-archive', { scroll: false })
                 }
             }
         } catch (e) {
@@ -191,9 +207,6 @@ export default function ContractsArchivePage() {
     // Get filtered and sorted contracts
     const filteredContracts = useMemo(() => {
         if (!user) return []
-
-        // If a specific contract was requested via query param, show only that one
-        if (forcedContract) return [forcedContract]
 
         let results = searchContracts(user, searchQuery, { date: dateFilter, includeHidden: true })
 
@@ -219,7 +232,7 @@ export default function ContractsArchivePage() {
         })
 
         return results
-    }, [user, searchQuery, dateFilter, sortBy, sortOrder, contracts, searchContracts, forcedContract])
+    }, [user, searchQuery, dateFilter, sortBy, sortOrder, contracts, searchContracts, highlightedContractId])
 
     // Stats
     const stats = useMemo(() => {
@@ -230,9 +243,36 @@ export default function ContractsArchivePage() {
         }
     }, [user, contracts, getContractCount, getTotalContractValue])
 
+    // Find the latest active contract number for each creator to restrict hiding
+    const maxActiveNumsPerUser = useMemo(() => {
+        const map = {}
+        contracts.forEach(c => {
+            if (c.status === 'hidden') return
+            const uid = String(c.createdBy)
+            const num = parseInt(c.contractNumber, 10) || 0
+            if (!map[uid] || num > map[uid]) {
+                map[uid] = num
+            }
+        })
+        return map
+    }, [contracts])
+
     const handleConfirmHide = (contractId) => {
-        permanentlyHideContract(contractId)
+        if (!user) return
+        const result = permanentlyHideContract(contractId, user.id)
+        if (result && !result.success) {
+            alert(result.message || 'Failed to hide contract.')
+        }
         setShowDeleteConfirm(null)
+    }
+
+    const handleConfirmReset = () => {
+        if (!user || user.role !== 'super_admin') return
+        clearAllContracts()
+        clearAllClients()
+        setShowResetConfirm(false)
+        // Redirect to dashboard or refresh local state
+        router.refresh()
     }
 
     const handleCopyGroup = (contractId) => {
@@ -443,20 +483,15 @@ export default function ContractsArchivePage() {
                                 <div className="text-xl font-bold text-gray-900">{stats.total}</div>
                             </div>
 
-                            {/* NEW: RESET BUTTON */}
-                            <button
-                                onClick={() => {
-                                    if (window.confirm('⚠️ WARNING: This will delete ALL contracts from the database. Are you sure you want to start fresh?')) {
-                                        useContractStore.getState().clearAllContracts();
-                                        window.location.reload();
-                                    }
-                                }}
-                                className="p-2.5 bg-red-50 text-red-600 hover:bg-red-600 hover:text-white rounded-xl transition-all border border-red-100 flex items-center gap-2 font-bold text-sm"
-                                title="Reset Database (Delete All Contracts)"
-                            >
-                                <Trash2 className="w-5 h-5" />
-                                <span className="hidden md:inline">Reset System</span>
-                            </button>
+                            {user.role === 'super_admin' && (
+                                <button
+                                    onClick={() => setShowResetConfirm(true)}
+                                    className="flex items-center gap-2 px-4 py-2 bg-red-50 text-red-600 hover:bg-red-100 rounded-xl transition-all font-bold border border-red-200 shadow-sm"
+                                >
+                                    <Trash2 className="w-4 h-4" />
+                                    Reset System
+                                </button>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -631,103 +666,102 @@ export default function ContractsArchivePage() {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-100">
-                                    {filteredContracts.map((contract, index) => (
-                                        <tr key={contract.id}
-                                            className={`hover:bg-blue-50/50 transition-colors ${contract.status === 'hidden' ? 'opacity-60 bg-gray-100/50' : (index % 2 === 0 ? 'bg-white' : 'bg-gray-50/30')}`}
-                                        >
-                                            <td className="px-4 py-4">
-                                                <span
-                                                    className="inline-flex items-center px-2.5 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm font-medium">
-                                                    #{contract.contractNumber || contract.id}
-                                                </span>
-                                            </td>
-                                            <td className="px-4 py-4">
-                                                <div className="flex items-center gap-2">
-                                                    <div
-                                                        className="w-8 h-8 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-white text-xs font-bold">
-                                                        {(contract.sellerName || 'U')[0].toUpperCase()}
-                                                    </div>
-                                                    <div>
-                                                        <div className="font-medium text-gray-900 text-sm">{contract.sellerName || '-'}
+                                    {filteredContracts.map((contract, index) => {
+                                        const isNew = contract.id === highlightedContractId
+                                        return (
+                                            <tr key={contract.id}
+                                                ref={isNew ? highlightedCardRef : null}
+                                                className={`hover:bg-blue-50/50 transition-colors ${contract.status === 'hidden' ? 'opacity-60 bg-gray-100/50' : (index % 2 === 0 ? 'bg-white' : 'bg-gray-50/30')} ${isNew ? 'ring-2 ring-inset ring-blue-400 bg-blue-50/70 animate-pulse' : ''}`}
+                                            >
+                                                <td className="px-4 py-4">
+                                                    <span
+                                                        className="inline-flex items-center px-2.5 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm font-medium">
+                                                        #{contract.contractNumber || contract.id}
+                                                    </span>
+                                                </td>
+                                                <td className="px-4 py-4">
+                                                    <div className="flex items-center gap-2">
+                                                        <div
+                                                            className="w-8 h-8 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-white text-xs font-bold">
+                                                            {(contract.sellerName || 'U')[0].toUpperCase()}
                                                         </div>
-                                                        {user.role === 'super_admin' && contract.createdByName && (
-                                                            <div className="text-xs text-gray-500">by {contract.createdByName}</div>
+                                                        <div>
+                                                            <div className="font-medium text-gray-900 text-sm">{contract.sellerName || '-'}
+                                                            </div>
+                                                            {user.role === 'super_admin' && contract.createdByName && (
+                                                                <div className="text-xs text-gray-500">by {contract.createdByName}</div>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-4">
+                                                    <span className="text-sm text-gray-600 font-mono">{contract.sellerPhone || '-'}</span>
+                                                </td>
+                                                <td className="px-4 py-4">
+                                                    <div className="flex items-center gap-2">
+                                                        <Clock className="w-4 h-4 text-gray-400" />
+                                                        <span className="text-sm text-gray-600">{formatDate(contract.contractDate)}</span>
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-4">
+                                                    <span className="text-sm text-gray-900">{contract.propertyTitle || contract.propertyType
+                                                        || '-'}</span>
+                                                </td>
+                                                <td className="px-4 py-4">
+                                                    <span className="text-sm font-semibold text-emerald-600">
+                                                        ${formatCurrency(contract.salePrice)}
+                                                    </span>
+                                                </td>
+                                                <td className="px-4 py-4 text-center">
+                                                    <div className="flex flex-col items-center gap-1">
+                                                        {contract.status === 'hidden' ? (
+                                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-red-50 text-red-700 rounded-lg text-xs font-black uppercase tracking-tighter w-fit border border-red-200 animate-pulse">
+                                                                🚫 Hidden
+                                                            </span>
+                                                        ) : contract.financeContract || contract.type === 'financial_receipt' ? (
+                                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg text-xs font-bold w-fit border border-emerald-200">
+                                                                <span>✅</span> Completed
+                                                            </span>
+                                                        ) : (
+                                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 text-amber-700 rounded-lg text-xs font-bold w-fit border border-amber-200">
+                                                                <span>⚠️</span> Step 2 Pending
+                                                            </span>
                                                         )}
                                                     </div>
-                                                </div>
-                                            </td>
-                                            <td className="px-4 py-4">
-                                                <span className="text-sm text-gray-600 font-mono">{contract.sellerPhone || '-'}</span>
-                                            </td>
-                                            <td className="px-4 py-4">
-                                                <div className="flex items-center gap-2">
-                                                    <Clock className="w-4 h-4 text-gray-400" />
-                                                    <span className="text-sm text-gray-600">{formatDate(contract.contractDate)}</span>
-                                                </div>
-                                            </td>
-                                            <td className="px-4 py-4">
-                                                <span className="text-sm text-gray-900">{contract.propertyTitle || contract.propertyType
-                                                    || '-'}</span>
-                                            </td>
-                                            <td className="px-4 py-4">
-                                                <span className="text-sm font-semibold text-emerald-600">
-                                                    ${formatCurrency(contract.salePrice)}
-                                                </span>
-                                            </td>
-                                            <td className="px-4 py-4 text-center">
-                                                <div className="flex flex-col items-center gap-1">
-                                                    {contract.status === 'hidden' ? (
-                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-red-50 text-red-700 rounded-lg text-xs font-black uppercase tracking-tighter w-fit border border-red-200 animate-pulse">
-                                                            🚫 Hidden
-                                                        </span>
-                                                    ) : contract.financeContract || contract.type === 'financial_receipt' ? (
-                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg text-xs font-bold w-fit border border-emerald-200">
-                                                            <span>✅</span> Completed
-                                                        </span>
-                                                    ) : (
-                                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 text-amber-700 rounded-lg text-xs font-bold w-fit border border-amber-200">
-                                                            <span>⚠️</span> Step 2 Pending
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </td>
-                                            <td className="px-4 py-4 text-right">
-                                                <div className="flex items-center justify-end gap-2">
-                                                    <button onClick={() => {
-                                                        setShowContractPreview(contract)
-                                                        setPreviewTab('land')
-                                                    }}
-                                                        className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors"
-                                                        title="View Details"
-                                                    >
-                                                        <Eye className="w-4 h-4" />
-                                                    </button>
-                                                    {(!contract.financeContract && contract.type !== 'financial_receipt') && (
-                                                        <button onClick={() => openFinanceModal(contract)}
-                                                            className="p-2 text-amber-600 hover:bg-amber-100 rounded-lg transition-colors"
-                                                            title="Complete Step 2"
+                                                </td>
+                                                <td className="px-4 py-4 text-right">
+                                                    <div className="flex items-center justify-end gap-2">
+                                                        <button onClick={() => {
+                                                            setShowContractPreview(contract)
+                                                            setPreviewTab('land')
+                                                        }}
+                                                            className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors"
+                                                            title="View Details"
                                                         >
-                                                            <Plus className="w-4 h-4" />
+                                                            <Eye className="w-4 h-4" />
                                                         </button>
-                                                    )}
-                                                    <button onClick={() => handleCopyGroup(contract.id)}
-                                                        className="p-2 text-emerald-600 hover:bg-emerald-100 rounded-lg transition-colors"
-                                                        title="Copy Entire Group"
-                                                    >
-                                                        <Copy className="w-4 h-4" />
-                                                    </button>
-                                                    {contract.status !== 'hidden' && (
-                                                        <button onClick={() => setShowDeleteConfirm(contract.id)}
-                                                            className="p-2 text-gray-400 hover:bg-gray-100 rounded-lg transition-colors"
-                                                            title="Permanently Hide (Releases Number)"
-                                                        >
-                                                            <Eye className="w-4 h-4 opacity-50" />
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))}
+                                                        {(!contract.financeContract && contract.type !== 'financial_receipt') && !can('view_only') && can('edit_contracts') && (
+                                                            <button onClick={() => openFinanceModal(contract)}
+                                                                className="p-2 text-amber-600 hover:bg-amber-100 rounded-lg transition-colors"
+                                                                title="Complete Step 2"
+                                                            >
+                                                                <Plus className="w-4 h-4" />
+                                                            </button>
+                                                        )}
+                                                        {contract.status !== 'hidden' && !can('view_only') && can('hide_contracts') && (parseInt(contract.contractNumber, 10) === maxActiveNumsPerUser[String(contract.createdBy)]) && (
+                                                            <button onClick={() => setShowDeleteConfirm(contract.id)}
+                                                                className="p-2 text-gray-400 hover:bg-gray-100 rounded-lg transition-colors"
+                                                                title="Permanently Hide (Releases Number)"
+                                                            >
+                                                                <Trash2 className="w-4 h-4 text-red-400" />
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        )
+                                    }
+                                    )}
                                 </tbody>
                             </table>
                         </div>
@@ -740,106 +774,113 @@ export default function ContractsArchivePage() {
                 ) : (
                     /* Cards View */
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {filteredContracts.map((contract) => (
-                            <div key={contract.id}
-                                className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow">
-                                {/* Card Header */}
-                                <div className={`bg-gradient-to-r ${contract.status === 'hidden' ? 'from-gray-400 to-gray-600' : 'from-blue-500 to-indigo-600'} px-4 py-3 text-white flex items-center justify-between`}>
-                                    <div className="flex items-center gap-2">
-                                        <span className="font-bold">#{contract.contractNumber || contract.id}</span>
-                                        {contract.status === 'hidden' && (
-                                            <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-black uppercase tracking-tighter animate-pulse">
-                                                🚫 Hidden
-                                            </span>
+                        {filteredContracts.map((contract) => {
+                            const isNew = contract.id === highlightedContractId
+                            return (
+                                <div key={contract.id}
+                                    ref={isNew ? highlightedCardRef : null}
+                                    className={`bg-white rounded-2xl shadow-sm border overflow-hidden hover:shadow-lg transition-all ${isNew
+                                        ? 'border-blue-400 ring-2 ring-blue-400 shadow-blue-200 shadow-lg animate-pulse'
+                                        : 'border-gray-200'
+                                        }`}>
+                                    {/* Card Header */}
+                                    <div className={`bg-gradient-to-r ${contract.status === 'hidden' ? 'from-gray-400 to-gray-600' : 'from-blue-500 to-indigo-600'} px-4 py-3 text-white flex items-center justify-between`}>
+                                        <div className="flex items-center gap-2">
+                                            <span className="font-bold">#{contract.contractNumber || contract.id}</span>
+                                            {contract.status === 'hidden' && (
+                                                <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-black uppercase tracking-tighter animate-pulse">
+                                                    🚫 Hidden
+                                                </span>
+                                            )}
+                                        </div>
+                                        <span className="text-xs bg-white/20 px-2 py-1 rounded-full">
+                                            {formatDate(contract.contractDate)}
+                                        </span>
+                                    </div>
+
+                                    {/* Card Body */}
+                                    <div className="p-4 space-y-3">
+                                        {/* Seller */}
+                                        <div className="flex items-center gap-3">
+                                            <div
+                                                className="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-white font-bold">
+                                                {(contract.sellerName || 'U')[0].toUpperCase()}
+                                            </div>
+                                            <div>
+                                                <div className="text-xs text-gray-500">Seller (فروشیار)</div>
+                                                <div className="font-semibold text-gray-900">{contract.sellerName || '-'}</div>
+                                            </div>
+                                        </div>
+
+                                        {/* Info Grid */}
+                                        <div className="grid grid-cols-2 gap-3 pt-2 border-t border-gray-100">
+                                            <div>
+                                                <div className="text-xs text-gray-500 flex items-center gap-1">
+                                                    <Phone className="w-3 h-3" /> Phone
+                                                </div>
+                                                <div className="text-sm font-medium text-gray-700 font-mono">{contract.sellerPhone || '-'}
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <div className="text-xs text-gray-500 flex items-center gap-1">
+                                                    <DollarSign className="w-3 h-3" /> Price
+                                                </div>
+                                                <div className="text-sm font-bold text-emerald-600">${formatCurrency(contract.salePrice)}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Property */}
+                                        {(contract.propertyTitle || contract.propertyType) && (
+                                            <div className="bg-gray-50 rounded-lg px-3 py-2">
+                                                <div className="text-xs text-gray-500 flex items-center gap-1">
+                                                    <Building2 className="w-3 h-3" /> Property
+                                                </div>
+                                                <div className="text-sm text-gray-700">{contract.propertyTitle || contract.propertyType}</div>
+                                            </div>
                                         )}
-                                    </div>
-                                    <span className="text-xs bg-white/20 px-2 py-1 rounded-full">
-                                        {formatDate(contract.contractDate)}
-                                    </span>
-                                </div>
 
-                                {/* Card Body */}
-                                <div className="p-4 space-y-3">
-                                    {/* Seller */}
-                                    <div className="flex items-center gap-3">
-                                        <div
-                                            className="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-white font-bold">
-                                            {(contract.sellerName || 'U')[0].toUpperCase()}
-                                        </div>
-                                        <div>
-                                            <div className="text-xs text-gray-500">Seller (فروشیار)</div>
-                                            <div className="font-semibold text-gray-900">{contract.sellerName || '-'}</div>
+                                        {/* Step Status Badges for Cards */}
+                                        <div className="flex gap-2 pt-1">
+                                            {contract.financeContract || contract.type === 'financial_receipt' ? (
+                                                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg text-[10px] font-bold border border-emerald-200">
+                                                    <span>✅</span> Completed
+                                                </span>
+                                            ) : (
+                                                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 rounded-lg text-[10px] font-bold border border-amber-200">
+                                                    <span>⚠️</span> Step 2 Pending
+                                                </span>
+                                            )}
                                         </div>
                                     </div>
 
-                                    {/* Info Grid */}
-                                    <div className="grid grid-cols-2 gap-3 pt-2 border-t border-gray-100">
-                                        <div>
-                                            <div className="text-xs text-gray-500 flex items-center gap-1">
-                                                <Phone className="w-3 h-3" /> Phone
-                                            </div>
-                                            <div className="text-sm font-medium text-gray-700 font-mono">{contract.sellerPhone || '-'}
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <div className="text-xs text-gray-500 flex items-center gap-1">
-                                                <DollarSign className="w-3 h-3" /> Price
-                                            </div>
-                                            <div className="text-sm font-bold text-emerald-600">${formatCurrency(contract.salePrice)}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Property */}
-                                    {(contract.propertyTitle || contract.propertyType) && (
-                                        <div className="bg-gray-50 rounded-lg px-3 py-2">
-                                            <div className="text-xs text-gray-500 flex items-center gap-1">
-                                                <Building2 className="w-3 h-3" /> Property
-                                            </div>
-                                            <div className="text-sm text-gray-700">{contract.propertyTitle || contract.propertyType}</div>
-                                        </div>
-                                    )}
-
-                                    {/* Step Status Badges for Cards */}
-                                    <div className="flex gap-2 pt-1">
-                                        {contract.financeContract || contract.type === 'financial_receipt' ? (
-                                            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg text-[10px] font-bold border border-emerald-200">
-                                                <span>✅</span> Completed
-                                            </span>
-                                        ) : (
-                                            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 rounded-lg text-[10px] font-bold border border-amber-200">
-                                                <span>⚠️</span> Step 2 Pending
-                                            </span>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {/* Card Actions */}
-                                <div className="px-4 py-3 bg-gray-50 border-t border-gray-100 flex justify-end gap-2">
-                                    <button onClick={() => setSelectedContract(contract)}
-                                        className="px-3 py-1.5 text-sm text-blue-600 hover:bg-blue-100 rounded-lg transition-colors flex
+                                    {/* Card Actions */}
+                                    <div className="px-4 py-3 bg-gray-50 border-t border-gray-100 flex justify-end gap-2">
+                                        <button onClick={() => setSelectedContract(contract)}
+                                            className="px-3 py-1.5 text-sm text-blue-600 hover:bg-blue-100 rounded-lg transition-colors flex
                         items-center gap-1"
-                                    >
-                                        <Eye className="w-4 h-4" /> View
-                                    </button>
-                                    {(!contract.financeContract && contract.type !== 'financial_receipt') && (
-                                        <button onClick={() => openFinanceModal(contract)}
-                                            className="px-3 py-1.5 text-sm text-amber-600 hover:bg-amber-100 rounded-lg transition-colors flex items-center gap-1"
                                         >
-                                            <Plus className="w-4 h-4" /> Finish
+                                            <Eye className="w-4 h-4" /> View
                                         </button>
-                                    )}
-                                    {contract.status !== 'hidden' && (
-                                        <button onClick={() => setShowDeleteConfirm(contract.id)}
-                                            className="px-3 py-1.5 text-sm text-gray-500 hover:bg-gray-100 rounded-lg transition-colors flex items-center gap-1"
-                                            title="Permanently Hide (Releases Number)"
-                                        >
-                                            <Eye className="w-4 h-4 opacity-50" /> Hide
-                                        </button>
-                                    )}
+                                        {(!contract.financeContract && contract.type !== 'financial_receipt') && !can('view_only') && can('edit_contracts') && (
+                                            <button onClick={() => openFinanceModal(contract)}
+                                                className="px-3 py-1.5 text-sm text-amber-600 hover:bg-amber-100 rounded-lg transition-colors flex items-center gap-1"
+                                            >
+                                                <Plus className="w-4 h-4" /> Finish
+                                            </button>
+                                        )}
+                                        {contract.status !== 'hidden' && !can('view_only') && can('hide_contracts') && (parseInt(contract.contractNumber, 10) === maxActiveNumsPerUser[String(contract.createdBy)]) && (
+                                            <button onClick={() => setShowDeleteConfirm(contract.id)}
+                                                className="px-3 py-1.5 text-sm text-gray-500 hover:bg-gray-100 rounded-lg transition-colors flex items-center gap-1"
+                                                title="Permanently Hide (Releases Number)"
+                                            >
+                                                <Trash2 className="w-4 h-4 text-red-400" /> Hide
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            )
+                        })}
                     </div>
                 )}
             </div>
@@ -1443,240 +1484,283 @@ export default function ContractsArchivePage() {
             }
 
             {/* Step 2 (Finance) Modal */}
-            {financeModalContract && (
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[60] p-4 animate-in fade-in duration-200">
-                    <div className="bg-white rounded-3xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col border border-gray-100 scale-in-center">
-                        <div className="bg-gradient-to-r from-emerald-600 to-teal-700 px-8 py-6 text-white flex items-center justify-between sticky top-0 z-10 shrink-0">
-                            <div>
-                                <h3 className="text-xl font-black flex items-center gap-2">
-                                    بسوولا وەرگرتنا پاری (Step 2)
-                                </h3>
-                                <p className="text-emerald-50/80 text-sm mt-1 font-medium">Adding Finance Receipt for #{financeModalContract.contractNumber}</p>
-                            </div>
-                            <button onClick={() => setFinanceModalContract(null)} className="p-2.5 hover:bg-white/20 rounded-xl transition-all hover:rotate-90 text-white border-0 bg-transparent">
-                                <X className="w-6 h-6" />
-                            </button>
-                        </div>
-
-                        <div className="p-8 overflow-y-auto custom-scrollbar flex-1">
-                            <div className="grid grid-cols-1 lg:grid-cols-[400px,1fr] gap-8" dir="rtl">
-                                {/* Form Fields Side */}
-                                <div className="space-y-4">
-                                    <div className="bg-gray-50/50 p-6 rounded-2xl border border-gray-100 space-y-4">
-                                        <div>
-                                            <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">ڕێکەفت (Date)</label>
-                                            <input
-                                                type="date"
-                                                value={financialData.receiptDate || ''}
-                                                onChange={(e) => handleFinancialInput('receiptDate', e.target.value)}
-                                                className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-medium text-right"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">Logo / لۆگۆ</label>
-                                            <input
-                                                type="file"
-                                                accept="image/*"
-                                                onChange={handleFinancialLogoUpload}
-                                                className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-medium text-right"
-                                            />
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div>
-                                                <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">تەلەفون 1</label>
-                                                <input
-                                                    type="text"
-                                                    value={financialData.companyPhone1 || ''}
-                                                    onChange={(e) => handleFinancialInput('companyPhone1', e.target.value)}
-                                                    className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-mono"
-                                                />
-                                            </div>
-                                            <div>
-                                                <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">تەلەفون 2</label>
-                                                <input
-                                                    type="text"
-                                                    value={financialData.companyPhone2 || ''}
-                                                    onChange={(e) => handleFinancialInput('companyPhone2', e.target.value)}
-                                                    className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-mono"
-                                                />
-                                            </div>
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div>
-                                                <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">یێ دایە ڤێ (Payer Name)</label>
-                                                <input
-                                                    type="text"
-                                                    value={financialData.payerName || ''}
-                                                    onChange={(e) => handleFinancialInput('payerName', e.target.value)}
-                                                    className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-medium text-right"
-                                                />
-                                            </div>
-                                            <div>
-                                                <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">یێ وەرگرتی (Receiver Name)</label>
-                                                <input
-                                                    type="text"
-                                                    value={financialData.receiverName || ''}
-                                                    onChange={(e) => handleFinancialInput('receiverName', e.target.value)}
-                                                    className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-medium text-right"
-                                                />
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">من وەرگرت ژبەرێز (Received From)</label>
-                                            <input
-                                                type="text"
-                                                value={financialData.receivedFrom || ''}
-                                                onChange={(e) => handleFinancialInput('receivedFrom', e.target.value)}
-                                                className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-medium text-right"
-                                            />
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div>
-                                                <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">بهایێ گشتی (Total)</label>
-                                                <input
-                                                    type="number"
-                                                    value={financialData.totalAmount || ''}
-                                                    onChange={(e) => handleFinancialInput('totalAmount', e.target.value)}
-                                                    className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-mono"
-                                                />
-                                            </div>
-                                            <div>
-                                                <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">دراو (Currency)</label>
-                                                <select
-                                                    value={financialData.currencyType || 'دولار'}
-                                                    onChange={(e) => handleFinancialInput('currencyType', e.target.value)}
-                                                    className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-bold text-right"
-                                                >
-                                                    <option value="دولار">دولار (USD)</option>
-                                                    <option value="دینار">دینار (IQD)</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                        <div className="grid grid-cols-2 gap-4">
-                                            <div>
-                                                <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">کۆژمێ پارەی (Cash)</label>
-                                                <input
-                                                    type="number"
-                                                    value={financialData.cashAmount || ''}
-                                                    onChange={(e) => handleFinancialInput('cashAmount', e.target.value)}
-                                                    className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-mono"
-                                                />
-                                            </div>
-                                            <div>
-                                                <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">پاری مایی (Remain)</label>
-                                                <input
-                                                    type="number"
-                                                    readOnly
-                                                    value={financialData.remainingAmount || 0}
-                                                    className="w-full px-4 py-3 bg-gray-100 border-2 border-gray-100 rounded-xl text-red-600 font-bold font-mono outline-none"
-                                                />
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">مەرەما پێدانێ (Purpose)</label>
-                                            <input
-                                                type="text"
-                                                value={financialData.paymentPurpose || ''}
-                                                onChange={(e) => handleFinancialInput('paymentPurpose', e.target.value)}
-                                                className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-medium text-right"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">ژبە‌ ر (Reason)</label>
-                                            <input
-                                                type="text"
-                                                value={financialData.reason || ''}
-                                                onChange={(e) => handleFinancialInput('reason', e.target.value)}
-                                                className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-medium text-right"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="pt-4 flex gap-3">
-                                        <button
-                                            onClick={() => setFinanceModalContract(null)}
-                                            className="flex-1 py-4 px-6 border-2 border-gray-200 rounded-2xl text-gray-600 font-bold hover:bg-gray-100 transition-all font-sans"
-                                        >
-                                            Cancel
-                                        </button>
-                                        <button
-                                            onClick={handleFinancialSave}
-                                            disabled={isSavingFinance}
-                                            className="flex-[2] py-4 px-8 bg-emerald-600 text-white rounded-2xl font-black shadow-lg shadow-emerald-200 hover:bg-emerald-700 active:scale-95 transition-all flex items-center justify-center gap-2 font-sans"
-                                        >
-                                            {isSavingFinance ? 'Saving...' : 'Confirm & Save Receipt'}
-                                        </button>
-                                    </div>
+            {
+                financeModalContract && (
+                    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[60] p-4 animate-in fade-in duration-200">
+                        <div className="bg-white rounded-3xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col border border-gray-100 scale-in-center">
+                            <div className="bg-gradient-to-r from-emerald-600 to-teal-700 px-8 py-6 text-white flex items-center justify-between sticky top-0 z-10 shrink-0">
+                                <div>
+                                    <h3 className="text-xl font-black flex items-center gap-2">
+                                        بسوولا وەرگرتنا پاری (Step 2)
+                                    </h3>
+                                    <p className="text-emerald-50/80 text-sm mt-1 font-medium">Adding Finance Receipt for #{financeModalContract.contractNumber}</p>
                                 </div>
+                                <button onClick={() => setFinanceModalContract(null)} className="p-2.5 hover:bg-white/20 rounded-xl transition-all hover:rotate-90 text-white border-0 bg-transparent">
+                                    <X className="w-6 h-6" />
+                                </button>
+                            </div>
 
-                                {/* Preview Side - Scrollable and Scaled */}
-                                <div className="bg-gray-100 rounded-3xl border-2 border-dashed border-gray-300 p-6 flex flex-col min-h-[500px]">
-                                    <div className="flex items-center justify-between mb-4">
-                                        <h4 className="text-sm font-black uppercase tracking-widest text-gray-500">Live Receipt Preview</h4>
-                                        <span className="text-[10px] bg-white px-2 py-1 rounded-full border text-gray-400 font-sans">A5 Landscape</span>
-                                    </div>
-
-                                    <div className="overflow-hidden bg-gray-200 p-4 sm:p-6 flex justify-center custom-scrollbar max-h-[600px] rounded-xl border border-gray-300">
-                                        {/* Show an A4 paper in the preview with the receipt at the top to match the "vertical half" print design */}
-                                        <div ref={contractPreviewRef} className="shadow-2xl bg-white shrink-0 flex flex-col items-center"
-                                            style={{ width: '210mm', height: '297mm', transform: 'scale(0.55)', transformOrigin: 'top center', marginBottom: '-133.6mm' }}>
-
-                                            {/* Top Copy */}
-                                            <div className="w-[210mm] h-[148.5mm] flex justify-center items-center pt-2">
-                                                <FinancialReceiptA5 contract={{ ...financialData, isCopy: 'customer' }} />
+                            <div className="p-8 overflow-y-auto custom-scrollbar flex-1">
+                                <div className="grid grid-cols-1 lg:grid-cols-[400px,1fr] gap-8" dir="rtl">
+                                    {/* Form Fields Side */}
+                                    <div className="space-y-4">
+                                        <div className="bg-gray-50/50 p-6 rounded-2xl border border-gray-100 space-y-4">
+                                            <div>
+                                                <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">ڕێکەفت (Date)</label>
+                                                <input
+                                                    type="date"
+                                                    value={financialData.receiptDate || ''}
+                                                    onChange={(e) => handleFinancialInput('receiptDate', e.target.value)}
+                                                    className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-medium text-right"
+                                                />
                                             </div>
-
-                                            {/* Cut Line */}
-                                            <div className="w-full border-b-2 border-dashed border-gray-300 relative">
-                                                <div className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-3 py-1 border border-gray-100 rounded-full text-[8px] font-bold text-gray-400 uppercase z-10">
-                                                    Cut Here
+                                            <div>
+                                                <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">Logo / لۆگۆ</label>
+                                                <input
+                                                    type="file"
+                                                    accept="image/*"
+                                                    onChange={handleFinancialLogoUpload}
+                                                    className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-medium text-right"
+                                                />
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div>
+                                                    <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">تەلەفون 1</label>
+                                                    <input
+                                                        type="text"
+                                                        value={financialData.companyPhone1 || ''}
+                                                        onChange={(e) => handleFinancialInput('companyPhone1', e.target.value)}
+                                                        className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-mono"
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">تەلەفون 2</label>
+                                                    <input
+                                                        type="text"
+                                                        value={financialData.companyPhone2 || ''}
+                                                        onChange={(e) => handleFinancialInput('companyPhone2', e.target.value)}
+                                                        className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-mono"
+                                                    />
                                                 </div>
                                             </div>
-
-                                            {/* Bottom Copy */}
-                                            <div className="w-[210mm] h-[148.5mm] flex justify-center items-center">
-                                                <FinancialReceiptA5 contract={{ ...financialData, isCopy: 'office' }} />
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div>
+                                                    <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">یێ دایە ڤێ (Payer Name)</label>
+                                                    <input
+                                                        type="text"
+                                                        value={financialData.payerName || ''}
+                                                        onChange={(e) => handleFinancialInput('payerName', e.target.value)}
+                                                        className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-medium text-right"
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">یێ وەرگرتی (Receiver Name)</label>
+                                                    <input
+                                                        type="text"
+                                                        value={financialData.receiverName || ''}
+                                                        onChange={(e) => handleFinancialInput('receiverName', e.target.value)}
+                                                        className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-medium text-right"
+                                                    />
+                                                </div>
                                             </div>
+                                            <div>
+                                                <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">من وەرگرت ژبەرێز (Received From)</label>
+                                                <input
+                                                    type="text"
+                                                    value={financialData.receivedFrom || ''}
+                                                    onChange={(e) => handleFinancialInput('receivedFrom', e.target.value)}
+                                                    className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-medium text-right"
+                                                />
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div>
+                                                    <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">بهایێ گشتی (Total)</label>
+                                                    <input
+                                                        type="number"
+                                                        value={financialData.totalAmount || ''}
+                                                        onChange={(e) => handleFinancialInput('totalAmount', e.target.value)}
+                                                        className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-mono"
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">دراو (Currency)</label>
+                                                    <select
+                                                        value={financialData.currencyType || 'دولار'}
+                                                        onChange={(e) => handleFinancialInput('currencyType', e.target.value)}
+                                                        className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-bold text-right"
+                                                    >
+                                                        <option value="دولار">دولار (USD)</option>
+                                                        <option value="دینار">دینار (IQD)</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div>
+                                                    <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">کۆژمێ پارەی (Cash)</label>
+                                                    <input
+                                                        type="number"
+                                                        value={financialData.cashAmount || ''}
+                                                        onChange={(e) => handleFinancialInput('cashAmount', e.target.value)}
+                                                        className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-mono"
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">پاری مایی (Remain)</label>
+                                                    <input
+                                                        type="number"
+                                                        readOnly
+                                                        value={financialData.remainingAmount || 0}
+                                                        className="w-full px-4 py-3 bg-gray-100 border-2 border-gray-100 rounded-xl text-red-600 font-bold font-mono outline-none"
+                                                    />
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">مەرەما پێدانێ (Purpose)</label>
+                                                <input
+                                                    type="text"
+                                                    value={financialData.paymentPurpose || ''}
+                                                    onChange={(e) => handleFinancialInput('paymentPurpose', e.target.value)}
+                                                    className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-medium text-right"
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="block text-sm font-bold text-gray-700 mb-1.5 px-1 text-right">ژبە‌ ر (Reason)</label>
+                                                <input
+                                                    type="text"
+                                                    value={financialData.reason || ''}
+                                                    onChange={(e) => handleFinancialInput('reason', e.target.value)}
+                                                    className="w-full px-4 py-3 bg-white border-2 border-gray-100 rounded-xl focus:border-emerald-500 outline-none transition-all font-medium text-right"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div className="pt-4 flex gap-3">
+                                            <button
+                                                onClick={() => setFinanceModalContract(null)}
+                                                className="flex-1 py-4 px-6 border-2 border-gray-200 rounded-2xl text-gray-600 font-bold hover:bg-gray-100 transition-all font-sans"
+                                            >
+                                                Cancel
+                                            </button>
+                                            <button
+                                                onClick={handleFinancialSave}
+                                                disabled={isSavingFinance}
+                                                className="flex-[2] py-4 px-8 bg-emerald-600 text-white rounded-2xl font-black shadow-lg shadow-emerald-200 hover:bg-emerald-700 active:scale-95 transition-all flex items-center justify-center gap-2 font-sans"
+                                            >
+                                                {isSavingFinance ? 'Saving...' : 'Confirm & Save Receipt'}
+                                            </button>
                                         </div>
                                     </div>
 
-                                    <p className="mt-4 text-center text-xs text-gray-400 font-medium font-sans">This is how the paper will look when printed</p>
+                                    {/* Preview Side - Scrollable and Scaled */}
+                                    <div className="bg-gray-100 rounded-3xl border-2 border-dashed border-gray-300 p-6 flex flex-col min-h-[500px]">
+                                        <div className="flex items-center justify-between mb-4">
+                                            <h4 className="text-sm font-black uppercase tracking-widest text-gray-500">Live Receipt Preview</h4>
+                                            <span className="text-[10px] bg-white px-2 py-1 rounded-full border text-gray-400 font-sans">A5 Landscape</span>
+                                        </div>
+
+                                        <div className="overflow-hidden bg-gray-200 p-4 sm:p-6 flex justify-center custom-scrollbar max-h-[600px] rounded-xl border border-gray-300">
+                                            {/* Show an A4 paper in the preview with the receipt at the top to match the "vertical half" print design */}
+                                            <div ref={contractPreviewRef} className="shadow-2xl bg-white shrink-0 flex flex-col items-center"
+                                                style={{ width: '210mm', height: '297mm', transform: 'scale(0.55)', transformOrigin: 'top center', marginBottom: '-133.6mm' }}>
+
+                                                {/* Top Copy */}
+                                                <div className="w-[210mm] h-[148.5mm] flex justify-center items-center pt-2">
+                                                    <FinancialReceiptA5 contract={{ ...financialData, isCopy: 'customer' }} />
+                                                </div>
+
+                                                {/* Cut Line */}
+                                                <div className="w-full border-b-2 border-dashed border-gray-300 relative">
+                                                    <div className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-3 py-1 border border-gray-100 rounded-full text-[8px] font-bold text-gray-400 uppercase z-10">
+                                                        Cut Here
+                                                    </div>
+                                                </div>
+
+                                                {/* Bottom Copy */}
+                                                <div className="w-[210mm] h-[148.5mm] flex justify-center items-center">
+                                                    <FinancialReceiptA5 contract={{ ...financialData, isCopy: 'office' }} />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <p className="mt-4 text-center text-xs text-gray-400 font-medium font-sans">This is how the paper will look when printed</p>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
-            )}
+                )
+            }
 
             {/* Delete Confirmation Modal */}
-            {showDeleteConfirm && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center">
-                        <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <AlertCircle className="w-6 h-6 text-amber-600" />
-                        </div>
-                        <h3 className="text-lg font-bold text-gray-900 mb-2">
-                            Permanently Hide this Contract?
-                        </h3>
-                        <p className="text-sm text-gray-500 text-center mb-6 px-2">
-                            This action is permanent and cannot be undone.
-                            <span className="block mt-2 font-bold text-red-600">This contract number will be released and reused for the next new contract.</span>
-                        </p>
-                        <div className="flex gap-3">
-                            <button onClick={() => setShowDeleteConfirm(null)}
-                                className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-gray-700 hover:bg-gray-50 transition-colors font-medium font-sans"
-                            >
-                                Cancel
-                            </button>
-                            <button onClick={() => handleConfirmHide(showDeleteConfirm)}
-                                className="flex-[2] px-4 py-2.5 bg-amber-500 text-white rounded-xl hover:bg-amber-600 transition-colors font-medium font-sans"
-                            >
-                                Confirm & Permanent Hide
-                            </button>
+            {
+                showDeleteConfirm && (
+                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                        <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center">
+                            <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <AlertCircle className="w-6 h-6 text-amber-600" />
+                            </div>
+                            <h3 className="text-lg font-bold text-gray-900 mb-2">
+                                Permanently Hide this Contract?
+                            </h3>
+                            <p className="text-sm text-gray-500 text-center mb-6 px-2">
+                                This action is permanent and cannot be undone.
+                                <span className="block mt-2 font-bold text-red-600">This contract number will be released and reused for the next new contract.</span>
+                            </p>
+                            <div className="flex gap-3">
+                                <button onClick={() => setShowDeleteConfirm(null)}
+                                    className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-gray-700 hover:bg-gray-50 transition-colors font-medium font-sans"
+                                >
+                                    Cancel
+                                </button>
+                                <button onClick={() => handleConfirmHide(showDeleteConfirm)}
+                                    className="flex-[2] px-4 py-2.5 bg-amber-500 text-white rounded-xl hover:bg-amber-600 transition-colors font-medium font-sans"
+                                >
+                                    Confirm & Permanent Hide
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
-            )}
+                )
+            }
+
+            {/* FULL SYSTEM RESET Confirmation Modal */}
+            {
+                showResetConfirm && (
+                    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+                        <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 text-center border-t-8 border-red-600 animate-in fade-in zoom-in duration-200">
+                            <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                                <Trash2 className="w-10 h-10 text-red-600" />
+                            </div>
+                            <h3 className="text-2xl font-black text-gray-900 mb-4 uppercase tracking-tight">
+                                FULL SYSTEM RESET
+                            </h3>
+                            <div className="space-y-4 mb-8">
+                                <div className="p-4 bg-red-50 rounded-2xl border border-red-100">
+                                    <p className="text-red-700 font-bold mb-1">THIS ACTION IS IRREVERSIBLE!</p>
+                                    <p className="text-xs text-red-600/80">Every contract, client profile, and historical record will be permanently deleted from the database.</p>
+                                </div>
+                                <ul className="text-left space-y-2 text-sm text-gray-600 px-4">
+                                    <li className="flex items-center gap-2"><span>❌</span> Delete all contracts</li>
+                                    <li className="flex items-center gap-2"><span>❌</span> Delete all client profiles</li>
+                                    <li className="flex items-center gap-2"><span>🔄</span> Reset IDs to start from 1</li>
+                                </ul>
+                            </div>
+                            <div className="flex flex-col gap-3">
+                                <button onClick={handleConfirmReset}
+                                    className="w-full px-6 py-4 bg-red-600 text-white rounded-2xl hover:bg-red-700 transition-all font-black uppercase tracking-widest text-sm shadow-lg shadow-red-200"
+                                >
+                                    YES, DELETE EVERYTHING
+                                </button>
+                                <button onClick={() => setShowResetConfirm(false)}
+                                    className="w-full px-6 py-4 bg-gray-100 text-gray-700 rounded-2xl hover:bg-gray-200 transition-all font-bold text-sm uppercase tracking-widest"
+                                >
+                                    No, Keep my data
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )
+            }
         </div >
     )
 }

@@ -599,23 +599,23 @@ export default function MapPage() {
           return (
             <div className="flex items-center space-x-2 text-sm text-gray-600 px-2">
               <Building size={14} className="text-purple-600" />
-              <span className="font-medium text-purple-600">Admin-Specific View</span>
-              <span className="text-gray-400">({adminName}'s Properties)</span>
+              <span className="font-medium text-purple-600">{t('map.adminView')}</span>
+              <span className="text-gray-400">({adminName}'s {t('navigation.listings')})</span>
             </div>
           )
         } else if (user?.role === 'super_admin') {
           return (
             <div className="flex items-center space-x-2 text-sm text-gray-600 px-2">
               <Globe size={14} className="text-blue-600" />
-              <span className="font-medium text-blue-600">Global View</span>
-              <span className="text-gray-400">(All Admin Map Data)</span>
+              <span className="font-medium text-blue-600">{t('map.globalView')}</span>
+              <span className="text-gray-400">{t('map.allAdminData')}</span>
               <ChevronRightIcon size={14} className="text-gray-400" />
               <button
                 onClick={() => window.location.href = '/super-admin/admins'}
                 className="text-blue-600 hover:text-blue-700 font-medium flex items-center space-x-1"
               >
                 <Users size={14} />
-                <span>Admin Management</span>
+                <span>{t('navigation.admins')}</span>
               </button>
             </div>
           )
@@ -632,24 +632,24 @@ export default function MapPage() {
               <h1 className="text-lg sm:text-xl font-bold text-text">{t('map.title')}</h1>
               <p className="text-gray-600 text-xs sm:text-sm">
                 {isAddMode
-                  ? 'Click on the map to place a marker'
+                  ? t('map.clickToPlace')
                   : user?.role === 'admin'
-                    ? 'Use the + button to add properties'
-                    : 'View property locations'
+                    ? t('map.usePlusToAdd')
+                    : t('map.viewLocations')
                 }
               </p>
             </div>
           </div>
           <div className="flex items-center justify-between sm:justify-end space-x-4">
             <div className="text-left sm:text-right text-sm">
-              <p className="text-text font-medium">{properties.length} Properties</p>
+              <p className="text-text font-medium">{properties.length === 1 ? t('listings.singlePropertyCount') : t('listings.countSummary', { count: properties.length })}</p>
               <p className="text-gray-500 text-xs">
-                {searchParams.get('adminId') ? 'Admin\'s properties' : user?.role === 'super_admin' ? 'All properties' : 'Your properties'}
+                {searchParams.get('adminId') ? t('map.adminsProperties') : user?.role === 'super_admin' ? t('map.allProperties') : t('map.yourProperties')}
               </p>
             </div>
             {isAddMode && (
               <span className="px-3 py-1 bg-accent text-white text-xs font-medium rounded-full animate-pulse">
-                Add Mode Active
+                {t('map.addModeActive')}
               </span>
             )}
           </div>
@@ -680,7 +680,7 @@ export default function MapPage() {
             <button
               onClick={() => setShowMarkerList(!showMarkerList)}
               className="absolute top-20 right-4 z-[400] bg-white text-gray-700 p-2 rounded-xl shadow-lg hover:bg-gray-100 transition-colors"
-              title={showMarkerList ? 'Hide marker list' : 'Show marker list'}
+              title={showMarkerList ? t('sidebar.close') : t('sidebar.menu')}
             >
               <ListIcon size={18} />
             </button>
@@ -715,11 +715,34 @@ export default function MapPage() {
                 ? 'transform: scale(1.15) translateY(-5px); filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.9));'
                 : 'filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.3));'
 
-              // Color based on active status: Amber for active, strict System Primary for default
-              const baseColor = isHighlighted ? '#D97706' : '#1A2A4C'
+              const getMarkerColor = (status, isHighlighted) => {
+                if (isHighlighted) return '#3B82F6' // Bright Blue for active/highlighted
+                const s = (status || '').toLowerCase()
+                if (s.includes('sold') || s.includes('rented')) return '#B91C1C' // Dark Red for Sold
+                if (s.includes('pending') || s.includes('hold') || s.includes('offer')) return '#D97706' // Dark Orange for Pending
+                return '#1A2A4C' // Dark Navy Blue (System Primary) for Available / Sale / Rent
+              }
 
-              // Centered White House Icon
-              const iconPath = '<path d="M24 16L18 11.5L12 16V23H16V19H20V23H24V16Z" fill="white" />'
+              const getIconPath = (type) => {
+                const t = (type || '').toLowerCase()
+                if (t.includes('house') || t.includes('villa') || t.includes('home')) {
+                  return '<path d="M24 16L18 11.5L12 16V23H16V19H20V23H24V16Z" fill="white" />'
+                }
+                if (t.includes('building') || t.includes('office') || t.includes('commercial')) {
+                  return '<path d="M12 10V24H24V10H12ZM14 13H16V15H14V13ZM14 17H16V19H14V17ZM18 13H20V15H18V13ZM18 17H20V19H18V17Z" fill="white" />'
+                }
+                if (t.includes('apartment') || t.includes('flat')) {
+                  return '<path d="M14 8V24H22V8H14ZM16 11H20V13H16V11ZM16 15H20V17H16V15ZM16 19H20V21H16V19Z" fill="white" />'
+                }
+                if (t.includes('land') || t.includes('lot') || t.includes('farm')) {
+                  return '<path d="M18 10L13 16H16L14 21H22L20 16H23L18 10ZM17 21V24H19V21H17Z" fill="white" />'
+                }
+                // Default pin dot if type is missing or unknown
+                return '<circle cx="18" cy="16" r="4" fill="white" />'
+              }
+
+              const baseColor = getMarkerColor(property.status, isHighlighted)
+              const iconPath = getIconPath(property.type)
 
               // Custom Map Marker HTML (Modern Rounded Teardrop shape)
               const customMarkerHtml = `
@@ -975,7 +998,7 @@ export default function MapPage() {
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center space-x-2">
                 <ListIcon size={18} className="text-primary" />
-                <h3 className="font-semibold text-text">All Markers</h3>
+                <h3 className="font-semibold text-text">{t('map.allMarkers')}</h3>
               </div>
               <span className="bg-primary text-white text-xs font-bold px-2 py-1 rounded-full">
                 {properties.length}
@@ -986,7 +1009,7 @@ export default function MapPage() {
               {properties.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full text-center py-8">
                   <MapPin size={32} className="text-gray-300 mb-2" />
-                  <p className="text-sm text-gray-500">No markers found</p>
+                  <p className="text-sm text-gray-500">{t('map.noMarkersFound')}</p>
                 </div>
               ) : (
                 properties.map((property) => (
@@ -1062,7 +1085,7 @@ export default function MapPage() {
                   {/* Title */}
                   <div className="sm:col-span-2">
                     <label className="block text-sm font-medium text-text mb-1">
-                      Property Title *
+                      {t('forms.propertyTitle')} *
                     </label>
                     <input
                       type="text"
@@ -1070,7 +1093,7 @@ export default function MapPage() {
                       className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
                       value={formData.title}
                       onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                      placeholder="e.g., Modern Villa in Duhok Center"
+                      placeholder={t('forms.titlePlaceholder')}
                     />
                   </div>
 
