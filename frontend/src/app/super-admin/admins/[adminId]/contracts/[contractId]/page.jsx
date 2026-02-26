@@ -170,16 +170,16 @@ export default function AdminContractViewPage() {
                         </button>
                         <div>
                             <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                                Contract Detail (Super Admin)
+                                {t('details')}
                             </h1>
                             <div className="flex items-center gap-2 text-sm text-gray-500">
-                                <span>Super Admin</span>
+                                <span>{t('navigation.admins')}</span>
                                 <span>&gt;</span>
-                                <span className="font-medium text-primary cursor-pointer hover:underline" onClick={() => router.push(`/super-admin/admins/${adminId}`)}>Admin Profile</span>
+                                <span className="font-medium text-primary cursor-pointer hover:underline" onClick={() => router.push(`/super-admin/admins/${adminId}`)}>{t('actions.view')}</span>
                                 <span>&gt;</span>
-                                <span className="font-medium text-primary cursor-pointer hover:underline" onClick={() => router.push(`/super-admin/admins/${adminId}?tab=contracts`)}>Contracts</span>
+                                <span className="font-medium text-primary cursor-pointer hover:underline" onClick={() => router.push(`/super-admin/admins/${adminId}?tab=contracts`)}>{t('navigation.contracts-archive')}</span>
                                 <span>&gt;</span>
-                                <span>Contract View</span>
+                                <span>{t('actions.details')}</span>
                             </div>
                         </div>
                     </div>
@@ -190,14 +190,14 @@ export default function AdminContractViewPage() {
                             className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 hover:bg-gray-200 rounded-xl font-bold transition-all"
                         >
                             <Printer size={18} />
-                            Print
+                            {t('actions.print') || 'Print'}
                         </button>
                         <button
                             onClick={handleDownloadPDF}
                             className="flex items-center gap-2 px-4 py-2 bg-primary text-white hover:bg-primary/90 rounded-xl font-bold transition-all shadow-lg shadow-primary/20"
                         >
                             <Download size={18} />
-                            Download PDF
+                            {t('actions.download') || 'Download PDF'}
                         </button>
                     </div>
                 </div>
@@ -215,14 +215,14 @@ export default function AdminContractViewPage() {
                                     className={`px-6 py-2.5 rounded-xl font-bold text-sm transition-all ${previewTab === 'land' ? 'bg-primary text-white shadow-lg' : 'text-gray-500 hover:bg-gray-50'
                                         }`}
                                 >
-                                    Land Contract (Step 1)
+                                    {t('contracts.step1')}
                                 </button>
                                 <button
                                     onClick={() => setPreviewTab('finance')}
                                     className={`px-6 py-2.5 rounded-xl font-bold text-sm transition-all ${previewTab === 'finance' ? 'bg-primary text-white shadow-lg' : 'text-gray-500 hover:bg-gray-50'
                                         }`}
                                 >
-                                    Finance Receipt (Step 2)
+                                    {t('contracts.step2')}
                                 </button>
                             </div>
                         )}
@@ -393,12 +393,12 @@ export default function AdminContractViewPage() {
                         <div className="bg-white rounded-3xl shadow-lg p-6 border">
                             <h3 className="text-lg font-bold text-gray-900 mb-6 flex items-center gap-2">
                                 <FileText className="text-primary" size={20} />
-                                Contract Metadata
+                                {t('metadata')}
                             </h3>
 
                             <div className="space-y-4">
                                 <div className="p-4 bg-gray-50 rounded-2xl border border-gray-100">
-                                    <p className="text-xs text-gray-500 font-medium mb-1">Created By (Staff)</p>
+                                    <p className="text-xs text-gray-500 font-medium mb-1">{t('createdBy')}</p>
                                     <div className="flex items-center gap-3">
                                         <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center text-primary font-bold">
                                             {admin.name[0].toUpperCase()}
@@ -412,41 +412,41 @@ export default function AdminContractViewPage() {
 
                                 <div className="grid grid-cols-2 gap-4">
                                     <div className="p-4 bg-gray-50 rounded-2xl border border-gray-100">
-                                        <p className="text-xs text-gray-500 font-medium mb-1">Status</p>
+                                        <p className="text-xs text-gray-500 font-medium mb-1">{t('property.status') || 'Status'}</p>
                                         {contract.status === 'hidden' ? (
                                             <span className="text-xs font-black text-red-600 uppercase flex items-center gap-1">
-                                                <AlertCircle size={12} /> Hidden
+                                                <AlertCircle size={12} /> {t('hidden') || 'Hidden'}
                                             </span>
                                         ) : (
                                             <span className="text-xs font-black text-emerald-600 uppercase flex items-center gap-1">
-                                                <CheckCircle2 size={12} /> Active
+                                                <CheckCircle2 size={12} /> {t('active') || 'Active'}
                                             </span>
                                         )}
                                     </div>
                                     <div className="p-4 bg-gray-50 rounded-2xl border border-gray-100">
-                                        <p className="text-xs text-gray-500 font-medium mb-1">Progress</p>
+                                        <p className="text-xs text-gray-500 font-medium mb-1">{t('progress') || 'Progress'}</p>
                                         {contract.financeContract ? (
-                                            <span className="text-xs font-black text-emerald-600 uppercase">Completed</span>
+                                            <span className="text-xs font-black text-emerald-600 uppercase">{t('completed')}</span>
                                         ) : (
-                                            <span className="text-xs font-black text-amber-600 uppercase">Step 1 only</span>
+                                            <span className="text-xs font-black text-amber-600 uppercase">{t('pending')}</span>
                                         )}
                                     </div>
                                 </div>
 
                                 <div className="p-4 bg-gray-50 rounded-2xl border border-gray-100">
-                                    <p className="text-xs text-gray-500 font-medium mb-1">Contract Value</p>
+                                    <p className="text-xs text-gray-500 font-medium mb-1">{t('contracts.totalValue') || 'Contract Value'}</p>
                                     <p className="text-2xl font-black text-gray-900">
                                         ${parseFloat(contract.salePrice || 0).toLocaleString()}
                                     </p>
                                 </div>
 
                                 <div className="p-4 bg-gray-50 rounded-2xl border border-gray-100">
-                                    <p className="text-xs text-gray-500 font-medium mb-1">System Logs</p>
+                                    <p className="text-xs text-gray-500 font-medium mb-1">{t('systemLogs')}</p>
                                     <div className="space-y-3 mt-3">
                                         <div className="flex items-start gap-2">
                                             <div className="w-2 h-2 rounded-full bg-emerald-500 mt-1.5" />
                                             <div className="text-[11px]">
-                                                <p className="font-bold text-gray-700">Contract Generated</p>
+                                                <p className="font-bold text-gray-700">{t('generated')}</p>
                                                 <p className="text-gray-400">{new Date(contract.createdAt || contract.contractDate).toLocaleString()}</p>
                                             </div>
                                         </div>
@@ -454,7 +454,7 @@ export default function AdminContractViewPage() {
                                             <div className="flex items-start gap-2">
                                                 <div className="w-2 h-2 rounded-full bg-emerald-500 mt-1.5" />
                                                 <div className="text-[11px]">
-                                                    <p className="font-bold text-gray-700">Finance Receipt Added</p>
+                                                    <p className="font-bold text-gray-700">{t('financeAdded')}</p>
                                                     <p className="text-gray-400">Step 2 complete</p>
                                                 </div>
                                             </div>
@@ -466,9 +466,9 @@ export default function AdminContractViewPage() {
 
                         <div className="bg-indigo-600 rounded-3xl shadow-lg p-6 text-white overflow-hidden relative group">
                             <div className="relative z-10">
-                                <h4 className="font-black text-lg mb-2">Read-Only Mode</h4>
+                                <h4 className="font-black text-lg mb-2">{t('readOnlyNotice')}</h4>
                                 <p className="text-indigo-100 text-sm leading-relaxed">
-                                    As a Super Admin viewing an individual admin's context, your access is strictly read-only. Editing or hiding contracts is disabled to preserve the audit trail.
+                                    {t('readOnlyDesc')}
                                 </p>
                             </div>
                             <div className="absolute -right-4 -bottom-4 opacity-10 group-hover:scale-110 transition-transform">

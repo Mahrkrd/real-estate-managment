@@ -36,7 +36,8 @@ export default function SaleContractPage() {
   const { user } = useAuthStore()
   const { getPropertyById, archiveProperty } = usePropertyStore()
   const { addContract, getNextContractNumber, updateContract } = useContractStore()
-  const { t, language } = useLanguageStore()
+  const { t, language, tForLang } = useLanguageStore()
+  const [contractLang, setContractLang] = useState(language)
 
   const [property, setProperty] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -44,6 +45,11 @@ export default function SaleContractPage() {
   const [companyLogo, setCompanyLogo] = useState(null)
   const [savedContract, setSavedContract] = useState(null)
   const [activeStep, setActiveStep] = useState(1) // 1: Land, 2: Finance
+
+  // Sync contract language with system language by default
+  useEffect(() => {
+    setContractLang(language)
+  }, [language])
 
   const [financialData, setFinancialData] = useState({
     companyName: '',
@@ -381,7 +387,8 @@ export default function SaleContractPage() {
       witness2: contractData.witness2,
 
       // Notes
-      notes: contractData.notes
+      notes: contractData.notes,
+      contractLang: contractLang // Persist paper language
     }, user?.id)
 
     // keep saved contract
@@ -402,8 +409,8 @@ export default function SaleContractPage() {
       reason: '',
       receiverName: contractData.sellerName || '',
       payerName: contractData.buyerName || '',
-      companyName: contractData.companyName || 'نڤیسیگەها مکتب',
-      companySubtitle: contractData.companySubtitle || 'بو کرین وفرۆتنا ئەرد وخانیا وشقە',
+      companyName: contractData.companyName || t('contracts.companyName'),
+      companySubtitle: contractData.companySubtitle || t('contracts.subtitle'),
       companyPhone1: contractData.companyPhone1 || '',
       companyPhone2: contractData.companyPhone2 || '',
       companyManager: contractData.companyManager || '',
@@ -431,11 +438,11 @@ export default function SaleContractPage() {
 
   const handleFinancialSave = () => {
     if (!financialData.receivedFrom) {
-      alert('هیڤیە ناڤێ کەسێ پارە دای (Payer) بنڤیسە')
+      alert(t('validation.payerRequired'))
       return
     }
     if (!financialData.totalAmount) {
-      alert('هیڤیە کوژمێ پارەی (Total) بنڤیسە')
+      alert(t('validation.amountRequired'))
       return
     }
     setIsSubmitting(true)
@@ -470,6 +477,7 @@ export default function SaleContractPage() {
       buyerSignatureName: financialData.payerName,
       sellerSignatureName: financialData.receiverName,
       notes: financialData.notes,
+      contractLang: contractLang, // Persist paper language
     }
 
     try {
@@ -695,7 +703,7 @@ export default function SaleContractPage() {
                           onChange={(e) => handleInputChange('companyName', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none bg-white text-sm text-right"
                           dir="rtl"
-                          placeholder="نڤیسینگەها مکتب"
+                          placeholder={t('contracts.companyName')}
                         />
                       </div>
                       {/* companyOwner removed per request */}
@@ -727,7 +735,7 @@ export default function SaleContractPage() {
                           onChange={(e) => handleInputChange('companyManager', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none bg-white text-sm text-right"
                           dir="rtl"
-                          placeholder="ئەنس برواری"
+                          placeholder={t('contracts.companyManager')}
                         />
                       </div>
                       <div className="sm:col-span-2">
@@ -751,7 +759,7 @@ export default function SaleContractPage() {
                               type="button"
                               onClick={() => setCompanyLogo(null)}
                               className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                              title="لابردن"
+                              title={t('actions.remove')}
                             >
                               <X className="w-4 h-4" />
                             </button>
@@ -774,7 +782,7 @@ export default function SaleContractPage() {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-gray-600 mb-1.5">ژمارا هەڤبەستێ (ئوتوماتیک)</label>
+                      <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.receiptNo')}</label>
                       <input
                         type="text"
                         value={contractData.contractNumber}
@@ -783,7 +791,7 @@ export default function SaleContractPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-gray-600 mb-1.5">رێکەفت</label>
+                      <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.date')}</label>
                       <input
                         type="date"
                         value={contractData.contractDate}
@@ -807,7 +815,7 @@ export default function SaleContractPage() {
                           value={contractData.sellerName}
                           onChange={(e) => handleInputChange('sellerName', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white text-sm"
-                          placeholder="ناڤێ فروشیاری"
+                          placeholder={t('user.name')}
                         />
                       </div>
                       <div>
@@ -831,13 +839,13 @@ export default function SaleContractPage() {
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">ناڤ *</label>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('user.name')} *</label>
                         <input
                           type="text"
                           value={contractData.buyerName}
                           onChange={(e) => handleInputChange('buyerName', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none bg-white text-sm"
-                          placeholder="ناڤێ بکری"
+                          placeholder={t('user.name')}
                           required
                         />
                       </div>
@@ -902,7 +910,7 @@ export default function SaleContractPage() {
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">جور (جۆری)</label>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('property.type')}</label>
                         <select
                           value={contractData.propertyType}
                           onChange={(e) => handleInputChange('propertyType', e.target.value)}
@@ -1000,7 +1008,7 @@ export default function SaleContractPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">کوژمێ ماین ($)</label>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.remainingAmount')} ($)</label>
                         <input
                           type="number"
                           value={contractData.remainingAmount}
@@ -1009,7 +1017,7 @@ export default function SaleContractPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">دوماهیک ژڤانێ دانی</label>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.deadline')}</label>
                         <input
                           type="date"
                           value={contractData.paymentDeadline}
@@ -1019,7 +1027,7 @@ export default function SaleContractPage() {
                       </div>
                     </div>
                     <div className="mt-3">
-                      <label className="block text-xs font-medium text-gray-600 mb-1">ژڤانێ چۆلکرنێ</label>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.vacateDate')}</label>
                       <input
                         type="date"
                         value={contractData.vacateDate}
@@ -1033,11 +1041,11 @@ export default function SaleContractPage() {
                   <div className="bg-rose-50 rounded-xl p-4 border border-rose-100">
                     <h4 className="text-sm font-semibold text-rose-700 mb-3 flex items-center gap-2">
                       <FileText className="w-4 h-4" />
-                      مەرجێن هەڤبەستێ
+                      {t('contracts.terms')}
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">مەرجێ 2 - بهای لسەر پئکیاتین</label>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.term2Label')}</label>
                         <input
                           type="text"
                           value={contractData.term2Details}
@@ -1048,7 +1056,7 @@ export default function SaleContractPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">مەرجێ 2 - بهای لسەر پئکهاتەن وەک دەسیع بو فروشیاری</label>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.term2Currency')}</label>
                         <input
                           type="text"
                           value={contractData.term2Currency}
@@ -1059,7 +1067,7 @@ export default function SaleContractPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">  مەرجێ 3 - کوژمێ سزایێ بو فروشیاری</label>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.term3Label')}</label>
                         <input
                           type="text"
                           value={contractData.term3Penalty}
@@ -1070,7 +1078,7 @@ export default function SaleContractPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">مەرجێ 5 - خويكێن فروتنێ و مەزاختی</label>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.term5Label')}</label>
                         <input
                           type="text"
                           value={contractData.term5Details}
@@ -1081,7 +1089,7 @@ export default function SaleContractPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">مەرجێ 4 - کوژمێ سزایێ بو بکری</label>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.term4Label')}</label>
                         <input
                           type="text"
                           value={contractData.guarantor}
@@ -1092,7 +1100,7 @@ export default function SaleContractPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">مەرجێ 7 - رێژا دەلالیێ</label>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.term7Percent')}</label>
                         <input
                           type="text"
                           value={contractData.commissionPercent}
@@ -1102,7 +1110,7 @@ export default function SaleContractPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">مەرجێ 7 - ناڤێ دەلالی</label>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.term7Broker')}</label>
                         <input
                           type="text"
                           value={contractData.brokerName}
@@ -1113,7 +1121,7 @@ export default function SaleContractPage() {
                         />
                       </div>
                       <div className="sm:col-span-2">
-                        <label className="block text-xs font-medium text-gray-600 mb-1">مەرجێ 9 - کریا هەیڤانە</label>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.term9Label')}</label>
                         <input
                           type="text"
                           value={contractData.witnessDetails}
@@ -1130,11 +1138,11 @@ export default function SaleContractPage() {
                   <div className="bg-indigo-50 rounded-xl p-4 border border-indigo-100">
                     <h4 className="text-sm font-semibold text-indigo-700 mb-3 flex items-center gap-2">
                       <User className="w-4 h-4" />
-                      ناڤێن ئیمزاکەران
+                      {t('contracts.signatures')}
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">ناڤ ونیمزا فروشیاری</label>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.sellerSig')}</label>
                         <input
                           type="text"
                           value={contractData.sellerSignatureName}
@@ -1145,7 +1153,7 @@ export default function SaleContractPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">ناڤ ونیمزا بکری</label>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.buyerSig')}</label>
                         <input
                           type="text"
                           value={contractData.buyerSignatureName}
@@ -1156,7 +1164,7 @@ export default function SaleContractPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">شاهید 1</label>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.witness1')}</label>
                         <input
                           type="text"
                           value={contractData.witness1}
@@ -1167,7 +1175,7 @@ export default function SaleContractPage() {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">شاهید 2</label>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.witness2')}</label>
                         <input
                           type="text"
                           value={contractData.witness2}
@@ -1182,7 +1190,7 @@ export default function SaleContractPage() {
 
                   {/* Notes */}
                   <div>
-                    <label className="block text-sm font-medium text-gray-600 mb-1.5">تێبینیێن دی</label>
+                    <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.notes')}</label>
                     <textarea
                       value={contractData.notes}
                       onChange={(e) => handleInputChange('notes', e.target.value)}
@@ -1202,9 +1210,25 @@ export default function SaleContractPage() {
                 <div className="bg-gray-50 px-6 py-3 border-b flex items-center justify-between">
                   <h2 className="font-semibold text-gray-700 flex items-center gap-2">
                     <FileText className="w-4 h-4 text-emerald-600" />
-                    پێشبینینا هەڤبەستێ
+                    {t('contracts.previewTitle')}
                   </h2>
-                  <span className="text-xs text-gray-500">پێشبینینا زیندی</span>
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-1.5 bg-white border border-gray-200 rounded-lg px-2 py-1 shadow-sm">
+                      <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{t('contracts.paperLanguage')}:</span>
+                      <select
+                        value={contractLang}
+                        onChange={(e) => setContractLang(e.target.value)}
+                        className="text-xs font-bold text-primary focus:outline-none bg-transparent cursor-pointer"
+                      >
+                        <option value="badini">Badini</option>
+                        <option value="sorani">Sorani</option>
+                        <option value="en">English</option>
+                        <option value="ar">Arabic</option>
+                        <option value="tr">Turkish</option>
+                      </select>
+                    </div>
+                    <span className="text-xs text-gray-500">{t('contracts.livePreview')}</span>
+                  </div>
                 </div>
 
                 <div className="p-4 max-h-[calc(100vh-200px)] overflow-y-auto">
@@ -1221,11 +1245,10 @@ export default function SaleContractPage() {
                             {/* Right Side - Company Info */}
                             <div className="flex-1 text-right">
                               <div className="flex items-center gap-1.5 mb-1">
-                                <span className="text-[9.5pt] font-medium text-black">{t('dashboard.logo')}</span>
-                                <span className="text-[9.5pt] font-bold text-blue-900">{contractData.companyName || t('contracts.companyName')}</span>
+                                <span className="text-[9.5pt] font-bold text-blue-900">{contractData.companyName || tForLang(contractLang, 'contracts.companyName')}</span>
                               </div>
-                              <p className="text-[9.5pt] text-black font-medium mt-0.5">{t('contracts.template.subtitle')}</p>
-                              <p className="text-[9.5pt] text-black mt-0.5">{t('contracts.template.manager')} <span className="text-blue-900 font-bold">{contractData.companyManager || t('contracts.companyManager')}</span></p>
+                              <p className="text-[9.5pt] text-black font-medium mt-0.5">{tForLang(contractLang, 'contracts.template.subtitle')}</p>
+                              <p className="text-[9.5pt] text-black mt-0.5">{tForLang(contractLang, 'contracts.template.manager')} <span className="text-blue-900 font-bold">{contractData.companyManager || tForLang(contractLang, 'contracts.companyManager')}</span></p>
                             </div>
 
                             {/* Center - Logo Space */}
@@ -1245,7 +1268,7 @@ export default function SaleContractPage() {
                             <div className="flex-1 text-left">
                               <div className="text-blue-900 font-bold text-sm tracking-wide font-mono leading-tight mb-1">{contractData.companyPhone1 || ''}</div>
                               <div className="text-blue-900 font-bold text-sm tracking-wide font-mono leading-tight mb-1">{contractData.companyPhone2 || ''}</div>
-                              <div className="text-blue-900 text-[9.5pt] mt-1 font-medium">{contractData.companyAddress || t('contracts.address')}</div>
+                              <div className="text-blue-900 text-[9.5pt] mt-1 font-medium">{contractData.companyAddress || tForLang(contractLang, 'contracts.address')}</div>
                               <div className="text-blue-900 text-[9.5pt] mt-0.5 font-mono">{contractData.contractNumber || 'ژ. 2026-1'}</div>
                             </div>
                           </div>
@@ -1259,26 +1282,22 @@ export default function SaleContractPage() {
                           <div className="flex gap-4 text-xs">
                             <label className="flex items-center gap-1">
                               <input type="checkbox" checked={contractData.unitType === 'donum'} readOnly className="w-3.5 h-3.5 accent-black" />
-                              <span className="font-medium">{t('contracts.donum')}</span>
+                              <span className="font-medium">{tForLang(contractLang, 'contracts.donum')}</span>
                             </label>
                             <label className="flex items-center gap-1">
                               <input type="checkbox" checked={contractData.unitType === 'nolk'} readOnly className="w-3.5 h-3.5 accent-black" />
-                              <span className="font-medium">{t('contracts.nolk')}</span>
+                              <span className="font-medium">{tForLang(contractLang, 'contracts.nolk')}</span>
                             </label>
                             <label className="flex items-center gap-1">
                               <input type="checkbox" checked={contractData.unitType === 'meter'} readOnly className="w-3.5 h-3.5 accent-black" />
-                              <span className="font-medium">{t('contracts.meter')}</span>
+                              <span className="font-medium">{tForLang(contractLang, 'contracts.meter')}</span>
                             </label>
                           </div>
 
-                          {/* Title Box */}
-                          <div className="px-4 py-1 bg-white">
-                            <span className="text-black font-bold text-lg">{t('contracts.template.agreementTitle') || t('contracts.title')}</span>
-                          </div>
 
                           {/* Date */}
                           <div className="flex items-center gap-1 text-sm font-medium">
-                            <span>{t('contracts.template.date')}</span>
+                            <span>{tForLang(contractLang, 'contracts.template.date')}</span>
                             <span className="border-b border-gray-400 px-1 min-w-[15pt] text-center text-blue-900 font-bold">{contractData.contractDate ? new Date(contractData.contractDate).getDate() : '....'}</span>
                             <span>/</span>
                             <span className="border-b border-gray-400 px-1 min-w-[15pt] text-center text-blue-900 font-bold">{contractData.contractDate ? new Date(contractData.contractDate).getMonth() + 1 : '....'}</span>
@@ -1293,41 +1312,41 @@ export default function SaleContractPage() {
 
                         {/* Seller Info Row */}
                         <div className="flex items-center gap-2 mb-2">
-                          <span className="font-bold text-sm">{t('contracts.seller')} :</span>
+                          <span className="font-bold text-sm">{tForLang(contractLang, 'contracts.seller')} :</span>
                           <span className="flex-1 border-b border-dotted border-gray-500 min-h-[13.5pt] px-1 text-blue-900 font-bold text-sm">{contractData.sellerName || '............................................................'}</span>
-                          <span className="font-medium">{t('contracts.phone')} :</span>
+                          <span className="font-medium">{tForLang(contractLang, 'contracts.phone')} :</span>
                           <span className="w-32 border-b border-dotted border-gray-500 px-1 text-left text-blue-900 font-bold" dir="ltr">{contractData.sellerPhone || '..........................'}</span>
                         </div>
 
                         {/* Buyer Info Row */}
                         <div className="flex items-center gap-2 mb-3">
-                          <span className="font-bold text-sm">{t('contracts.buyer')} :</span>
+                          <span className="font-bold text-sm">{tForLang(contractLang, 'contracts.buyer')} :</span>
                           <span className="flex-1 border-b border-dotted border-gray-500 min-h-[13.5pt] px-1 mr-4 text-blue-900 font-bold text-sm">{contractData.buyerName || '............................................................'}</span>
-                          <span className="font-medium">{t('contracts.phone')} :</span>
+                          <span className="font-medium">{tForLang(contractLang, 'contracts.phone')} :</span>
                           <span className="w-32 border-b border-dotted border-gray-500 px-1 text-left text-blue-900 font-bold" dir="ltr">{contractData.buyerPhone || '..........................'}</span>
                         </div>
 
                         {/* Notice Line */}
                         <div className="text-[11pt] text-gray-600 mb-3 leading-tight">
-                          {t('contracts.template.agreementNotice')}
+                          {tForLang(contractLang, 'contracts.template.agreementNotice')}
                         </div>
 
                         {/* Property Details Table */}
                         <div className="mb-2">
                           <p className="text-[9.5pt] font-medium mb-3">
-                            {t('contracts.template.propertyClause')}
+                            {tForLang(contractLang, 'contracts.template.propertyClause')}
                           </p>
                           <div className="border border-gray-400">
                             <table className="w-full text-[9.5pt] border-collapse">
                               <thead className="bg-gray-100">
                                 <tr>
-                                  <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{t('contracts.template.propertyTable.type')}</th>
-                                  <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{t('contracts.template.propertyTable.houseNo')}</th>
-                                  <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{t('contracts.template.propertyTable.chain')}</th>
-                                  <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{t('contracts.template.propertyTable.district')}</th>
-                                  <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{t('contracts.template.propertyTable.parcel')}</th>
-                                  <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{t('contracts.template.propertyTable.sectorNo')}</th>
-                                  <th className="pb-3 pt-0 px-1 font-bold">{t('contracts.template.propertyTable.sectorName')}</th>
+                                  <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.type')}</th>
+                                  <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.houseNo')}</th>
+                                  <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.chain')}</th>
+                                  <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.district')}</th>
+                                  <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.parcel')}</th>
+                                  <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.sectorNo')}</th>
+                                  <th className="pb-3 pt-0 px-1 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.sectorName')}</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -1347,35 +1366,35 @@ export default function SaleContractPage() {
 
                         {/* Contract Terms - 9 Terms with Dotted Input Lines */}
                         <div className="text-[9.5pt] leading-[1.6] space-y-1 mb-3">
-                          <p>{t('contracts.template.term2', { price: contractData.term2Details || '................................', deposit: contractData.term2Currency || '..................' })}</p>
-                          <p className="pr-4">{t('contracts.template.term2Part2')}</p>
+                          <p>{tForLang(contractLang, 'contracts.template.term2', { price: contractData.term2Details || '................................', deposit: contractData.term2Currency || '..................' })}</p>
+                          <p className="pr-4">{tForLang(contractLang, 'contracts.template.term2Part2')}</p>
 
-                          <p>{t('contracts.template.term3', { penalty: contractData.term3Penalty || '..................' })}</p>
+                          <p>{tForLang(contractLang, 'contracts.template.term3', { penalty: contractData.term3Penalty || '..................' })}</p>
 
-                          <p>{t('contracts.template.term4', { penalty: contractData.guarantor || '..............................' })}</p>
+                          <p>{tForLang(contractLang, 'contracts.template.term4', { penalty: contractData.guarantor || '..............................' })}</p>
 
-                          <p>{t('contracts.template.term5', { person: contractData.term5Details || '................................' })}</p>
+                          <p>{tForLang(contractLang, 'contracts.template.term5', { person: contractData.term5Details || '................................' })}</p>
 
-                          <p>{t('contracts.template.term6')}</p>
+                          <p>{tForLang(contractLang, 'contracts.template.term6')}</p>
 
-                          <p>{t('contracts.template.term7', { percent: contractData.commissionPercent || '........', name: contractData.brokerName || '.....................' })}</p>
+                          <p>{tForLang(contractLang, 'contracts.template.term7', { percent: contractData.commissionPercent || '........', name: contractData.brokerName || '.....................' })}</p>
 
-                          <p>{t('contracts.template.term8', { date: contractData.vacateDate ? formatDate(contractData.vacateDate) : '......../......../20........' })}</p>
+                          <p>{tForLang(contractLang, 'contracts.template.term8', { date: contractData.vacateDate ? formatDate(contractData.vacateDate) : '......../......../20........' })}</p>
 
-                          <p>{t('contracts.template.term9', { rent: contractData.witnessDetails || '..................' })}</p>
+                          <p>{tForLang(contractLang, 'contracts.template.term9', { rent: contractData.witnessDetails || '..................' })}</p>
                         </div>
 
                         {/* Important Notice */}
                         <div className="text-[9.5pt] mb-1 p-1 pb-2 bg-gray-50 border border-gray-300 rounded flex justify-center flex-col">
-                          <div className="flex gap-1 -mt-2"><span className="font-bold text-black">{t('contracts.template.noteLabel')}</span>
-                            <span className="text-gray-700">{t('contracts.template.validityNote')}</span></div>
+                          <div className="flex gap-1 -mt-2"><span className="font-bold text-black">{tForLang(contractLang, 'contracts.template.noteLabel')}</span>
+                            <span className="text-gray-700">{tForLang(contractLang, 'contracts.template.validityNote')}</span></div>
                         </div>
 
                         {/* Additional Notes */}
                         {contractData.notes && (
                           <div className="text-[9.5pt] mb-3 p-2.5 pt-1 bg-gray-50 border border-gray-300 rounded">
                             <div className="-mt-2">
-                              <div className="font-bold text-black mb-1">تئبینی :</div>
+                              <div className="font-bold text-black mb-1">{tForLang(contractLang, 'contracts.template.noteLabel')}</div>
                               <pre className="text-gray-700 font-sans text-[9.5pt] whitespace-pre-wrap break-words leading-[1.5em] h-[6.2em] overflow-hidden block">{contractData.notes}</pre>
                             </div>
                           </div>
@@ -1387,22 +1406,22 @@ export default function SaleContractPage() {
                             <tr>
                               {/* Seller */}
                               <td className="w-1/4 text-right align-top px-2 break-words">
-                                <p className="font-bold mb-1">{t('contracts.template.sellerSig')}</p>
+                                <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.template.sellerSig')}</p>
                                 <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{contractData.sellerSignatureName || ''}</p>
                               </td>
                               {/* Witness 1 */}
                               <td className="w-1/4 text-center align-top px-2 break-words">
-                                <p className="font-bold mb-1">{t('contracts.template.witness1Sig')}</p>
+                                <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.template.witness1Sig')}</p>
                                 <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{contractData.witness1 || ''}</p>
                               </td>
                               {/* Witness 2 */}
                               <td className="w-1/4 text-center align-top px-2 break-words">
-                                <p className="font-bold mb-1">{t('contracts.template.witness2Sig')}</p>
+                                <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.template.witness2Sig')}</p>
                                 <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{contractData.witness2 || ''}</p>
                               </td>
                               {/* Buyer */}
                               <td className="w-1/4 text-left align-top px-2 break-words">
-                                <p className="font-bold mb-1">{t('contracts.template.buyerSig')}</p>
+                                <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.template.buyerSig')}</p>
                                 <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{contractData.buyerSignatureName || ''}</p>
                               </td>
                             </tr>
@@ -1476,12 +1495,12 @@ export default function SaleContractPage() {
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.date')} (Date)</label>
+                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.date')}</label>
                       <input type="date" value={financialData.receiptDate} onChange={e => handleFinancialInput('receiptDate', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none" />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.receiptNo')} (No.)</label>
+                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.receiptNo')}</label>
                       <input type="text" value={financialData.contractNumber} readOnly
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-50 text-gray-600 cursor-not-allowed font-mono text-center" />
                     </div>
@@ -1489,19 +1508,19 @@ export default function SaleContractPage() {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.payerName')} (Payer Name)</label>
+                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.payerName')}</label>
                       <input type="text" value={financialData.payerName} onChange={e => handleFinancialInput('payerName', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.receiverName')} (Receiver Name)</label>
+                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.receiverName')}</label>
                       <input type="text" value={financialData.receiverName} onChange={e => handleFinancialInput('receiverName', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.receivedFrom')} (Received From)</label>
+                    <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.receivedFrom')}</label>
                     <input type="text" value={financialData.receivedFrom} onChange={e => handleFinancialInput('receivedFrom', e.target.value)}
                       placeholder={t('contracts.payerName')}
                       className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
@@ -1509,45 +1528,45 @@ export default function SaleContractPage() {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.totalAmount')} (Total)</label>
+                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.totalAmount')}</label>
                       <input type="number" value={financialData.totalAmount} onChange={e => handleFinancialInput('totalAmount', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none font-mono" />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.currency')} (Currency)</label>
+                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.currency')}</label>
                       <select
                         value={financialData.currencyType || t('contracts.dollar')}
                         onChange={(e) => handleFinancialInput('currencyType', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none font-bold text-right"
                       >
-                        <option value={t('contracts.dollar')}>{t('contracts.dollar')} (USD)</option>
-                        <option value={t('contracts.dinar')}>{t('contracts.dinar')} (IQD)</option>
+                        <option value={t('contracts.dollar')}>{t('contracts.dollar')}</option>
+                        <option value={t('contracts.dinar')}>{t('contracts.dinar')}</option>
                       </select>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.cashAmount')} (Cash)</label>
+                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.cashAmount')}</label>
                       <input type="number" value={financialData.cashAmount} onChange={e => handleFinancialInput('cashAmount', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none font-mono" />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.remainingAmount')} (Remain)</label>
+                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.remainingAmount')}</label>
                       <input type="number" value={financialData.remainingAmount} readOnly
                         className="w-full px-3 py-2 border border-red-100 rounded-lg text-sm bg-red-50 text-red-600 font-bold font-mono" />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.paymentPurpose')} (Purpose)</label>
+                    <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.paymentPurpose')}</label>
                     <input type="text" value={financialData.paymentPurpose} onChange={e => handleFinancialInput('paymentPurpose', e.target.value)}
                       placeholder={t('contracts.paymentPurpose')}
                       className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.reason')} (Reason)</label>
+                    <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.reason')}</label>
                     <input type="text" value={financialData.reason} onChange={e => handleFinancialInput('reason', e.target.value)}
                       placeholder={t('contracts.reason')}
                       className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
@@ -1592,7 +1611,7 @@ export default function SaleContractPage() {
 
                 <div className="overflow-hidden bg-gray-200 p-4 sm:p-6 flex justify-center custom-scrollbar max-h-[600px] border-t border-b border-gray-300 relative">
                   <div ref={contractPreviewRef} className="shadow-2xl bg-white shrink-0 flex flex-col items-center" style={{ width: '210mm', height: '297mm', transform: 'scale(0.6)', transformOrigin: 'top center', marginBottom: '-118.8mm', paddingTop: '3px' }}>
-                    <FinancialReceiptA5 contract={{ ...financialData, companyLogo }} />
+                    <FinancialReceiptA5 contract={{ ...financialData, companyLogo }} lang={contractLang} />
                   </div>
                 </div>
 

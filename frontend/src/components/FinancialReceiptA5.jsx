@@ -1,8 +1,11 @@
 import React from 'react'
 import { useLanguageStore } from '../lib/data'
 
-export default function FinancialReceiptA5({ contract }) {
-    const { t } = useLanguageStore()
+export default function FinancialReceiptA5({ contract, lang }) {
+    const { tForLang, language } = useLanguageStore()
+    const currentLang = lang || language
+
+    const t = (key, replacements) => tForLang(currentLang, key, replacements)
 
     const formatDate = (dateStr) => {
         if (!dateStr) return '___  /  ___  /  ___'
@@ -95,7 +98,7 @@ export default function FinancialReceiptA5({ contract }) {
                         )}
                     </div>
                     <div style={{ fontSize: '22px', fontWeight: '900', color: '#B91C1C', marginBottom: '2px' }}>
-                        {contract.companyName || t('dashboard.logo')}
+                        {contract.companyName || ''}
                     </div>
                     {contract.companySubtitle && (
                         <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#1E3A8A', marginBottom: '4px' }}>
@@ -153,7 +156,7 @@ export default function FinancialReceiptA5({ contract }) {
                     </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'flex-end', marginBottom: '4px' }}>
-                    <span style={{ whiteSpace: 'nowrap', marginLeft: '6px' }}>{t('contracts.purpose')} :</span>
+                    <span style={{ whiteSpace: 'nowrap', marginLeft: '6px' }}>{t('contracts.paymentPurpose')} :</span>
                     <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#1E3A8A', paddingBottom: '2px', textAlign: 'right', paddingRight: '10px' }}>
                         {contract.paymentPurpose || ''}
                     </div>

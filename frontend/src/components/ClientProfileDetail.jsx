@@ -566,7 +566,8 @@ export default function ClientProfileDetail({ clientId }) {
             </div>
           </div>
         </div>
-      )}
+      )
+      }
     </div>
   )
 }

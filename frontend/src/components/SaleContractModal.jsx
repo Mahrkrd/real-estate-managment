@@ -1,12 +1,12 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import { 
-  X, 
-  FileText, 
-  Eye, 
-  ArrowLeft, 
-  Printer, 
+import {
+  X,
+  FileText,
+  Eye,
+  ArrowLeft,
+  Printer,
   Download,
   Building2,
   Phone,
@@ -18,28 +18,28 @@ import {
   CheckCircle2
 } from 'lucide-react'
 
-export default function SaleContractModal({ 
-  isOpen, 
-  onClose, 
-  property, 
-  onSubmit 
+export default function SaleContractModal({
+  isOpen,
+  onClose,
+  property,
+  onSubmit
 }) {
   const [step, setStep] = useState(1) // 1: form, 2: preview
   const contractRef = useRef(null)
-  
+
   const [contractData, setContractData] = useState({
     // Contract Info
     contractNumber: `${new Date().getFullYear()}-${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`,
     contractDate: new Date().toISOString().split('T')[0],
-    
+
     // Seller Info (from property)
     sellerName: property?.ownerName || '',
     sellerPhone: property?.ownerPhone || '',
-    
+
     // Buyer Info
     buyerName: '',
     buyerPhone: '',
-    
+
     // Property Details
     propertyType: property?.type || 'House',
     houseNumber: property?.areaNumber || '',
@@ -49,13 +49,13 @@ export default function SaleContractModal({
     registrationNumber: '',
     areaDonum: '',
     areaMeter: property?.area || '',
-    
+
     // Sale Info
     salePrice: property?.price || '',
     paidAmount: '',
     remainingAmount: '',
     paymentDeadline: '',
-    
+
     // Additional Terms
     notes: ''
   })
@@ -63,14 +63,14 @@ export default function SaleContractModal({
   const handleInputChange = (field, value) => {
     setContractData(prev => {
       const newData = { ...prev, [field]: value }
-      
+
       // Auto-calculate remaining amount
       if (field === 'salePrice' || field === 'paidAmount') {
         const sale = parseFloat(field === 'salePrice' ? value : newData.salePrice) || 0
         const paid = parseFloat(field === 'paidAmount' ? value : newData.paidAmount) || 0
         newData.remainingAmount = Math.max(0, sale - paid).toString()
       }
-      
+
       return newData
     })
   }
@@ -78,7 +78,7 @@ export default function SaleContractModal({
   const handlePrint = () => {
     const printContent = contractRef.current
     const printWindow = window.open('', '_blank')
-    
+
     printWindow.document.write(`
       <!DOCTYPE html>
       <html dir="rtl" lang="ku">
@@ -102,10 +102,10 @@ export default function SaleContractModal({
         </body>
       </html>
     `)
-    
+
     printWindow.document.close()
     printWindow.focus()
-    
+
     setTimeout(() => {
       printWindow.print()
       printWindow.close()
@@ -124,10 +124,10 @@ export default function SaleContractModal({
 
   if (!isOpen) return null
 
-  const isFormValid = contractData.buyerName && 
-                       contractData.buyerPhone && 
-                       contractData.salePrice && 
-                       contractData.paidAmount
+  const isFormValid = contractData.buyerName &&
+    contractData.buyerPhone &&
+    contractData.salePrice &&
+    contractData.paidAmount
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
@@ -136,8 +136,8 @@ export default function SaleContractModal({
         <div className="bg-gradient-to-r from-emerald-600 to-emerald-700 px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             {step === 2 && (
-              <button 
-                onClick={() => setStep(1)} 
+              <button
+                onClick={() => setStep(1)}
                 className="p-1.5 hover:bg-white/20 rounded-lg transition-colors"
               >
                 <ArrowLeft className="w-5 h-5 text-white" />
@@ -153,8 +153,8 @@ export default function SaleContractModal({
               </p>
             </div>
           </div>
-          <button 
-            onClick={onClose} 
+          <button
+            onClick={onClose}
             className="p-2 hover:bg-white/20 rounded-lg transition-colors"
           >
             <X className="w-5 h-5 text-white" />
@@ -164,16 +164,14 @@ export default function SaleContractModal({
         {/* Step Indicator */}
         <div className="px-6 py-3 bg-gray-50 border-b flex items-center justify-center gap-8">
           <div className={`flex items-center gap-2 ${step >= 1 ? 'text-emerald-600' : 'text-gray-400'}`}>
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-              step >= 1 ? 'bg-emerald-600 text-white' : 'bg-gray-200 text-gray-500'
-            }`}>1</div>
+            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${step >= 1 ? 'bg-emerald-600 text-white' : 'bg-gray-200 text-gray-500'
+              }`}>1</div>
             <span className="font-medium text-sm">Fill Details</span>
           </div>
           <div className={`w-16 h-0.5 ${step >= 2 ? 'bg-emerald-600' : 'bg-gray-200'}`} />
           <div className={`flex items-center gap-2 ${step >= 2 ? 'text-emerald-600' : 'text-gray-400'}`}>
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-              step >= 2 ? 'bg-emerald-600 text-white' : 'bg-gray-200 text-gray-500'
-            }`}>2</div>
+            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${step >= 2 ? 'bg-emerald-600 text-white' : 'bg-gray-200 text-gray-500'
+              }`}>2</div>
             <span className="font-medium text-sm">Preview & Print</span>
           </div>
         </div>
@@ -181,14 +179,14 @@ export default function SaleContractModal({
         {/* Content */}
         <div className="flex-1 overflow-y-auto p-6">
           {step === 1 ? (
-            <ContractForm 
-              data={contractData} 
+            <ContractForm
+              data={contractData}
               onChange={handleInputChange}
               property={property}
             />
           ) : (
-            <ContractPreview 
-              data={contractData} 
+            <ContractPreview
+              data={contractData}
               property={property}
               ref={contractRef}
             />
@@ -203,7 +201,7 @@ export default function SaleContractModal({
           >
             Cancel
           </button>
-          
+
           {step === 1 ? (
             <button
               onClick={() => setStep(2)}
@@ -532,10 +530,6 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
           </div>
         </div>
 
-        {/* Contract Title */}
-        <div className="bg-emerald-600 py-2 text-center">
-          <h2 className="text-xl font-bold text-white">هەڤبەستا فروتنێ - Sale Contract</h2>
-        </div>
 
         {/* Contract Info */}
         <div className="p-6" dir="rtl">

@@ -33,7 +33,10 @@ export const useLanguageStore = create((set, get) => {
     },
     t: (key, replacements = {}) => {
       const state = get()
-      const currentTranslations = translations[state.language] || translations.en
+      return state.tForLang(state.language, key, replacements)
+    },
+    tForLang: (lang, key, replacements = {}) => {
+      const currentTranslations = translations[lang] || translations.en
 
       // Support nested keys with dot notation (e.g., 'property.bedrooms')
       const keys = key.split('.')

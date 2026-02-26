@@ -4,6 +4,7 @@ import './globals.css'
 import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { useAuthStore } from '../lib/auth'
+import { useLanguageStore } from '../lib/data'
 import Sidebar from '../components/Sidebar'
 import TopBar from '../components/TopBar'
 import AccessDenied from '../components/AccessDenied'
@@ -18,8 +19,8 @@ export default function RootLayout({ children }) {
   const { language } = useLanguageStore()
   const [isMounted, setIsMounted] = useState(false)
 
-  const isRtl = ['ar', 'sorani', 'badini'].includes(language)
-  const dir = isRtl ? 'rtl' : 'ltr'
+  // Layout is fixed to LTR as per user request
+  const dir = 'ltr'
 
   // Step 1: Hydrate auth from localStorage ONCE on mount
   useEffect(() => {

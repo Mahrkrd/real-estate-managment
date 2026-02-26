@@ -1,7 +1,8 @@
 {
-  "/clients/page": "app/clients/page.js",
-  "/favorites/page": "app/favorites/page.js",
-  "/map/page": "app/map/page.js",
-  "/listings/page": "app/listings/page.js",
-  "/listings/sale/[id]/page": "app/listings/sale/[id]/page.js"
+  "/dashboard/page": "app/dashboard/page.js",
+  "/login/page": "app/login/page.js",
+  "/listings/sale/[id]/page": "app/listings/sale/[id]/page.js",
+  "/super-admin/admins/page": "app/super-admin/admins/page.js",
+  "/contracts-archive/page": "app/contracts-archive/page.js",
+  "/super-admin/admins/[adminId]/page": "app/super-admin/admins/[adminId]/page.js"
 }

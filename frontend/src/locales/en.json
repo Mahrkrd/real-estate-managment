@@ -300,6 +300,7 @@
     "title": "Sale Contract",
     "receiptTitle": "Payment Receipt",
     "previewTitle": "Contract Preview",
+    "paperLanguage": "Contract Paper Language",
     "livePreview": "Live Preview",
     "step1": "Step 1: Land Contract",
     "step2": "Step 2: Finance Receipt",
@@ -385,8 +386,9 @@
     "payerName": "Payer Name",
     "receiverName": "Receiver Name",
     "receivedFrom": "Received From",
-    "paymentPurpose": "Payment Purpose",
+    "purpose": "Purpose",
     "reason": "Reason",
+    "paymentPurpose": "Payment Purpose",
     "totalAmount": "Total Amount",
     "cashAmount": "Cash Amount",
     "saveAndFinish": "Save Receipt and Finish",
@@ -407,7 +409,8 @@
     "step2PromptDesc": "A professional deal usually includes a matching Finance Receipt. Would you like to complete Step 2 now?",
     "remainingAmount": "Remaining Amount",
     "messages": {
-      "saveFailed": "Save failed, please try again"
+      "saveFailed": "Save failed, please try again",
+      "fillRequired": "Please fill all required fields"
     },
     "validation": {
       "payerRequired": "Please enter the payer name",
