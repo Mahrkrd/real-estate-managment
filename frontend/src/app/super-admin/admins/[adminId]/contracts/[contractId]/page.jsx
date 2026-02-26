@@ -250,7 +250,7 @@ export default function AdminContractViewPage() {
                                                                 {contract.contractNumber || contract.id}
                                                             </span>
                                                         </div>
-                                                        <div className="flex gap-4 text-xs font-bold text-black" dir="rtl">
+                                                        <div className="flex gap-4 text-xs font-bold text-black" dir={language === 'en' ? 'ltr' : 'rtl'}>
                                                             <div className="flex items-center gap-1">
                                                                 <div className={`w-3.5 h-3.5 border border-black flex items-center justify-center ${contract.unitType === 'donum' ? 'bg-black' : ''}`}>
                                                                     {contract.unitType === 'donum' && <div className="w-1.5 h-1.5 bg-white" />}
@@ -295,7 +295,7 @@ export default function AdminContractViewPage() {
                                                 </div>
 
                                                 {/* Main content in Kurdish */}
-                                                <div className="text-right space-y-4" dir="rtl">
+                                                <div className="text-right space-y-4" dir={language === 'en' ? 'ltr' : 'rtl'}>
                                                     <div className="flex items-center gap-2">
                                                         <span className="font-bold">فروشیار :</span>
                                                         <span className="flex-1 border-b border-dotted border-gray-500 text-blue-900 font-bold px-2">{contract.sellerName}</span>

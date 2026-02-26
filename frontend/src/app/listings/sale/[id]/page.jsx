@@ -702,7 +702,7 @@ export default function SaleContractPage() {
                           value={contractData.companyName}
                           onChange={(e) => handleInputChange('companyName', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none bg-white text-sm text-right"
-                          dir="rtl"
+                          dir={contractLang === 'en' ? 'ltr' : 'rtl'}
                           placeholder={t('contracts.companyName')}
                         />
                       </div>
@@ -1197,7 +1197,7 @@ export default function SaleContractPage() {
                       rows={3}
                       className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none resize-none text-sm"
                       placeholder="هەر مەرجەکێ دی..."
-                      dir="rtl"
+                      dir={contractLang === 'en' ? 'ltr' : 'rtl'}
                     />
                   </div>
                 </div>
@@ -1239,7 +1239,7 @@ export default function SaleContractPage() {
                       style={{ position: 'relative', fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif", fontSize: '9.5pt', lineHeight: 1.45, color: '#0f172a', width: '210mm', height: '297mm', overflow: 'hidden', fontWeight: 600 }}>
 
                       {/* Header - Simple White Design (matches Contract Archive exactly) */}
-                      <div className="bg-white text-black border-b-2 border-black" dir="rtl">
+                      <div className="bg-white text-black border-b-2 border-black" dir={contractLang === 'en' ? 'ltr' : 'rtl'}>
                         <div className="py-3">
                           <div className="flex items-center justify-between">
                             {/* Right Side - Company Info */}
@@ -1276,7 +1276,7 @@ export default function SaleContractPage() {
                       </div>
 
                       {/* Contract Title Row - Simple B&W (matches Contract Archive) */}
-                      <div className="pt-2 pb-25 border-gray-300" dir="rtl">
+                      <div className="pt-2 pb-25 border-gray-300" dir={contractLang === 'en' ? 'ltr' : 'rtl'}>
                         <div className="flex justify-between items-center">
                           {/* Unit Type Checkboxes */}
                           <div className="flex gap-4 text-xs">
@@ -1308,7 +1308,7 @@ export default function SaleContractPage() {
                       </div>
 
                       {/* Main Content */}
-                      <div className="py-3 text-[9.5pt] leading-relaxed" dir="rtl">
+                      <div className="py-3 text-[9.5pt] leading-relaxed" dir={contractLang === 'en' ? 'ltr' : 'rtl'}>
 
                         {/* Seller Info Row */}
                         <div className="flex items-center gap-2 mb-2">
@@ -1401,7 +1401,7 @@ export default function SaleContractPage() {
                         )}
 
                         {/* Signatures Section - 4 columns (matches Contract Archive exactly) */}
-                        <table className="w-full mt-6 text-[9.5pt] border-collapse table-fixed" dir="rtl">
+                        <table className="w-full mt-6 text-[9.5pt] border-collapse table-fixed" dir={contractLang === 'en' ? 'ltr' : 'rtl'}>
                           <tbody>
                             <tr>
                               {/* Seller */}

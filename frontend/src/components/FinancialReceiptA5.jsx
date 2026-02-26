@@ -22,7 +22,7 @@ export default function FinancialReceiptA5({ contract, lang }) {
             boxSizing: 'border-box',
             display: 'flex',
             flexDirection: 'column',
-            direction: 'rtl',
+            direction: currentLang === 'en' ? 'ltr' : 'rtl',
             backgroundColor: '#ffffff',
             color: '#000',
             fontFamily: "'Arial', 'Tahoma', sans-serif",

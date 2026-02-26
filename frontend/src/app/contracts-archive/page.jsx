@@ -1160,7 +1160,7 @@ export default function ContractsArchivePage() {
                                                 style={{ position: 'relative', fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif", fontSize: '9.5pt', lineHeight: 1.45, color: '#0f172a', width: '210mm', minHeight: '297mm', fontWeight: 600 }}>
 
                                                 {/* Header - Simple White Design */}
-                                                <div className="bg-white text-black border-b-2 border-black" dir="rtl">
+                                                <div className="bg-white text-black border-b-2 border-black" dir={contractLang === 'en' ? 'ltr' : 'rtl'}>
 
                                                     <div className="py-3">
                                                         <div className="flex items-center justify-between">
@@ -1217,7 +1217,7 @@ export default function ContractsArchivePage() {
                                                 </div>
 
                                                 {/* Contract Title Row - Simple B&W */}
-                                                <div className="pt-2 pb-25 border-gray-300" dir="rtl">
+                                                <div className="pt-2 pb-25 border-gray-300" dir={contractLang === 'en' ? 'ltr' : 'rtl'}>
                                                     <div className="flex justify-between items-center">
                                                         {/* Unit Type Checkboxes */}
                                                         <div className="flex gap-4 text-xs">
@@ -1258,7 +1258,7 @@ export default function ContractsArchivePage() {
                                                 </div>
 
                                                 {/* Main Content */}
-                                                <div className="py-3 text-[9.5pt] leading-relaxed" dir="rtl">
+                                                <div className="py-3 text-[9.5pt] leading-relaxed" dir={contractLang === 'en' ? 'ltr' : 'rtl'}>
 
                                                     {/* Seller Info Row */}
                                                     <div className="flex items-center gap-2 mb-2">
@@ -1410,7 +1410,7 @@ export default function ContractsArchivePage() {
 
 
                                                     {/* Signatures Section */}
-                                                    <table className="w-full mt-6 text-[9.5pt] border-collapse table-fixed" dir="rtl">
+                                                    <table className="w-full mt-6 text-[9.5pt] border-collapse table-fixed" dir={contractLang === 'en' ? 'ltr' : 'rtl'}>
                                                         <tr>
                                                             {/* Right - Seller */}
                                                             <td className="w-1/4 text-right align-top px-2 break-words">
