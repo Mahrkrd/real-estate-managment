@@ -4,33 +4,35 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
 import { usePropertyStore, useLanguageStore } from '../../lib/data'
-import { 
-  Building, 
-  MapPin, 
-  DollarSign, 
-  Home, 
-  Calendar, 
-  Phone,
+import {
+  Building,
+  MapPin,
   Search,
-  Grid,
+  LayoutGrid,
   List,
   Eye,
   Edit,
   Trash2,
+  Plus,
   X,
-  Maximize,
+  Maximize2,
   ChevronLeft,
   ChevronRight,
   Heart,
-  FileText,
+  Users,
+  Bed,
+  Bath,
+  Square,
+  ShoppingBag,
+  Calendar,
   AlertCircle
 } from 'lucide-react'
 
 export default function FavoritesPage() {
   const router = useRouter()
-  const { user } = useAuthStore()
+  const { user, can } = useAuthStore()
   const { t } = useLanguageStore()
-  const { getProperties, deleteProperty, toggleFavorite, isFavorite, archiveProperty } = usePropertyStore()
+  const { getProperties, deleteProperty, toggleFavorite, isFavorite, archiveProperty, updateProperty } = usePropertyStore()
   const [properties, setProperties] = useState([])
   const [filteredProperties, setFilteredProperties] = useState([])
   const [favoriteProperties, setFavoriteProperties] = useState([])
@@ -46,7 +48,7 @@ export default function FavoritesPage() {
     if (user) {
       const userProperties = getProperties(user)
       setProperties(userProperties)
-      
+
       // Filter only favorite properties
       const favorites = userProperties.filter(prop => isFavorite(prop.id, user.id))
       setFavoriteProperties(favorites)
@@ -158,145 +160,150 @@ export default function FavoritesPage() {
     }))
   }
 
-  // Grid Card Component
+  // Property Card Component - Clean Modern Design
   const PropertyCard = ({ property }) => {
     const images = property.images || [property.image]
     const currentIndex = getCardImageIndex(property.id)
     const currentImage = images[currentIndex]
-    const isFav = isFavorite(property.id, user?.id)
+    const favorited = isFavorite(property.id, user?.id) && user?.role !== 'super_admin'
 
     return (
-      <div className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 group">
+      <div className="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 group">
         {/* Image Section */}
-        <div className="relative h-48 bg-gray-200 overflow-hidden">
+        <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
           <img
             src={currentImage}
             alt={property.title}
-            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300 cursor-pointer"
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 cursor-pointer"
             onClick={() => handleOpenImageGallery(property.id, currentIndex)}
           />
 
-          {/* Navigation Arrows */}
+          {/* Image Navigation */}
           {images.length > 1 && (
             <>
               <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  prevCardImage(property.id, images.length)
-                }}
-                className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 hover:bg-black/70 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity touch-manipulation"
+                onClick={(e) => { e.stopPropagation(); prevCardImage(property.id, images.length) }}
+                className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
               >
-                <ChevronLeft size={16} />
+                <ChevronLeft size={18} className="text-gray-700" />
               </button>
               <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  nextCardImage(property.id, images.length)
-                }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 hover:bg-black/70 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity touch-manipulation"
+                onClick={(e) => { e.stopPropagation(); nextCardImage(property.id, images.length) }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
               >
-                <ChevronRight size={16} />
+                <ChevronRight size={18} className="text-gray-700" />
               </button>
-              <div className="absolute top-2 right-2 px-2 py-1 bg-black/60 text-white text-xs rounded-full">
-                {currentIndex + 1}/{images.length}
+              {/* Dot Indicators */}
+              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1">
+                {images.slice(0, 5).map((_, idx) => (
+                  <span key={idx} className={`w-1.5 h-1.5 rounded-full transition-colors ${idx === currentIndex ? 'bg-white' : 'bg-white/50'}`} />
+                ))}
+                {images.length > 5 && <span className="text-white text-xs ml-1">+{images.length - 5}</span>}
               </div>
             </>
           )}
 
-          {/* Status Badges */}
-          <div className="absolute bottom-2 left-2 flex space-x-2">
-            <span className={`px-3 py-1 rounded-full text-xs font-bold text-white ${
-              property.status === 'Sale' ? 'bg-green-500' : 'bg-blue-500'
-            }`}>
-              {property.status}
+          {/* Top Actions */}
+          <div className="absolute top-3 left-3 right-3 flex justify-between items-start">
+            <span className={`px-2.5 py-1 text-xs font-medium rounded-full ${property.status === 'Sale' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white'
+              }`}>
+              {property.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
             </span>
-            <span className="px-3 py-1 rounded-full text-xs font-bold bg-primary text-white">
-              {property.type}
-            </span>
+
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                if (user?.role !== 'super_admin') handleRemoveFavorite(property.id)
+              }}
+              className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${favorited
+                ? 'bg-red-500 text-white'
+                : 'bg-white/90 text-gray-600 hover:bg-white hover:text-red-50'
+                }`}
+            >
+              <Heart size={16} className={favorited ? 'fill-current' : ''} />
+            </button>
           </div>
 
-          {/* Favorite Button */}
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              // prevent super_admin from modifying favorites
-              if (user?.role === 'super_admin') return
-              handleRemoveFavorite(property.id)
-            }}
-            title={user?.role === 'super_admin' ? 'Read-only' : 'Remove favorite'}
-            className={`absolute top-2 right-2 p-2 bg-white rounded-full shadow-lg transition-all duration-300 ${user?.role === 'super_admin' ? 'opacity-70 cursor-not-allowed' : 'hover:bg-red-50'}`}
-          >
-            <Heart size={20} className="fill-red-500 text-red-500" />
-          </button>
-
-          {/* Maximize Button */}
+          {/* Expand Button */}
           <button
             onClick={() => handleOpenImageGallery(property.id, currentIndex)}
-            className="absolute top-12 right-2 p-2 bg-black/50 hover:bg-black/70 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity touch-manipulation"
+            className="absolute bottom-3 right-3 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
           >
-            <Maximize size={16} />
+            <Maximize2 size={14} className="text-gray-700" />
           </button>
         </div>
 
         {/* Content Section */}
         <div className="p-4">
-          <h3 className="text-lg font-bold text-text mb-2 line-clamp-2">{property.title}</h3>
-          
-          <div className="space-y-3">
-            {/* Price */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center text-gray-600">
-                <DollarSign size={16} className="mr-2" />
-                <span className="font-semibold">${property.price.toLocaleString()}</span>
-              </div>
+          {/* Price & Type */}
+          <div className="flex items-baseline justify-between mb-2">
+            <div className="flex items-baseline gap-1">
+              <span className="text-xl font-bold text-gray-900">${property.price.toLocaleString()}</span>
+              {property.status === 'Rent' && <span className="text-sm text-gray-500">/{t('listings.monthAbbr') || 'mo'}</span>}
+            </div>
+            <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded">{t(`property.${property.type?.toLowerCase()}`)}</span>
+          </div>
+
+          {/* Title */}
+          <h3 className="font-semibold text-gray-900 mb-2 line-clamp-1">{property.title}</h3>
+
+          {/* Location */}
+          <div className="flex items-center text-sm text-gray-500 mb-3">
+            <MapPin size={14} className="mr-1 flex-shrink-0" />
+            <span className="truncate">{property.city || `${property.lat?.toFixed(4)}, ${property.lng?.toFixed(4)}`}</span>
+          </div>
+
+          {/* Quick Stats */}
+          <div className="flex items-center gap-4 text-sm text-gray-600 mb-4 pb-4 border-b border-gray-100">
+            <div className="flex items-center gap-1">
+              <Bed size={14} className="text-gray-400" />
+              <span>{property.bedrooms}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <Bath size={14} className="text-gray-400" />
+              <span>{property.bathrooms}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <Square size={14} className="text-gray-400" />
+              <span>{property.area}m²</span>
+            </div>
+          </div>
+
+          {/* Owner & Actions */}
+          <div className="flex items-center justify-between">
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-gray-900 truncate">{property.ownerName}</p>
+              <p className="text-xs text-gray-500">{property.ownerPhone}</p>
             </div>
 
-            {/* Details Grid */}
-            <div className="grid grid-cols-2 gap-2 text-sm">
-              <div className="flex items-center text-gray-600">
-                <Home size={14} className="mr-2" />
-                <span>{property.bedrooms} bed</span>
-              </div>
-              <div className="flex items-center text-gray-600">
-                <Building size={14} className="mr-2" />
-                <span>{property.area}m²</span>
-              </div>
-              <div className="flex items-center text-gray-600">
-                <Calendar size={14} className="mr-2" />
-                <span>{property.yearBuilt || 'N/A'}</span>
-              </div>
-              <div className="flex items-center text-gray-600">
-                <Phone size={14} className="mr-2" />
-                <span className="truncate">{property.ownerPhone}</span>
-              </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="flex gap-2 pt-3 border-t">
+            <div className="flex items-center gap-1">
               <button
                 onClick={() => handleViewProperty(property)}
-                className="flex-1 px-3 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-700 transition-colors flex items-center justify-center space-x-1 touch-manipulation"
+                className="p-2 text-gray-500 hover:text-primary hover:bg-gray-100 rounded-lg transition-colors"
+                title={t('actions.viewOnMap')}
               >
-                <MapPin size={14} />
-                <span>View Map</span>
+                <Eye size={18} />
               </button>
-              
-              {property.addedBy === user?.id && (
+              {user?.role !== 'super_admin' && property.addedBy === user?.id && !can('view_only') && (
                 <>
-                  <button
-                    onClick={() => handleArchiveClick(property.id)}
-                    className="flex-1 px-3 py-2 bg-orange-500 text-white text-sm font-medium rounded-lg hover:bg-orange-600 transition-colors flex items-center justify-center space-x-1 touch-manipulation"
-                  >
-                    <FileText size={14} />
-                    <span>هەڤبەستا فروتنێ</span>
-                  </button>
-                  
-                  <button
-                    onClick={() => handleDeleteProperty(property.id)}
-                    className="px-3 py-2 bg-red-100 text-red-600 text-sm font-medium rounded-lg hover:bg-red-200 transition-colors touch-manipulation"
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                  {can('create_contracts') && (
+                    <button
+                      onClick={() => handleArchiveClick(property.id)}
+                      className="p-2 text-gray-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
+                      title={t('actions.markAsSold')}
+                    >
+                      <ShoppingBag size={18} />
+                    </button>
+                  )}
+                  {can('delete_listings') && (
+                    <button
+                      onClick={() => handleDeleteProperty(property.id)}
+                      className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                      title={t('actions.delete')}
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -306,87 +313,90 @@ export default function FavoritesPage() {
     )
   }
 
-  // List Item Component
+  // Property List Item - Clean Design
   const PropertyListItem = ({ property }) => {
     const images = property.images || [property.image]
-    const currentImage = images[0]
-    const isFav = isFavorite(property.id, user?.id)
+    const currentIndex = getCardImageIndex(property.id)
+    const currentImage = images[currentIndex]
+    const favorited = isFavorite(property.id, user?.id) && user?.role !== 'super_admin'
 
     return (
-      <div className="bg-white rounded-2xl shadow-lg p-4 hover:shadow-xl transition-shadow group">
-        <div className="flex gap-4">
-          {/* Image */}
-          <div className="relative w-32 h-32 flex-shrink-0 bg-gray-200 rounded-xl overflow-hidden">
-            <img
-              src={currentImage}
-              alt={property.title}
-              className="w-full h-full object-cover cursor-pointer group-hover:scale-110 transition-transform"
-              onClick={() => handleOpenImageGallery(property.id, currentIndex)}
-            />
+      <div className="bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow p-4 flex flex-col sm:flex-row gap-4">
+        {/* Image */}
+        <div className="relative flex-shrink-0 w-full sm:w-32 h-40 sm:h-32 rounded-lg overflow-hidden bg-gray-100 group">
+          <img
+            src={currentImage}
+            alt={property.title}
+            className="w-full h-full object-cover cursor-pointer"
+            onClick={() => handleOpenImageGallery(property.id, currentIndex)}
+          />
+          {images.length > 1 && (
+            <>
+              <button
+                onClick={(e) => { e.stopPropagation(); prevCardImage(property.id, images.length) }}
+                className="absolute left-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center bg-white/90 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+              >
+                <ChevronLeft size={14} />
+              </button>
+              <button
+                onClick={(e) => { e.stopPropagation(); nextCardImage(property.id, images.length) }}
+                className="absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center bg-white/90 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+              >
+                <ChevronRight size={14} />
+              </button>
+              <span className="absolute bottom-1 left-1/2 -translate-x-1/2 text-xs bg-black/60 text-white px-2 py-0.5 rounded-full">
+                {currentIndex + 1}/{images.length}
+              </span>
+            </>
+          )}
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-wrap items-start gap-2 mb-1">
+            <span className={`px-2 py-0.5 text-xs font-medium rounded ${property.status === 'Sale' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'
+              }`}>
+              {property.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
+            </span>
+            <span className="px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-600 rounded">{t(`property.${property.type?.toLowerCase()}`)}</span>
           </div>
 
-          {/* Content */}
-          <div className="flex-1">
-            <div className="flex items-start justify-between mb-2">
-              <div>
-                <h3 className="text-lg font-bold text-text">{property.title}</h3>
-                <p className="text-sm text-gray-500">{property.type} • {property.area}m²</p>
-              </div>
-              <div className="flex gap-2">
-                <span className={`px-3 py-1 rounded-full text-xs font-bold text-white ${
-                  property.status === 'Sale' ? 'bg-green-500' : 'bg-blue-500'
-                }`}>
-                  {property.status}
-                </span>
-                <button
-                  onClick={() => handleRemoveFavorite(property.id)}
-                  className="p-1.5 bg-red-50 text-red-500 rounded-full hover:bg-red-100 transition-colors"
-                >
-                  <Heart size={16} className="fill-current" />
-                </button>
-              </div>
-            </div>
+          <h3 className="font-semibold text-gray-900 mb-1 line-clamp-1">{property.title}</h3>
 
-            <div className="grid grid-cols-3 gap-4 mb-4 text-sm">
-              <div>
-                <p className="text-gray-500">Price</p>
-                <p className="font-bold text-text">${property.price.toLocaleString()}</p>
-              </div>
-              <div>
-                <p className="text-gray-500">Owner</p>
-                <p className="font-bold text-text">{property.ownerName}</p>
-              </div>
-              <div>
-                <p className="text-gray-500">Phone</p>
-                <p className="font-bold text-text text-xs">{property.ownerPhone}</p>
-              </div>
-            </div>
+          <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500 mb-2">
+            <span className="flex items-center gap-1"><Bed size={14} /> {property.bedrooms} bed</span>
+            <span className="flex items-center gap-1"><Bath size={14} /> {property.bathrooms} bath</span>
+            <span className="flex items-center gap-1"><Square size={14} /> {property.area}m²</span>
+          </div>
 
-            {/* Action Buttons */}
-            <div className="flex gap-2">
+          <div className="flex items-center justify-between">
+            <span className="text-lg font-bold text-gray-900">
+              ${property.price.toLocaleString()}
+              {property.status === 'Rent' && <span className="text-sm font-normal text-gray-500">/mo</span>}
+            </span>
+
+            <div className="flex items-center gap-1">
               <button
-                onClick={() => handleViewProperty(property)}
-                className="flex-1 px-3 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-700 transition-colors flex items-center justify-center space-x-1 touch-manipulation"
+                onClick={(e) => { e.stopPropagation(); if (user?.role !== 'super_admin') handleRemoveFavorite(property.id) }}
+                className={`p-2 rounded-lg transition-colors ${favorited ? 'text-red-500 bg-red-50' : 'text-gray-400 hover:text-red-500 hover:bg-red-50'}`}
               >
-                <MapPin size={14} />
-                <span>View on Map</span>
+                <Heart size={16} className={favorited ? 'fill-current' : ''} />
               </button>
-
-              {property.addedBy === user?.id && (
+              <button onClick={() => handleViewProperty(property)} className="p-2 text-gray-500 hover:text-primary hover:bg-gray-100 rounded-lg transition-colors">
+                <Eye size={16} />
+              </button>
+              {property.addedBy === user?.id && !can('view_only') && (
                 <>
-                  <button
-                    onClick={() => handleArchiveClick(property.id)}
-                    className="px-3 py-2 bg-orange-500 text-white text-sm font-medium rounded-lg hover:bg-orange-600 transition-colors flex items-center space-x-1 touch-manipulation"
-                  >
-                    <Archive size={14} />
-                  </button>
-                  
-                  <button
-                    onClick={() => handleDeleteProperty(property.id)}
-                    className="px-3 py-2 bg-red-100 text-red-600 text-sm font-medium rounded-lg hover:bg-red-200 transition-colors touch-manipulation"
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                  {can('create_contracts') && (
+                    <button onClick={() => handleArchiveClick(property.id)} className="p-2 text-gray-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors">
+                      <ShoppingBag size={16} />
+                    </button>
+                  )}
+                  {can('delete_listings') && (
+                    <button onClick={() => handleDeleteProperty(property.id)} className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+                      <Trash2 size={16} />
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -397,248 +407,248 @@ export default function FavoritesPage() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="bg-white rounded-2xl shadow-lg p-6">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center space-x-3">
-            <Heart className="h-8 w-8 text-red-500 fill-red-500" />
-            <div>
-              <h1 className="text-3xl font-bold text-text">{t('favorites.title')}</h1>
-              <p className="text-gray-600">Properties you've marked as favorites</p>
+    <div className="min-h-screen bg-gray-50">
+      {/* Header Section */}
+      <div className="bg-white border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+          {/* Title Row */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+            <div className="flex items-center gap-3">
+              <div className="p-3 bg-red-50 rounded-2xl">
+                <Heart className="h-8 w-8 text-red-500 fill-red-500" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900">{t('favorites.title')}</h1>
+                <p className="text-gray-500 mt-1">
+                  {favoriteProperties.length === 1
+                    ? t('listings.singlePropertyCount')
+                    : t('listings.countSummary', { count: favoriteProperties.length })}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="flex items-center bg-gray-100 rounded-lg p-1">
+                <button
+                  onClick={() => setViewMode('grid')}
+                  className={`p-2 rounded-md transition-colors ${viewMode === 'grid' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}
+                >
+                  <LayoutGrid size={18} />
+                </button>
+                <button
+                  onClick={() => setViewMode('list')}
+                  className={`p-2 rounded-md transition-colors ${viewMode === 'list' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}
+                >
+                  <List size={18} />
+                </button>
+              </div>
             </div>
           </div>
-          <div className="text-right">
-            <p className="text-2xl font-bold text-text">{favoriteProperties.length}</p>
-            <p className="text-sm text-gray-600">Saved properties</p>
-          </div>
-        </div>
 
-        {/* Search and Controls */}
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="flex-1 relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
-            <input
-              type="text"
-              placeholder="Search favorites..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
-            />
-          </div>
-
-          <div className="flex gap-2">
-            <button
-              onClick={() => setViewMode('grid')}
-              className={`p-3 rounded-xl transition-colors ${
-                viewMode === 'grid'
-                  ? 'bg-primary text-white'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
-              title="Grid view"
-            >
-              <Grid size={20} />
-            </button>
-            <button
-              onClick={() => setViewMode('list')}
-              className={`p-3 rounded-xl transition-colors ${
-                viewMode === 'list'
-                  ? 'bg-primary text-white'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
-              title="List view"
-            >
-              <List size={20} />
-            </button>
+          {/* Search */}
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                placeholder={t('listings.searchPlaceholder') || "Search favorites..."}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-colors"
+              />
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Content */}
-      {favoriteProperties.length === 0 ? (
-        <div className="bg-white rounded-2xl shadow-lg p-12 text-center">
-          <AlertCircle className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-text mb-2">No Favorites Yet</h2>
-          <p className="text-gray-600 mb-6">
-            Click the heart icon on any property to add it to your favorites.
-          </p>
-          <button
-            onClick={() => router.push('/listings')}
-            className="px-6 py-3 bg-primary text-white rounded-xl hover:bg-primary-700 transition-colors"
-          >
-            Browse Listings
-          </button>
-        </div>
-      ) : (
-        <>
-          {/* Results count */}
-          <div className="text-sm text-gray-600">
-            Showing {filteredProperties.length} of {favoriteProperties.length} properties
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        {favoriteProperties.length === 0 ? (
+          <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-16 text-center">
+            <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6">
+              <Heart className="h-10 w-10 text-gray-300" />
+            </div>
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">No Favorites Yet</h2>
+            <p className="text-gray-500 mb-8 max-w-sm mx-auto">
+              Click the heart icon on any property to add it to your favorites and see it here.
+            </p>
+            <button
+              onClick={() => router.push('/listings')}
+              className="px-8 py-3 bg-primary text-white rounded-xl hover:bg-primary-700 transition-all shadow-lg shadow-primary/20 font-bold"
+            >
+              Browse Listings
+            </button>
           </div>
-
-          {/* Grid View */}
-          {viewMode === 'grid' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredProperties.map(property => (
-                <PropertyCard key={property.id} property={property} />
-              ))}
+        ) : (
+          <div className="space-y-6">
+            {/* Results count */}
+            <div className="text-sm text-gray-600">
+              Showing {filteredProperties.length} of {favoriteProperties.length} properties
             </div>
-          )}
 
-          {/* List View */}
-          {viewMode === 'list' && (
-            <div className="space-y-4">
-              {filteredProperties.map(property => (
-                <PropertyListItem key={property.id} property={property} />
-              ))}
-            </div>
-          )}
-        </>
-      )}
-
-      {/* Archive Modal */}
-      {showArchiveModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
-            <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-lg font-semibold text-gray-800">هەڤبەستا فروتنێ</h3>
-              <button
-                onClick={closeArchiveModal}
-                className="p-1 hover:bg-gray-100 rounded-full transition-colors"
-              >
-                <X size={20} className="text-gray-500" />
-              </button>
-            </div>
-            
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Owner Name:
-                </label>
-                <input
-                  type="text"
-                  value={archiveData.ownerName}
-                  onChange={(e) => setArchiveData({ ...archiveData, ownerName: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter owner name"
-                  autoFocus
-                />
+            {/* Grid View */}
+            {viewMode === 'grid' && (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredProperties.map(property => (
+                  <PropertyCard key={property.id} property={property} />
+                ))}
               </div>
+            )}
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Owner Phone:
-                </label>
-                <input
-                  type="tel"
-                  value={archiveData.ownerPhone}
-                  onChange={(e) => setArchiveData({ ...archiveData, ownerPhone: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter owner phone"
-                />
+            {/* List View */}
+            {viewMode === 'list' && (
+              <div className="space-y-4">
+                {filteredProperties.map(property => (
+                  <PropertyListItem key={property.id} property={property} />
+                ))}
               </div>
+            )}
+          </div>
+        )}
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Sale Price:
-                </label>
-                <input
-                  type="number"
-                  value={archiveData.soldPrice}
-                  onChange={(e) => setArchiveData({ ...archiveData, soldPrice: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Enter sale price"
-                />
-              </div>
-              
-              <div className="flex gap-3 mt-6">
+        {/* Archive Modal */}
+        {showArchiveModal && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4">
+            <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold text-gray-800">هەڤبەستا فروتنێ</h3>
                 <button
                   onClick={closeArchiveModal}
-                  className="flex-1 px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+                  className="p-1 hover:bg-gray-100 rounded-full transition-colors"
                 >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleArchiveSubmit}
-                  className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-md hover:bg-orange-600 transition-colors"
-                >
-                  Archive
+                  <X size={20} className="text-gray-500" />
                 </button>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
 
-      {/* Image Gallery Modal */}
-      {galleryView && (() => {
-        const property = properties.find(p => p.id === galleryView.propertyId)
-        if (!property) return null
-        const images = property.images || [property.image]
-        const currentImage = images[galleryView.imageIndex]
-        
-        return (
-          <div 
-            className="fixed inset-0 bg-black/95 flex items-center justify-center z-[9999] p-4"
-            onClick={closeGallery}
-          >
-            {/* Close Button */}
-            <button
-              onClick={closeGallery}
-              className="absolute top-4 right-4 p-3 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors touch-manipulation z-50"
-            >
-              <X size={24} />
-            </button>
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Owner Name:
+                  </label>
+                  <input
+                    type="text"
+                    value={archiveData.ownerName}
+                    onChange={(e) => setArchiveData({ ...archiveData, ownerName: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Enter owner name"
+                    autoFocus
+                  />
+                </div>
 
-            {/* Image Container */}
-            <div className="flex items-center justify-center relative max-w-6xl max-h-[90vh]">
-              {/* Previous Button */}
-              {images.length > 1 && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    handlePreviousImage()
-                  }}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40"
-                >
-                  <ChevronLeft size={28} />
-                </button>
-              )}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Owner Phone:
+                  </label>
+                  <input
+                    type="tel"
+                    value={archiveData.ownerPhone}
+                    onChange={(e) => setArchiveData({ ...archiveData, ownerPhone: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Enter owner phone"
+                  />
+                </div>
 
-              {/* Image */}
-              <div className="flex items-center justify-center overflow-auto max-w-full max-h-full">
-                <img
-                  src={currentImage}
-                  alt="Gallery"
-                  className="max-w-full max-h-[80vh] object-contain"
-                  onClick={(e) => e.stopPropagation()}
-                />
-              </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Sale Price:
+                  </label>
+                  <input
+                    type="number"
+                    value={archiveData.soldPrice}
+                    onChange={(e) => setArchiveData({ ...archiveData, soldPrice: e.target.value })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Enter sale price"
+                  />
+                </div>
 
-              {/* Next Button */}
-              {images.length > 1 && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    handleNextImage()
-                  }}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40"
-                >
-                  <ChevronRight size={28} />
-                </button>
-              )}
-
-              {/* Bottom Controls */}
-              <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center space-x-4 bg-black/50 px-6 py-3 rounded-full z-40">
-                {/* Image Counter */}
-                <div className="text-white/80 text-sm font-medium">
-                  {galleryView.imageIndex + 1}/{images.length}
+                <div className="flex gap-3 mt-6">
+                  <button
+                    onClick={closeArchiveModal}
+                    className="flex-1 px-4 py-2 text-gray-600 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleArchiveSubmit}
+                    className="flex-1 px-4 py-2 bg-orange-500 text-white rounded-md hover:bg-orange-600 transition-colors"
+                  >
+                    Archive
+                  </button>
                 </div>
               </div>
             </div>
           </div>
-        )
-      })()}
+        )}
+
+        {/* Image Gallery Modal */}
+        {galleryView && (() => {
+          const property = properties.find(p => p.id === galleryView.propertyId)
+          if (!property) return null
+          const images = property.images || [property.image]
+          const currentImage = images[galleryView.imageIndex]
+
+          return (
+            <div
+              className="fixed inset-0 bg-black/95 flex items-center justify-center z-[9999] p-4"
+              onClick={closeGallery}
+            >
+              {/* Close Button */}
+              <button
+                onClick={closeGallery}
+                className="absolute top-4 right-4 p-3 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors touch-manipulation z-50"
+              >
+                <X size={24} />
+              </button>
+
+              {/* Image Container */}
+              <div className="flex items-center justify-center relative max-w-6xl max-h-[90vh]">
+                {/* Previous Button */}
+                {images.length > 1 && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handlePreviousImage()
+                    }}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40"
+                  >
+                    <ChevronLeft size={28} />
+                  </button>
+                )}
+
+                {/* Image */}
+                <div className="flex items-center justify-center overflow-auto max-w-full max-h-full">
+                  <img
+                    src={currentImage}
+                    alt="Gallery"
+                    className="max-w-full max-h-[80vh] object-contain"
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                </div>
+
+                {/* Next Button */}
+                {images.length > 1 && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleNextImage()
+                    }}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40"
+                  >
+                    <ChevronRight size={28} />
+                  </button>
+                )}
+
+                {/* Bottom Controls */}
+                <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center space-x-4 bg-black/50 px-6 py-3 rounded-full z-40">
+                  {/* Image Counter */}
+                  <div className="text-white/80 text-sm font-medium">
+                    {galleryView.imageIndex + 1}/{images.length}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )
+        })()}
+      </div>
     </div>
   )
 }

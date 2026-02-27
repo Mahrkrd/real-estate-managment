@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class Contract extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'admin_id',
+        'client_id',
+        'listing_id',
+        'contract_number',
+        'contract_date',
+        'sale_price',
+        'status',
+        'contract_type',
+        'seller_name',
+        'seller_phone',
+        'buyer_name',
+        'buyer_phone'
+    ];
+
+    protected $casts = [
+        'contract_date' => 'date',
+        'sale_price' => 'decimal:2'
+    ];
+
+    public function admin()
+    {
+        return $this->belongsTo(Admin::class);
+    }
+
+    public function client()
+    {
+        return $this->belongsTo(Client::class);
+    }
+
+    public function listing()
+    {
+        return $this->belongsTo(Listing::class);
+    }
+
+    public function landContract()
+    {
+        return $this->hasOne(LandContract::class);
+    }
+
+    public function financeContract()
+    {
+        return $this->hasOne(FinanceContract::class);
+    }
+}

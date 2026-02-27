@@ -7,7 +7,6 @@ import { useAuthStore } from '../lib/auth'
 import { useLanguageStore } from '../lib/data'
 import Sidebar from '../components/Sidebar'
 import TopBar from '../components/TopBar'
-import AccessDenied from '../components/AccessDenied'
 
 // Pages that don't require authentication
 const PUBLIC_PAGES = ['/login']
@@ -49,7 +48,25 @@ export default function RootLayout({ children }) {
       router.push('/dashboard')
       return
     }
-  }, [user, pathname, router, isMounted, isHydrated])
+    // Find which permission key applies to current path
+    const pathMap = {
+      '/dashboard': 'dashboard',
+      '/map': 'map',
+      '/listings': 'listings',
+      '/clients': 'clients',
+      '/client-profile': 'clients',
+      '/archive': 'archive',
+      '/contracts-archive': 'contracts',
+      '/contracts': 'contracts',
+      '/favorites': 'favorites'
+    }
+
+    const permissionKey = Object.keys(pathMap).find(p => pathname.startsWith(p))
+    if (isLoggedIn && permissionKey && !canSee(pathMap[permissionKey]) && user.role !== 'super_admin') {
+      router.push('/dashboard')
+      return
+    }
+  }, [user, pathname, router, isMounted, isHydrated, canSee])
 
   // Login page without sidebar/topbar
   if (pathname === '/login') {
@@ -127,24 +144,6 @@ export default function RootLayout({ children }) {
               <main className="flex-1 overflow-x-hidden overflow-y-auto bg-background p-4 md:p-6">
                 {(() => {
                   if (user?.role === 'super_admin') return children
-
-                  // Protection mapping
-                  const pathMap = {
-                    '/dashboard': 'dashboard',
-                    '/map': 'map',
-                    '/listings': 'listings',
-                    '/clients': 'clients',
-                    '/client-profile': 'clients',
-                    '/archive': 'archive',
-                    '/contracts-archive': 'contracts',
-                    '/contracts': 'contracts'
-                  }
-
-                  // Find which permission key applies to current path
-                  const permissionKey = Object.keys(pathMap).find(p => pathname.startsWith(p))
-                  if (permissionKey && !canSee(pathMap[permissionKey])) {
-                    return <AccessDenied pageName={pathMap[permissionKey].charAt(0).toUpperCase() + pathMap[permissionKey].slice(1)} />
-                  }
 
                   return children
                 })()}

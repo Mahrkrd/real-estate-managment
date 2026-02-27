@@ -93,15 +93,28 @@ export const useAuthStore = create(
         // Link with useAdminStore to get permissions for admins
         const adminStore = useAdminStore.getState()
         const adminData = adminStore.admins.find(a => a.email === email)
-        if (adminData && adminData.permissions) {
-          userWithoutPassword.permissions = adminData.permissions
+        if (adminData) {
+          if (adminData.permissions) {
+            userWithoutPassword.permissions = adminData.permissions
+          }
+          userWithoutPassword.systemLanguage = adminData.systemLanguage || 'en'
+          userWithoutPassword.contractLanguage = adminData.contractLanguage || 'en'
+
+          // Automatically set system language for the admin
+          const langStore = (await import('./data')).useLanguageStore.getState()
+          if (userWithoutPassword.systemLanguage) {
+            langStore.setLanguage(userWithoutPassword.systemLanguage)
+          }
         } else if (userWithoutPassword.role === 'super_admin') {
           // Grant full permissions to super admin
           userWithoutPassword.permissions = {
-            pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true },
+            pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true, favorites: true },
             actions: { create_contracts: true, edit_contracts: true, hide_contracts: true, delete_listings: true, view_only: false },
-            languages: { badini: true, sorani: true, ar: true, en: true, tr: true }
+            systemLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true },
+            contractLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true }
           }
+          userWithoutPassword.systemLanguage = 'en'
+          userWithoutPassword.contractLanguage = 'en'
         }
 
         // Save to localStorage
@@ -180,23 +193,38 @@ export const useAuthStore = create(
       return state.user.permissions?.pages?.[page] === true
     },
 
-    // Check language access
+    // Check language access (System)
     canUseLanguage: (lang) => {
       const state = get()
       if (!state.user) return false
       if (state.user.role === 'super_admin') return true
-      return state.user.permissions?.languages?.[lang] === true
-    }
-    ,
+      return state.user.permissions?.systemLanguages?.[lang] === true
+    },
+
+    // Check language access (Contract Paper)
+    canUseContractLanguage: (lang) => {
+      const state = get()
+      if (!state.user) return false
+      if (state.user.role === 'super_admin') return true
+      return state.user.permissions?.contractLanguages?.[lang] === true
+    },
 
     // Add a local admin to mock users (dev fallback) and persist
-    addLocalAdmin: ({ name, email, password }) => {
+    addLocalAdmin: ({ name, email, password, systemLanguage, contractLanguage, permissions }) => {
       const newAdmin = {
         id: Date.now(),
         name,
         email,
         password,
         role: 'admin',
+        systemLanguage: systemLanguage || 'en',
+        contractLanguage: contractLanguage || 'en',
+        permissions: permissions || {
+          pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true, favorites: true },
+          actions: { create_contracts: true, edit_contracts: true, hide_contracts: true, delete_listings: false, view_only: false },
+          systemLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true },
+          contractLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true }
+        },
         createdAt: new Date().toISOString().split('T')[0]
       }
 

@@ -23,6 +23,7 @@ import {
   X,
   Receipt,
   Save,
+  Globe,
 } from 'lucide-react'
 import FinancialReceiptA5 from '../../../../components/FinancialReceiptA5'
 
@@ -33,7 +34,7 @@ export default function SaleContractPage() {
   const contractRef = useRef(null)
   const contractPreviewRef = useRef(null)
 
-  const { user } = useAuthStore()
+  const { user, canUseContractLanguage } = useAuthStore()
   const { getPropertyById, archiveProperty } = usePropertyStore()
   const { addContract, getNextContractNumber, updateContract } = useContractStore()
   const { t, language, tForLang } = useLanguageStore()
@@ -46,10 +47,14 @@ export default function SaleContractPage() {
   const [savedContract, setSavedContract] = useState(null)
   const [activeStep, setActiveStep] = useState(1) // 1: Land, 2: Finance
 
-  // Sync contract language with system language by default
+  // Sync contract language with user preference or system language
   useEffect(() => {
-    setContractLang(language)
-  }, [language])
+    if (user?.contractLanguage) {
+      setContractLang(user.contractLanguage)
+    } else {
+      setContractLang(language)
+    }
+  }, [language, user])
 
   const [financialData, setFinancialData] = useState({
     companyName: '',
@@ -589,9 +594,34 @@ export default function SaleContractPage() {
                   {activeStep === 1 ? <FileText className="w-5 h-5" /> : <Receipt className="w-5 h-5" />}
                   {activeStep === 1 ? t('contracts.title') : t('contracts.receiptTitle')}
                 </h1>
-                <p className="text-emerald-100 text-sm">
-                  {activeStep === 1 ? `${property.title} • $${property.price?.toLocaleString()}` : `${t('contracts.step2')}: ${t('contracts.linkingNotice')} #${contractData.contractNumber}`}
-                </p>
+                <div className="flex items-center gap-2 mt-1">
+                  <p className="text-emerald-100 text-sm">
+                    {activeStep === 1 ? `${property.title} • $${property.price?.toLocaleString()}` : `${t('contracts.step2')}: ${t('contracts.linkingNotice')} #${contractData.contractNumber}`}
+                  </p>
+                  <div className="h-3 w-[1px] bg-white/20 mx-1"></div>
+                  {/* Language Selector */}
+                  <div className="flex items-center gap-1.5 bg-emerald-800/50 p-1 rounded-lg border border-emerald-500/30">
+                    <Globe className="w-3 h-3 text-emerald-200 ml-1" />
+                    {[
+                      { code: 'badini', name: 'Badini' },
+                      { code: 'sorani', name: 'Sorani' },
+                      { code: 'en', name: 'EN' },
+                      { code: 'ar', name: 'AR' },
+                      { code: 'tr', name: 'TR' }
+                    ].filter(l => canUseContractLanguage(l.code)).map((lang) => (
+                      <button
+                        key={lang.code}
+                        onClick={() => setContractLang(lang.code)}
+                        className={`px-2 py-0.5 text-[10px] font-bold rounded transition-all ${contractLang === lang.code
+                          ? 'bg-white text-emerald-700 shadow-sm'
+                          : 'text-emerald-100 hover:bg-white/10'
+                          }`}
+                      >
+                        {lang.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
 

@@ -1,11 +1,12 @@
 "use client"
 import React, { useRef } from 'react'
-import { useContractStore, useClientStore } from '../lib/data'
+import { useContractStore, useClientStore, useLanguageStore } from '../lib/data'
 import FinancialReceiptA5 from './FinancialReceiptA5'
 
 export default function ClientContractDetail({ clientId, contractId }) {
   const contract = useContractStore(s => s.getContractById(parseInt(contractId, 10)))
   const client = useClientStore(s => s.getClientByPhone(clientId))
+  const { t, language, tForLang } = useLanguageStore()
   const ref = useRef(null)
 
   if (!contract) return <div className="p-6">Contract not found.</div>
@@ -60,7 +61,7 @@ export default function ClientContractDetail({ clientId, contractId }) {
       <div className="flex items-center justify-between mb-4">
         <div>
           <h1 className="text-2xl font-bold">Contract #{contract.contractNumber || contract.id}</h1>
-          <div className="text-sm text-gray-600">Client: {client?.name || clientId} — {contract.buyerPhone || ''}</div>
+          <div className="text-sm text-gray-600">{t('navigation.clients')}: {client?.name || clientId} — {contract.buyerPhone || ''}</div>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={handleDownloadPDF} className="px-3 py-2 bg-emerald-600 text-white rounded">Download PDF</button>
@@ -76,7 +77,7 @@ export default function ClientContractDetail({ clientId, contractId }) {
             <div className="p-10" style={{ width: '210mm', minHeight: '297mm', boxSizing: 'border-box' }}>
               <div className="mb-4">
                 <div className="text-sm font-semibold">Company: {contract.companyName || ''}</div>
-                <div className="text-lg font-bold">Contract #{contract.contractNumber || contract.id}</div>
+                <div className="text-lg font-bold">{t('contracts.title')} #{contract.contractNumber || contract.id}</div>
                 <div className="text-sm text-gray-600">Date: {contract.contractDate ? new Date(contract.contractDate).toLocaleDateString() : ''}</div>
               </div>
 
@@ -104,14 +105,16 @@ export default function ClientContractDetail({ clientId, contractId }) {
                 </tbody>
               </table>
 
-              <div className="mt-4 text-sm">Notes: {contract.notes || '—'}</div>
+              <div className="mt-4 text-sm" dir={language === 'en' ? 'ltr' : 'rtl'}>
+                <span className="font-bold">{t('contracts.template.noteLabel')}</span> {contract.notes || '—'}
+              </div>
 
-              <div className="signatures-section mt-12 flex justify-between text-center">
+              <div className="signatures-section mt-12 flex justify-between text-center" dir={language === 'en' ? 'ltr' : 'rtl'}>
                 <div className="w-1/2">
-                  <div className="border-t pt-2 mx-8">Seller Signature<br /><br />{contract.sellerSignatureName || contract.sellerName}</div>
+                  <div className="border-t border-black pt-2 mx-8">{t('contracts.template.sellerSig')}<br /><br />{contract.sellerSignatureName || contract.sellerName}</div>
                 </div>
                 <div className="w-1/2">
-                  <div className="border-t pt-2 mx-8">Buyer Signature<br /><br />{contract.buyerSignatureName || contract.buyerName}</div>
+                  <div className="border-t border-black pt-2 mx-8">{t('contracts.template.buyerSig')}<br /><br />{contract.buyerSignatureName || contract.buyerName}</div>
                 </div>
               </div>
             </div>

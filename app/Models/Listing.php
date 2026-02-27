@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class Listing extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'admin_id',
+        'title',
+        'description',
+        'price',
+        'area',
+        'city',
+        'type',
+        'status',
+        'rooms',
+        'bedrooms',
+        'bathrooms',
+        'floors',
+        'year_built',
+        'facing',
+        'area_number',
+        'owner_name',
+        'owner_phone',
+        'lat',
+        'lng',
+        'images',
+        'listing_status'
+    ];
+
+    protected $casts = [
+        'images' => 'array',
+        'price' => 'decimal:2',
+        'area' => 'decimal:2',
+        'lat' => 'double',
+        'lng' => 'double'
+    ];
+
+    public function admin()
+    {
+        return $this->belongsTo(Admin::class);
+    }
+
+    public function contracts()
+    {
+        return $this->hasMany(Contract::class);
+    }
+}

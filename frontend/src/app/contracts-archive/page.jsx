@@ -36,7 +36,7 @@ import FinancialReceiptA5 from '../../components/FinancialReceiptA5'
 
 export default function ContractsArchivePage() {
     const router = useRouter()
-    const { user, can } = useAuthStore()
+    const { user, can, canUseContractLanguage } = useAuthStore()
     const { contracts, getContracts, searchContracts, permanentlyHideContract, getTotalContractValue, getContractCount, updateContract, clearAllContracts } =
         useContractStore()
     const { clearAllClients } = useClientStore()
@@ -50,7 +50,6 @@ export default function ContractsArchivePage() {
     const [sortOrder, setSortOrder] = useState('desc')
     const [selectedContract, setSelectedContract] = useState(null)
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(null)
-    const [showResetConfirm, setShowResetConfirm] = useState(false)
     const [showContractPreview, setShowContractPreview] = useState(null)
     const [previewTab, setPreviewTab] = useState('land') // 'land' or 'finance'
     const contractPreviewRef = useRef(null)
@@ -277,15 +276,6 @@ export default function ContractsArchivePage() {
         setShowDeleteConfirm(null)
     }
 
-    const handleConfirmReset = () => {
-        if (!user || user.role !== 'super_admin') return
-        clearAllContracts()
-        clearAllClients()
-        setShowResetConfirm(false)
-        // Redirect to dashboard or refresh local state
-        router.refresh()
-    }
-
     const handleCopyGroup = (contractId) => {
         if (!user) return
         const newRecord = copyContractGroup(contractId, user.id)
@@ -485,24 +475,6 @@ export default function ContractsArchivePage() {
                                     ? 'View all contracts from all admins'
                                     : 'View your saved contracts'}
                             </p>
-                        </div>
-
-                        {/* Quick Stats & Reset */}
-                        <div className="flex items-center gap-4">
-                            <div className="bg-white rounded-xl px-4 py-2 border border-gray-200 shadow-sm">
-                                <div className="text-xs text-gray-500 font-medium">Total Contracts</div>
-                                <div className="text-xl font-bold text-gray-900">{stats.total}</div>
-                            </div>
-
-                            {user.role === 'super_admin' && (
-                                <button
-                                    onClick={() => setShowResetConfirm(true)}
-                                    className="flex items-center gap-2 px-4 py-2 bg-red-50 text-red-600 hover:bg-red-100 rounded-xl transition-all font-bold border border-red-200 shadow-sm"
-                                >
-                                    <Trash2 className="w-4 h-4" />
-                                    Reset System
-                                </button>
-                            )}
                         </div>
                     </div>
                 </div>
@@ -1107,11 +1079,15 @@ export default function ContractsArchivePage() {
                                                 onChange={(e) => setContractLang(e.target.value)}
                                                 className="text-xs font-bold text-white focus:outline-none bg-transparent cursor-pointer"
                                             >
-                                                <option value="badini" className="text-black">Badini</option>
-                                                <option value="sorani" className="text-black">Sorani</option>
-                                                <option value="en" className="text-black">English</option>
-                                                <option value="ar" className="text-black">Arabic</option>
-                                                <option value="tr" className="text-black">Turkish</option>
+                                                {[
+                                                    { code: 'badini', name: 'Badini' },
+                                                    { code: 'sorani', name: 'Sorani' },
+                                                    { code: 'en', name: 'English' },
+                                                    { code: 'ar', name: 'Arabic' },
+                                                    { code: 'tr', name: 'Turkish' }
+                                                ].filter(l => canUseContractLanguage(l.code)).map(lang => (
+                                                    <option key={lang.code} value={lang.code} className="text-black">{lang.name}</option>
+                                                ))}
                                             </select>
                                         </div>
                                         <button onClick={() => setShowContractPreview(null)}
@@ -1392,7 +1368,7 @@ export default function ContractsArchivePage() {
                                                     {showContractPreview.notes && (
                                                         <div className="text-[9.5pt] mb-3 p-2.5 pt-1 bg-gray-50 border border-gray-300 rounded">
                                                             <div className="-mt-2">
-                                                                <div className="font-bold text-black mb-1">تئبینی :</div>
+                                                                <div className="font-bold text-black mb-1">{tForLang(contractLang, 'contracts.template.noteLabel')}</div>
 
                                                                 <pre className="
                                      text-gray-700
@@ -1717,44 +1693,6 @@ export default function ContractsArchivePage() {
                 )
             }
 
-            {/* FULL SYSTEM RESET Confirmation Modal */}
-            {
-                showResetConfirm && (
-                    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
-                        <div className="bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 text-center border-t-8 border-red-600 animate-in fade-in zoom-in duration-200">
-                            <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                                <Trash2 className="w-10 h-10 text-red-600" />
-                            </div>
-                            <h3 className="text-2xl font-black text-gray-900 mb-4 uppercase tracking-tight">
-                                FULL SYSTEM RESET
-                            </h3>
-                            <div className="space-y-4 mb-8">
-                                <div className="p-4 bg-red-50 rounded-2xl border border-red-100">
-                                    <p className="text-red-700 font-bold mb-1">THIS ACTION IS IRREVERSIBLE!</p>
-                                    <p className="text-xs text-red-600/80">Every contract, client profile, and historical record will be permanently deleted from the database.</p>
-                                </div>
-                                <ul className="text-left space-y-2 text-sm text-gray-600 px-4">
-                                    <li className="flex items-center gap-2"><span>❌</span> Delete all contracts</li>
-                                    <li className="flex items-center gap-2"><span>❌</span> Delete all client profiles</li>
-                                    <li className="flex items-center gap-2"><span>🔄</span> Reset IDs to start from 1</li>
-                                </ul>
-                            </div>
-                            <div className="flex flex-col gap-3">
-                                <button onClick={handleConfirmReset}
-                                    className="w-full px-6 py-4 bg-red-600 text-white rounded-2xl hover:bg-red-700 transition-all font-black uppercase tracking-widest text-sm shadow-lg shadow-red-200"
-                                >
-                                    YES, DELETE EVERYTHING
-                                </button>
-                                <button onClick={() => setShowResetConfirm(false)}
-                                    className="w-full px-6 py-4 bg-gray-100 text-gray-700 rounded-2xl hover:bg-gray-200 transition-all font-bold text-sm uppercase tracking-widest"
-                                >
-                                    No, Keep my data
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                )
-            }
         </div >
     )
 }

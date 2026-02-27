@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef } from 'react'
+import { useLanguageStore } from '../lib/data'
 import {
   X,
   FileText,
@@ -26,6 +27,7 @@ export default function SaleContractModal({
 }) {
   const [step, setStep] = useState(1) // 1: form, 2: preview
   const contractRef = useRef(null)
+  const { language, t } = useLanguageStore()
 
   const [contractData, setContractData] = useState({
     // Contract Info
@@ -81,7 +83,7 @@ export default function SaleContractModal({
 
     printWindow.document.write(`
       <!DOCTYPE html>
-      <html dir="rtl" lang="ku">
+      <html dir="${language === 'en' ? 'ltr' : 'rtl'}" lang="${language}">
         <head>
           <meta charset="UTF-8">
           <title>هەڵبەستا فروشتن - Sale Contract</title>
@@ -90,7 +92,7 @@ export default function SaleContractModal({
             @page { size: A4; margin: 10mm; }
             body { 
               font-family: 'Segoe UI', Tahoma, sans-serif; 
-              direction: rtl;
+              direction: ${language === 'en' ? 'ltr' : 'rtl'};
               -webkit-print-color-adjust: exact;
               print-color-adjust: exact;
             }
@@ -489,6 +491,8 @@ function ContractForm({ data, onChange, property }) {
 import { forwardRef } from 'react'
 
 const ContractPreview = forwardRef(function ContractPreview({ data, property }, ref) {
+  const { language, tForLang } = useLanguageStore()
+
   const formatDate = (dateStr) => {
     if (!dateStr) return '___________'
     const date = new Date(dateStr)
@@ -505,7 +509,7 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
       {/* Print-Ready Contract */}
       <div ref={ref} className="contract-preview mx-auto max-w-3xl border-2 border-gray-300 rounded-lg overflow-hidden">
         {/* Header */}
-        <div className="bg-gradient-to-r from-emerald-700 to-emerald-800 text-white p-6" dir="rtl">
+        <div className="bg-gradient-to-r from-emerald-700 to-emerald-800 text-white p-6" dir={language === 'en' ? 'ltr' : 'rtl'}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <div className="w-16 h-16 bg-white/20 rounded-lg flex items-center justify-center">
@@ -532,7 +536,7 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
 
 
         {/* Contract Info */}
-        <div className="p-6" dir="rtl">
+        <div className="p-6" dir={language === 'en' ? 'ltr' : 'rtl'}>
           <div className="flex justify-between items-center mb-6 text-sm">
             <div className="flex items-center gap-2">
               <span className="font-medium">ژمارا:</span>
@@ -683,7 +687,7 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
           {/* Notes */}
           {data.notes && (
             <div className="bg-gray-50 rounded-lg p-4 mb-6 border">
-              <h3 className="font-bold text-gray-700 mb-2">تیبینی (Notes)</h3>
+              <h3 className="font-bold text-gray-700 mb-2">{tForLang(language, 'contracts.template.noteLabel')}</h3>
               <p className="text-sm text-gray-600">{data.notes}</p>
             </div>
           )}

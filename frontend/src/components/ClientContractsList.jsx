@@ -1,6 +1,6 @@
 "use client"
 import React, { useState, useRef } from 'react'
-import { useContractStore, useClientStore } from '../lib/data'
+import { useContractStore, useClientStore, useLanguageStore } from '../lib/data'
 import { useSearchParams, useRouter } from 'next/navigation'
 import {
   X, Eye, Download, Printer, FileText, User, Calendar,
@@ -10,6 +10,7 @@ import {
 export default function ClientContractsList({ clientId }) {
   const router = useRouter()
   const client = useClientStore(s => s.getClientByPhone(clientId))
+  const { language, tForLang } = useLanguageStore()
   const searchParams = useSearchParams && useSearchParams()
   const filterType = searchParams ? searchParams.get('type') : null
 
@@ -345,7 +346,7 @@ export default function ClientContractsList({ clientId }) {
                     style={{ position: 'relative', fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif", fontSize: '9.5pt', lineHeight: 1.45, color: '#0f172a', width: '210mm', height: '297mm', overflow: 'hidden', fontWeight: 600 }}>
 
                     {/* Header - Simple White Design */}
-                    <div className="bg-white text-black border-b-2 border-black" dir="rtl">
+                    <div className="bg-white text-black border-b-2 border-black" dir={language === 'en' ? 'ltr' : 'rtl'}>
                       <div className="py-3">
                         <div className="flex items-center justify-between">
                           {/* Right Side - Company Info */}
@@ -383,7 +384,7 @@ export default function ClientContractsList({ clientId }) {
                     </div>
 
                     {/* Contract Title Row */}
-                    <div className="pt-2 pb-25 border-gray-300" dir="rtl">
+                    <div className="pt-2 pb-25 border-gray-300" dir={language === 'en' ? 'ltr' : 'rtl'}>
                       <div className="flex justify-between items-center">
                         {/* Unit Type Checkboxes */}
                         <div className="flex gap-4 text-xs">
@@ -419,7 +420,7 @@ export default function ClientContractsList({ clientId }) {
                     </div>
 
                     {/* Main Content */}
-                    <div className="py-3 text-[9.5pt] leading-relaxed" dir="rtl">
+                    <div className="py-3 text-[9.5pt] leading-relaxed" dir={language === 'en' ? 'ltr' : 'rtl'}>
                       {/* Seller Info Row */}
                       <div className="flex items-center gap-2 mb-2">
                         <span className="font-bold text-sm">فروشیار :</span>
@@ -501,16 +502,15 @@ export default function ClientContractsList({ clientId }) {
 
                       {/* Important Notice */}
                       <div className="text-[9.5pt] mb-1 p-1 pb-2 bg-gray-50 border border-gray-300 rounded flex justify-center flex-col ">
-                        <div className='flex gap-1 -mt-2'><span className="font-bold text-black ">تیبینی :</span>
-                          <span className="text-gray-700  ">هەر ژ روژا ئیمزاکرنا هەڤبەست پئتڤیە هەردولا مامەلەتا خانی د (15) روژادا ب دوماهی بینن، بەروڤاژی وئ نڤیسیگە</span></div>
-                        <span className="text-gray-700 pr-10">نەیا بەریسیاره.</span>
+                        <div className='flex gap-1 -mt-2'><span className="font-bold text-black ">{tForLang(language, 'contracts.template.noteLabel')}</span>
+                          <span className="text-gray-700  ">{tForLang(language, 'contracts.template.validityNote')}</span></div>
                       </div>
 
                       {/* Additional Notes */}
                       {showContractPreview.notes && (
                         <div className="text-[9.5pt] mb-3 p-2.5 pt-1 bg-gray-50 border border-gray-300 rounded">
                           <div className="-mt-2">
-                            <div className="font-bold text-black mb-1">تئبینی :</div>
+                            <div className="font-bold text-black mb-1">{tForLang(language, 'contracts.template.noteLabel')}</div>
                             <pre className="text-gray-700 font-sans text-[9.5pt] whitespace-pre-wrap break-words leading-[1.5em] h-[6.2em] overflow-hidden block">
                               {showContractPreview.notes}
                             </pre>
@@ -519,7 +519,7 @@ export default function ClientContractsList({ clientId }) {
                       )}
 
                       {/* Signatures Section */}
-                      <table className="w-full mt-6 text-[9.5pt] border-collapse table-fixed" dir="rtl">
+                      <table className="w-full mt-6 text-[9.5pt] border-collapse table-fixed" dir={language === 'en' ? 'ltr' : 'rtl'}>
                         <tbody>
                           <tr>
                             <td className="w-1/4 text-right align-top px-2 break-words">

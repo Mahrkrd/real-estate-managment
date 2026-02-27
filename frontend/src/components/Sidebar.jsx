@@ -38,9 +38,8 @@ const Sidebar = () => {
     // Super Admin sees everything
     if (user?.role === 'super_admin') return true
 
-    // Admin management and favorites are handled specially or always visible
+    // Admin management is handled specially
     if (item.id === 'admin-management') return false // only super admin
-    if (item.id === 'favorites') return true // favorites is usually allowed
 
     // Check page permission
     return canSee(item.id)

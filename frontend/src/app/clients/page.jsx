@@ -2,9 +2,10 @@
 
 import React, { useState, useMemo, useRef } from 'react'
 import { useClientStore, useContractStore, useLanguageStore } from '../../lib/data'
+import { useAuthStore } from '../../lib/auth'
 import {
   X, Eye, Download, Printer, FileText, User, Calendar, DollarSign, Building2,
-  Search, Phone, Clock, ChevronDown, ChevronUp, Users, ArrowLeft, Filter
+  Search, Phone, Clock, ChevronDown, ChevronUp, Users, ArrowLeft, Filter, Globe
 } from 'lucide-react'
 import Link from 'next/link'
 import FinancialReceiptA5 from '../../components/FinancialReceiptA5'
@@ -15,6 +16,7 @@ export default function Page() {
   const getClientByPhone = useClientStore(s => s.getClientByPhone)
   const allContracts = useContractStore(s => s.contracts)
   const activeContracts = useMemo(() => allContracts.filter(c => c.status !== 'hidden'), [allContracts])
+  const { canUseContractLanguage } = useAuthStore()
 
   const [form, setForm] = useState({ name: '', phone: '' })
   const [query, setQuery] = useState('')
@@ -564,7 +566,7 @@ export default function Page() {
                 { code: 'en', name: 'English' },
                 { code: 'ar', name: 'Arabic' },
                 { code: 'tr', name: 'Turkish' }
-              ].map((lang) => (
+              ].filter(lang => canUseContractLanguage(lang.code)).map((lang) => (
                 <button
                   key={lang.code}
                   onClick={() => setContractLang(lang.code)}
@@ -662,7 +664,7 @@ export default function Page() {
                     style={{ position: 'relative', fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif", fontSize: '9.5pt', lineHeight: 1.45, color: '#0f172a', width: '210mm', minHeight: '297mm', fontWeight: 600 }}>
 
                     {/* Header */}
-                    <div className="bg-white text-black border-b-2 border-black" dir="rtl">
+                    <div className="bg-white text-black border-b-2 border-black" dir={language === 'en' ? 'ltr' : 'rtl'}>
                       <div className="py-3">
                         <div className="flex items-center justify-between">
                           <div className="flex-1 text-right">
@@ -699,7 +701,7 @@ export default function Page() {
                     </div>
 
                     {/* Contract Title Row */}
-                    <div className="pt-2 pb-25 border-gray-300" dir="rtl">
+                    <div className="pt-2 pb-25 border-gray-300" dir={language === 'en' ? 'ltr' : 'rtl'}>
                       <div className="flex justify-between items-center">
                         <div className="flex gap-4 text-xs">
                           <label className="flex items-center gap-1"><input type="checkbox" checked={showContractPreview.unitType === 'donum'} readOnly className="w-3.5 h-3.5 accent-black" /><span className="font-medium">{tForLang(contractLang, 'contracts.donum')}</span></label>
@@ -718,7 +720,7 @@ export default function Page() {
                     </div>
 
                     {/* Main Content */}
-                    <div className="py-3 text-[9.5pt] leading-relaxed" dir="rtl">
+                    <div className="py-3 text-[9.5pt] leading-relaxed" dir={language === 'en' ? 'ltr' : 'rtl'}>
                       <div className="flex items-center gap-2 mb-2">
                         <span className="font-bold text-sm">{tForLang(contractLang, 'contracts.seller')} :</span>
                         <span className="flex-1 border-b border-dotted border-gray-500 min-h-[13.5pt] px-1 text-blue-900 font-bold text-sm">{showContractPreview.sellerName || '............................................................'}</span>
@@ -795,7 +797,7 @@ export default function Page() {
                       )}
 
                       {/* Signatures */}
-                      <table className="w-full mt-6 text-[9.5pt] border-collapse table-fixed" dir="rtl">
+                      <table className="w-full mt-6 text-[9.5pt] border-collapse table-fixed" dir={language === 'en' ? 'ltr' : 'rtl'}>
                         <tbody>
                           <tr>
                             <td className="w-1/4 text-right align-top px-2 break-words">

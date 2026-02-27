@@ -1,0 +1,33 @@
+<?php
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\ClientController;
+use App\Http\Controllers\ListingController;
+use App\Http\Controllers\ContractController;
+use App\Http\Controllers\LandContractController;
+use App\Http\Controllers\FinanceContractController;
+use App\Http\Controllers\LanguageController;
+use App\Http\Controllers\PermissionController;
+use App\Http\Controllers\MapController;
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/user', function (Request $request) {
+        return $request->user();
+    });
+
+    Route::apiResource('admins', AdminController::class);
+    Route::put('admins/{id}/permissions', [AdminController::class, 'updatePermissions']);
+    
+    Route::apiResource('clients', ClientController::class);
+    Route::apiResource('listings', ListingController::class);
+    Route::get('contracts/summary', [ContractController::class, 'summary']);
+    Route::apiResource('contracts', ContractController::class);
+    Route::apiResource('land-contracts', LandContractController::class);
+    Route::apiResource('finance-contracts', FinanceContractController::class);
+    Route::apiResource('languages', LanguageController::class);
+    Route::apiResource('permissions', PermissionController::class);
+    
+    Route::get('map/listings', [MapController::class, 'index']);
+});

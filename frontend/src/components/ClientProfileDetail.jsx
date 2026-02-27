@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useEffect, useState, useMemo, useRef } from 'react'
-import { useClientStore, useContractStore } from '../lib/data'
+import { useClientStore, useContractStore, useLanguageStore } from '../lib/data'
 import {
   Download,
   Printer,
@@ -23,6 +23,8 @@ import FinancialReceiptA5 from './FinancialReceiptA5'
 export default function ClientProfileDetail({ clientId }) {
   const getClientByPhone = useClientStore(s => s.getClientByPhone)
   const allContracts = useContractStore(s => s.contracts)
+  const { language } = useLanguageStore()
+  const [client, setClient] = useState(null)
   const [selectedContract, setSelectedContract] = useState(null)
   const [showFullPreview, setShowFullPreview] = useState(null)
   const [previewTab, setPreviewTab] = useState('land')
@@ -488,7 +490,7 @@ export default function ClientProfileDetail({ clientId }) {
                       style={{ position: 'relative', fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif", fontSize: '9.5pt', lineHeight: 1.45, color: '#0f172a', width: '210mm', minHeight: '297mm', fontWeight: 600 }}>
 
                       {/* HEADER */}
-                      <div className="bg-white text-black border-b-2 border-black pb-4" dir="rtl">
+                      <div className="bg-white text-black border-b-2 border-black pb-4" dir={language === 'en' ? 'ltr' : 'rtl'}>
                         <div className="flex items-center justify-between">
                           <div className="flex-1 text-right">
                             <div className="flex items-center gap-1.5 mb-1">
@@ -522,7 +524,7 @@ export default function ClientProfileDetail({ clientId }) {
                       </div>
 
                       {/* CONTENT (Simplified to show user request "save like archive") */}
-                      <div className="pt-4" dir="rtl">
+                      <div className="pt-4" dir={language === 'en' ? 'ltr' : 'rtl'}>
                         <div className="flex justify-center mb-6">
                           <span className="text-2xl font-black border-2 border-black px-8 py-1 rounded-sm">هەڤبەستا فروتنێ</span>
                         </div>

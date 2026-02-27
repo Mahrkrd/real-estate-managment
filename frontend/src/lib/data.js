@@ -938,11 +938,6 @@ export const useContractStore = create((set, get) => ({
     return nextNum
   },
 
-  // Clear all contracts (SUPER ADMIN ONLY)
-  clearAllContracts: () => {
-    set({ contracts: [] })
-    saveToLocalStorage('contractStore_contracts', [])
-  },
 
 
   // Add a new contract
@@ -1175,10 +1170,13 @@ export const useAdminStore = create((set, get) => ({
       totalListings: 0,
       dateJoined: '2024-01-01',
       status: 'active',
+      systemLanguage: 'en',
+      contractLanguage: 'en',
       permissions: {
-        pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true },
+        pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true, favorites: true },
         actions: { create_contracts: true, edit_contracts: true, hide_contracts: true, delete_listings: true, view_only: false },
-        languages: { badini: true, sorani: true, arabic: true, english: true, turkish: true }
+        systemLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true },
+        contractLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true }
       }
     },
     {
@@ -1189,10 +1187,13 @@ export const useAdminStore = create((set, get) => ({
       totalListings: 7,
       dateJoined: '2024-01-02',
       status: 'active',
+      systemLanguage: 'en',
+      contractLanguage: 'en',
       permissions: {
-        pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true },
+        pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true, favorites: true },
         actions: { create_contracts: true, edit_contracts: true, hide_contracts: true, delete_listings: true, view_only: false },
-        languages: { badini: true, sorani: true, ar: true, en: true, tr: true }
+        systemLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true },
+        contractLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true }
       }
     }
   ],
@@ -1231,10 +1232,13 @@ export const useAdminStore = create((set, get) => ({
       totalListings: 0,
       dateJoined: new Date().toISOString().split('T')[0],
       status: 'active',
+      systemLanguage: adminData.systemLanguage || 'en',
+      contractLanguage: adminData.contractLanguage || 'en',
       permissions: adminData.permissions || {
-        pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true },
+        pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true, favorites: true },
         actions: { create_contracts: true, edit_contracts: true, hide_contracts: true, delete_listings: false, view_only: false },
-        languages: { badini: true, sorani: true, ar: true, en: true, tr: true }
+        systemLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true },
+        contractLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true }
       }
     }
 
@@ -1388,9 +1392,5 @@ export const useClientStore = create((set, get) => {
     },
 
     // Clear all clients (SUPER ADMIN ONLY)
-    clearAllClients: () => {
-      set({ clients: [] })
-      saveClients([])
-    }
   }
 })

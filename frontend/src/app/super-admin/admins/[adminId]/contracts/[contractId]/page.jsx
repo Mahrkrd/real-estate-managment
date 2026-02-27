@@ -355,7 +355,7 @@ export default function AdminContractViewPage() {
 
                                                         {contract.notes && (
                                                             <div className="mt-6 p-4 border border-gray-300 rounded bg-gray-50/50">
-                                                                <div className="font-bold mb-2">تئبینی (Notes) :</div>
+                                                                <div className="font-bold mb-2">{t('contracts.template.noteLabel')}</div>
                                                                 <div className="text-blue-900 font-bold whitespace-pre-wrap">{contract.notes}</div>
                                                             </div>
                                                         )}

@@ -3,13 +3,13 @@
 import { useEffect, useState } from 'react'
 import { useAuthStore } from '../../lib/auth'
 import { useAdminStore } from '../../lib/data'
-import { 
-  Users, 
-  Plus, 
-  Search, 
-  Edit, 
-  Trash2, 
-  X, 
+import {
+  Users,
+  Plus,
+  Search,
+  Edit,
+  Trash2,
+  X,
   Save,
   Mail,
   Calendar,
@@ -51,13 +51,13 @@ export default function AdminsPage() {
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    
+
     if (editingAdmin) {
       updateAdmin(editingAdmin.id, formData)
     } else {
       addAdmin(formData)
     }
-    
+
     setAdmins(getAdmins())
     closeModal()
   }
@@ -91,17 +91,6 @@ export default function AdminsPage() {
     }
   }
 
-  if (user?.role !== 'super_admin') {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <div className="text-center">
-          <Shield className="mx-auto h-16 w-16 text-gray-400 mb-4" />
-          <h2 className="text-xl font-semibold text-text mb-2">Access Denied</h2>
-          <p className="text-gray-600">Only Super Admins can access this page.</p>
-        </div>
-      </div>
-    )
-  }
 
   return (
     <div className="space-y-6">
@@ -194,7 +183,7 @@ export default function AdminsPage() {
               {admins.length === 0 ? 'No admins yet' : 'No admins found'}
             </h3>
             <p className="text-gray-600 mb-6">
-              {admins.length === 0 
+              {admins.length === 0
                 ? 'Start by adding your first administrator.'
                 : 'Try adjusting your search criteria.'
               }
@@ -251,11 +240,10 @@ export default function AdminsPage() {
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
-                        admin.role === 'super_admin'
+                      <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${admin.role === 'super_admin'
                           ? 'bg-purple-100 text-purple-700'
                           : 'bg-blue-100 text-blue-700'
-                      }`}>
+                        }`}>
                         {admin.role === 'super_admin' ? 'Super Admin' : 'Admin'}
                       </span>
                     </td>
@@ -329,7 +317,7 @@ export default function AdminsPage() {
                     required
                     className="w-full px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
                     value={formData.name}
-                    onChange={(e) => setFormData({...formData, name: e.target.value})}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     placeholder="John Doe"
                   />
                 </div>
@@ -344,7 +332,7 @@ export default function AdminsPage() {
                     required
                     className="w-full px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
                     value={formData.email}
-                    onChange={(e) => setFormData({...formData, email: e.target.value})}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="john@example.com"
                   />
                 </div>
@@ -355,7 +343,7 @@ export default function AdminsPage() {
                   <select
                     className="w-full px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary"
                     value={formData.role}
-                    onChange={(e) => setFormData({...formData, role: e.target.value})}
+                    onChange={(e) => setFormData({ ...formData, role: e.target.value })}
                   >
                     <option value="admin">Admin</option>
                     <option value="super_admin">Super Admin</option>
