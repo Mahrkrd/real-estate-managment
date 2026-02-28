@@ -7,18 +7,18 @@ use Illuminate\Http\Request;
 
 class MapController extends Controller
 {
-    public function __construct()
-    {
-        $this->middleware('auth:sanctum');
-    }
 
     public function index()
     {
-        // Return listings with location data for the map
-        return Listing::select('id', 'title', 'price', 'type', 'status', 'lat', 'lng', 'listing_status')
+        // Return all listings with location data for the map
+        return Listing::with('admin')
             ->whereNotNull('lat')
             ->whereNotNull('lng')
-            ->where('listing_status', 'available')
+            ->where(function ($query) {
+                $query->where('listing_status', 'available')
+                      ->orWhereNull('listing_status');
+            })
+            ->latest()
             ->get();
     }
 }

@@ -34,7 +34,9 @@ export default function SalesArchivePage() {
   const router = useRouter()
   const { user } = useAuthStore()
   const { t } = useLanguageStore()
-  const { getArchivedProperties, restoreProperty } = usePropertyStore()
+  const { getArchivedProperties, restoreProperty, fetchProperties } = usePropertyStore()
+
+  // ... state ...
   const [archivedProperties, setArchivedProperties] = useState([])
   const [filteredProperties, setFilteredProperties] = useState([])
   const [viewMode, setViewMode] = useState('grid')
@@ -59,25 +61,28 @@ export default function SalesArchivePage() {
 
   useEffect(() => {
     if (user) {
-      const archived = getArchivedProperties(user)
-      setArchivedProperties(archived)
-      setFilteredProperties(archived)
+      // Fetch fresh properties from database first
+      fetchProperties().then(() => {
+        const archived = getArchivedProperties(user)
+        setArchivedProperties(archived)
+        setFilteredProperties(archived)
 
-      // Calculate stats
-      let totalRevenue = 0
-      archived.forEach(item => {
-        item.ownerHistory?.forEach(owner => {
-          totalRevenue += parseFloat(owner.soldPrice) || 0
+        // Calculate stats
+        let totalRevenue = 0
+        archived.forEach(item => {
+          item.ownerHistory?.forEach(owner => {
+            totalRevenue += parseFloat(owner.soldPrice) || 0
+          })
+        })
+
+        setStats({
+          totalSales: archived.length,
+          totalRevenue,
+          avgSalePrice: archived.length > 0 ? totalRevenue / archived.length : 0
         })
       })
-
-      setStats({
-        totalSales: archived.length,
-        totalRevenue,
-        avgSalePrice: archived.length > 0 ? totalRevenue / archived.length : 0
-      })
     }
-  }, [user, getArchivedProperties])
+  }, [user, fetchProperties, getArchivedProperties])
 
   // Search filter
   useEffect(() => {

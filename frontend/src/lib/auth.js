@@ -1,38 +1,6 @@
 import { create } from 'zustand'
 import { useAdminStore } from './data'
-
-// Load persisted mock users if available (dev-only mock auth)
-let storedMockUsers = []
-try {
-  if (typeof window !== 'undefined') {
-    const raw = localStorage.getItem('mock-users')
-    if (raw) storedMockUsers = JSON.parse(raw)
-  }
-} catch (e) {
-  console.error('Failed to parse mock-users from localStorage', e)
-}
-
-// Default mock users
-const defaultMockUsers = [
-  {
-    id: 1,
-    name: 'Super Admin',
-    email: 'super@realestate.com',
-    password: 'admin123',
-    role: 'super_admin',
-    createdAt: '2024-01-01'
-  },
-  {
-    id: 2,
-    name: 'Admin User',
-    email: 'admin@realestate.com',
-    password: 'admin123',
-    role: 'admin',
-    createdAt: '2024-01-05'
-  }
-]
-
-const mockUsers = (storedMockUsers && storedMockUsers.length > 0) ? storedMockUsers : defaultMockUsers
+import { apiClient } from './api'
 
 export const useAuthStore = create(
   (set, get) => ({
@@ -41,7 +9,6 @@ export const useAuthStore = create(
     error: null,
     isHydrated: false,
 
-    // Initialize from localStorage - CRITICAL: Must complete before any routing
     hydrate: () => {
       if (typeof window === 'undefined') {
         set({ isHydrated: true })
@@ -50,79 +17,53 @@ export const useAuthStore = create(
 
       try {
         const storedUser = localStorage.getItem('auth-user')
-        if (storedUser) {
+        const token = localStorage.getItem('auth-token')
+
+        if (storedUser && token) {
           const user = JSON.parse(storedUser)
-          // Validate user structure
-          if (user && user.id && user.email && user.role) {
-            set({ user, isHydrated: true })
-            return
-          }
+          set({ user, isHydrated: true })
+        } else {
+          set({ isHydrated: true })
         }
       } catch (e) {
         console.error('Failed to load stored user:', e)
         localStorage.removeItem('auth-user')
+        localStorage.removeItem('auth-token')
+        set({ isHydrated: true })
       }
-
-      set({ isHydrated: true })
     },
 
     login: async (email, password) => {
       set({ isLoading: true, error: null })
-
       try {
-        // Simulate API call delay
-        await new Promise(resolve => setTimeout(resolve, 800))
-        // First check persisted mock users
-        let users = mockUsers
-        try {
-          const raw = localStorage.getItem('mock-users')
-          if (raw) users = JSON.parse(raw)
-        } catch (e) {
-          // ignore
+        const response = await apiClient.post('/login', { email, password });
+        const { user, token } = response;
+
+        // Ensure user has permissions object (if it's missing from DB)
+        if (!user.permissions) {
+          if (user.role === 'super_admin') {
+            user.permissions = {
+              pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true, favorites: true },
+              actions: { create_contracts: true, edit_contracts: true, hide_contracts: true, delete_listings: true, view_only: false },
+              systemLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true },
+              contractLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true }
+            }
+          } else {
+            user.permissions = {
+              pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true, favorites: true },
+              actions: { create_contracts: true, edit_contracts: true, hide_contracts: true, delete_listings: false, view_only: false },
+              systemLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true },
+              contractLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true }
+            }
+          }
         }
 
-        const user = users.find(u => u.email === email && u.password === password)
-
-        if (!user) {
-          throw new Error('Invalid email or password')
-        }
-
-        // Remove password from user object
-        const { password: _, ...userWithoutPassword } = user
-
-        // Link with useAdminStore to get permissions for admins
-        const adminStore = useAdminStore.getState()
-        const adminData = adminStore.admins.find(a => a.email === email)
-        if (adminData) {
-          if (adminData.permissions) {
-            userWithoutPassword.permissions = adminData.permissions
-          }
-          userWithoutPassword.systemLanguage = adminData.systemLanguage || 'en'
-          userWithoutPassword.contractLanguage = adminData.contractLanguage || 'en'
-
-          // Automatically set system language for the admin
-          const langStore = (await import('./data')).useLanguageStore.getState()
-          if (userWithoutPassword.systemLanguage) {
-            langStore.setLanguage(userWithoutPassword.systemLanguage)
-          }
-        } else if (userWithoutPassword.role === 'super_admin') {
-          // Grant full permissions to super admin
-          userWithoutPassword.permissions = {
-            pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true, favorites: true },
-            actions: { create_contracts: true, edit_contracts: true, hide_contracts: true, delete_listings: true, view_only: false },
-            systemLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true },
-            contractLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true }
-          }
-          userWithoutPassword.systemLanguage = 'en'
-          userWithoutPassword.contractLanguage = 'en'
-        }
-
-        // Save to localStorage
         if (typeof window !== 'undefined') {
-          localStorage.setItem('auth-user', JSON.stringify(userWithoutPassword))
+          localStorage.setItem('auth-user', JSON.stringify(user))
+          localStorage.setItem('auth-token', token)
         }
 
-        set({ user: userWithoutPassword, isLoading: false })
+        set({ user, isLoading: false })
         return { success: true }
       } catch (error) {
         set({ error: error.message, isLoading: false })
@@ -130,12 +71,18 @@ export const useAuthStore = create(
       }
     },
 
-    logout: () => {
+    logout: async () => {
+      try {
+        await apiClient.post('/logout');
+      } catch (e) {
+        console.error('Logout API failed:', e);
+      }
+
       if (typeof window !== 'undefined') {
         localStorage.removeItem('auth-user')
+        localStorage.removeItem('auth-token')
       }
       set({ user: null, error: null })
-      // In real app, also call API to invalidate token
     },
 
     checkAuth: () => {
@@ -207,49 +154,6 @@ export const useAuthStore = create(
       if (!state.user) return false
       if (state.user.role === 'super_admin') return true
       return state.user.permissions?.contractLanguages?.[lang] === true
-    },
-
-    // Add a local admin to mock users (dev fallback) and persist
-    addLocalAdmin: ({ name, email, password, systemLanguage, contractLanguage, permissions }) => {
-      const newAdmin = {
-        id: Date.now(),
-        name,
-        email,
-        password,
-        role: 'admin',
-        systemLanguage: systemLanguage || 'en',
-        contractLanguage: contractLanguage || 'en',
-        permissions: permissions || {
-          pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true, favorites: true },
-          actions: { create_contracts: true, edit_contracts: true, hide_contracts: true, delete_listings: false, view_only: false },
-          systemLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true },
-          contractLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true }
-        },
-        createdAt: new Date().toISOString().split('T')[0]
-      }
-
-      try {
-        const raw = localStorage.getItem('mock-users')
-        const list = raw ? JSON.parse(raw) : mockUsers.slice()
-        list.push(newAdmin)
-        localStorage.setItem('mock-users', JSON.stringify(list))
-      } catch (e) {
-        // Fallback: push to in-memory mockUsers
-        try { mockUsers.push(newAdmin) } catch (e) { }
-      }
-
-      return newAdmin
-    },
-
-    // Helper to find a local user by email
-    findLocalUserByEmail: (email) => {
-      try {
-        const raw = localStorage.getItem('mock-users')
-        const list = raw ? JSON.parse(raw) : mockUsers
-        return list.find(u => u.email === email)
-      } catch (e) {
-        return mockUsers.find(u => u.email === email)
-      }
     }
   })
 )

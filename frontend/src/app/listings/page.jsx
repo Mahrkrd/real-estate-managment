@@ -32,7 +32,7 @@ export default function ListingsPage() {
   const router = useRouter()
   const { user, can } = useAuthStore()
   const { t } = useLanguageStore()
-  const { getProperties, deleteProperty, toggleFavorite, isFavorite, archiveProperty, updateProperty } = usePropertyStore()
+  const { fetchProperties, isLoading, properties: storeProperties, getProperties, deleteProperty, toggleFavorite, isFavorite, archiveProperty, updateProperty } = usePropertyStore()
   const { getAdminById } = useAdminStore()
   const [properties, setProperties] = useState([])
   const [filteredProperties, setFilteredProperties] = useState([])
@@ -55,6 +55,12 @@ export default function ListingsPage() {
 
   useEffect(() => {
     if (user) {
+      fetchProperties()
+    }
+  }, [user, fetchProperties])
+
+  useEffect(() => {
+    if (user && storeProperties.length > 0) {
       const userProperties = getProperties(user)
       setProperties(userProperties)
       setFilteredProperties(userProperties)
@@ -72,7 +78,7 @@ export default function ListingsPage() {
         setAdminMap(adminMapping)
       }
     }
-  }, [user, getProperties, getAdminById])
+  }, [user, storeProperties, getProperties, getAdminById])
 
   useEffect(() => {
     const handleVisibilityChange = () => {

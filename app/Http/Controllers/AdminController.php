@@ -9,33 +9,47 @@ use Illuminate\Validation\Rule;
 
 class AdminController extends Controller
 {
-    public function __construct()
-    {
-        $this->middleware('auth:sanctum');
-    }
 
-    public function index()
+    public function index(Request $request)
     {
-        return Admin::all();
+        return Admin::latest()->get();
     }
 
     public function store(Request $request)
     {
+        // Permission check: only super_admins can create new admins (fallback for middleware)
+        if ($request->user() && $request->user()->role !== 'super_admin') {
+            return response()->json(['message' => 'Unauthorized. Only super_admin can create admins.'], 403);
+        }
+
+        // Merge defaults if they are missing in the request payload
+        if (!$request->has('admin_number')) {
+            $nextId = (\App\Models\Admin::max('id') ?? 0) + 1;
+            $request->merge(['admin_number' => 'ژ. ' . date('Y') . '-' . str_pad($nextId, 3, '0', STR_PAD_LEFT)]);
+        }
+        if (!$request->has('role')) {
+            $request->merge(['role' => 'admin']);
+        }
+        if (!$request->has('status')) {
+            $request->merge(['status' => 'active']);
+        }
+
         $validated = $request->validate([
-            'admin_number' => 'required|unique:admins',
+            'admin_number' => 'required|unique:admins,admin_number',
             'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:admins',
+            'email' => 'required|email|unique:admins,email',
             'password' => 'required|string|min:8',
             'role' => ['required', Rule::in(['admin', 'super_admin'])],
             'status' => ['required', Rule::in(['active', 'inactive', 'suspended'])],
-            'system_language' => 'string|max:10',
-            'contract_language' => 'string|max:10',
+            'system_language' => 'nullable|string|max:10',
+            'contract_language' => 'nullable|string|max:10',
             'permissions' => 'nullable|array',
         ]);
 
-        $validated['password'] = Hash::make($validated['password']);
+        $data = $request->all();
+        $data['password'] = Hash::make($data['password']);
 
-        $admin = Admin::create($validated);
+        $admin = Admin::create($data);
 
         return response()->json($admin, 201);
     }

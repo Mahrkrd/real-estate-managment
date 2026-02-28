@@ -11,14 +11,19 @@ use App\Http\Controllers\FinanceContractController;
 use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\MapController;
+use App\Http\Controllers\AuthController;
+
+Route::post('/login', [AuthController::class, 'login']);
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/me', [AuthController::class, 'me']);
     Route::get('/user', function (Request $request) {
         return $request->user();
     });
 
-    Route::apiResource('admins', AdminController::class);
-    Route::put('admins/{id}/permissions', [AdminController::class, 'updatePermissions']);
+    Route::apiResource('admins', AdminController::class)->middleware('role:super_admin');
+    Route::put('admins/{id}/permissions', [AdminController::class, 'updatePermissions'])->middleware('role:super_admin');
     
     Route::apiResource('clients', ClientController::class);
     Route::apiResource('listings', ListingController::class);

@@ -50,6 +50,6 @@ class ListingService
             $query->where('type', $filters['type']);
         }
 
-        return $query->get();
+        return $query->latest()->get();
     }
 }

@@ -37,10 +37,16 @@ import FinancialReceiptA5 from '../../components/FinancialReceiptA5'
 export default function ContractsArchivePage() {
     const router = useRouter()
     const { user, can, canUseContractLanguage } = useAuthStore()
-    const { contracts, getContracts, searchContracts, permanentlyHideContract, getTotalContractValue, getContractCount, updateContract, clearAllContracts } =
+    const { contracts, fetchContracts, getContracts, searchContracts, permanentlyHideContract, getTotalContractValue, getContractCount, updateContract, clearAllContracts, copyContractGroup } =
         useContractStore()
     const { clearAllClients } = useClientStore()
     const getContractById = useContractStore(s => s.getContractById)
+
+    useEffect(() => {
+        if (user) {
+            fetchContracts()
+        }
+    }, [user, fetchContracts])
 
     const [searchQuery, setSearchQuery] = useState('')
     const [dateFilter, setDateFilter] = useState('')
@@ -267,21 +273,31 @@ export default function ContractsArchivePage() {
         return map
     }, [contracts])
 
-    const handleConfirmHide = (contractId) => {
+    const handleConfirmHide = async (contractId) => {
         if (!user) return
-        const result = permanentlyHideContract(contractId, user.id)
-        if (result && !result.success) {
-            alert(result.message || 'Failed to hide contract.')
+        try {
+            const result = await permanentlyHideContract(contractId, user.id)
+            if (result && !result.success) {
+                alert(result.message || 'Failed to hide contract.')
+            }
+        } catch (e) {
+            console.error('Hide failed', e)
         }
         setShowDeleteConfirm(null)
     }
 
-    const handleCopyGroup = (contractId) => {
+    const handleCopyGroup = async (contractId) => {
         if (!user) return
-        const newRecord = copyContractGroup(contractId, user.id)
-        if (newRecord) {
-            // Optional: Show success notification or auto-scroll to it
-            // alert('Contract group copied successfully!')
+        try {
+            const newRecord = await copyContractGroup(contractId, user.id)
+            if (newRecord) {
+                // Refresh list
+                fetchContracts()
+                alert('Contract group copied successfully!')
+            }
+        } catch (e) {
+            console.error('Copy failed', e)
+            alert('Copy failed: ' + (e.message || 'Error'))
         }
     }
 

@@ -4,11 +4,11 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
 import { usePropertyStore, useLanguageStore } from '../../lib/data'
-import { 
-  CheckCircle, 
-  DollarSign, 
-  Calendar, 
-  Phone, 
+import {
+  CheckCircle,
+  DollarSign,
+  Calendar,
+  Phone,
   Building,
   FileText,
   MapPin,
@@ -26,7 +26,7 @@ export default function SoldPage() {
   const router = useRouter()
   const { user } = useAuthStore()
   const { t } = useLanguageStore()
-  const { getProperties, getSoldData, isSold, archiveProperty } = usePropertyStore()
+  const { getProperties, getSoldData, isSold, archiveProperty, fetchProperties } = usePropertyStore()
   const [soldProperties, setSoldProperties] = useState([])
   const [filteredProperties, setFilteredProperties] = useState([])
   const [viewMode, setViewMode] = useState('grid')
@@ -43,12 +43,15 @@ export default function SoldPage() {
 
   useEffect(() => {
     if (user) {
-      const allProperties = getProperties(user)
-      const soldList = allProperties.filter(property => isSold(property.id))
-      setSoldProperties(soldList)
-      setFilteredProperties(soldList)
+      // Always fetch fresh data from database
+      fetchProperties().then(() => {
+        const allProperties = getProperties(user)
+        const soldList = allProperties.filter(property => isSold(property.id))
+        setSoldProperties(soldList)
+        setFilteredProperties(soldList)
+      })
     }
-  }, [user, getProperties, isSold])
+  }, [user, fetchProperties, getProperties, isSold])
 
   // Search filter for sold properties
   useEffect(() => {
@@ -209,7 +212,7 @@ export default function SoldPage() {
         {/* Content Section */}
         <div className="p-4">
           <h3 className="text-lg font-bold text-text mb-2 line-clamp-2">{property.title}</h3>
-          
+
           <div className="space-y-3">
             {/* Location */}
             <div className="flex items-center text-gray-600 text-sm">
@@ -252,14 +255,14 @@ export default function SoldPage() {
             <div className="border-t pt-3 space-y-2 mb-4">
               <div className="flex items-center justify-between">
                 <span className="font-medium text-sm text-text">{property.ownerName}</span>
-                <a 
+                <a
                   href={`tel:${property.ownerPhone}`}
                   className="flex items-center space-x-1 text-primary hover:text-primary-600 transition-colors"
                 >
                   <Phone size={14} />
                 </a>
               </div>
-              
+
               {soldData && (
                 <div className="flex items-center space-x-1 text-xs text-gray-500">
                   <Calendar size={12} />
@@ -396,22 +399,20 @@ export default function SoldPage() {
           <div className="flex gap-2">
             <button
               onClick={() => setViewMode('grid')}
-              className={`p-3 rounded-xl transition-colors ${
-                viewMode === 'grid'
+              className={`p-3 rounded-xl transition-colors ${viewMode === 'grid'
                   ? 'bg-primary text-white'
                   : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
+                }`}
               title="Grid view"
             >
               <Grid size={20} />
             </button>
             <button
               onClick={() => setViewMode('list')}
-              className={`p-3 rounded-xl transition-colors ${
-                viewMode === 'list'
+              className={`p-3 rounded-xl transition-colors ${viewMode === 'list'
                   ? 'bg-primary text-white'
                   : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
+                }`}
               title="List view"
             >
               <List size={20} />
@@ -478,11 +479,11 @@ export default function SoldPage() {
                   <X size={20} />
                 </button>
               </div>
-              
+
               <p className="text-gray-600 mb-4">
                 Enter the new owner information for this sold property:
               </p>
-              
+
               <div className="space-y-4 mb-6">
                 <div>
                   <label className="block text-sm font-medium text-text mb-2">
@@ -497,7 +498,7 @@ export default function SoldPage() {
                     autoFocus
                   />
                 </div>
-                
+
                 <div>
                   <label className="block text-sm font-medium text-text mb-2">
                     New Owner Phone *
@@ -510,7 +511,7 @@ export default function SoldPage() {
                     placeholder="+964 750 000 0000"
                   />
                 </div>
-                
+
                 <div>
                   <label className="block text-sm font-medium text-text mb-2">
                     Final Sold Price ($) *
@@ -524,7 +525,7 @@ export default function SoldPage() {
                   />
                 </div>
               </div>
-              
+
               <div className="flex space-x-3">
                 <button
                   onClick={closeArchiveModal}
@@ -552,9 +553,9 @@ export default function SoldPage() {
         if (!property) return null
         const images = property.images || [property.image]
         const currentImage = images[galleryView.imageIndex]
-        
+
         return (
-          <div 
+          <div
             className="fixed inset-0 bg-black/95 flex items-center justify-center z-[9999] p-4"
             onClick={closeGallery}
           >

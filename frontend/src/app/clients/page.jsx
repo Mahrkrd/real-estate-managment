@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useMemo, useRef } from 'react'
+import React, { useState, useMemo, useRef, useEffect } from 'react'
 import { useClientStore, useContractStore, useLanguageStore } from '../../lib/data'
 import { useAuthStore } from '../../lib/auth'
 import {
@@ -14,7 +14,9 @@ export default function Page() {
   const clients = useClientStore(s => s.clients)
   const addClient = useClientStore(s => s.addClient)
   const getClientByPhone = useClientStore(s => s.getClientByPhone)
+  const fetchClients = useClientStore(s => s.fetchClients)
   const allContracts = useContractStore(s => s.contracts)
+  const fetchContracts = useContractStore(s => s.fetchContracts)
   const activeContracts = useMemo(() => allContracts.filter(c => c.status !== 'hidden'), [allContracts])
   const { canUseContractLanguage } = useAuthStore()
 
@@ -35,6 +37,12 @@ export default function Page() {
   React.useEffect(() => {
     setContractLang(language)
   }, [language])
+
+  // Fetch clients and contracts from database on mount
+  useEffect(() => {
+    fetchClients()
+    fetchContracts()
+  }, [fetchClients, fetchContracts])
 
   // ── Filtered clients ──
   const filtered = useMemo(() => {
@@ -90,7 +98,7 @@ export default function Page() {
 
   const handleChange = (k, v) => setForm(prev => ({ ...prev, [k]: v }))
 
-  const handleAdd = (e) => {
+  const handleAdd = async (e) => {
     e.preventDefault()
     if (!form.phone) { alert('Phone is required'); return }
     const existing = getClientByPhone(form.phone)
@@ -99,7 +107,7 @@ export default function Page() {
       setForm({ name: '', phone: '' })
       return
     }
-    const newClient = addClient({ name: form.name, phone: form.phone, purchases: [] })
+    const newClient = await addClient({ name: form.name, phone: form.phone, purchases: [] })
     setForm({ name: '', phone: '' })
   }
 

@@ -22,8 +22,8 @@ import {
 export default function DashboardPage() {
   const router = useRouter()
   const { user } = useAuthStore()
-  const { getProperties } = usePropertyStore()
-  const { getAdmins } = useAdminStore()
+  const { fetchProperties, isLoading: isPropsLoading, properties: storeProperties, getProperties } = usePropertyStore()
+  const { fetchAdmins, admins: storeAdmins, getAdmins } = useAdminStore()
   const { t } = useLanguageStore()
   const [stats, setStats] = useState({
     totalProperties: 0,
@@ -38,7 +38,17 @@ export default function DashboardPage() {
   })
 
   useEffect(() => {
+    if (user) {
+      fetchProperties()
+      if (user.role === 'super_admin') {
+        fetchAdmins()
+      }
+    }
+  }, [user, fetchProperties, fetchAdmins])
+
+  useEffect(() => {
     if (!user) return
+    if (storeProperties.length === 0 && isPropsLoading) return
 
     const properties = getProperties(user)
     const admins = user.role === 'super_admin' ? getAdmins() : []
@@ -64,7 +74,7 @@ export default function DashboardPage() {
         activeAdmins: admins.filter(a => a.role === 'admin').length
       })
     }
-  }, [user, getProperties, getAdmins])
+  }, [user, storeProperties, storeAdmins, getProperties, getAdmins, isPropsLoading])
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -241,8 +251,8 @@ export default function DashboardPage() {
                       <div className="text-right flex-shrink-0">
                         <p className="font-semibold text-gray-900">${property.price.toLocaleString()}</p>
                         <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded ${property.status === 'Sale'
-                            ? 'bg-emerald-100 text-emerald-700'
-                            : 'bg-blue-100 text-blue-700'
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : 'bg-blue-100 text-blue-700'
                           }`}>
                           {property.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
                         </span>

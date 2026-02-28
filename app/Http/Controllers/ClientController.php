@@ -8,18 +8,21 @@ use Illuminate\Validation\Rule;
 
 class ClientController extends Controller
 {
-    public function __construct()
-    {
-        $this->middleware('auth:sanctum');
-    }
 
-    public function index()
+    public function index(Request $request)
     {
-        return Client::all();
+        return Client::latest()->get();
     }
 
     public function store(Request $request)
     {
+        $data = $request->all();
+        
+        // Auto-generate client number if not provided
+        if (!isset($data['client_number'])) {
+            $data['client_number'] = (Client::max('client_number') ?? 0) + 1;
+        }
+
         $validated = $request->validate([
             'client_number' => 'required|numeric|unique:clients',
             'name' => 'required|string|max:255',
@@ -29,7 +32,7 @@ class ClientController extends Controller
             'purchases' => 'nullable|array',
         ]);
 
-        $client = Client::create($validated);
+        $client = Client::create($data);
 
         return response()->json($client, 201);
     }

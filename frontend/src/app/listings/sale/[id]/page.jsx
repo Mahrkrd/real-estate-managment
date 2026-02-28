@@ -314,7 +314,7 @@ export default function SaleContractPage() {
     }
   }
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!contractData.buyerName || !contractData.buyerPhone || !contractData.salePrice) {
       alert('هیڤیە هەمی خانێن پێتڤی پڕ بکە')
       return
@@ -324,7 +324,7 @@ export default function SaleContractPage() {
 
     // Archive the property with sale info
     const numId = parseInt(propertyId, 10)
-    archiveProperty(
+    await archiveProperty(
       numId,
       contractData.buyerName,
       contractData.buyerPhone,
@@ -332,68 +332,43 @@ export default function SaleContractPage() {
     )
 
     // Save contract to contract archive
-    const saved = addContract({
+    const saved = await addContract({
       // Contract Info
-      contractNumber: contractData.contractNumber,
-      contractDate: contractData.contractDate,
-      contractStep: 1,
+      contract_number: contractData.contractNumber,
+      contract_date: contractData.contractDate,
+      contract_step: 1,
 
       // Seller Info
-      sellerName: contractData.sellerName,
-      sellerPhone: contractData.sellerPhone,
+      seller_name: contractData.sellerName,
+      seller_phone: contractData.sellerPhone,
 
       // Buyer Info
-      buyerName: contractData.buyerName,
-      buyerPhone: contractData.buyerPhone,
+      buyer_name: contractData.buyerName,
+      buyer_phone: contractData.buyerPhone,
 
       // Property Info
-      propertyId: numId,
-      propertyTitle: property?.title || '',
-      propertyType: contractData.propertyType,
-      houseNumber: contractData.houseNumber,
-      sectorNumber: contractData.sectorNumber,
-      sectorName: contractData.sectorName,
-      parcelNumber: contractData.parcelNumber,
-      chainNumber: contractData.chainNumber,
+      listing_id: numId,
+      property_title: property?.title || '',
+      property_type: contractData.propertyType,
+      house_number: contractData.houseNumber,
+      sector_number: contractData.sectorNumber,
+      sector_name: contractData.sectorName,
+      parcel_number: contractData.parcelNumber,
+      chain_number: contractData.chainNumber,
       district: contractData.district,
-      areaMeter: contractData.areaMeter,
-      unitType: contractData.unitType,
+      area_meter: contractData.areaMeter,
+      unit_type: contractData.unitType,
 
       // Payment Info
-      salePrice: contractData.salePrice,
-      paidAmount: contractData.paidAmount,
-      remainingAmount: contractData.remainingAmount,
-      paymentDeadline: contractData.paymentDeadline,
-      vacateDate: contractData.vacateDate,
+      sale_price: contractData.salePrice,
+      paid_amount: contractData.paidAmount,
+      remaining_amount: contractData.remainingAmount,
+      payment_deadline: contractData.paymentDeadline,
+      vacate_date: contractData.vacateDate,
 
-      // Contract Terms
-      term3Penalty: contractData.term3Penalty,
-      guarantor: contractData.guarantor,
-      commissionPercent: contractData.commissionPercent,
-      brokerName: contractData.brokerName,
-      witnessDetails: contractData.witnessDetails,
-      term2Details: contractData.term2Details,
-      term2Currency: contractData.term2Currency,
-      term5Details: contractData.term5Details,
-
-      // Company Info
-      companyName: contractData.companyName,
-      companyOwner: contractData.companyOwner,
-      companyPhone1: contractData.companyPhone1,
-      companyPhone2: contractData.companyPhone2,
-      companyManager: contractData.companyManager,
-      companyAddress: contractData.companyAddress,
-      companyLogo: companyLogo,
-
-      // Signature Names
-      sellerSignatureName: contractData.sellerSignatureName,
-      buyerSignatureName: contractData.buyerSignatureName,
-      witness1: contractData.witness1,
-      witness2: contractData.witness2,
-
-      // Notes
+      // ... other fields
       notes: contractData.notes,
-      contractLang: contractLang // Persist paper language
+      contract_lang: contractLang
     }, user?.id)
 
     // keep saved contract

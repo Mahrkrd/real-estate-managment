@@ -184,7 +184,7 @@ export default function MapPage() {
   const router = useRouter()
   const { user } = useAuthStore()
   const { t } = useLanguageStore()
-  const { getProperties, addProperty, setSelectedProperty, selectedProperty, toggleFavorite, isFavorite, archiveProperty, getArchiveHistory, getCityLandStats, getLandsByCity } = usePropertyStore()
+  const { fetchProperties, properties: storeProperties, getProperties, addProperty, setSelectedProperty, selectedProperty, toggleFavorite, isFavorite, archiveProperty, getArchiveHistory, getCityLandStats, getLandsByCity } = usePropertyStore()
   const { getAdminById } = useAdminStore()
   const [properties, setProperties] = useState([])
   const [cityLandStats, setCityLandStats] = useState([])
@@ -211,9 +211,15 @@ export default function MapPage() {
   const mapRef = useRef(null)
   const fileInputRef = useRef(null)
   const markerRefsObj = useRef({})  // Store actual leaflet marker instances
+  const [geocodingLoading, setGeocodingLoading] = useState(false)
+  const [detectedLocation, setDetectedLocation] = useState(null)
 
   const [formData, setFormData] = useState({
     title: '',
+    city: '',
+    country: '',
+    district: '',
+    fullAddress: '',
     type: 'House',
     status: 'Sale',
     price: '',
@@ -229,12 +235,72 @@ export default function MapPage() {
     ownerPhone: ''
   })
 
+  // Reverse geocoding function using OpenStreetMap Nominatim (free, worldwide)
+  const reverseGeocode = useCallback(async (lat, lng) => {
+    setGeocodingLoading(true)
+    setDetectedLocation(null)
+    try {
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=en&zoom=18&addressdetails=1`,
+        { headers: { 'User-Agent': 'RealEstateManagementSystem/1.0' } }
+      )
+      const data = await response.json()
+
+      if (data && data.address) {
+        const addr = data.address
+        // Build city from available fields (priority order)
+        const city = addr.city || addr.town || addr.village || addr.municipality || addr.county || addr.state || ''
+        const country = addr.country || ''
+        const district = addr.suburb || addr.neighbourhood || addr.district || addr.borough || addr.quarter || ''
+        const road = addr.road || addr.pedestrian || addr.street || ''
+        const state = addr.state || addr.province || addr.region || ''
+
+        // Build full address
+        const parts = [road, district, city, state, country].filter(Boolean)
+        const fullAddress = parts.join(', ')
+
+        const locationResult = {
+          city,
+          country,
+          district,
+          fullAddress,
+          displayName: data.display_name || fullAddress,
+          raw: addr
+        }
+
+        setDetectedLocation(locationResult)
+
+        // Auto-fill form fields
+        setFormData(prev => ({
+          ...prev,
+          city: city || prev.city,
+          country,
+          district,
+          fullAddress
+        }))
+
+        return locationResult
+      }
+    } catch (error) {
+      console.error('Reverse geocoding failed:', error)
+    } finally {
+      setGeocodingLoading(false)
+    }
+    return null
+  }, [])
+
   // Center coordinates for Duhok
   const center = [36.8676, 43.0059]
 
   useEffect(() => {
+    if (isClient && user) {
+      fetchProperties()
+    }
+  }, [isClient, user, fetchProperties])
+
+  useEffect(() => {
     setIsClient(true)
-    if (user) {
+    if (user && storeProperties.length > 0) {
       const urlAdminId = searchParams.get('adminId')
 
       // If adminId is provided in URL, show only that admin's properties
@@ -278,7 +344,7 @@ export default function MapPage() {
         }
       }
     }
-  }, [user, getProperties, getCityLandStats, getAdminById, searchParams])
+  }, [user, storeProperties, getProperties, getCityLandStats, getAdminById, searchParams])
 
   // Get propertyId from URL for auto-focus
   const urlPropertyId = searchParams.get('propertyId')
@@ -414,7 +480,7 @@ export default function MapPage() {
     setIsAddMode(prev => !prev)
   }, [])
 
-  const handleMapClick = useCallback((e) => {
+  const handleMapClick = useCallback(async (e) => {
     if (!isAddMode) return
     // Only admins may add markers — super_admin is read-only
     if (user?.role !== 'admin') return
@@ -423,7 +489,10 @@ export default function MapPage() {
     setNewMarkerPosition([lat, lng])
     setShowAddModal(true)
     setIsAddMode(false)
-  }, [isAddMode, user])
+
+    // Auto-detect location name via reverse geocoding
+    reverseGeocode(lat, lng)
+  }, [isAddMode, user, reverseGeocode])
 
   const flyToProperty = useCallback((property) => {
     if (mapRef.current) {
@@ -512,7 +581,7 @@ export default function MapPage() {
     setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
 
     if (!newMarkerPosition) return
@@ -542,32 +611,43 @@ export default function MapPage() {
       images: selectedImages.map(img => img.url)
     }
 
-    const newProperty = addProperty(propertyData, user.id)
-    setProperties(getProperties(user))
+    try {
+      await addProperty(propertyData)
+      // Refresh properties from DB to ensure consistency
+      await fetchProperties()
+      setProperties(getProperties(user))
 
-    // Refresh city statistics
-    const stats = getCityLandStats(user)
-    setCityLandStats(stats)
+      // Refresh city statistics
+      const stats = getCityLandStats(user)
+      setCityLandStats(stats)
 
-    setShowAddModal(false)
-    setNewMarkerPosition(null)
-    setSelectedImages([])
-    setImageError('')
-    setFormData({
-      title: '',
-      type: 'House',
-      status: 'Sale',
-      price: '',
-      area: '',
-      rooms: '',
-      bedrooms: '',
-      bathrooms: '',
-      floors: '',
-      yearBuilt: '',
-      facing: 'North',
-      ownerName: '',
-      ownerPhone: ''
-    })
+      setShowAddModal(false)
+      setNewMarkerPosition(null)
+      setSelectedImages([])
+      setImageError('')
+      setDetectedLocation(null)
+      setFormData({
+        title: '',
+        city: '',
+        country: '',
+        district: '',
+        fullAddress: '',
+        type: 'House',
+        status: 'Sale',
+        price: '',
+        area: '',
+        rooms: '',
+        bedrooms: '',
+        bathrooms: '',
+        floors: '',
+        yearBuilt: '',
+        facing: 'North',
+        ownerName: '',
+        ownerPhone: ''
+      })
+    } catch (error) {
+      alert('Failed to save listing: ' + error.message)
+    }
   }
 
   const closeModal = () => {
@@ -575,6 +655,7 @@ export default function MapPage() {
     setNewMarkerPosition(null)
     setSelectedImages([])
     setImageError('')
+    setDetectedLocation(null)
   }
 
   if (!isClient) {
@@ -1067,7 +1148,7 @@ export default function MapPage() {
                   {newMarkerPosition && (
                     <p className="text-xs text-gray-500 flex items-center mt-1">
                       <MapPin size={12} className="mr-1" />
-                      {newMarkerPosition[0].toFixed(4)}, {newMarkerPosition[1].toFixed(4)}
+                      {newMarkerPosition[0].toFixed(6)}, {newMarkerPosition[1].toFixed(6)}
                     </p>
                   )}
                 </div>
@@ -1078,6 +1159,42 @@ export default function MapPage() {
                   <X size={20} />
                 </button>
               </div>
+
+              {/* Detected Location Banner */}
+              {geocodingLoading && (
+                <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-center space-x-2">
+                  <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                  <span className="text-sm text-blue-700">Detecting location...</span>
+                </div>
+              )}
+              {!geocodingLoading && detectedLocation && (
+                <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
+                  <div className="flex items-start space-x-2">
+                    <MapPin size={16} className="text-emerald-600 mt-0.5 flex-shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-emerald-800">📍 Location Detected</p>
+                      <p className="text-xs text-emerald-700 mt-0.5 break-words">{detectedLocation.displayName}</p>
+                      <div className="flex flex-wrap gap-1.5 mt-1.5">
+                        {detectedLocation.city && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
+                            🏙️ {detectedLocation.city}
+                          </span>
+                        )}
+                        {detectedLocation.district && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                            📌 {detectedLocation.district}
+                          </span>
+                        )}
+                        {detectedLocation.country && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
+                            🌍 {detectedLocation.country}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Form */}
               <form onSubmit={handleSubmit} className="space-y-4">
@@ -1163,6 +1280,63 @@ export default function MapPage() {
                         ))}
                       </div>
                     )}
+                  </div>
+
+                  {/* City (auto-filled from map click) */}
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-1">
+                      City * {formData.city && <span className="text-emerald-600 text-xs">(auto-detected)</span>}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                      value={formData.city}
+                      onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                      placeholder="Auto-detected from map click"
+                    />
+                  </div>
+
+                  {/* Country (auto-filled) */}
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-1">
+                      Country {formData.country && <span className="text-emerald-600 text-xs">(auto-detected)</span>}
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                      value={formData.country}
+                      onChange={(e) => setFormData({ ...formData, country: e.target.value })}
+                      placeholder="Auto-detected from map click"
+                    />
+                  </div>
+
+                  {/* District / Area (auto-filled) */}
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-1">
+                      District / Area {formData.district && <span className="text-emerald-600 text-xs">(auto-detected)</span>}
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                      value={formData.district}
+                      onChange={(e) => setFormData({ ...formData, district: e.target.value })}
+                      placeholder="Auto-detected from map click"
+                    />
+                  </div>
+
+                  {/* Full Address (auto-filled, spanning full width) */}
+                  <div className="sm:col-span-2">
+                    <label className="block text-sm font-medium text-text mb-1">
+                      Full Address {formData.fullAddress && <span className="text-emerald-600 text-xs">(auto-detected)</span>}
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                      value={formData.fullAddress}
+                      onChange={(e) => setFormData({ ...formData, fullAddress: e.target.value })}
+                      placeholder="Auto-detected from map click"
+                    />
                   </div>
 
                   {/* Type */}

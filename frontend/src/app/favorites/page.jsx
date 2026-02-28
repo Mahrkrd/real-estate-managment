@@ -32,7 +32,7 @@ export default function FavoritesPage() {
   const router = useRouter()
   const { user, can } = useAuthStore()
   const { t } = useLanguageStore()
-  const { getProperties, deleteProperty, toggleFavorite, isFavorite, archiveProperty, updateProperty } = usePropertyStore()
+  const { getProperties, deleteProperty, toggleFavorite, isFavorite, archiveProperty, updateProperty, fetchProperties } = usePropertyStore()
   const [properties, setProperties] = useState([])
   const [filteredProperties, setFilteredProperties] = useState([])
   const [favoriteProperties, setFavoriteProperties] = useState([])
@@ -46,15 +46,18 @@ export default function FavoritesPage() {
 
   useEffect(() => {
     if (user) {
-      const userProperties = getProperties(user)
-      setProperties(userProperties)
+      // Always fetch fresh data from database
+      fetchProperties().then(() => {
+        const userProperties = getProperties(user)
+        setProperties(userProperties)
 
-      // Filter only favorite properties
-      const favorites = userProperties.filter(prop => isFavorite(prop.id, user.id))
-      setFavoriteProperties(favorites)
-      setFilteredProperties(favorites)
+        // Filter only favorite properties
+        const favorites = userProperties.filter(prop => isFavorite(prop.id, user.id))
+        setFavoriteProperties(favorites)
+        setFilteredProperties(favorites)
+      })
     }
-  }, [user, getProperties, isFavorite])
+  }, [user, fetchProperties, getProperties, isFavorite])
 
   // Search filter for favorites
   useEffect(() => {

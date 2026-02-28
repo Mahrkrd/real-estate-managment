@@ -13,17 +13,47 @@ class ContractController extends Controller
 
     public function __construct(ContractService $contractService)
     {
-        $this->middleware('auth:sanctum');
         $this->contractService = $contractService;
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        return Contract::with('admin', 'client', 'listing', 'landContract', 'financeContract')->get();
+        return Contract::with('admin', 'client', 'listing', 'landContract', 'financeContract')
+            ->latest()
+            ->get();
     }
 
     public function store(Request $request)
     {
+        $data = $request->all();
+        
+        // Auto-generate contract number if not provided
+        if (!isset($data['contract_number'])) {
+            $year = date('Y');
+            $count = (Contract::whereYear('contract_date', $year)->count()) + 1;
+            $data['contract_number'] = $year . '-' . $count;
+        }
+
+        if (!isset($data['contract_date'])) {
+            $data['contract_date'] = date('Y-m-d');
+        }
+
+        if (!isset($data['contract_type'])) {
+            $data['contract_type'] = 'standard';
+        }
+
+        // Auto-create/find client if client_id is missing
+        if (!isset($data['client_id']) && isset($data['buyer_phone'])) {
+            $client = \App\Models\Client::firstOrCreate(
+                ['phone' => $data['buyer_phone']],
+                [
+                    'name' => $data['buyer_name'] ?? 'Unknown Client',
+                    'client_number' => ((int) \App\Models\Client::max('client_number')) + 1
+                ]
+            );
+            $data['client_id'] = $client->id;
+        }
+
         $validated = $request->validate([
             'client_id' => 'required|exists:clients,id',
             'listing_id' => 'nullable|exists:listings,id',
@@ -36,13 +66,13 @@ class ContractController extends Controller
             'seller_phone' => 'nullable|string',
             'buyer_name' => 'nullable|string',
             'buyer_phone' => 'nullable|string',
-            'land_details' => 'required_if:contract_type,land|array',
-            'finance_details' => 'required_if:contract_type,finance|array',
+            'land_details' => 'nullable|array',
+            'finance_details' => 'nullable|array',
         ]);
 
-        $validated['admin_id'] = Auth::id() ?? 1;
+        $data['admin_id'] = Auth::id() ?? 1;
 
-        $contract = $this->contractService->createContract($validated);
+        $contract = $this->contractService->createContract($data);
 
         return response()->json($contract, 201);
     }

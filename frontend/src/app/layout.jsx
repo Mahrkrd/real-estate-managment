@@ -4,7 +4,7 @@ import './globals.css'
 import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { useAuthStore } from '../lib/auth'
-import { useLanguageStore } from '../lib/data'
+import { useLanguageStore, usePropertyStore, useAdminStore, useContractStore, useClientStore } from '../lib/data'
 import Sidebar from '../components/Sidebar'
 import TopBar from '../components/TopBar'
 
@@ -15,6 +15,10 @@ export default function RootLayout({ children }) {
   const router = useRouter()
   const pathname = usePathname()
   const { user, hydrate, isHydrated, canSee } = useAuthStore()
+  const { fetchProperties } = usePropertyStore()
+  const { fetchAdmins } = useAdminStore()
+  const { fetchContracts } = useContractStore()
+  const { fetchClients } = useClientStore()
   const { language } = useLanguageStore()
   const [isMounted, setIsMounted] = useState(false)
 
@@ -28,6 +32,16 @@ export default function RootLayout({ children }) {
       hydrate()
     }
   }, [hydrate, isHydrated])
+
+  // Step 1.5: Load all data once authenticated
+  useEffect(() => {
+    if (isHydrated && user) {
+      fetchProperties()
+      fetchAdmins()
+      fetchContracts()
+      fetchClients()
+    }
+  }, [isHydrated, user, fetchProperties, fetchAdmins, fetchContracts, fetchClients])
 
   // Step 2: Route protection - ONLY after hydration completes
   useEffect(() => {

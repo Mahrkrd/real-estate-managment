@@ -27,13 +27,11 @@ import {
 export default function SuperAdminAdminsPage() {
   const router = useRouter()
   const { user } = useAuthStore()
-  const { getAdmins } = useAdminStore()
-  const { getProperties, getArchivedProperties } = usePropertyStore()
+  const { fetchAdmins, admins: storeAdmins, getAdmins, addAdmin } = useAdminStore()
+  const { fetchProperties, properties: storeProperties, getProperties, getArchivedProperties } = usePropertyStore()
   const [admins, setAdmins] = useState([])
   const [adminStats, setAdminStats] = useState({})
   const [loading, setLoading] = useState(true)
-  const { addLocalAdmin, findLocalUserByEmail } = useAuthStore()
-  const { addAdmin } = useAdminStore()
 
   // Form state for creating admin
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '', systemLanguage: 'en', contractLanguage: 'en' })
@@ -57,6 +55,13 @@ export default function SuperAdminAdminsPage() {
   }
 
   useEffect(() => {
+    if (user && user.role === 'super_admin') {
+      fetchAdmins()
+      fetchProperties()
+    }
+  }, [user, fetchAdmins, fetchProperties])
+
+  useEffect(() => {
     // Check if super admin
     if (!user) {
       router.push('/login')
@@ -68,34 +73,32 @@ export default function SuperAdminAdminsPage() {
       return
     }
 
-    const allAdmins = getAdmins()
-    setAdmins(allAdmins)
+    // Process data when store changes
+    if (storeAdmins.length > 0 || !loading) {
+      const allAdmins = getAdmins()
+      setAdmins(allAdmins)
 
-    const globalProperties = usePropertyStore.getState().properties || []
-    const globalArchived = usePropertyStore.getState().archivedProperties || []
+      const globalProperties = storeProperties || []
+      const globalArchived = getArchivedProperties() || []
 
-    // Calculate stats for each admin strictly by ownership
-    const stats = {}
-    allAdmins.forEach(admin => {
-      const adminProperties = globalProperties.filter(p => String(p.addedBy) === String(admin.id))
-      const archived = globalArchived.filter(item =>
-        String(item.propertyData.addedBy) === String(admin.id) && !item.restored
-      )
+      // Calculate stats for each admin strictly by ownership
+      const stats = {}
+      allAdmins.forEach(admin => {
+        const adminProperties = globalProperties.filter(p => String(p.addedBy) === String(admin.id))
+        const archived = globalArchived.filter(item =>
+          item.propertyData && String(item.propertyData.addedBy) === String(admin.id) && !item.restored
+        )
 
-      stats[admin.id] = {
-        listingsCount: adminProperties.length,
-        archivedCount: archived.length
-      }
-    })
+        stats[admin.id] = {
+          listingsCount: adminProperties.length,
+          archivedCount: archived.length
+        }
+      })
 
-    setAdminStats(stats)
-    setLoading(false)
-  }, [user, getAdmins, getProperties, getArchivedProperties, router])
-
-  // Refresh admins when store changes or after creation
-  useEffect(() => {
-    setAdmins(getAdmins())
-  }, [getAdmins])
+      setAdminStats(stats)
+      setLoading(false)
+    }
+  }, [user, storeAdmins, storeProperties, getAdmins, getProperties, getArchivedProperties, router])
 
   const handleCreateAdmin = async (e) => {
     e.preventDefault()
@@ -111,68 +114,29 @@ export default function SuperAdminAdminsPage() {
     }
 
     // Check uniqueness in frontend store
-    const existing = getAdmins().find(a => a.email === form.email) || findLocalUserByEmail(form.email)
+    const existing = getAdmins().find(a => a.email === form.email)
     if (existing) {
       setFormError('An account with this email already exists')
       return
     }
 
     setFormLoading(true)
-    // Try backend API first
     try {
-      const res = await fetch('/api/admins', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: form.name,
-          email: form.email,
-          password: form.password,
-          systemLanguage: form.systemLanguage,
-          contractLanguage: form.contractLanguage,
-          permissions: permissions
-        })
-      })
-
-      if (res.ok) {
-        const created = await res.json()
-        // Update frontend admin store
-        addAdmin({
-          name: created.name || form.name,
-          email: created.email,
-          systemLanguage: form.systemLanguage,
-          contractLanguage: form.contractLanguage,
-          permissions: permissions
-        })
-        setForm({ name: '', email: '', password: '', confirm: '', systemLanguage: 'en', contractLanguage: 'en' })
-        setFormLoading(false)
-        setAdmins(getAdmins())
-        return
-      }
-
-      // If backend returns validation error, show it
-      const err = await res.json().catch(() => ({ message: 'Failed to create on server' }))
-      // Fallback to local creation if server not available
-      throw new Error(err.message || 'Server error')
-    } catch (e) {
-      // Fallback: add local admin for dev/demo
-      const local = addLocalAdmin({
-        name: form.name || '',
+      await addAdmin({
+        name: form.name,
         email: form.email,
         password: form.password,
-        systemLanguage: form.systemLanguage,
-        contractLanguage: form.contractLanguage,
+        system_language: form.systemLanguage,
+        contract_language: form.contractLanguage,
         permissions: permissions
       })
-      addAdmin({
-        name: local.name || form.email.split('@')[0],
-        email: local.email,
-        systemLanguage: form.systemLanguage,
-        contractLanguage: form.contractLanguage,
-        permissions: permissions
-      })
+
       setForm({ name: '', email: '', password: '', confirm: '', systemLanguage: 'en', contractLanguage: 'en' })
       setFormLoading(false)
-      setAdmins(getAdmins())
+      // Note: useAdminStore already updates its state, so setAdmins(getAdmins()) will work via useEffect
+    } catch (e) {
+      setFormError(e.message || 'Failed to create admin')
+      setFormLoading(false)
     }
   }
 
