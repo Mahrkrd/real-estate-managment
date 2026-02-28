@@ -12,7 +12,7 @@ class AdminController extends Controller
 
     public function index(Request $request)
     {
-        return Admin::latest()->get();
+        return Admin::latest()->limit(500)->get();
     }
 
     public function store(Request $request)

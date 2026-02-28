@@ -11,7 +11,7 @@ class ClientController extends Controller
 
     public function index(Request $request)
     {
-        return Client::latest()->get();
+        return Client::latest()->limit(500)->get();
     }
 
     public function store(Request $request)

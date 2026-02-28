@@ -24,7 +24,7 @@ class ListingController extends Controller
             return $this->listingService->searchListings($request->all());
         }
 
-        return $query->latest()->get();
+        return $query->latest()->limit(500)->get();
     }
 
     public function store(Request $request)

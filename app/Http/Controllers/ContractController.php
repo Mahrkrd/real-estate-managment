@@ -20,6 +20,7 @@ class ContractController extends Controller
     {
         return Contract::with('admin', 'client', 'listing', 'landContract', 'financeContract')
             ->latest()
+            ->limit(500)
             ->get();
     }
 
