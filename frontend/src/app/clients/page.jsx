@@ -57,7 +57,10 @@ export default function Page() {
   // ── Client contracts (sorted + searched) ──
   const clientContracts = useMemo(() => {
     if (!selectedClient) return []
-    let results = activeContracts.filter(c => String(c.clientId) === String(selectedClient.id))
+    let results = activeContracts.filter(c => {
+      const cid = c.clientId ?? c.client_id
+      return String(cid) === String(selectedClient.id)
+    })
 
     // Search within contracts
     if (contractSearch.trim()) {
@@ -89,7 +92,10 @@ export default function Page() {
   // ── Stats ──
   const clientStats = useMemo(() => {
     if (!selectedClient) return { total: 0, value: 0 }
-    const cts = activeContracts.filter(c => String(c.clientId) === String(selectedClient.id))
+    const cts = activeContracts.filter(c => {
+      const cid = c.clientId ?? c.client_id
+      return String(cid) === String(selectedClient.id)
+    })
     return {
       total: cts.length,
       value: cts.reduce((sum, c) => sum + (parseFloat(c.salePrice) || 0), 0)
@@ -488,25 +494,39 @@ export default function Page() {
                 <div className="bg-blue-50/50 rounded-2xl p-5 border border-blue-100 shadow-sm transition-all hover:bg-blue-50">
                   <div className="flex items-center justify-between mb-4">
                     <span className="text-xs font-black text-blue-700 uppercase tracking-widest">Financial Receipt</span>
-                    <span className="text-xs text-gray-400 font-mono">#{selectedContract.financeContract.contractNumber}</span>
+                    <span className="text-xs text-gray-400 font-mono">
+                      #{selectedContract.financeContract.receipt_data?.contractNumber || selectedContract.financeContract.contractNumber || selectedContract.contractNumber}
+                    </span>
                   </div>
                   <div className="grid grid-cols-3 gap-4">
                     <div className="text-center p-2 bg-white rounded-xl shadow-sm border border-blue-50">
                       <div className="text-[10px] font-bold text-gray-400 mb-1 uppercase">Total</div>
-                      <div className="text-sm font-black text-gray-900">${formatCurrency(selectedContract.financeContract.totalAmount)}</div>
+                      <div className="text-sm font-black text-gray-900">${formatCurrency(
+                        selectedContract.financeContract.receipt_data?.totalAmount ||
+                        selectedContract.financeContract.total_price
+                      )}</div>
                     </div>
                     <div className="text-center p-2 bg-white rounded-xl shadow-sm border border-blue-50">
                       <div className="text-[10px] font-bold text-green-500 mb-1 uppercase">Paid</div>
-                      <div className="text-sm font-black text-green-600">${formatCurrency(selectedContract.financeContract.cashAmount)}</div>
+                      <div className="text-sm font-black text-green-600">${formatCurrency(
+                        selectedContract.financeContract.receipt_data?.cashAmount ||
+                        selectedContract.financeContract.down_payment
+                      )}</div>
                     </div>
                     <div className="text-center p-2 bg-white rounded-xl shadow-sm border border-blue-50">
                       <div className="text-[10px] font-bold text-red-500 mb-1 uppercase">Remain</div>
-                      <div className="text-sm font-black text-red-600">${formatCurrency(selectedContract.financeContract.remainingAmount)}</div>
+                      <div className="text-sm font-black text-red-600">${formatCurrency(
+                        selectedContract.financeContract.receipt_data?.remainingAmount ||
+                        selectedContract.financeContract.remaining_balance
+                      )}</div>
                     </div>
                   </div>
-                  {selectedContract.financeContract.paymentPurpose && (
+                  {(selectedContract.financeContract.receipt_data?.paymentPurpose || selectedContract.financeContract.receipt_data?.receivedFrom) && (
                     <div className="mt-4 text-xs text-blue-800 bg-white/50 p-2 rounded-lg italic">
-                      " {selectedContract.financeContract.paymentPurpose} "
+                      {selectedContract.financeContract.receipt_data?.paymentPurpose &&
+                        `" ${selectedContract.financeContract.receipt_data.paymentPurpose} "`}
+                      {selectedContract.financeContract.receipt_data?.receivedFrom &&
+                        <span className="block mt-1">From: {selectedContract.financeContract.receipt_data.receivedFrom}</span>}
                     </div>
                   )}
                 </div>

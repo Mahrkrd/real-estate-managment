@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { useAuthStore } from '../../../../lib/auth'
 import { usePropertyStore, useContractStore, useLanguageStore } from '../../../../lib/data'
+import { apiClient } from '../../../../lib/api'
 import {
   ArrowLeft,
   Printer,
@@ -140,27 +141,42 @@ export default function SaleContractPage() {
   })
 
   useEffect(() => {
-    if (propertyId) {
-      const numId = parseInt(propertyId, 10)
-      const prop = getPropertyById(numId)
-      if (prop) {
-        setProperty(prop)
-        setNotFound(false)
-        setContractData(prev => ({
-          ...prev,
-          contractNumber: getNextContractNumber(user?.id),
-          sellerName: prop.ownerName || '',
-          sellerPhone: prop.ownerPhone || '',
-          propertyType: prop.type || 'House',
-          houseNumber: prop.areaNumber || '',
-          sectorName: prop.city || '',
-          areaMeter: prop.area?.toString() || '',
-          salePrice: prop.price?.toString() || ''
-        }))
-      } else {
-        setNotFound(true)
-      }
+    if (!propertyId) return
+    const numId = parseInt(propertyId, 10)
+
+    const applyProp = (prop) => {
+      setProperty(prop)
+      setNotFound(false)
+      setContractData(prev => ({
+        ...prev,
+        contractNumber: getNextContractNumber(user?.id),
+        sellerName: prop.ownerName || prop.owner_name || '',
+        sellerPhone: prop.ownerPhone || prop.owner_phone || '',
+        propertyType: prop.type || 'House',
+        houseNumber: prop.areaNumber || prop.area_number || '',
+        sectorName: prop.city || '',
+        areaMeter: prop.area?.toString() || '',
+        salePrice: prop.price?.toString() || ''
+      }))
     }
+
+    // Try from store first (instant if already loaded)
+    const storeProps = getPropertyById(numId)
+    if (storeProps) {
+      applyProp(storeProps)
+      return
+    }
+
+    // Fallback: fetch single listing directly from API (handles page refresh)
+    apiClient.get(`/listings/${numId}`)
+      .then(data => {
+        if (data && data.id) {
+          applyProp(data)
+        } else {
+          setNotFound(true)
+        }
+      })
+      .catch(() => setNotFound(true))
   }, [propertyId, getPropertyById, user?.id, getNextContractNumber])
 
   const handleInputChange = (field, value) => {
@@ -322,84 +338,79 @@ export default function SaleContractPage() {
 
     setIsSubmitting(true)
 
-    // Archive the property with sale info
-    const numId = parseInt(propertyId, 10)
-    await archiveProperty(
-      numId,
-      contractData.buyerName,
-      contractData.buyerPhone,
-      contractData.salePrice
-    )
+    try {
+      const numId = parseInt(propertyId, 10)
 
-    // Save contract to contract archive
-    const saved = await addContract({
-      // Contract Info
-      contract_number: contractData.contractNumber,
-      contract_date: contractData.contractDate,
-      contract_step: 1,
+      // Save contract to database first
+      const saved = await addContract({
+        // Use snake_case — backend expects these
+        contract_number: contractData.contractNumber,
+        contract_date: contractData.contractDate,
+        contract_type: 'standard',
+        language: contractLang,
 
-      // Seller Info
-      seller_name: contractData.sellerName,
-      seller_phone: contractData.sellerPhone,
+        seller_name: contractData.sellerName,
+        seller_phone: contractData.sellerPhone,
+        buyer_name: contractData.buyerName,
+        buyer_phone: contractData.buyerPhone,
 
-      // Buyer Info
-      buyer_name: contractData.buyerName,
-      buyer_phone: contractData.buyerPhone,
+        listing_id: numId,
+        sale_price: contractData.salePrice,
 
-      // Property Info
-      listing_id: numId,
-      property_title: property?.title || '',
-      property_type: contractData.propertyType,
-      house_number: contractData.houseNumber,
-      sector_number: contractData.sectorNumber,
-      sector_name: contractData.sectorName,
-      parcel_number: contractData.parcelNumber,
-      chain_number: contractData.chainNumber,
-      district: contractData.district,
-      area_meter: contractData.areaMeter,
-      unit_type: contractData.unitType,
+        // Extra fields stored as-is (backend ignores unknown fields)
+        paid_amount: contractData.paidAmount,
+        remaining_amount: contractData.remainingAmount,
+        notes: contractData.notes,
+      })
 
-      // Payment Info
-      sale_price: contractData.salePrice,
-      paid_amount: contractData.paidAmount,
-      remaining_amount: contractData.remainingAmount,
-      payment_deadline: contractData.paymentDeadline,
-      vacate_date: contractData.vacateDate,
+      setSavedContract(saved)
 
-      // ... other fields
-      notes: contractData.notes,
-      contract_lang: contractLang
-    }, user?.id)
+      // Archive the property AFTER contract is saved
+      await archiveProperty(
+        numId,
+        contractData.buyerName,
+        contractData.buyerPhone,
+        contractData.salePrice
+      )
 
-    // keep saved contract
-    setSavedContract(saved)
+      // Pre-populate financial data for Step 2
+      setFinancialData(prev => ({
+        ...prev,
+        contractNumber: contractData.contractNumber || '',
+        receivedFrom: contractData.buyerName || '',
+        amount: contractData.paidAmount || '',
+        totalAmount: contractData.salePrice || '',
+        cashAmount: contractData.paidAmount || '',
+        remainingAmount: contractData.remainingAmount || '',
+        currencyType: (contractData.term2Currency === 'دینار' || contractData.term2Currency === 'دولار') ? contractData.term2Currency : 'دولار',
+        receiptDate: new Date().toISOString().split('T')[0],
+        paymentPurpose: '',
+        reason: '',
+        receiverName: contractData.sellerName || '',
+        payerName: contractData.buyerName || '',
+        companyName: contractData.companyName || t('contracts.companyName'),
+        companySubtitle: contractData.companySubtitle || t('contracts.subtitle'),
+        companyPhone1: contractData.companyPhone1 || '',
+        companyPhone2: contractData.companyPhone2 || '',
+        companyManager: contractData.companyManager || '',
+        companyCity: contractData.companyAddress || '',
+      }))
 
-    // Pre-populate financial data for Step 2
-    setFinancialData(prev => ({
-      ...prev,
-      contractNumber: contractData.contractNumber || '',
-      receivedFrom: contractData.buyerName || '',
-      amount: contractData.paidAmount || '',
-      totalAmount: contractData.salePrice || '',
-      cashAmount: contractData.paidAmount || '',
-      remainingAmount: contractData.remainingAmount || '',
-      currencyType: (contractData.term2Currency === 'دینار' || contractData.term2Currency === 'دولار') ? contractData.term2Currency : 'دولار',
-      receiptDate: new Date().toISOString().split('T')[0],
-      paymentPurpose: '',
-      reason: '',
-      receiverName: contractData.sellerName || '',
-      payerName: contractData.buyerName || '',
-      companyName: contractData.companyName || t('contracts.companyName'),
-      companySubtitle: contractData.companySubtitle || t('contracts.subtitle'),
-      companyPhone1: contractData.companyPhone1 || '',
-      companyPhone2: contractData.companyPhone2 || '',
-      companyManager: contractData.companyManager || '',
-      companyCity: contractData.companyAddress || '',
-    }))
-
-    // Instead of redirecting immediately, we show the Step 2 Wizard Modal
-    // we commented out the old redirect
-    setIsSubmitting(false)
+      // Move to Step 2
+      setActiveStep(2)
+    } catch (err) {
+      console.error('Contract save failed:', err)
+      const msg = err?.response?.data?.message || err?.message || 'Something went wrong'
+      const errs = err?.response?.data?.errors
+      if (errs) {
+        const detail = Object.entries(errs).map(([k, v]) => `${k}: ${v.join(', ')}`).join('\n')
+        alert('هەڵەیەک هەیە:\n' + detail)
+      } else {
+        alert('هەڵەیەک هەیە: ' + msg)
+      }
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   const handleFinancialInput = (field, value) => {
@@ -416,13 +427,14 @@ export default function SaleContractPage() {
     })
   }
 
-  const handleFinancialSave = () => {
+
+  const handleFinancialSave = async () => {
     if (!financialData.receivedFrom) {
-      alert(t('validation.payerRequired'))
+      alert('هیڤیە ناڤی وەرگرتی پڕ بکە')
       return
     }
     if (!financialData.totalAmount) {
-      alert(t('validation.amountRequired'))
+      alert('هیڤیە بهایێ سەرکەڤتی پڕ بکە')
       return
     }
     setIsSubmitting(true)
@@ -435,8 +447,8 @@ export default function SaleContractPage() {
       receivedFrom: financialData.receivedFrom,
       paymentPurpose: financialData.paymentPurpose,
       reason: financialData.reason,
-      amount: financialData.totalAmount, // Sync amount for validation legacy
-      salePrice: financialData.totalAmount, // Map for archive consistency
+      amount: financialData.totalAmount,
+      salePrice: financialData.totalAmount,
       totalAmount: financialData.totalAmount,
       cashAmount: financialData.cashAmount,
       remainingAmount: financialData.remainingAmount,
@@ -457,22 +469,38 @@ export default function SaleContractPage() {
       buyerSignatureName: financialData.payerName,
       sellerSignatureName: financialData.receiverName,
       notes: financialData.notes,
-      contractLang: contractLang, // Persist paper language
+      contractLang: contractLang,
     }
 
     try {
       if (savedContract?.id) {
-        updateContract(savedContract.id, { financeContract: financePayload })
-        console.log('✅ Step 2 Saved to Parent ID:', savedContract.id)
+        // Attach finance receipt to the Step 1 contract
+        await updateContract(savedContract.id, { finance_details: financePayload })
         router.push(`/contracts-archive?highlight=${savedContract.id}`)
       } else {
-        // Fallback if somehow Step 1 wasn't saved (shouldn't happen in Step 2)
-        const fresh = addContract(financePayload, user?.id)
+        // Fallback: no saved contract — create a standalone finance contract
+        const fresh = await addContract({
+          ...financePayload,
+          contract_type: 'finance',
+          sale_price: parseFloat(financePayload.totalAmount) || 0,
+          buyer_name: financePayload.buyerName,
+          buyer_phone: financialData.payerPhone || '',
+          seller_name: financePayload.sellerName,
+        })
         router.push(`/contracts-archive?highlight=${fresh.id}`)
       }
     } catch (e) {
-      console.error('❌ Failed to save Step 2:', e)
-      alert(t('contracts.messages.saveFailed'))
+      console.error('❌ Step 2 Save Failed:', e)
+      const serverErrors = e?.response?.data?.errors
+      const serverMsg = e?.response?.data?.message || e?.message || 'Unknown error'
+      if (serverErrors) {
+        const detail = Object.entries(serverErrors)
+          .map(([k, v]) => `• ${k}: ${Array.isArray(v) ? v.join(', ') : v}`)
+          .join('\n')
+        alert('هەڵەیەک هەیە لە پاشکەوتکردنا بسووڵێ:\n' + detail)
+      } else {
+        alert('هەڵەیەک هەیە: ' + serverMsg)
+      }
     } finally {
       setIsSubmitting(false)
     }

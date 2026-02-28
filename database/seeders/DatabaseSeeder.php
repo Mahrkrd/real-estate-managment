@@ -2,21 +2,54 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
      * Seed the application's database.
+     *
+     * Run after a fresh migration:
+     *   php artisan migrate:fresh --seed --force
      */
     public function run(): void
     {
-        $this->call([
-            TestDataSeeder::class,
+        // Create the master super admin account
+        DB::table('admins')->insert([
+            'admin_number'      => 'ADM-00001',
+            'name'              => 'Super Admin',
+            'email'             => '4mb.soft@gmail.com',
+            'password'          => Hash::make('4mbsoft321'),
+            'role'              => 'super_admin',
+            'status'            => 'active',
+            'system_language'   => 'en',
+            'contract_language' => 'ku',
+            'permissions'       => json_encode([
+                'pages' => [
+                    'dashboard' => true,
+                    'listings'  => true,
+                    'clients'   => true,
+                    'contracts' => true,
+                    'map'       => true,
+                    'archive'   => true,
+                    'favorites' => true,
+                    'admins'    => true,
+                    'trash'     => true,
+                ],
+                'actions' => [
+                    'create' => true,
+                    'edit'   => true,
+                    'delete' => true,
+                ],
+            ]),
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
+
+        $this->command->info('✅ Database ready. Super admin created.');
+        $this->command->info('   Email   : 4mb.soft@gmail.com');
+        $this->command->info('   Password: 4mbsoft321');
     }
 }

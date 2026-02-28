@@ -17,6 +17,7 @@ class Contract extends Model
         'contract_date',
         'sale_price',
         'status',
+        'language',
         'contract_type',
         'seller_name',
         'seller_phone',

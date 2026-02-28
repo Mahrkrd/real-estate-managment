@@ -119,28 +119,45 @@ export const usePropertyStore = create((set, get) => ({
   selectedProperty: null,
   favorites: getInitialFavorites(),
   soldProperties: [],
-  archivedProperties: getInitialArchivedProperties(),
+  // archivedProperties is now tracked via listing_status='archived' in DB — no localStorage
+
+  // Internal helper: fetch all pages from a paginated endpoint
+  _fetchAllPages: async (endpoint, params = {}) => {
+    let page = 1
+    let allItems = []
+    let lastPage = 1
+    do {
+      const response = await apiClient.get(endpoint, { params: { ...params, page, per_page: 500 } })
+      const data = response.data || response
+      if (Array.isArray(data)) {
+        // Non-paginated response fallback
+        return data
+      }
+      allItems = [...allItems, ...(data.data || [])]
+      lastPage = data.last_page || 1
+      page++
+    } while (page <= lastPage)
+    return allItems
+  },
 
   fetchProperties: async (params = {}) => {
     set({ isLoading: true });
     try {
-      const response = await apiClient.get('/listings', { params });
-      const rawData = response.data || response;
-      const normalizedData = Array.isArray(rawData) ? rawData.map(item => ({
+      const rawItems = await get()._fetchAllPages('/listings', params)
+      const normalizedData = rawItems.map(item => ({
         ...item,
-        // Map snake_case (backend) → camelCase (frontend)
         addedBy: item.admin_id,
         ownerName: item.owner_name || '',
         ownerPhone: item.owner_phone || '',
         yearBuilt: item.year_built || null,
         areaNumber: item.area_number || '',
         fullAddress: item.full_address || '',
-        listingStatus: item.listing_status || 'active',
+        listingStatus: item.listing_status || 'available',
         price: parseFloat(item.price) || 0,
         area: parseFloat(item.area) || 0,
         dateAdded: item.created_at ? item.created_at.split('T')[0] : null,
         image: item.images && item.images.length > 0 ? item.images[0] : null
-      })) : [];
+      }))
       set({ properties: normalizedData, isLoading: false });
     } catch (error) {
       set({ error: error.message, isLoading: false });
@@ -457,146 +474,54 @@ export const usePropertyStore = create((set, get) => ({
     return properties.find(property => property.id === numId || property.id === id)
   },
 
-  // Archive a property with owner history
-  // Supports infinite archive/restore cycles by appending ownerHistory,
-  // updating a snapshot of propertyData, marking current archived state,
-  // removing the property from active listings, and persisting archive.
-  archiveProperty: (propertyId, ownerName, ownerPhone, soldPrice) => {
-    set(state => {
-      const property = state.properties.find(p => p.id === propertyId)
-      if (!property) return state
-
-      const existingArchiveIndex = state.archivedProperties.findIndex(
-        item => item.propertyId === propertyId
-      )
-
-      const newOwnerEntry = {
-        ownerName,
-        ownerPhone,
-        soldPrice: parseFloat(soldPrice),
-        soldDate: new Date().toISOString().split('T')[0]
-      }
-
-      if (existingArchiveIndex >= 0) {
-        // Property already has an archive entry â€” append owner history,
-        // update the archived snapshot, mark as currently archived,
-        // and remove from active listings.
-        const updatedArchived = [...state.archivedProperties]
-        const existing = updatedArchived[existingArchiveIndex]
-
-        updatedArchived[existingArchiveIndex] = {
-          ...existing,
-          propertyData: { ...property },
-          ownerHistory: [...(existing.ownerHistory || []), newOwnerEntry],
-          restored: false
-        }
-
-        const updatedProperties = state.properties.filter(p => p.id !== propertyId)
-
-        // Persist archived properties
-        try {
-          saveToLocalStorage('propertyStore_archivedProperties', updatedArchived)
-        } catch (e) {
-          console.error('Failed to persist archived properties after archive', e)
-        }
-
-        return { archivedProperties: updatedArchived, properties: updatedProperties }
-      } else {
-        // First time archiving this property
-        const newArchived = [...state.archivedProperties, {
-          propertyId,
-          propertyData: { ...property },
-          ownerHistory: [newOwnerEntry],
-          restored: false
-        }]
-
-        // Persist archived properties
-        try {
-          saveToLocalStorage('propertyStore_archivedProperties', newArchived)
-        } catch (e) {
-          console.error('Failed to persist archived properties after archive', e)
-        }
-
-        return {
-          archivedProperties: newArchived,
-          properties: state.properties.filter(p => p.id !== propertyId)
-        }
-      }
-    })
+  // Archive property by updating listing_status in DB
+  archiveProperty: async (propertyId, ownerName, ownerPhone, soldPrice) => {
+    try {
+      await apiClient.put(`/listings/${propertyId}`, { listing_status: 'archived' })
+      // Refresh from server
+      await get().fetchProperties()
+    } catch (e) {
+      console.error('Failed to archive property:', e)
+    }
   },
 
-  // Restore archived property back to listings
-  // Keeps ownerHistory intact and marks the archived record as restored.
-  // Avoids creating duplicate properties on repeated restores.
-  restoreProperty: (propertyId, newPrice, newOwnerName, newOwnerPhone) => {
-    set(state => {
-      const archivedItem = state.archivedProperties.find(
-        item => item.propertyId === propertyId
-      )
-
-      if (!archivedItem) return state
-
-      // Create restored property with updated info
-      const restoredProperty = {
-        ...archivedItem.propertyData,
+  // Restore archived property back to available in DB
+  restoreProperty: async (propertyId, newPrice, newOwnerName, newOwnerPhone) => {
+    try {
+      await apiClient.put(`/listings/${propertyId}`, {
+        listing_status: 'available',
         price: parseFloat(newPrice),
-        ownerName: newOwnerName,
-        ownerPhone: newOwnerPhone
-      }
-
-      // Mark archived item as restored (preserve its ownerHistory for audit)
-      const updatedArchived = state.archivedProperties.map(item =>
-        item.propertyId === propertyId ? { ...item, restored: true } : item
-      )
-
-      // Remove any existing duplicate property (avoid duplicates on repeated restores)
-      const existingIndex = state.properties.findIndex(p => p.id === restoredProperty.id)
-      let updatedProperties = [...state.properties]
-      if (existingIndex >= 0) {
-        updatedProperties[existingIndex] = restoredProperty
-      } else {
-        updatedProperties = [...state.properties, restoredProperty]
-      }
-
-      // Persist archived properties to localStorage
-      try {
-        saveToLocalStorage('propertyStore_archivedProperties', updatedArchived)
-      } catch (e) {
-        console.error('Failed to persist archived properties after restore', e)
-      }
-
-      return {
-        properties: updatedProperties,
-        archivedProperties: updatedArchived
-      }
-    })
+        owner_name: newOwnerName,
+        owner_phone: newOwnerPhone
+      })
+      await get().fetchProperties()
+    } catch (e) {
+      console.error('Failed to restore property:', e)
+    }
   },
 
-  // Get archived properties for user (exclude restored items)
+  // Get archived properties for user — from store (listing_status === 'archived')
   getArchivedProperties: (user) => {
-    const { archivedProperties } = get()
+    const { properties } = get()
     if (!user) return []
-
-    return archivedProperties.filter(item => (
-      (item.propertyData.addedBy === user.id || user.role === 'super_admin') && !item.restored
-    ))
+    const base = user.role === 'super_admin'
+      ? properties
+      : properties.filter(p => p.addedBy === user.id)
+    return base.filter(p => p.listingStatus === 'archived').map(p => ({
+      propertyId: p.id,
+      propertyData: p,
+      ownerHistory: [],
+      restored: false
+    }))
   },
 
-  // Get owner history for an archived property
-  getArchiveHistory: (propertyId) => {
-    const { archivedProperties } = get()
-    const archived = archivedProperties.find(item => item.propertyId === propertyId)
-    return archived ? archived.ownerHistory : []
-  },
+  getArchiveHistory: () => [],
 
-  // Get archived property details
   getArchivedPropertyData: (propertyId) => {
-    const { archivedProperties } = get()
-    const archived = archivedProperties.find(item => item.propertyId === propertyId)
-    return archived ? archived.propertyData : null
+    const { properties } = get()
+    return properties.find(p => p.id === propertyId) || null
   },
 
-  // Count archived properties
   getArchivedCount: (user) => {
     if (!user) return 0
     return get().getArchivedProperties(user).length
@@ -618,10 +543,19 @@ export const useContractStore = create((set, get) => ({
   fetchContracts: async (params = {}) => {
     set({ isLoading: true });
     try {
-      const response = await apiClient.get('/contracts', { params });
-      const rawData = response.data || response;
-      const normalizedData = Array.isArray(rawData) ? rawData.map(c => ({
+      let page = 1, allItems = [], lastPage = 1
+      do {
+        const response = await apiClient.get('/contracts', { params: { ...params, page, per_page: 500 } })
+        const body = response.data !== undefined ? response : { data: response }
+        const pageItems = Array.isArray(body.data) ? body.data : (Array.isArray(response) ? response : [])
+        allItems = [...allItems, ...pageItems]
+        lastPage = body.last_page || 1
+        page++
+      } while (page <= lastPage && page <= 100) // safety cap at 100 pages
+      const normalizedData = allItems.map(c => ({
         ...c,
+        // Always expose both camelCase and snake_case client_id for filtering
+        clientId: c.client_id || c.clientId,
         createdBy: c.admin_id,
         createdByName: c.admin ? c.admin.name : (c.created_by_name || 'Admin'),
         contractNumber: c.contract_number,
@@ -633,7 +567,7 @@ export const useContractStore = create((set, get) => ({
         contractDate: c.contract_date,
         type: c.contract_type || c.type,
         dateAdded: c.contract_date ? c.contract_date.split('T')[0] : null
-      })) : [];
+      }))
       set({ contracts: normalizedData, isLoading: false });
     } catch (error) {
       set({ error: error.message, isLoading: false });
@@ -644,15 +578,50 @@ export const useContractStore = create((set, get) => ({
     set({ isLoading: true });
     try {
       const response = await apiClient.post('/contracts', contractData);
+      // Normalize the response the same way fetchContracts does
+      const normalized = {
+        ...response,
+        // Always expose both camelCase and snake_case client_id for filtering
+        clientId: response.client_id || response.clientId,
+        createdBy: response.admin_id,
+        createdByName: response.admin ? response.admin.name : 'Admin',
+        contractNumber: response.contract_number,
+        sellerName: response.seller_name,
+        sellerPhone: response.seller_phone,
+        buyerName: response.buyer_name,
+        buyerPhone: response.buyer_phone,
+        salePrice: response.sale_price,
+        contractDate: response.contract_date,
+        type: response.contract_type || response.type,
+        dateAdded: response.contract_date ? response.contract_date.split('T')[0] : null,
+      }
       set(state => ({
-        contracts: [response, ...state.contracts],
+        contracts: [normalized, ...state.contracts],
         isLoading: false
       }));
-      return response;
+      return normalized;
     } catch (error) {
       set({ error: error.message, isLoading: false });
       throw error;
     }
+  },
+
+  // Generate next contract number from existing contracts in store.
+  // Falls back to a timestamp-based number if store is empty.
+  getNextContractNumber: (userId) => {
+    const { contracts } = get()
+    const year = new Date().getFullYear()
+    // Find the highest existing number for this year
+    let maxNum = 0
+    contracts.forEach(c => {
+      const num = c.contractNumber || c.contract_number || ''
+      const match = String(num).match(new RegExp(`^${year}-(\\d+)$`))
+      if (match) {
+        const n = parseInt(match[1], 10)
+        if (n > maxNum) maxNum = n
+      }
+    })
+    return `${year}-${String(maxNum + 1).padStart(4, '0')}`
   },
 
   copyContractGroup: async (id, userId) => {
@@ -672,11 +641,27 @@ export const useContractStore = create((set, get) => ({
     set({ isLoading: true });
     try {
       const response = await apiClient.put(`/contracts/${id}`, updates);
+      // Normalize returned contract the same way as fetchContracts
+      const normalized = {
+        ...response,
+        clientId: response.client_id || response.clientId,
+        createdBy: response.admin_id,
+        createdByName: response.admin ? response.admin.name : 'Admin',
+        contractNumber: response.contract_number,
+        sellerName: response.seller_name,
+        sellerPhone: response.seller_phone,
+        buyerName: response.buyer_name,
+        buyerPhone: response.buyer_phone,
+        salePrice: response.sale_price,
+        contractDate: response.contract_date,
+        type: response.contract_type || response.type,
+        dateAdded: response.contract_date ? response.contract_date.split('T')[0] : null,
+      }
       set(state => ({
-        contracts: state.contracts.map(c => c.id === id ? response : c),
+        contracts: state.contracts.map(c => c.id === id ? normalized : c),
         isLoading: false
       }));
-      return response;
+      return normalized;
     } catch (error) {
       set({ error: error.message, isLoading: false });
       throw error;
@@ -767,14 +752,22 @@ export const useAdminStore = create((set, get) => ({
   fetchAdmins: async () => {
     set({ isLoading: true });
     try {
-      const response = await apiClient.get('/admins');
-      const rawData = response.data || response;
-      const normalizedData = Array.isArray(rawData) ? rawData.map(admin => ({
+      let page = 1, allItems = [], lastPage = 1
+      do {
+        const response = await apiClient.get('/admins', { params: { page, per_page: 500 } })
+        const body = response
+        const pageItems = Array.isArray(body) ? body : (body.data || [])
+        allItems = [...allItems, ...pageItems]
+        lastPage = body.last_page || 1
+        if (Array.isArray(body)) break // non-paginated fallback
+        page++
+      } while (page <= lastPage)
+      const normalizedData = allItems.map(admin => ({
         ...admin,
         dateJoined: admin.created_at ? admin.created_at.split('T')[0] : '2024-01-01',
         systemLanguage: admin.system_language || 'en',
         contractLanguage: admin.contract_language || 'en'
-      })) : [];
+      }))
       set({ admins: normalizedData, isLoading: false });
     } catch (error) {
       set({ error: error.message, isLoading: false });
@@ -861,9 +854,17 @@ export const useClientStore = create((set, get) => ({
   fetchClients: async (params = {}) => {
     set({ isLoading: true });
     try {
-      const response = await apiClient.get('/clients', { params });
-      const rawData = response.data || response;
-      set({ clients: Array.isArray(rawData) ? rawData : [], isLoading: false });
+      let page = 1, allItems = [], lastPage = 1
+      do {
+        const response = await apiClient.get('/clients', { params: { ...params, page, per_page: 500 } })
+        const body = response
+        const pageItems = Array.isArray(body) ? body : (body.data || [])
+        allItems = [...allItems, ...pageItems]
+        lastPage = body.last_page || 1
+        if (Array.isArray(body)) break
+        page++
+      } while (page <= lastPage)
+      set({ clients: allItems, isLoading: false });
     } catch (error) {
       set({ error: error.message, isLoading: false });
     }

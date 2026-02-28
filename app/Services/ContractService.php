@@ -17,17 +17,17 @@ class ContractService
         return DB::transaction(function () use ($data) {
             $contractData = $data;
             unset($contractData['land_details'], $contractData['finance_details']);
-            
+
             $contract = Contract::create($contractData);
 
-            if ($data['contract_type'] === 'land' && isset($data['land_details'])) {
+            if (isset($data['land_details']) && is_array($data['land_details'])) {
                 $landData = $data['land_details'];
                 $landData['contract_id'] = $contract->id;
                 LandContract::create($landData);
             }
 
-            if ($data['contract_type'] === 'finance' && isset($data['finance_details'])) {
-                $financeData = $data['finance_details'];
+            if (isset($data['finance_details']) && is_array($data['finance_details'])) {
+                $financeData = $this->mapFinanceDetails($data['finance_details']);
                 $financeData['contract_id'] = $contract->id;
                 FinanceContract::create($financeData);
             }
@@ -43,28 +43,58 @@ class ContractService
     {
         return DB::transaction(function () use ($id, $data) {
             $contract = Contract::findOrFail($id);
-            
+
             $contractData = $data;
             unset($contractData['land_details'], $contractData['finance_details']);
-            
+
             $contract->update($contractData);
 
-            if ($contract->contract_type === 'land' && isset($data['land_details'])) {
+            if (isset($data['land_details']) && is_array($data['land_details'])) {
                 $contract->landContract()->updateOrCreate(
                     ['contract_id' => $contract->id],
                     $data['land_details']
                 );
             }
 
-            if ($contract->contract_type === 'finance' && isset($data['finance_details'])) {
+            if (isset($data['finance_details']) && is_array($data['finance_details'])) {
+                $financeData = $this->mapFinanceDetails($data['finance_details']);
+                $financeData['contract_id'] = $contract->id;
                 $contract->financeContract()->updateOrCreate(
                     ['contract_id' => $contract->id],
-                    $data['finance_details']
+                    $financeData
                 );
             }
 
             return $contract->load(['landContract', 'financeContract']);
         });
+    }
+
+    /**
+     * Map the Step 2 financial receipt payload (camelCase from frontend)
+     * to the FinanceContract model's fillable fields.
+     *
+     * The full payload is preserved in receipt_data JSON for display.
+     */
+    private function mapFinanceDetails(array $details): array
+    {
+        // Store the entire payload as receipt_data for the frontend to read back
+        $mapped = [
+            'receipt_data' => $details,
+        ];
+
+        // Also map known numeric fields to the legacy columns (only if set)
+        if (isset($details['totalAmount']) || isset($details['total_price']) || isset($details['salePrice'])) {
+            $mapped['total_price'] = $details['totalAmount'] ?? $details['total_price'] ?? $details['salePrice'] ?? null;
+        }
+        if (isset($details['cashAmount']) || isset($details['down_payment'])) {
+            $mapped['down_payment'] = $details['cashAmount'] ?? $details['down_payment'] ?? null;
+        }
+        if (isset($details['remainingAmount']) || isset($details['remaining_balance'])) {
+            $mapped['remaining_balance'] = $details['remainingAmount'] ?? $details['remaining_balance'] ?? null;
+        }
+
+        // Only remove actual null values — NOT empty strings or zeros
+        return array_filter($mapped, fn($v) => $v !== null);
     }
 
     /**
@@ -74,8 +104,8 @@ class ContractService
     {
         return [
             'total_contracts' => Contract::count(),
-            'total_sales' => Contract::sum('sale_price'),
-            'recent_contracts' => Contract::with(['client', 'listing'])->latest()->take(5)->get(),
+            'total_sales'     => Contract::sum('sale_price'),
+            'recent_contracts'=> Contract::with(['client', 'listing'])->orderByDesc('id')->take(5)->get(),
         ];
     }
 }

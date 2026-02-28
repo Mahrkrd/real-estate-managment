@@ -18,64 +18,127 @@ class ContractController extends Controller
 
     public function index(Request $request)
     {
-        return Contract::with('admin', 'client', 'listing', 'landContract', 'financeContract')
-            ->latest()
-            ->limit(500)
-            ->get();
+        \Illuminate\Support\Facades\DB::statement('SET SESSION sort_buffer_size = 67108864');
+        $user  = $request->user();
+        $query = Contract::with('admin', 'client', 'listing', 'landContract', 'financeContract')->orderByDesc('id');
+
+        // Regular admins only see their own contracts
+        if ($user && $user->role !== 'super_admin') {
+            $query->where('admin_id', $user->id);
+        }
+
+        $perPage = min((int) $request->get('per_page', 100), 500);
+        $page    = max(1, (int) $request->get('page', 1));
+        $total   = $query->count();
+        $items   = (clone $query)->skip(($page - 1) * $perPage)->take($perPage)->get();
+
+        return response()->json([
+            'data'         => $items,
+            'total'        => $total,
+            'per_page'     => $perPage,
+            'current_page' => $page,
+            'last_page'    => (int) ceil($total / max(1, $perPage)),
+        ]);
     }
 
     public function store(Request $request)
     {
         $data = $request->all();
-        
-        // Auto-generate contract number if not provided
-        if (!isset($data['contract_number'])) {
-            $year = date('Y');
-            $count = (Contract::whereYear('contract_date', $year)->count()) + 1;
-            $data['contract_number'] = $year . '-' . $count;
+
+        // Support camelCase keys from frontend
+        $camelToSnake = [
+            'contractNumber'  => 'contract_number',
+            'contractDate'    => 'contract_date',
+            'salePrice'       => 'sale_price',
+            'sellerName'      => 'seller_name',
+            'sellerPhone'     => 'seller_phone',
+            'buyerName'       => 'buyer_name',
+            'buyerPhone'      => 'buyer_phone',
+            'contractType'    => 'contract_type',
+            'listingId'       => 'listing_id',
+            'contractLang'    => 'language',
+            'contract_lang'   => 'language',
+        ];
+        foreach ($camelToSnake as $camel => $snake) {
+            if (isset($data[$camel]) && !isset($data[$snake])) {
+                $data[$snake] = $data[$camel];
+            }
         }
 
-        if (!isset($data['contract_date'])) {
+        // Auto-generate contract number if not provided
+        if (empty($data['contract_number'])) {
+            $year  = date('Y');
+            $count = Contract::whereYear('created_at', $year)->count() + 1;
+            $data['contract_number'] = $year . '-' . str_pad($count, 4, '0', STR_PAD_LEFT);
+        }
+
+        if (empty($data['contract_date'])) {
             $data['contract_date'] = date('Y-m-d');
         }
 
-        if (!isset($data['contract_type'])) {
+        // Normalize contract_type — frontend may send 'sale' or 'standard'
+        if (empty($data['contract_type'])) {
+            $data['contract_type'] = 'standard';
+        }
+        if (!in_array($data['contract_type'], ['standard', 'land', 'finance'])) {
             $data['contract_type'] = 'standard';
         }
 
-        // Auto-create/find client if client_id is missing
-        if (!isset($data['client_id']) && isset($data['buyer_phone'])) {
+        // Auto-create/find client from buyer_phone if client_id missing
+        if (empty($data['client_id']) && !empty($data['buyer_phone'])) {
             $client = \App\Models\Client::firstOrCreate(
                 ['phone' => $data['buyer_phone']],
                 [
-                    'name' => $data['buyer_name'] ?? 'Unknown Client',
-                    'client_number' => ((int) \App\Models\Client::max('client_number')) + 1
+                    'name'          => $data['buyer_name'] ?? 'Unknown Client',
+                    'client_number' => ((int) \App\Models\Client::max('client_number')) + 1,
                 ]
             );
             $data['client_id'] = $client->id;
         }
 
-        $validated = $request->validate([
-            'client_id' => 'required|exists:clients,id',
-            'listing_id' => 'nullable|exists:listings,id',
-            'contract_number' => 'required|string|unique:contracts',
-            'contract_date' => 'required|date',
-            'sale_price' => 'required|numeric',
-            'status' => 'sometimes|string',
-            'contract_type' => 'required|string|in:standard,land,finance',
-            'seller_name' => 'nullable|string',
-            'seller_phone' => 'nullable|string',
-            'buyer_name' => 'nullable|string',
-            'buyer_phone' => 'nullable|string',
-            'land_details' => 'nullable|array',
+        // Also ensure sale_price has a value
+        if (empty($data['sale_price'])) {
+            $data['sale_price'] = $data['paid_amount'] ?? $data['amount'] ?? $data['totalAmount'] ?? 0;
+        }
+
+        // Validate using $data (not $request) so our auto-set fields are included
+        $validator = \Illuminate\Support\Facades\Validator::make($data, [
+            'client_id'       => 'required|exists:clients,id',
+            'listing_id'      => 'nullable|exists:listings,id',
+            'contract_number' => 'required|string|unique:contracts,contract_number',
+            'contract_date'   => 'required|date',
+            'sale_price'      => 'required|numeric|min:0',
+            'status'          => 'sometimes|string',
+            'language'        => 'sometimes|string|max:20',
+            'contract_type'   => 'required|string|in:standard,land,finance',
+            'seller_name'     => 'nullable|string|max:255',
+            'seller_phone'    => 'nullable|string|max:50',
+            'buyer_name'      => 'nullable|string|max:255',
+            'buyer_phone'     => 'nullable|string|max:50',
+            'land_details'    => 'nullable|array',
             'finance_details' => 'nullable|array',
         ]);
 
-        $data['admin_id'] = Auth::id() ?? 1;
+        if ($validator->fails()) {
+            \Illuminate\Support\Facades\Log::warning('Contract Validation Failed', [
+                'errors' => $validator->errors()->toArray(),
+                'data'   => $data,
+            ]);
+            return response()->json([
+                'message' => 'Validation error',
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
 
-        $contract = $this->contractService->createContract($data);
+        $data['admin_id'] = $request->user()->id;
 
-        return response()->json($contract, 201);
+        try {
+            $contract = $this->contractService->createContract($data);
+            return response()->json($contract->load(['admin', 'client', 'listing', 'landContract', 'financeContract']), 201);
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Contract Creation Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Server error: ' . $e->getMessage()], 500);
+        }
     }
 
     public function show($id)
@@ -87,18 +150,20 @@ class ContractController extends Controller
     public function update(Request $request, $id)
     {
         $validated = $request->validate([
-            'client_id' => 'sometimes|required|exists:clients,id',
-            'listing_id' => 'sometimes|nullable|exists:listings,id',
+            'client_id'       => 'sometimes|required|exists:clients,id',
+            'listing_id'      => 'sometimes|nullable|exists:listings,id',
             'contract_number' => 'sometimes|required|string|unique:contracts,contract_number,' . $id,
-            'contract_date' => 'sometimes|required|date',
-            'sale_price' => 'sometimes|required|numeric',
-            'status' => 'sometimes|string',
-            'contract_type' => 'sometimes|required|string|in:standard,land,finance',
-            'seller_name' => 'sometimes|nullable|string',
-            'seller_phone' => 'sometimes|nullable|string',
-            'buyer_name' => 'sometimes|nullable|string',
-            'buyer_phone' => 'sometimes|nullable|string',
-            'land_details' => 'sometimes|nullable|array',
+            'contract_date'   => 'sometimes|required|date',
+            'sale_price'      => 'sometimes|required|numeric',
+            'status'          => 'sometimes|string',
+            'language'        => 'sometimes|string',
+            'contract_type'   => 'sometimes|required|string|in:standard,land,finance',
+            'seller_name'     => 'sometimes|nullable|string',
+            'seller_phone'    => 'sometimes|nullable|string',
+            'buyer_name'      => 'sometimes|nullable|string',
+            'buyer_phone'     => 'sometimes|nullable|string',
+            // Allow finance_details for any contract type (Step 2 attaches to Step 1 standard contract)
+            'land_details'    => 'sometimes|nullable|array',
             'finance_details' => 'sometimes|nullable|array',
         ]);
 

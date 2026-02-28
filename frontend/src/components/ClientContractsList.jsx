@@ -1,5 +1,5 @@
 "use client"
-import React, { useState, useRef } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { useContractStore, useClientStore, useLanguageStore } from '../lib/data'
 import { useSearchParams, useRouter } from 'next/navigation'
 import {
@@ -9,7 +9,10 @@ import {
 
 export default function ClientContractsList({ clientId }) {
   const router = useRouter()
-  const client = useClientStore(s => s.getClientByPhone(clientId))
+  // clientId comes from the URL as a string — compare with DB id (number or string)
+  const client = useClientStore(s => s.clients.find(c => String(c.id) === String(clientId)))
+  const fetchClients = useClientStore(s => s.fetchClients)
+  const fetchContracts = useContractStore(s => s.fetchContracts)
   const { language, tForLang } = useLanguageStore()
   const searchParams = useSearchParams && useSearchParams()
   const filterType = searchParams ? searchParams.get('type') : null
@@ -18,8 +21,16 @@ export default function ClientContractsList({ clientId }) {
   const [showContractPreview, setShowContractPreview] = useState(null)
   const contractPreviewRef = useRef(null)
 
+  // Ensure data is loaded when navigating directly to this page
+  useEffect(() => {
+    fetchClients()
+    fetchContracts()
+  }, [fetchClients, fetchContracts])
+
   const contracts = useContractStore(s => s.contracts.filter(c => {
-    if (String(c.clientId) !== String(clientId)) return false
+    // Match by clientId (camelCase, set during normalization) OR client_id (snake_case fallback)
+    const cid = c.clientId ?? c.client_id
+    if (String(cid) !== String(clientId)) return false
     if (filterType) {
       const ct = c.type || c.contractType || 'sale'
       return ct === filterType
@@ -27,7 +38,13 @@ export default function ClientContractsList({ clientId }) {
     return true
   }))
 
-  if (!client) return <div className="p-6">Client not found.</div>
+  if (!client) return (
+    <div className="p-8 text-center">
+      <div className="text-gray-400 text-4xl mb-4">👤</div>
+      <p className="text-gray-600 font-medium">Loading client data...</p>
+      <p className="text-gray-400 text-sm mt-1">Client ID: {clientId}</p>
+    </div>
+  )
 
   const formatCurrency = (amount) => new Intl.NumberFormat('en-US').format(amount || 0)
   const formatDate = (dateString) => {

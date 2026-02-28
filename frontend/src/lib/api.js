@@ -1,4 +1,4 @@
-const API_URL = 'http://127.0.0.1:8002/api';
+const API_URL = 'http://real-estate-managment.test/api';
 
 export const apiClient = {
     async request(endpoint, options = {}) {
@@ -49,11 +49,11 @@ export const apiClient = {
             const data = await response.json();
 
             if (!response.ok) {
-                if (response.status === 422 && data.errors) {
-                    const errorStrings = Object.values(data.errors).flat().join('\n');
-                    throw new Error(errorStrings);
-                }
-                throw new Error(data.message || 'Something went wrong');
+                // Attach full response data to the error so callers can read errors/message
+                const err = new Error(data.message || `Request failed with status ${response.status}`);
+                err.status = response.status;
+                err.response = { status: response.status, data };
+                throw err;
             }
 
             return data;
