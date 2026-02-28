@@ -15,7 +15,7 @@ export default function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault()
     clearError()
-    
+
     const result = await login(email, password)
     if (result.success) {
       router.push('/dashboard')
@@ -130,22 +130,6 @@ export default function LoginPage() {
           </div>
         </form>
 
-        {/* Demo Credentials */}
-        <div className="bg-white rounded-2xl shadow-lg p-6">
-          <h4 className="text-sm font-medium text-text mb-3">Demo Credentials:</h4>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-            <div className="bg-gray-50 p-3 rounded-xl">
-              <p className="font-medium text-gray-700 mb-1">Super Admin</p>
-              <p className="text-gray-600">super@realestate.com</p>
-              <p className="text-gray-600">admin123</p>
-            </div>
-            <div className="bg-gray-50 p-3 rounded-xl">
-              <p className="font-medium text-gray-700 mb-1">Admin</p>
-              <p className="text-gray-600">admin@realestate.com</p>
-              <p className="text-gray-600">admin123</p>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   )
