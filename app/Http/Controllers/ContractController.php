@@ -65,11 +65,24 @@ class ContractController extends Controller
             }
         }
 
-        // Auto-generate contract number if not provided
+        // Auto-generate contract number if not provided or to ensure uniqueness
         if (empty($data['contract_number'])) {
             $year  = date('Y');
-            $count = Contract::whereYear('created_at', $year)->count() + 1;
-            $data['contract_number'] = $year . '-' . str_pad($count, 4, '0', STR_PAD_LEFT);
+            // Extract numeric sequence from existing CNT-YYYY-XXXXX format
+            $lastContract = Contract::where('contract_number', 'LIKE', "CNT-{$year}-%")
+                ->orderByDesc('id')
+                ->first();
+            
+            $nextSeq = 1;
+            if ($lastContract) {
+                // Parse last number
+                $parts = explode('-', $lastContract->contract_number);
+                if (count($parts) === 3) {
+                    $nextSeq = (int)$parts[2] + 1;
+                }
+            }
+            
+            $data['contract_number'] = "CNT-{$year}-" . str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
         }
 
         if (empty($data['contract_date'])) {

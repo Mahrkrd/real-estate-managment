@@ -32,6 +32,11 @@ class ContractService
                 FinanceContract::create($financeData);
             }
 
+            // Automatically archive the listing when a contract is created
+            if ($contract->listing_id) {
+                \App\Models\Listing::where('id', $contract->listing_id)->update(['listing_status' => 'archived']);
+            }
+
             return $contract->load(['landContract', 'financeContract']);
         });
     }

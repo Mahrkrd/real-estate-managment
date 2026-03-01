@@ -318,11 +318,12 @@ export const usePropertyStore = create((set, get) => ({
     const { properties } = get()
     if (!user) return []
 
-    if (user.role === 'super_admin') {
-      return properties
-    } else {
-      return properties.filter(property => property.addedBy === user.id)
-    }
+    const base = user.role === 'super_admin'
+      ? properties
+      : properties.filter(property => property.addedBy === user.id)
+
+    // Only return available/active properties (exclude archived)
+    return base.filter(p => p.listingStatus !== 'archived')
   },
 
   // Get land count by city
@@ -332,7 +333,7 @@ export const usePropertyStore = create((set, get) => ({
       ? properties
       : properties.filter(p => p.addedBy === user.id)
 
-    const landProperties = userProperties.filter(p => p.type === 'Land')
+    const landProperties = userProperties.filter(p => p.type === 'Land' && p.listingStatus !== 'archived')
     const countByCity = {}
 
     landProperties.forEach(property => {
@@ -350,7 +351,7 @@ export const usePropertyStore = create((set, get) => ({
       ? properties
       : properties.filter(p => p.addedBy === user.id)
 
-    return userProperties.filter(p => p.type === 'Land' && p.city === cityName)
+    return userProperties.filter(p => p.type === 'Land' && p.city === cityName && p.listingStatus !== 'archived')
   },
 
   // Get city data with land counts
@@ -371,7 +372,7 @@ export const usePropertyStore = create((set, get) => ({
 
     const countByCity = {}
 
-    userProperties.forEach(property => {
+    userProperties.filter(p => p.listingStatus !== 'archived').forEach(property => {
       const city = property.city || 'Unknown'
       countByCity[city] = (countByCity[city] || 0) + 1
     })
@@ -386,7 +387,7 @@ export const usePropertyStore = create((set, get) => ({
       ? properties
       : properties.filter(p => p.addedBy === user.id)
 
-    return userProperties.filter(p => p.city === cityName && p.type === type).length
+    return userProperties.filter(p => p.city === cityName && p.type === type && p.listingStatus !== 'archived').length
   },
 
   // Get city data with total property counts
@@ -408,7 +409,7 @@ export const usePropertyStore = create((set, get) => ({
     const statsMap = {}
 
     cities.forEach(city => {
-      const cityProperties = userProperties.filter(p => p.city === city.name)
+      const cityProperties = userProperties.filter(p => p.city === city.name && p.listingStatus !== 'archived')
       if (cityProperties.length > 0) {
         statsMap[city.name] = {
           ...city,
@@ -431,7 +432,7 @@ export const usePropertyStore = create((set, get) => ({
       ? properties
       : properties.filter(p => p.addedBy === user.id)
 
-    return userProperties.filter(p => p.city === cityName)
+    return userProperties.filter(p => p.city === cityName && p.listingStatus !== 'archived')
   },
 
   // Get sold properties based on user role
@@ -607,21 +608,24 @@ export const useContractStore = create((set, get) => ({
   },
 
   // Generate next contract number from existing contracts in store.
-  // Falls back to a timestamp-based number if store is empty.
+  // Requested Format: CNT-YYYY-XXXXX (e.g., CNT-2026-00001)
   getNextContractNumber: (userId) => {
     const { contracts } = get()
     const year = new Date().getFullYear()
-    // Find the highest existing number for this year
+
+    // Find the highest existing number for this year in the format CNT-YYYY-XXXXX
     let maxNum = 0
     contracts.forEach(c => {
       const num = c.contractNumber || c.contract_number || ''
-      const match = String(num).match(new RegExp(`^${year}-(\\d+)$`))
+      // Match CNT-YYYY-SEQ format
+      const match = String(num).match(new RegExp(`^CNT-${year}-(\\d+)$`))
       if (match) {
         const n = parseInt(match[1], 10)
         if (n > maxNum) maxNum = n
       }
     })
-    return `${year}-${String(maxNum + 1).padStart(4, '0')}`
+
+    return `CNT-${year}-${String(maxNum + 1).padStart(5, '0')}`
   },
 
   copyContractGroup: async (id, userId) => {

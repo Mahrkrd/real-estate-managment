@@ -1,4 +1,4 @@
-const API_URL = 'http://real-estate-managment.test/api';
+const API_URL = 'http://127.0.0.1:8000/api';
 
 export const apiClient = {
     async request(endpoint, options = {}) {
