@@ -474,8 +474,8 @@ export default function SaleContractPage() {
 
     try {
       if (savedContract?.id) {
-        // Attach finance receipt to the Step 1 contract
-        await updateContract(savedContract.id, { finance_details: financePayload })
+        // Attach finance receipt to the Step 1 contract & mark as finished
+        await updateContract(savedContract.id, { finance_details: financePayload, status: 'finished' })
         router.push(`/contracts-archive?highlight=${savedContract.id}`)
       } else {
         // Fallback: no saved contract — create a standalone finance contract

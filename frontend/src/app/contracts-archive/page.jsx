@@ -129,7 +129,7 @@ export default function ContractsArchivePage() {
         })
     }
 
-    const handleFinancialSave = () => {
+    const handleFinancialSave = async () => {
         if (!financeModalContract || !financeModalContract.id) return
         if (!financialData.receivedFrom || !financialData.totalAmount) {
             alert(t('messages.fillRequired'))
@@ -166,7 +166,7 @@ export default function ContractsArchivePage() {
         }
 
         try {
-            updateContract(financeModalContract.id, { financeContract: financePayload })
+            await updateContract(financeModalContract.id, { finance_details: financePayload, status: 'finished' })
             const updated = getContractById(financeModalContract.id)
             setFinanceModalContract(null)
 

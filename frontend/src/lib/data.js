@@ -567,7 +567,9 @@ export const useContractStore = create((set, get) => ({
         salePrice: c.sale_price,
         contractDate: c.contract_date,
         type: c.contract_type || c.type,
-        dateAdded: c.contract_date ? c.contract_date.split('T')[0] : null
+        dateAdded: c.contract_date ? c.contract_date.split('T')[0] : null,
+        financeContract: c.finance_contract || c.financeContract || null,
+        landContract: c.land_contract || c.landContract || null,
       }))
       set({ contracts: normalizedData, isLoading: false });
     } catch (error) {
@@ -595,6 +597,8 @@ export const useContractStore = create((set, get) => ({
         contractDate: response.contract_date,
         type: response.contract_type || response.type,
         dateAdded: response.contract_date ? response.contract_date.split('T')[0] : null,
+        financeContract: response.finance_contract || response.financeContract || null,
+        landContract: response.land_contract || response.landContract || null,
       }
       set(state => ({
         contracts: [normalized, ...state.contracts],
@@ -660,6 +664,8 @@ export const useContractStore = create((set, get) => ({
         contractDate: response.contract_date,
         type: response.contract_type || response.type,
         dateAdded: response.contract_date ? response.contract_date.split('T')[0] : null,
+        financeContract: response.finance_contract || response.financeContract || null,
+        landContract: response.land_contract || response.landContract || null,
       }
       set(state => ({
         contracts: state.contracts.map(c => c.id === id ? normalized : c),

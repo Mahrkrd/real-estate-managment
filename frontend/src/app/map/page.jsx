@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { useAuthStore } from '../../lib/auth'
 import { usePropertyStore, useLanguageStore, useAdminStore, cities } from '../../lib/data'
+import { apiClient } from '../../lib/api'
 import {
   MapPin,
   Plus,
@@ -517,14 +518,15 @@ export default function MapPage() {
 
     setImageError('')
 
-    // Convert files to base64 for preview (mock upload)
+    // Convert files to base64 for preview, keep File object for upload
     files.forEach(file => {
       const reader = new FileReader()
       reader.onload = (event) => {
         setSelectedImages(prev => [...prev, {
           id: Date.now() + Math.random(),
           url: event.target.result,
-          name: file.name
+          name: file.name,
+          file: file
         }])
       }
       reader.readAsDataURL(file)
@@ -608,10 +610,19 @@ export default function MapPage() {
       yearBuilt: parseInt(formData.yearBuilt),
       lat: newMarkerPosition[0],
       lng: newMarkerPosition[1],
-      images: selectedImages.map(img => img.url)
     }
 
     try {
+      // Upload images via multipart, collect URLs
+      const imageUrls = await Promise.all(
+        selectedImages.map(img =>
+          img.file
+            ? apiClient.uploadImage(img.file)
+            : Promise.resolve(img.url)
+        )
+      )
+      propertyData.images = imageUrls
+
       await addProperty(propertyData)
       // Refresh properties from DB to ensure consistency
       await fetchProperties()

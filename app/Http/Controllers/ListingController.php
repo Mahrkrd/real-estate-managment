@@ -154,7 +154,21 @@ class ListingController extends Controller
             return response()->json(['message' => 'Unauthorized.'], 403);
         }
 
-        $validated = $request->validate([
+        // Support camelCase → snake_case mapping from frontend (same as store)
+        $data = $request->all();
+        foreach ([
+            'ownerName'   => 'owner_name',
+            'ownerPhone'  => 'owner_phone',
+            'yearBuilt'   => 'year_built',
+            'areaNumber'  => 'area_number',
+            'fullAddress' => 'full_address',
+        ] as $camel => $snake) {
+            if (isset($data[$camel]) && !isset($data[$snake])) {
+                $data[$snake] = $data[$camel];
+            }
+        }
+
+        $validator = \Illuminate\Support\Facades\Validator::make($data, [
             'title'          => 'sometimes|required|string|max:255',
             'description'    => 'sometimes|nullable|string',
             'price'          => 'sometimes|required|numeric',
@@ -180,7 +194,14 @@ class ListingController extends Controller
             'listing_status' => 'sometimes|string',
         ]);
 
-        $listing->update($validated);
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Validation error',
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
+
+        $listing->update($validator->validated());
         $listing->refresh();
 
         return response()->json($listing);

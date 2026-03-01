@@ -68,6 +68,9 @@ class ContractService
                     ['contract_id' => $contract->id],
                     $financeData
                 );
+
+                // Step 2 completed — mark contract as finished
+                $contract->update(['status' => 'finished']);
             }
 
             return $contract->load(['landContract', 'financeContract']);

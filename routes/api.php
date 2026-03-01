@@ -12,6 +12,7 @@ use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\MapController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\UploadController;
 
 Route::post('/login', [AuthController::class, 'login']);
 
@@ -35,4 +36,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('permissions', PermissionController::class);
     
     Route::get('map/listings', [MapController::class, 'index']);
+
+    // Image upload (multipart/form-data — avoids JSON body size limits)
+    Route::post('upload', [UploadController::class, 'store']);
+    Route::delete('upload', [UploadController::class, 'destroy']);
 });

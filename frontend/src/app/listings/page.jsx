@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
 import { usePropertyStore, useLanguageStore, useAdminStore } from '../../lib/data'
+import { apiClient } from '../../lib/api'
 import {
   Building,
   MapPin,
@@ -163,7 +164,7 @@ export default function ListingsPage() {
     }
 
     setEditProperty({ ...property })
-    setEditImages(property.images ? [...property.images] : [])
+    setEditImages(property.images ? property.images.map(url => ({ url, file: null })) : [])
     setEditImageError('')
     setShowEditModal(true)
   }
@@ -182,7 +183,7 @@ export default function ListingsPage() {
     files.forEach(file => {
       const reader = new FileReader()
       reader.onload = (event) => {
-        setEditImages(prev => [...prev, event.target.result])
+        setEditImages(prev => [...prev, { url: event.target.result, file }])
       }
       reader.readAsDataURL(file)
     })
@@ -191,7 +192,7 @@ export default function ListingsPage() {
   }
 
   const removeEditImage = (url) => {
-    setEditImages(prev => prev.filter(i => i !== url))
+    setEditImages(prev => prev.filter(img => img.url !== url))
   }
 
   const closeEditModal = () => {
@@ -201,7 +202,7 @@ export default function ListingsPage() {
     setEditImageError('')
   }
 
-  const handleEditSave = (e) => {
+  const handleEditSave = async (e) => {
     e.preventDefault()
     if (!editProperty) return
 
@@ -210,38 +211,55 @@ export default function ListingsPage() {
       return
     }
 
-    const updates = {
-      title: editProperty.title,
-      price: parseFloat(editProperty.price),
-      area: parseFloat(editProperty.area),
-      city: editProperty.city,
-      ownerName: editProperty.ownerName,
-      ownerPhone: editProperty.ownerPhone,
-      images: editImages,
-      description: editProperty.description || '',
-      rooms: parseInt(editProperty.rooms) || 0,
-      bedrooms: parseInt(editProperty.bedrooms) || 0,
-      bathrooms: parseInt(editProperty.bathrooms) || 0,
-      floors: parseInt(editProperty.floors) || 0,
-      yearBuilt: editProperty.yearBuilt ? parseInt(editProperty.yearBuilt) : null,
-      facing: editProperty.facing || '',
-      areaNumber: editProperty.areaNumber || '',
-      type: editProperty.type || 'House',
-      status: editProperty.status || 'Sale',
-      lat: typeof editProperty.lat === 'number' ? editProperty.lat : parseFloat(editProperty.lat) || null,
-      lng: typeof editProperty.lng === 'number' ? editProperty.lng : parseFloat(editProperty.lng) || null
-    }
+    try {
+      // Upload any new images (those with a file), keep existing URLs
+      const imageUrls = await Promise.all(
+        editImages.map(img =>
+          img.file
+            ? apiClient.uploadImage(img.file)
+            : Promise.resolve(img.url)
+        )
+      )
 
-    updateProperty(editProperty.id, updates)
-    setProperties(getProperties(user))
-    setFilteredProperties(getProperties(user))
-    closeEditModal()
+      const updates = {
+        title: editProperty.title,
+        price: parseFloat(editProperty.price),
+        area: parseFloat(editProperty.area),
+        city: editProperty.city,
+        ownerName: editProperty.ownerName,
+        ownerPhone: editProperty.ownerPhone,
+        images: imageUrls,
+        description: editProperty.description || '',
+        rooms: parseInt(editProperty.rooms) || 0,
+        bedrooms: parseInt(editProperty.bedrooms) || 0,
+        bathrooms: parseInt(editProperty.bathrooms) || 0,
+        floors: parseInt(editProperty.floors) || 0,
+        yearBuilt: editProperty.yearBuilt ? parseInt(editProperty.yearBuilt) : null,
+        facing: editProperty.facing || '',
+        areaNumber: editProperty.areaNumber || '',
+        type: editProperty.type || 'House',
+        status: editProperty.status || 'Sale',
+        lat: typeof editProperty.lat === 'number' ? editProperty.lat : parseFloat(editProperty.lat) || null,
+        lng: typeof editProperty.lng === 'number' ? editProperty.lng : parseFloat(editProperty.lng) || null
+      }
+
+      await updateProperty(editProperty.id, updates)
+      setProperties(getProperties(user))
+      setFilteredProperties(getProperties(user))
+      closeEditModal()
+    } catch (error) {
+      alert('Failed to save listing: ' + error.message)
+    }
   }
 
-  const handleDeleteProperty = (propertyId) => {
+  const handleDeleteProperty = async (propertyId) => {
     if (window.confirm('Are you sure you want to delete this property?')) {
-      deleteProperty(propertyId)
-      setProperties(getProperties(user))
+      try {
+        await deleteProperty(propertyId)
+        setProperties(getProperties(user))
+      } catch (error) {
+        alert('Failed to delete listing: ' + error.message)
+      }
     }
   }
 
@@ -852,9 +870,9 @@ export default function ListingsPage() {
                   {editImages.length > 0 && (
                     <div className="mt-3 grid grid-cols-4 gap-2">
                       {editImages.map((img) => (
-                        <div key={img} className="relative group aspect-square rounded-lg overflow-hidden bg-gray-100">
-                          <img src={img} alt="" className="w-full h-full object-cover" />
-                          <button type="button" onClick={() => removeEditImage(img)} className="absolute top-1 right-1 w-6 h-6 flex items-center justify-center bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div key={img.url} className="relative group aspect-square rounded-lg overflow-hidden bg-gray-100">
+                          <img src={img.url} alt="" className="w-full h-full object-cover" />
+                          <button type="button" onClick={() => removeEditImage(img.url)} className="absolute top-1 right-1 w-6 h-6 flex items-center justify-center bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
                             <X size={12} />
                           </button>
                         </div>

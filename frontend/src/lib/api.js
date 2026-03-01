@@ -1,4 +1,4 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://real-estate.test/api';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://real-estate-managment.test/api';
 
 export const apiClient = {
     async request(endpoint, options = {}) {
@@ -77,5 +77,33 @@ export const apiClient = {
 
     delete(endpoint, options = {}) {
         return this.request(endpoint, { ...options, method: 'DELETE' });
+    },
+
+    /**
+     * Upload a single image file via multipart/form-data.
+     * Returns the public URL string.
+     */
+    async uploadImage(file) {
+        const token = typeof window !== 'undefined' ? localStorage.getItem('auth-token') : null;
+        const formData = new FormData();
+        formData.append('image', file);
+
+        const url = `${API_URL}/upload`;
+        const headers = { 'Accept': 'application/json' };
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+
+        const response = await fetch(url, {
+            method: 'POST',
+            headers,
+            body: formData,
+        });
+
+        if (!response.ok) {
+            const err = await response.json().catch(() => ({}));
+            throw new Error(err.message || 'Image upload failed');
+        }
+
+        const data = await response.json();
+        return data.url;
     }
 };
