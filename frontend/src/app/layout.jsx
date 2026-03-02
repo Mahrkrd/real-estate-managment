@@ -68,7 +68,6 @@ export default function RootLayout({ children }) {
       '/map': 'map',
       '/listings': 'listings',
       '/clients': 'clients',
-      '/client-profile': 'clients',
       '/archive': 'archive',
       '/contracts-archive': 'contracts',
       '/contracts': 'contracts',

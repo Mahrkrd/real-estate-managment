@@ -21,9 +21,6 @@ class ContractController extends Controller
         $user  = $request->user();
         $query = Contract::with('admin', 'client', 'listing', 'landContract', 'financeContract')->orderByDesc('id');
 
-        // Include hidden contracts - they're visible but marked
-        // (they just don't count in statistics)
-
         // Regular admins only see their own contracts
         if ($user && $user->role !== 'super_admin') {
             $query->where('admin_id', $user->id);
@@ -67,37 +64,22 @@ class ContractController extends Controller
             }
         }
 
-        // Auto-generate contract number if not provided
-        // First check if there's a hidden contract to reuse its number
+        // Auto-generate contract number if not provided (will be regenerated in transaction if needed)
         if (empty($data['contract_number'])) {
             $year = date('Y');
-            
-            // Check for the last hidden contract to reuse its number
-            $hiddenContract = Contract::where('is_hidden', true)
-                ->where('contract_number', 'LIKE', "CNT-{$year}-%")
+            $lastContract = Contract::where('contract_number', 'LIKE', "CNT-{$year}-%")
                 ->orderByDesc('id')
                 ->first();
             
-            if ($hiddenContract) {
-                // Reuse the hidden contract's number
-                $data['contract_number'] = $hiddenContract->contract_number;
-            } else {
-                // Generate new number based on last visible contract
-                $lastContract = Contract::where('contract_number', 'LIKE', "CNT-{$year}-%")
-                    ->where('is_hidden', false)
-                    ->orderByDesc('id')
-                    ->first();
-                
-                $nextSeq = 1;
-                if ($lastContract) {
-                    $parts = explode('-', $lastContract->contract_number);
-                    if (count($parts) >= 3) {
-                        $nextSeq = (int)$parts[2] + 1;
-                    }
+            $nextSeq = 1;
+            if ($lastContract) {
+                $parts = explode('-', $lastContract->contract_number);
+                if (count($parts) >= 3) {
+                    $nextSeq = (int)$parts[2] + 1;
                 }
-                
-                $data['contract_number'] = "CNT-{$year}-" . str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
             }
+            
+            $data['contract_number'] = "CNT-{$year}-" . str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
         }
 
         if (empty($data['contract_date'])) {
@@ -173,33 +155,21 @@ class ContractController extends Controller
                         if ($attempts > 0) {
                             $year = date('Y');
                             
-                            // Check for hidden contract first
-                            $hiddenContract = Contract::where('is_hidden', true)
-                                ->where('contract_number', 'LIKE', "CNT-{$year}-%")
+                            // Use FOR UPDATE lock to get consistent view of last contract
+                            $lastContract = Contract::where('contract_number', 'LIKE', "CNT-{$year}-%")
                                 ->lockForUpdate()
                                 ->orderByDesc('id')
                                 ->first();
                             
-                            if ($hiddenContract) {
-                                $data['contract_number'] = $hiddenContract->contract_number;
-                            } else {
-                                // Use FOR UPDATE lock to get consistent view of last contract
-                                $lastContract = Contract::where('contract_number', 'LIKE', "CNT-{$year}-%")
-                                    ->where('is_hidden', false)
-                                    ->lockForUpdate()
-                                    ->orderByDesc('id')
-                                    ->first();
-                                
-                                $nextSeq = 1;
-                                if ($lastContract) {
-                                    $parts = explode('-', $lastContract->contract_number);
-                                    if (count($parts) >= 3) {
-                                        $nextSeq = (int)$parts[2] + 1;
-                                    }
+                            $nextSeq = 1;
+                            if ($lastContract) {
+                                $parts = explode('-', $lastContract->contract_number);
+                                if (count($parts) >= 3) {
+                                    $nextSeq = (int)$parts[2] + 1;
                                 }
-                                
-                                $data['contract_number'] = "CNT-{$year}-" . str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
                             }
+                            
+                            $data['contract_number'] = "CNT-{$year}-" . str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
                         }
                         
                         return $this->contractService->createContract($data);
@@ -266,48 +236,6 @@ class ContractController extends Controller
         $contract->delete();
 
         return response()->json(['message' => 'Contract deleted successfully']);
-    }
-
-    public function hideContract(Request $request, $id)
-    {
-        $user = $request->user();
-        
-        $contract = Contract::findOrFail($id);
-        
-        // Check if user owns this contract (unless super_admin)
-        if ($user->role !== 'super_admin' && $contract->admin_id != $user->id) {
-            return response()->json(['message' => 'Unauthorized'], 403);
-        }
-        
-        // Check if this is the last contract by this admin
-        $query = Contract::where('is_hidden', false)->orderByDesc('id');
-        if ($user->role !== 'super_admin') {
-            $query->where('admin_id', $user->id);
-        }
-        $lastContract = $query->first();
-        
-        // Only allow hiding the most recent contract
-        if (!$lastContract || $lastContract->id != $id) {
-            return response()->json(['message' => 'Only the most recent contract can be hidden'], 400);
-        }
-        
-        $contract->update(['is_hidden' => true]);
-        
-        return response()->json([
-            'message' => 'Contract hidden successfully',
-            'contract' => $contract->load(['admin', 'client', 'listing', 'landContract', 'financeContract'])
-        ]);
-    }
-
-    public function unhideContract(Request $request, $id)
-    {
-        $contract = Contract::findOrFail($id);
-        $contract->update(['is_hidden' => false]);
-        
-        return response()->json([
-            'message' => 'Contract unhidden successfully',
-            'contract' => $contract
-        ]);
     }
 
     public function summary()

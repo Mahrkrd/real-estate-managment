@@ -40,8 +40,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('buildings', BuildingController::class);
     Route::post('buildings/{id}/listings', [BuildingController::class, 'addListing']);
     Route::get('contracts/summary', [ContractController::class, 'summary']);
-    Route::post('contracts/{id}/hide', [ContractController::class, 'hideContract']);
-    Route::post('contracts/{id}/unhide', [ContractController::class, 'unhideContract']);
     Route::apiResource('contracts', ContractController::class);
     Route::apiResource('land-contracts', LandContractController::class);
     Route::apiResource('finance-contracts', FinanceContractController::class);

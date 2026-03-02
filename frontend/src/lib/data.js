@@ -732,11 +732,10 @@ export const useContractStore = create((set, get) => ({
     }
   },
 
-  getContracts: (user, includeHidden = true) => {
+  getContracts: (user, includeHidden = false) => {
     const { contracts } = get()
     if (!user) return []
-    // Always include hidden contracts - they're visible but marked
-    const baseContracts = contracts
+    const baseContracts = includeHidden ? contracts : contracts.filter(c => c.status !== 'hidden')
     if (user.role === 'super_admin') return baseContracts
     return baseContracts.filter(c => String(c.createdBy) === String(user.id))
   },
@@ -746,16 +745,12 @@ export const useContractStore = create((set, get) => ({
   },
 
   getContractCount: (user) => {
-    // Exclude hidden contracts from count
-    return get().getContracts(user).filter(c => !c.is_hidden).length
+    return get().getContracts(user).length
   },
 
   getTotalContractValue: (user) => {
     const contracts = get().getContracts(user)
-    // Exclude hidden contracts from total value
-    return contracts
-      .filter(c => !c.is_hidden)
-      .reduce((total, contract) => total + (parseFloat(contract.sale_price || contract.salePrice) || 0), 0)
+    return contracts.reduce((total, contract) => total + (parseFloat(contract.sale_price || contract.salePrice) || 0), 0)
   },
 
   // Search contracts with filters
@@ -788,44 +783,6 @@ export const useContractStore = create((set, get) => ({
       return { success: true }
     } catch (error) {
       return { success: false, message: error.message }
-    }
-  },
-
-  // Hide a specific contract (only the last one can be hidden)
-  hideContract: async (id) => {
-    set({ isLoading: true });
-    try {
-      const response = await apiClient.post(`/contracts/${id}/hide`);
-      // Update the contract in store to mark it as hidden
-      set(state => ({
-        contracts: state.contracts.map(c => 
-          c.id === id ? { ...c, is_hidden: true } : c
-        ),
-        isLoading: false
-      }));
-      return { success: true, contract: response.contract };
-    } catch (error) {
-      set({ error: error.message, isLoading: false });
-      return { success: false, message: error.response?.data?.message || error.message };
-    }
-  },
-
-  // Unhide a specific contract
-  unhideContract: async (id) => {
-    set({ isLoading: true });
-    try {
-      const response = await apiClient.post(`/contracts/${id}/unhide`);
-      // Update the contract in store
-      set(state => ({
-        contracts: state.contracts.map(c => 
-          c.id === id ? { ...c, is_hidden: false } : c
-        ),
-        isLoading: false
-      }));
-      return { success: true, contract: response.contract };
-    } catch (error) {
-      set({ error: error.message, isLoading: false });
-      return { success: false, message: error.message };
     }
   },
 

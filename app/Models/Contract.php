@@ -17,7 +17,6 @@ class Contract extends Model
         'contract_date',
         'sale_price',
         'status',
-        'is_hidden',
         'language',
         'contract_type',
         'seller_name',
@@ -28,8 +27,7 @@ class Contract extends Model
 
     protected $casts = [
         'contract_date' => 'date',
-        'sale_price' => 'decimal:2',
-        'is_hidden' => 'boolean'
+        'sale_price' => 'decimal:2'
     ];
 
     public function admin()

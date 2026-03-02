@@ -32,8 +32,7 @@ import {
     ArrowLeft,
     Receipt,
     Save,
-    Globe,
-    EyeOff
+    Globe
 } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import FinancialReceiptA5 from '../../components/FinancialReceiptA5'
@@ -42,7 +41,7 @@ import Pagination from '../../components/Pagination'
 export default function ContractsArchivePage() {
     const router = useRouter()
     const { user, can, canUseContractLanguage } = useAuthStore()
-    const { contracts, fetchContracts, getContracts, searchContracts, permanentlyHideContract, hideContract, unhideContract, getTotalContractValue, getContractCount, updateContract, clearAllContracts, copyContractGroup } =
+    const { contracts, fetchContracts, getContracts, searchContracts, permanentlyHideContract, getTotalContractValue, getContractCount, updateContract, clearAllContracts, copyContractGroup } =
         useContractStore()
     const { clearAllClients } = useClientStore()
     const getContractById = useContractStore(s => s.getContractById)
@@ -61,7 +60,6 @@ export default function ContractsArchivePage() {
     const [sortOrder, setSortOrder] = useState('desc')
     const [selectedContract, setSelectedContract] = useState(null)
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(null)
-    const [contractToHide, setContractToHide] = useState(null)
     const [showContractPreview, setShowContractPreview] = useState(null)
     const [previewTab, setPreviewTab] = useState('land') // 'land' or 'finance'
     const contractPreviewRef = useRef(null)
@@ -237,53 +235,6 @@ export default function ContractsArchivePage() {
             // ignore
         }
     }, [contracts, qsParams])
-
-    // Get the last visible contract ID for the current user
-    const lastContractId = useMemo(() => {
-        if (!user) return null
-        const visibleContracts = contracts.filter(c => !c.is_hidden)
-        const userContracts = user.role === 'super_admin' 
-            ? visibleContracts 
-            : visibleContracts.filter(c => String(c.createdBy) === String(user.id))
-        if (userContracts.length === 0) return null
-        // Sort by ID descending and get the first one
-        const sorted = [...userContracts].sort((a, b) => b.id - a.id)
-        return sorted[0]?.id
-    }, [contracts, user])
-
-    // Handle hiding a specific contract
-    const handleHideContract = async (contractId) => {
-        try {
-            const result = await hideContract(contractId)
-            if (result.success) {
-                alert('Contract hidden successfully! The next contract will reuse this number.')
-                setContractToHide(null)
-                // Refresh contracts to reflect changes
-                await fetchContracts()
-            } else {
-                alert(result.message || 'Failed to hide contract')
-            }
-        } catch (error) {
-            console.error('Error hiding contract:', error)
-            alert('Failed to hide contract. Please try again.')
-        }
-    }
-
-    // Handle unhiding a contract
-    const handleUnhideContract = async (contractId) => {
-        try {
-            const result = await unhideContract(contractId)
-            if (result.success) {
-                alert('Contract unhidden successfully!')
-                await fetchContracts()
-            } else {
-                alert(result.message || 'Failed to unhide contract')
-            }
-        } catch (error) {
-            console.error('Error unhiding contract:', error)
-            alert('Failed to unhide contract. Please try again.')
-        }
-    }
 
     // Get filtered and sorted contracts
     const filteredContracts = useMemo(() => {
@@ -761,11 +712,10 @@ export default function ContractsArchivePage() {
                                 <tbody className="divide-y divide-gray-100">
                                     {paginatedContracts.map((contract, index) => {
                                         const isNew = contract.id === highlightedContractId
-                                        const isHidden = contract.is_hidden
                                         return (
                                             <tr key={contract.id}
                                                 ref={isNew ? highlightedCardRef : null}
-                                                className={`hover:bg-blue-50/50 transition-colors ${isHidden ? 'opacity-50 bg-red-50/30 border-l-4 border-red-400' : (index % 2 === 0 ? 'bg-white' : 'bg-gray-50/30')} ${isNew ? 'ring-2 ring-inset ring-blue-400 bg-blue-50/70 animate-pulse' : ''}`}
+                                                className={`hover:bg-blue-50/50 transition-colors ${contract.status === 'hidden' ? 'opacity-60 bg-gray-100/50' : (index % 2 === 0 ? 'bg-white' : 'bg-gray-50/30')} ${isNew ? 'ring-2 ring-inset ring-blue-400 bg-blue-50/70 animate-pulse' : ''}`}
                                             >
                                                 <td className="px-4 py-4">
                                                     <span
@@ -834,7 +784,7 @@ export default function ContractsArchivePage() {
                                                         >
                                                             <Eye className="w-4 h-4" />
                                                         </button>
-                                                        {(!contract.financeContract && contract.type !== 'financial_receipt') && !can('view_only') && can('edit_contracts') && !contract.is_hidden && (
+                                                        {(!contract.financeContract && contract.type !== 'financial_receipt') && !can('view_only') && can('edit_contracts') && (
                                                             <button onClick={() => openFinanceModal(contract)}
                                                                 className="p-2 text-amber-600 hover:bg-amber-100 rounded-lg transition-colors"
                                                                 title="Complete Step 2"
@@ -842,28 +792,10 @@ export default function ContractsArchivePage() {
                                                                 <Plus className="w-4 h-4" />
                                                             </button>
                                                         )}
-                                                        {/* Hide button - only show for last visible contract */}
-                                                        {!contract.is_hidden && contract.id === lastContractId && !can('view_only') && (
-                                                            <button onClick={() => setContractToHide(contract.id)}
-                                                                className="p-2 text-orange-600 hover:bg-orange-100 rounded-lg transition-colors"
-                                                                title="Hide this contract (number will be reused)"
-                                                            >
-                                                                <EyeOff className="w-4 h-4" />
-                                                            </button>
-                                                        )}
-                                                        {/* Unhide button - show for hidden contracts */}
-                                                        {contract.is_hidden && !can('view_only') && (
-                                                            <button onClick={() => handleUnhideContract(contract.id)}
-                                                                className="p-2 text-green-600 hover:bg-green-100 rounded-lg transition-colors"
-                                                                title="Unhide this contract"
-                                                            >
-                                                                <Eye className="w-4 h-4" />
-                                                            </button>
-                                                        )}
-                                                        {!contract.is_hidden && !can('view_only') && can('hide_contracts') && (parseInt(contract.contractNumber, 10) === maxActiveNumsPerUser[String(contract.createdBy)]) && (
+                                                        {contract.status !== 'hidden' && !can('view_only') && can('hide_contracts') && (parseInt(contract.contractNumber, 10) === maxActiveNumsPerUser[String(contract.createdBy)]) && (
                                                             <button onClick={() => setShowDeleteConfirm(contract.id)}
                                                                 className="p-2 text-gray-400 hover:bg-gray-100 rounded-lg transition-colors"
-                                                                title="Permanently Delete"
+                                                                title="Permanently Hide (Releases Number)"
                                                             >
                                                                 <Trash2 className="w-4 h-4 text-red-400" />
                                                             </button>
@@ -1828,42 +1760,6 @@ export default function ContractsArchivePage() {
                     </div>
                 )
             }
-
-            {/* Hide Last Contract Confirmation Modal */}
-            {showHideConfirm && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-                    <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
-                        <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <EyeOff className="w-6 h-6 text-orange-600" />
-                        </div>
-                        <h3 className="text-lg font-bold text-gray-900 mb-2 text-center">
-                            Hide Last Contract?
-                        </h3>
-                        <p className="text-sm text-gray-600 text-center mb-4">
-                            This will hide the most recently created contract. The contract number will be reused for the next contract you create.
-                        </p>
-                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-6">
-                            <p className="text-xs text-blue-800 text-center">
-                                <strong>Note:</strong> Only the last created contract can be hidden. This is useful if you created a contract by mistake.
-                            </p>
-                        </div>
-                        <div className="flex gap-3">
-                            <button
-                                onClick={() => setShowHideConfirm(false)}
-                                className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-gray-700 hover:bg-gray-50 transition-colors font-medium"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={handleHideLastContract}
-                                className="flex-1 px-4 py-2.5 bg-orange-500 text-white rounded-xl hover:bg-orange-600 transition-colors font-medium"
-                            >
-                                Hide Contract
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
 
             {/* Delete Confirmation Modal */}
             {
