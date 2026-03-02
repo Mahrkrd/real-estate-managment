@@ -41,7 +41,7 @@ import Pagination from '../../components/Pagination'
 export default function ContractsArchivePage() {
     const router = useRouter()
     const { user, can, canUseContractLanguage } = useAuthStore()
-    const { contracts, fetchContracts, getContracts, searchContracts, permanentlyHideContract, getTotalContractValue, getContractCount, updateContract, clearAllContracts, copyContractGroup } =
+    const { contracts, fetchContracts, getContracts, searchContracts, hideContract, permanentlyHideContract, getTotalContractValue, getContractCount, updateContract, clearAllContracts, copyContractGroup } =
         useContractStore()
     const { clearAllClients } = useClientStore()
     const getContractById = useContractStore(s => s.getContractById)
@@ -302,12 +302,11 @@ export default function ContractsArchivePage() {
     const handleConfirmHide = async (contractId) => {
         if (!user) return
         try {
-            const result = await permanentlyHideContract(contractId, user.id)
-            if (result && !result.success) {
-                alert(result.message || 'Failed to hide contract.')
-            }
+            await hideContract(contractId)
+            alert('Contract hidden successfully. The next contract will reuse this number.')
         } catch (e) {
             console.error('Hide failed', e)
+            alert('Failed to hide contract: ' + (e.message || 'Error'))
         }
         setShowDeleteConfirm(null)
     }

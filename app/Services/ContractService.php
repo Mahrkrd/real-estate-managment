@@ -138,9 +138,9 @@ class ContractService
     public function getSummary()
     {
         return [
-            'total_contracts' => Contract::count(),
-            'total_sales'     => Contract::sum('sale_price'),
-            'recent_contracts'=> Contract::with(['client', 'listing'])->orderByDesc('id')->take(5)->get(),
+            'total_contracts' => Contract::where('is_hidden', false)->count(),
+            'total_sales'     => Contract::where('is_hidden', false)->sum('sale_price'),
+            'recent_contracts'=> Contract::with(['client', 'listing'])->where('is_hidden', false)->orderByDesc('id')->take(5)->get(),
         ];
     }
 }

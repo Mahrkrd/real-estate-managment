@@ -19,7 +19,9 @@ class ContractController extends Controller
     {
         \Illuminate\Support\Facades\DB::statement('SET SESSION sort_buffer_size = 67108864');
         $user  = $request->user();
-        $query = Contract::with('admin', 'client', 'listing', 'landContract', 'financeContract')->orderByDesc('id');
+        $query = Contract::with('admin', 'client', 'listing', 'landContract', 'financeContract')
+            ->where('is_hidden', false)
+            ->orderByDesc('id');
 
         // Regular admins only see their own contracts
         if ($user && $user->role !== 'super_admin') {
@@ -67,19 +69,33 @@ class ContractController extends Controller
         // Auto-generate contract number if not provided (will be regenerated in transaction if needed)
         if (empty($data['contract_number'])) {
             $year = date('Y');
-            $lastContract = Contract::where('contract_number', 'LIKE', "CNT-{$year}-%")
-                ->orderByDesc('id')
+            
+            // First, check if there's a hidden contract to reuse its number
+            $hiddenContract = Contract::where('is_hidden', true)
+                ->where('contract_number', 'LIKE', "CNT-{$year}-%")
+                ->orderByDesc('contract_number')
                 ->first();
             
-            $nextSeq = 1;
-            if ($lastContract) {
-                $parts = explode('-', $lastContract->contract_number);
-                if (count($parts) >= 3) {
-                    $nextSeq = (int)$parts[2] + 1;
+            if ($hiddenContract) {
+                // Reuse the hidden contract's number and delete it
+                $data['contract_number'] = $hiddenContract->contract_number;
+                $hiddenContract->delete();
+            } else {
+                // Generate new contract number
+                $lastContract = Contract::where('contract_number', 'LIKE', "CNT-{$year}-%")
+                    ->orderByDesc('contract_number')
+                    ->first();
+                
+                $nextSeq = 1;
+                if ($lastContract) {
+                    $parts = explode('-', $lastContract->contract_number);
+                    if (count($parts) >= 3) {
+                        $nextSeq = (int)$parts[2] + 1;
+                    }
                 }
+                
+                $data['contract_number'] = "CNT-{$year}-" . str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
             }
-            
-            $data['contract_number'] = "CNT-{$year}-" . str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
         }
 
         if (empty($data['contract_date'])) {
@@ -228,6 +244,30 @@ class ContractController extends Controller
         $contract = $this->contractService->updateContract($id, $validated);
 
         return response()->json($contract);
+    }
+
+    public function hide($id)
+    {
+        $contract = Contract::findOrFail($id);
+        
+        // Only allow hiding the last created contract
+        $latestContract = Contract::where('is_hidden', false)->orderByDesc('id')->first();
+        
+        if ($latestContract && $latestContract->id !== $contract->id) {
+            return response()->json(['message' => 'Only the last contract can be hidden'], 403);
+        }
+        
+        $contract->update(['is_hidden' => true]);
+        
+        return response()->json(['message' => 'Contract hidden successfully']);
+    }
+
+    public function unhide($id)
+    {
+        $contract = Contract::findOrFail($id);
+        $contract->update(['is_hidden' => false]);
+        
+        return response()->json(['message' => 'Contract unhidden successfully']);
     }
 
     public function destroy($id)

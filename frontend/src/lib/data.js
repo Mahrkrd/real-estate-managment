@@ -732,6 +732,30 @@ export const useContractStore = create((set, get) => ({
     }
   },
 
+  hideContract: async (id) => {
+    set({ isLoading: true });
+    try {
+      await apiClient.post(`/contracts/${id}/hide`);
+      await get().fetchContracts();
+      set({ isLoading: false });
+    } catch (error) {
+      set({ error: error.message, isLoading: false });
+      throw error;
+    }
+  },
+
+  unhideContract: async (id) => {
+    set({ isLoading: true });
+    try {
+      await apiClient.post(`/contracts/${id}/unhide`);
+      await get().fetchContracts();
+      set({ isLoading: false });
+    } catch (error) {
+      set({ error: error.message, isLoading: false });
+      throw error;
+    }
+  },
+
   getContracts: (user, includeHidden = false) => {
     const { contracts } = get()
     if (!user) return []
