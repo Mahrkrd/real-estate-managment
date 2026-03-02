@@ -13,6 +13,7 @@ use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\MapController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UploadController;
+use App\Http\Controllers\BuildingController;
 
 Route::post('/login', [AuthController::class, 'login']);
 
@@ -31,6 +32,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('listings/{id}/apartments', [ListingController::class, 'addApartment']);
     Route::put('listings/{id}/apartments/{aptId}', [ListingController::class, 'updateApartment']);
     Route::delete('listings/{id}/apartments/{aptId}', [ListingController::class, 'removeApartment']);
+
+    // Buildings (one marker per building, many listings inside)
+    Route::apiResource('buildings', BuildingController::class);
+    Route::post('buildings/{id}/listings', [BuildingController::class, 'addListing']);
     Route::get('contracts/summary', [ContractController::class, 'summary']);
     Route::apiResource('contracts', ContractController::class);
     Route::apiResource('land-contracts', LandContractController::class);

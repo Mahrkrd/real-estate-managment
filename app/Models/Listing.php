@@ -11,6 +11,7 @@ class Listing extends Model
 
     protected $fillable = [
         'admin_id',
+        'building_id',
         'title',
         'description',
         'price',
@@ -49,6 +50,11 @@ class Listing extends Model
     public function admin()
     {
         return $this->belongsTo(Admin::class);
+    }
+
+    public function building()
+    {
+        return $this->belongsTo(Building::class);
     }
 
     public function contracts()

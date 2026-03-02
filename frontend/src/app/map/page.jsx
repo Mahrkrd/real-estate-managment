@@ -518,6 +518,33 @@ export default function MapPage() {
     }
   }, [])
 
+  // Add another building listing at the same location
+  const handleAddListingHere = useCallback(async (property) => {
+    if (user?.role !== 'admin') return
+    // Use very small random offset so markers spiderfy properly
+    const offset = () => (Math.random() - 0.5) * 0.00008
+    const lat = property.lat + offset()
+    const lng = property.lng + offset()
+    setNewMarkerPosition([lat, lng])
+    // Pre-fill form with building location data
+    setFormData(prev => ({
+      ...prev,
+      city: property.city || prev.city,
+      country: property.country || prev.country,
+      district: property.district || prev.district,
+      fullAddress: property.fullAddress || prev.fullAddress,
+      type: 'Building',
+    }))
+    setDetectedLocation({
+      city: property.city,
+      country: property.country,
+      district: property.district,
+      fullAddress: property.fullAddress,
+      displayName: property.fullAddress || `${property.city || ''}, ${property.country || ''}`,
+    })
+    setShowAddModal(true)
+  }, [user])
+
   // Image handling functions
   const handleImageSelect = (e) => {
     const files = Array.from(e.target.files)
@@ -834,6 +861,7 @@ export default function MapPage() {
           )}
 
           <MapContainer
+            key="map-instance"
             center={center}
             zoom={13}
             className="h-full w-full rounded-xl touch-manipulation"
@@ -1055,6 +1083,19 @@ export default function MapPage() {
                             )}
                           </div>
                           <div className="flex items-center space-x-2 ml-2">
+                            {/* Add Another Building at This Location - Building type only */}
+                            {user?.role === 'admin' && property.type === 'Building' && (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  handleAddListingHere(property)
+                                }}
+                                className="p-1.5 bg-emerald-600 text-white rounded-full transition-all duration-300 touch-manipulation hover:bg-emerald-700"
+                                title="Add another building at this location"
+                              >
+                                <Plus size={16} />
+                              </button>
+                            )}
                             {/* Archive Button - Only for property owners */}
                             {property.addedBy === user?.id && (
                               <button
