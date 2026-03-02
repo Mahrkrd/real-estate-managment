@@ -350,14 +350,10 @@ export default function ContractsArchivePage() {
 
             // Create PDF
             const isReceipt = contract.type === 'financial_receipt' || previewTab === 'finance'
-            const pdf = isReceipt ? new jsPDF('l', 'mm', 'a5') : new jsPDF('p', 'mm', 'a4')
+            const pdf = new jsPDF('p', 'mm', 'a4') // Always A4 portrait
             const imgData = canvas.toDataURL('image/jpeg', 0.95)
 
-            if (isReceipt) {
-                pdf.addImage(imgData, 'JPEG', 0, 0, 210, 148) // A5 landscape
-            } else {
-                pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297) // A4 portrait
-            }
+            pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297) // A4 portrait
             pdf.save(filename)
         } catch (error) {
             console.error('PDF generation failed:', error)
@@ -429,14 +425,15 @@ export default function ContractsArchivePage() {
             background: white; 
         }
         body {
-            display: flex; 
+            display: flex;
+            flex-direction: column;
             justify-content: center;
-            align-items: flex-start; 
-            padding-top: 1px; 
+            align-items: center; 
+            padding: 0; 
         }
         img { 
-            width: calc(210mm - 2px); 
-            max-height: calc(297mm - 2px);
+            width: 210mm; 
+            height: 297mm;
             object-fit: contain; 
         }
     </style>
