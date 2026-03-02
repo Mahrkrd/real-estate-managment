@@ -1045,3 +1045,108 @@ export const useClientStore = create((set, get) => ({
     set({ clients: [] })
   }
 }))
+
+// ─── Building Store ───────────────────────────────────
+// A building is a physical structure with one map marker.
+// Each building can contain multiple listings/apartments.
+const normalizeBuilding = (b) => ({
+  ...b,
+  addedBy: b.admin_id,
+  fullAddress: b.full_address || '',
+  areaNumber: b.area_number || '',
+  totalFloors: b.total_floors || 1,
+  yearBuilt: b.year_built || null,
+  dateAdded: b.created_at ? b.created_at.split('T')[0] : null,
+  images: b.images || [],
+  listings: (b.listings || []).map(item => ({
+    ...item,
+    addedBy: item.admin_id,
+    ownerName: item.owner_name || '',
+    ownerPhone: item.owner_phone || '',
+    yearBuilt: item.year_built || null,
+    areaNumber: item.area_number || '',
+    fullAddress: item.full_address || '',
+    listingStatus: item.listing_status || 'available',
+    price: parseFloat(item.price) || 0,
+    area: parseFloat(item.area) || 0,
+    dateAdded: item.created_at ? item.created_at.split('T')[0] : null,
+    image: item.images && item.images.length > 0 ? item.images[0] : null,
+    salesHistory: item.sales_history || [],
+    apartments: item.apartments || [],
+  })),
+})
+
+export const useBuildingStore = create((set, get) => ({
+  buildings: [],
+  isLoading: false,
+  error: null,
+
+  fetchBuildings: async () => {
+    set({ isLoading: true })
+    try {
+      const response = await apiClient.get('/buildings')
+      const items = Array.isArray(response) ? response : (response.data || response)
+      set({ buildings: items.map(normalizeBuilding), isLoading: false })
+    } catch (error) {
+      set({ error: error.message, isLoading: false })
+    }
+  },
+
+  addBuilding: async (data) => {
+    set({ isLoading: true })
+    try {
+      const response = await apiClient.post('/buildings', data)
+      const normalized = normalizeBuilding(response)
+      set(state => ({ buildings: [normalized, ...state.buildings], isLoading: false }))
+      return normalized
+    } catch (error) {
+      set({ error: error.message, isLoading: false })
+      throw error
+    }
+  },
+
+  updateBuilding: async (id, updates) => {
+    set({ isLoading: true })
+    try {
+      const response = await apiClient.put(`/buildings/${id}`, updates)
+      const normalized = normalizeBuilding(response)
+      set(state => ({
+        buildings: state.buildings.map(b => b.id === id ? normalized : b),
+        isLoading: false,
+      }))
+      return normalized
+    } catch (error) {
+      set({ error: error.message, isLoading: false })
+      throw error
+    }
+  },
+
+  deleteBuilding: async (id) => {
+    set({ isLoading: true })
+    try {
+      await apiClient.delete(`/buildings/${id}`)
+      set(state => ({ buildings: state.buildings.filter(b => b.id !== id), isLoading: false }))
+    } catch (error) {
+      set({ error: error.message, isLoading: false })
+      throw error
+    }
+  },
+
+  addListingToBuilding: async (buildingId, listingData) => {
+    set({ isLoading: true })
+    try {
+      const response = await apiClient.post(`/buildings/${buildingId}/listings`, listingData)
+      const normalized = normalizeBuilding(response)
+      set(state => ({
+        buildings: state.buildings.map(b => b.id === buildingId ? normalized : b),
+        isLoading: false,
+      }))
+      return normalized
+    } catch (error) {
+      set({ error: error.message, isLoading: false })
+      throw error
+    }
+  },
+
+  getBuildingById: (id) => get().buildings.find(b => b.id === id),
+}))

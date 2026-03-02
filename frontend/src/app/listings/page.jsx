@@ -56,6 +56,8 @@ export default function ListingsPage() {
   const editFileInputRef = useRef(null)
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage] = useState(12)
+  const [showApartmentsModal, setShowApartmentsModal] = useState(false)
+  const [selectedBuilding, setSelectedBuilding] = useState(null)
 
   useEffect(() => {
     if (user) {
@@ -411,6 +413,22 @@ export default function ListingsPage() {
             </div>
 
             <div className="flex items-center gap-1">
+              {/* Show Apartments Button - Only for Building type with apartments */}
+              {property.type === 'Building' && property.apartments && property.apartments.length > 0 && (
+                <button
+                  onClick={() => {
+                    setSelectedBuilding(property)
+                    setShowApartmentsModal(true)
+                  }}
+                  className="relative p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                  title="View Apartments"
+                >
+                  <Building size={18} />
+                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-blue-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                    {property.apartments.length}
+                  </span>
+                </button>
+              )}
               <button
                 onClick={() => handleViewOnMap(property)}
                 className="p-2 text-gray-500 hover:text-primary hover:bg-gray-100 rounded-lg transition-colors"
@@ -961,6 +979,117 @@ export default function ListingsPage() {
           </div>
         )
       })()}
+
+      {/* Apartments Modal */}
+      {showApartmentsModal && selectedBuilding && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[2000] p-4" onClick={() => setShowApartmentsModal(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between z-10">
+              <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                <Building size={24} className="text-blue-600" />
+                {selectedBuilding.title} - Apartments ({selectedBuilding.apartments.length})
+              </h2>
+              <button onClick={() => setShowApartmentsModal(false)} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="p-6">
+              {selectedBuilding.apartments.length === 0 ? (
+                <p className="text-center text-gray-400 py-12">No apartments added yet</p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {selectedBuilding.apartments.map((apt) => (
+                    <div key={apt.id} className="bg-white border border-gray-200 rounded-xl p-4 hover:shadow-md transition-shadow">
+                      {/* Apartment Images */}
+                      {apt.images && apt.images.length > 0 && (
+                        <div className="relative mb-3 rounded-lg overflow-hidden bg-gray-100">
+                          <img
+                            src={apt.images[0]}
+                            alt={apt.name}
+                            className="w-full h-48 object-cover"
+                          />
+                          {apt.images.length > 1 && (
+                            <span className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded-full">
+                              +{apt.images.length - 1} more
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Apartment Header */}
+                      <div className="flex items-center justify-between mb-2">
+                        <h3 className="font-bold text-lg text-gray-900">{apt.name}</h3>
+                        <span className={`text-xs font-medium px-2 py-1 rounded-full ${
+                          apt.status === 'Available' ? 'bg-green-100 text-green-700' :
+                          apt.status === 'Sale' ? 'bg-blue-100 text-blue-700' :
+                          apt.status === 'Rent' ? 'bg-purple-100 text-purple-700' :
+                          apt.status === 'Sold' ? 'bg-gray-100 text-gray-700' :
+                          'bg-yellow-100 text-yellow-700'
+                        }`}>
+                          {apt.status}
+                        </span>
+                      </div>
+
+                      {/* Apartment Details */}
+                      <div className="space-y-2 mb-3">
+                        {apt.floor && (
+                          <p className="text-sm text-gray-600">
+                            <span className="font-medium">Floor:</span> {apt.floor}
+                          </p>
+                        )}
+                        {apt.price > 0 && (
+                          <p className="text-lg font-bold text-gray-900">
+                            ${apt.price.toLocaleString()}
+                          </p>
+                        )}
+                        {apt.area > 0 && (
+                          <p className="text-sm text-gray-600">
+                            <Square size={14} className="inline mr-1" />
+                            {apt.area}m²
+                          </p>
+                        )}
+                        <div className="flex items-center gap-4 text-sm text-gray-600">
+                          {apt.rooms > 0 && (
+                            <span className="flex items-center gap-1">
+                              <Building size={14} /> {apt.rooms} Rooms
+                            </span>
+                          )}
+                          {apt.bedrooms > 0 && (
+                            <span className="flex items-center gap-1">
+                              <Bed size={14} /> {apt.bedrooms} Beds
+                            </span>
+                          )}
+                          {apt.bathrooms > 0 && (
+                            <span className="flex items-center gap-1">
+                              <Bath size={14} /> {apt.bathrooms} Baths
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Owner Info */}
+                      {(apt.ownerName || apt.owner_name) && (
+                        <div className="border-t pt-3 mt-3">
+                          <p className="text-sm font-medium text-gray-900">{apt.ownerName || apt.owner_name}</p>
+                          {(apt.ownerPhone || apt.owner_phone) && (
+                            <p className="text-xs text-gray-500">{apt.ownerPhone || apt.owner_phone}</p>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Description */}
+                      {apt.description && (
+                        <p className="text-xs text-gray-600 mt-2 line-clamp-2">{apt.description}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
