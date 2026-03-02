@@ -271,7 +271,7 @@ class ListingController extends Controller
 
         $data = $request->validate([
             'name'        => 'required|string|max:255',
-            'floor'       => 'nullable|string|max:50',
+            'floor'       => 'nullable|integer',
             'price'       => 'required|numeric',
             'area'        => 'required|numeric',
             'rooms'       => 'nullable|integer',
@@ -289,7 +289,7 @@ class ListingController extends Controller
         $newApartment = [
             'id'          => count($apartments) > 0 ? max(array_column($apartments, 'id')) + 1 : 1,
             'name'        => $data['name'],
-            'floor'       => $data['floor'] ?? '',
+            'floor'       => $data['floor'] ?? 0,
             'price'       => (float)$data['price'],
             'area'        => (float)$data['area'],
             'rooms'       => $data['rooms'] ?? 0,
@@ -338,7 +338,7 @@ class ListingController extends Controller
 
         $data = $request->validate([
             'name'        => 'sometimes|string|max:255',
-            'floor'       => 'sometimes|string|max:50',
+            'floor'       => 'sometimes|integer',
             'price'       => 'sometimes|numeric',
             'area'        => 'sometimes|numeric',
             'rooms'       => 'sometimes|integer',
