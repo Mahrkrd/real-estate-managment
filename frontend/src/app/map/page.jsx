@@ -969,7 +969,14 @@ export default function MapPage() {
                     }
                   }}
                 >
-                  <Popup className="custom-popup" maxWidth={320} minWidth={280}>
+                  <Popup 
+                    className="custom-popup" 
+                    maxWidth={320} 
+                    minWidth={280}
+                    closeOnClick={false}
+                    autoClose={true}
+                    closeButton={true}
+                  >
                     <div className="p-0 max-w-xs">
                       {/* Property Image Carousel */}
                       <div className="relative group">
