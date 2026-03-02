@@ -657,18 +657,6 @@ export default function ContractsArchivePage() {
                                 <Grid3X3 className="w-5 h-5" />
                             </button>
                         </div>
-
-                        {/* Hide Last Contract Button */}
-                        {filteredContracts.length > 0 && (
-                            <button
-                                onClick={() => setShowHideConfirm(true)}
-                                className="flex items-center gap-2 px-4 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-xl transition-colors"
-                                title="Hide the last contract if it was created by mistake"
-                            >
-                                <EyeOff className="w-5 h-5" />
-                                <span className="hidden md:inline">Hide Last</span>
-                            </button>
-                        )}
                     </div>
 
                     {/* Active Filters */}
@@ -773,10 +761,11 @@ export default function ContractsArchivePage() {
                                 <tbody className="divide-y divide-gray-100">
                                     {paginatedContracts.map((contract, index) => {
                                         const isNew = contract.id === highlightedContractId
+                                        const isHidden = contract.is_hidden
                                         return (
                                             <tr key={contract.id}
                                                 ref={isNew ? highlightedCardRef : null}
-                                                className={`hover:bg-blue-50/50 transition-colors ${contract.status === 'hidden' ? 'opacity-60 bg-gray-100/50' : (index % 2 === 0 ? 'bg-white' : 'bg-gray-50/30')} ${isNew ? 'ring-2 ring-inset ring-blue-400 bg-blue-50/70 animate-pulse' : ''}`}
+                                                className={`hover:bg-blue-50/50 transition-colors ${isHidden ? 'opacity-50 bg-red-50/30 border-l-4 border-red-400' : (index % 2 === 0 ? 'bg-white' : 'bg-gray-50/30')} ${isNew ? 'ring-2 ring-inset ring-blue-400 bg-blue-50/70 animate-pulse' : ''}`}
                                             >
                                                 <td className="px-4 py-4">
                                                     <span
@@ -845,7 +834,7 @@ export default function ContractsArchivePage() {
                                                         >
                                                             <Eye className="w-4 h-4" />
                                                         </button>
-                                                        {(!contract.financeContract && contract.type !== 'financial_receipt') && !can('view_only') && can('edit_contracts') && (
+                                                        {(!contract.financeContract && contract.type !== 'financial_receipt') && !can('view_only') && can('edit_contracts') && !contract.is_hidden && (
                                                             <button onClick={() => openFinanceModal(contract)}
                                                                 className="p-2 text-amber-600 hover:bg-amber-100 rounded-lg transition-colors"
                                                                 title="Complete Step 2"
@@ -853,10 +842,28 @@ export default function ContractsArchivePage() {
                                                                 <Plus className="w-4 h-4" />
                                                             </button>
                                                         )}
-                                                        {contract.status !== 'hidden' && !can('view_only') && can('hide_contracts') && (parseInt(contract.contractNumber, 10) === maxActiveNumsPerUser[String(contract.createdBy)]) && (
+                                                        {/* Hide button - only show for last visible contract */}
+                                                        {!contract.is_hidden && contract.id === lastContractId && !can('view_only') && (
+                                                            <button onClick={() => setContractToHide(contract.id)}
+                                                                className="p-2 text-orange-600 hover:bg-orange-100 rounded-lg transition-colors"
+                                                                title="Hide this contract (number will be reused)"
+                                                            >
+                                                                <EyeOff className="w-4 h-4" />
+                                                            </button>
+                                                        )}
+                                                        {/* Unhide button - show for hidden contracts */}
+                                                        {contract.is_hidden && !can('view_only') && (
+                                                            <button onClick={() => handleUnhideContract(contract.id)}
+                                                                className="p-2 text-green-600 hover:bg-green-100 rounded-lg transition-colors"
+                                                                title="Unhide this contract"
+                                                            >
+                                                                <Eye className="w-4 h-4" />
+                                                            </button>
+                                                        )}
+                                                        {!contract.is_hidden && !can('view_only') && can('hide_contracts') && (parseInt(contract.contractNumber, 10) === maxActiveNumsPerUser[String(contract.createdBy)]) && (
                                                             <button onClick={() => setShowDeleteConfirm(contract.id)}
                                                                 className="p-2 text-gray-400 hover:bg-gray-100 rounded-lg transition-colors"
-                                                                title="Permanently Hide (Releases Number)"
+                                                                title="Permanently Delete"
                                                             >
                                                                 <Trash2 className="w-4 h-4 text-red-400" />
                                                             </button>
