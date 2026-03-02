@@ -21,7 +21,7 @@ class ContractService
             $contract = Contract::create($contractData);
 
             if (isset($data['land_details']) && is_array($data['land_details'])) {
-                $landData = $data['land_details'];
+                $landData = $this->mapLandDetails($data['land_details']);
                 $landData['contract_id'] = $contract->id;
                 LandContract::create($landData);
             }
@@ -55,9 +55,10 @@ class ContractService
             $contract->update($contractData);
 
             if (isset($data['land_details']) && is_array($data['land_details'])) {
+                $landData = $this->mapLandDetails($data['land_details']);
                 $contract->landContract()->updateOrCreate(
                     ['contract_id' => $contract->id],
-                    $data['land_details']
+                    $landData
                 );
             }
 
@@ -68,10 +69,39 @@ class ContractService
                     ['contract_id' => $contract->id],
                     $financeData
                 );
+
+                // Step 2 completed — mark contract as finished
+                $contract->update(['status' => 'finished']);
             }
 
             return $contract->load(['landContract', 'financeContract']);
         });
+    }
+
+    /**
+     * Map the Step 1 land contract payload from frontend.
+     * The full payload is preserved in contract_data JSON for display.
+     */
+    private function mapLandDetails(array $details): array
+    {
+        $mapped = [
+            'contract_data' => $details,
+        ];
+
+        if (isset($details['landNumber']) || isset($details['land_number'])) {
+            $mapped['land_number'] = $details['landNumber'] ?? $details['land_number'] ?? null;
+        }
+        if (isset($details['blockNumber']) || isset($details['block_number'])) {
+            $mapped['block_number'] = $details['blockNumber'] ?? $details['block_number'] ?? null;
+        }
+        if (isset($details['landArea']) || isset($details['land_area'])) {
+            $mapped['land_area'] = $details['landArea'] ?? $details['land_area'] ?? null;
+        }
+        if (isset($details['landType']) || isset($details['land_type'])) {
+            $mapped['land_type'] = $details['landType'] ?? $details['land_type'] ?? null;
+        }
+
+        return $mapped;
     }
 
     /**

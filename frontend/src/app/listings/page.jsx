@@ -4,6 +4,8 @@ import { useEffect, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
 import { usePropertyStore, useLanguageStore, useAdminStore } from '../../lib/data'
+import { apiClient } from '../../lib/api'
+import Pagination from '../../components/Pagination'
 import {
   Building,
   MapPin,
@@ -52,6 +54,10 @@ export default function ListingsPage() {
   const [editImages, setEditImages] = useState([])
   const [editImageError, setEditImageError] = useState('')
   const editFileInputRef = useRef(null)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [itemsPerPage] = useState(12)
+  const [showApartmentsModal, setShowApartmentsModal] = useState(false)
+  const [selectedBuilding, setSelectedBuilding] = useState(null)
 
   useEffect(() => {
     if (user) {
@@ -123,7 +129,13 @@ export default function ListingsPage() {
     }
 
     setFilteredProperties(filtered)
+    setCurrentPage(1) // Reset to first page when filters change
   }, [properties, searchTerm, filters])
+
+  // Calculate paginated data
+  const indexOfLastItem = currentPage * itemsPerPage
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage
+  const paginatedProperties = filteredProperties.slice(indexOfFirstItem, indexOfLastItem)
 
   const handleViewOnMap = (property) => {
     router.push(`/map?propertyId=${property.id}&adminId=${property.addedBy}`)
@@ -163,7 +175,7 @@ export default function ListingsPage() {
     }
 
     setEditProperty({ ...property })
-    setEditImages(property.images ? [...property.images] : [])
+    setEditImages(property.images ? property.images.map(url => ({ url, file: null })) : [])
     setEditImageError('')
     setShowEditModal(true)
   }
@@ -182,7 +194,7 @@ export default function ListingsPage() {
     files.forEach(file => {
       const reader = new FileReader()
       reader.onload = (event) => {
-        setEditImages(prev => [...prev, event.target.result])
+        setEditImages(prev => [...prev, { url: event.target.result, file }])
       }
       reader.readAsDataURL(file)
     })
@@ -191,7 +203,7 @@ export default function ListingsPage() {
   }
 
   const removeEditImage = (url) => {
-    setEditImages(prev => prev.filter(i => i !== url))
+    setEditImages(prev => prev.filter(img => img.url !== url))
   }
 
   const closeEditModal = () => {
@@ -201,7 +213,7 @@ export default function ListingsPage() {
     setEditImageError('')
   }
 
-  const handleEditSave = (e) => {
+  const handleEditSave = async (e) => {
     e.preventDefault()
     if (!editProperty) return
 
@@ -210,38 +222,55 @@ export default function ListingsPage() {
       return
     }
 
-    const updates = {
-      title: editProperty.title,
-      price: parseFloat(editProperty.price),
-      area: parseFloat(editProperty.area),
-      city: editProperty.city,
-      ownerName: editProperty.ownerName,
-      ownerPhone: editProperty.ownerPhone,
-      images: editImages,
-      description: editProperty.description || '',
-      rooms: parseInt(editProperty.rooms) || 0,
-      bedrooms: parseInt(editProperty.bedrooms) || 0,
-      bathrooms: parseInt(editProperty.bathrooms) || 0,
-      floors: parseInt(editProperty.floors) || 0,
-      yearBuilt: editProperty.yearBuilt ? parseInt(editProperty.yearBuilt) : null,
-      facing: editProperty.facing || '',
-      areaNumber: editProperty.areaNumber || '',
-      type: editProperty.type || 'House',
-      status: editProperty.status || 'Sale',
-      lat: typeof editProperty.lat === 'number' ? editProperty.lat : parseFloat(editProperty.lat) || null,
-      lng: typeof editProperty.lng === 'number' ? editProperty.lng : parseFloat(editProperty.lng) || null
-    }
+    try {
+      // Upload any new images (those with a file), keep existing URLs
+      const imageUrls = await Promise.all(
+        editImages.map(img =>
+          img.file
+            ? apiClient.uploadImage(img.file)
+            : Promise.resolve(img.url)
+        )
+      )
 
-    updateProperty(editProperty.id, updates)
-    setProperties(getProperties(user))
-    setFilteredProperties(getProperties(user))
-    closeEditModal()
+      const updates = {
+        title: editProperty.title,
+        price: parseFloat(editProperty.price),
+        area: parseFloat(editProperty.area),
+        city: editProperty.city,
+        ownerName: editProperty.ownerName,
+        ownerPhone: editProperty.ownerPhone,
+        images: imageUrls,
+        description: editProperty.description || '',
+        rooms: parseInt(editProperty.rooms) || 0,
+        bedrooms: parseInt(editProperty.bedrooms) || 0,
+        bathrooms: parseInt(editProperty.bathrooms) || 0,
+        floors: parseInt(editProperty.floors) || 0,
+        yearBuilt: editProperty.yearBuilt ? parseInt(editProperty.yearBuilt) : null,
+        facing: editProperty.facing || '',
+        areaNumber: editProperty.areaNumber || '',
+        type: editProperty.type || 'House',
+        status: editProperty.status || 'Sale',
+        lat: typeof editProperty.lat === 'number' ? editProperty.lat : parseFloat(editProperty.lat) || null,
+        lng: typeof editProperty.lng === 'number' ? editProperty.lng : parseFloat(editProperty.lng) || null
+      }
+
+      await updateProperty(editProperty.id, updates)
+      setProperties(getProperties(user))
+      setFilteredProperties(getProperties(user))
+      closeEditModal()
+    } catch (error) {
+      alert('Failed to save listing: ' + error.message)
+    }
   }
 
-  const handleDeleteProperty = (propertyId) => {
+  const handleDeleteProperty = async (propertyId) => {
     if (window.confirm('Are you sure you want to delete this property?')) {
-      deleteProperty(propertyId)
-      setProperties(getProperties(user))
+      try {
+        await deleteProperty(propertyId)
+        setProperties(getProperties(user))
+      } catch (error) {
+        alert('Failed to delete listing: ' + error.message)
+      }
     }
   }
 
@@ -384,6 +413,22 @@ export default function ListingsPage() {
             </div>
 
             <div className="flex items-center gap-1">
+              {/* Show Apartments Button - Only for Building type with apartments */}
+              {property.type === 'Building' && property.apartmentListings && property.apartmentListings.length > 0 && (
+                <button
+                  onClick={() => {
+                    setSelectedBuilding(property)
+                    setShowApartmentsModal(true)
+                  }}
+                  className="relative p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                  title="View Apartments"
+                >
+                  <Building size={18} />
+                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-blue-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                    {property.apartmentListings.length}
+                  </span>
+                </button>
+              )}
               <button
                 onClick={() => handleViewOnMap(property)}
                 className="p-2 text-gray-500 hover:text-primary hover:bg-gray-100 rounded-lg transition-colors"
@@ -707,7 +752,7 @@ export default function ListingsPage() {
               ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
               : 'flex flex-col gap-4'
           }>
-            {filteredProperties.map(property => (
+            {paginatedProperties.map(property => (
               viewMode === 'grid' ? (
                 <PropertyCard key={property.id} property={property} />
               ) : (
@@ -715,6 +760,16 @@ export default function ListingsPage() {
               )
             ))}
           </div>
+        )}
+
+        {/* Pagination */}
+        {filteredProperties.length > 0 && (
+          <Pagination
+            currentPage={currentPage}
+            totalItems={filteredProperties.length}
+            itemsPerPage={itemsPerPage}
+            onPageChange={setCurrentPage}
+          />
         )}
       </div>
 
@@ -852,9 +907,9 @@ export default function ListingsPage() {
                   {editImages.length > 0 && (
                     <div className="mt-3 grid grid-cols-4 gap-2">
                       {editImages.map((img) => (
-                        <div key={img} className="relative group aspect-square rounded-lg overflow-hidden bg-gray-100">
-                          <img src={img} alt="" className="w-full h-full object-cover" />
-                          <button type="button" onClick={() => removeEditImage(img)} className="absolute top-1 right-1 w-6 h-6 flex items-center justify-center bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div key={img.url} className="relative group aspect-square rounded-lg overflow-hidden bg-gray-100">
+                          <img src={img.url} alt="" className="w-full h-full object-cover" />
+                          <button type="button" onClick={() => removeEditImage(img.url)} className="absolute top-1 right-1 w-6 h-6 flex items-center justify-center bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
                             <X size={12} />
                           </button>
                         </div>
@@ -924,6 +979,155 @@ export default function ListingsPage() {
           </div>
         )
       })()}
+
+      {/* Apartments Modal */}
+      {showApartmentsModal && selectedBuilding && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[2000] p-4" onClick={() => setShowApartmentsModal(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between z-10">
+              <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                <Building size={24} className="text-blue-600" />
+                {selectedBuilding.title} - Apartments ({(selectedBuilding.apartmentListings || []).length})
+              </h2>
+              <button onClick={() => setShowApartmentsModal(false)} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="p-6">
+              {(selectedBuilding.apartmentListings || []).length === 0 ? (
+                <p className="text-center text-gray-400 py-12">No apartments added yet</p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {(selectedBuilding.apartmentListings || []).map((apt) => {
+                    const isArchived = apt.listingStatus === 'archived'
+                    return (
+                      <div key={apt.id} className={`bg-white border rounded-xl p-4 hover:shadow-md transition-shadow ${isArchived ? 'border-red-200 bg-red-50/30' : 'border-gray-200'}`}>
+                        {/* Apartment Images */}
+                        {apt.images && apt.images.length > 0 && (
+                          <div className="relative mb-3 rounded-lg overflow-hidden bg-gray-100">
+                            <img
+                              src={apt.images[0]}
+                              alt={apt.title}
+                              className="w-full h-48 object-cover"
+                            />
+                            {apt.images.length > 1 && (
+                              <span className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded-full">
+                                +{apt.images.length - 1} more
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Apartment Header */}
+                        <div className="flex items-center justify-between mb-2">
+                          <h3 className="font-bold text-lg text-gray-900">{apt.title}</h3>
+                          <div className="flex gap-1">
+                            <span className={`text-xs font-medium px-2 py-1 rounded-full ${
+                              apt.status === 'Sale' ? 'bg-orange-100 text-orange-700' :
+                              apt.status === 'Rent' ? 'bg-blue-100 text-blue-700' :
+                              'bg-green-100 text-green-700'
+                            }`}>
+                              {apt.status}
+                            </span>
+                            {isArchived && (
+                              <span className="text-xs font-medium px-2 py-1 rounded-full bg-red-100 text-red-700">
+                                Sold
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Apartment Details */}
+                        <div className="space-y-2 mb-3">
+                          {apt.floors > 0 && (
+                            <p className="text-sm text-gray-600">
+                              <span className="font-medium">Floor:</span> {apt.floors}
+                            </p>
+                          )}
+                          {apt.price > 0 && (
+                            <p className="text-lg font-bold text-gray-900">
+                              ${apt.price.toLocaleString()}
+                            </p>
+                          )}
+                          {apt.area > 0 && (
+                            <p className="text-sm text-gray-600">
+                              <Square size={14} className="inline mr-1" />
+                              {apt.area}m²
+                            </p>
+                          )}
+                          <div className="flex items-center gap-4 text-sm text-gray-600">
+                            {apt.rooms > 0 && (
+                              <span className="flex items-center gap-1">
+                                <Building size={14} /> {apt.rooms} Rooms
+                              </span>
+                            )}
+                            {apt.bedrooms > 0 && (
+                              <span className="flex items-center gap-1">
+                                <Bed size={14} /> {apt.bedrooms} Beds
+                              </span>
+                            )}
+                            {apt.bathrooms > 0 && (
+                              <span className="flex items-center gap-1">
+                                <Bath size={14} /> {apt.bathrooms} Baths
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Sales History - Only show when sold multiple times */}
+                        {apt.salesHistory && apt.salesHistory.length > 1 && (
+                          <div className="border-t pt-2 mb-2">
+                            <p className="text-xs font-semibold text-gray-600 mb-1">Sales History ({apt.salesHistory.length} sales)</p>
+                            {apt.salesHistory.map((sale, idx) => (
+                              <div key={idx} className="flex justify-between text-xs bg-gray-50 px-2 py-1 rounded mb-1">
+                                <span className="font-medium">{sale.owner_name}</span>
+                                <span className="text-primary font-bold">${parseFloat(sale.sold_price || 0).toLocaleString()}</span>
+                                <span className="text-gray-400">{sale.sold_date}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Owner Info */}
+                        {apt.ownerName && (
+                          <div className="border-t pt-3 mt-3">
+                            <p className="text-sm font-medium text-gray-900">{apt.ownerName}</p>
+                            {apt.ownerPhone && (
+                              <p className="text-xs text-gray-500">{apt.ownerPhone}</p>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Description */}
+                        {apt.description && (
+                          <p className="text-xs text-gray-600 mt-2 line-clamp-2">{apt.description}</p>
+                        )}
+
+                        {/* Action Buttons */}
+                        {user?.role !== 'super_admin' && apt.addedBy === user?.id && !isArchived && (
+                          <div className="border-t pt-3 mt-3">
+                            <button
+                              onClick={() => {
+                                setShowApartmentsModal(false)
+                                router.push(`/listings/sale/${apt.id}`)
+                              }}
+                              className="w-full px-3 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-sm font-semibold hover:bg-emerald-100 transition-colors flex items-center justify-center gap-2"
+                            >
+                              <ShoppingBag size={14} />
+                              Mark as Sold / Create Contract
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

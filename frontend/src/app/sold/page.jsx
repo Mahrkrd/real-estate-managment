@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
 import { usePropertyStore, useLanguageStore } from '../../lib/data'
+import Pagination from '../../components/Pagination'
 import {
   CheckCircle,
   DollarSign,
@@ -35,6 +36,8 @@ export default function SoldPage() {
   const [cardImageIndices, setCardImageIndices] = useState({})
   const [showArchiveModal, setShowArchiveModal] = useState(false)
   const [archivePropertyId, setArchivePropertyId] = useState(null)
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 12
   const [archiveData, setArchiveData] = useState({
     ownerName: '',
     ownerPhone: '',
@@ -448,19 +451,39 @@ export default function SoldPage() {
           {/* Grid View */}
           {viewMode === 'grid' && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredProperties.map(property => (
-                <PropertyCard key={property.id} property={property} />
-              ))}
+              {(() => {
+                const indexOfLastItem = currentPage * itemsPerPage
+                const indexOfFirstItem = indexOfLastItem - itemsPerPage
+                const paginatedProperties = filteredProperties.slice(indexOfFirstItem, indexOfLastItem)
+                return paginatedProperties.map(property => (
+                  <PropertyCard key={property.id} property={property} />
+                ))
+              })()}
             </div>
           )}
 
           {/* List View */}
           {viewMode === 'list' && (
             <div className="space-y-4">
-              {filteredProperties.map(property => (
-                <PropertyListItem key={property.id} property={property} />
-              ))}
+              {(() => {
+                const indexOfLastItem = currentPage * itemsPerPage
+                const indexOfFirstItem = indexOfLastItem - itemsPerPage
+                const paginatedProperties = filteredProperties.slice(indexOfFirstItem, indexOfLastItem)
+                return paginatedProperties.map(property => (
+                  <PropertyListItem key={property.id} property={property} />
+                ))
+              })()}
             </div>
+          )}
+          
+          {/* Pagination */}
+          {filteredProperties.length > 0 && (
+            <Pagination
+              currentPage={currentPage}
+              totalItems={filteredProperties.length}
+              itemsPerPage={itemsPerPage}
+              onPageChange={setCurrentPage}
+            />
           )}
         </>
       )}

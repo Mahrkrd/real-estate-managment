@@ -1,0 +1,264 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Building;
+use App\Models\Listing;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Log;
+
+class BuildingController extends Controller
+{
+    /**
+     * List all buildings (with their listings count).
+     * Regular admins see only their own; super_admin sees all.
+     */
+    public function index(Request $request)
+    {
+        $user  = $request->user();
+        $query = Building::with(['listings' => function ($q) {
+            $q->with(['admin', 'salesHistory' => function ($sq) {
+                $sq->orderBy('sold_date', 'desc');
+            }]);
+        }, 'admin'])->orderByDesc('id');
+
+        if ($user && $user->role !== 'super_admin') {
+            // Show buildings the admin created OR buildings that contain their listings
+            $query->where(function ($q) use ($user) {
+                $q->where('admin_id', $user->id)
+                  ->orWhereHas('listings', function ($lq) use ($user) {
+                      $lq->where('admin_id', $user->id);
+                  });
+            });
+        }
+
+        $buildings = $query->get();
+
+        return response()->json($buildings);
+    }
+
+    /**
+     * Create a new building.
+     */
+    public function store(Request $request)
+    {
+        $data = $request->all();
+
+        // camelCase → snake_case
+        foreach ([
+            'fullAddress'  => 'full_address',
+            'areaNumber'   => 'area_number',
+            'totalFloors'  => 'total_floors',
+            'yearBuilt'    => 'year_built',
+        ] as $camel => $snake) {
+            if (isset($data[$camel]) && !isset($data[$snake])) {
+                $data[$snake] = $data[$camel];
+            }
+        }
+
+        $data['admin_id'] = $request->user()->id;
+
+        $validator = Validator::make($data, [
+            'name'         => 'required|string|max:255',
+            'description'  => 'nullable|string',
+            'city'         => 'required|string',
+            'country'      => 'nullable|string',
+            'district'     => 'nullable|string',
+            'full_address' => 'nullable|string',
+            'area_number'  => 'nullable|string',
+            'total_floors' => 'nullable|integer|min:1',
+            'year_built'   => 'nullable|integer',
+            'lat'          => 'required|numeric',
+            'lng'          => 'required|numeric',
+            'images'       => 'nullable|array',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => 'Validation error', 'errors' => $validator->errors()], 422);
+        }
+
+        try {
+            $validated = $validator->validated();
+            $validated['admin_id'] = $data['admin_id'];
+            $building = Building::create($validated);
+            $building->load(['listings.admin', 'admin']);
+            return response()->json($building, 201);
+        } catch (\Exception $e) {
+            Log::error('Building Creation Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Server error while saving building.'], 500);
+        }
+    }
+
+    /**
+     * Show a single building with all its listings.
+     */
+    public function show($id)
+    {
+        $building = Building::with(['listings' => function ($q) {
+            $q->with(['admin', 'salesHistory' => function ($sq) {
+                $sq->orderBy('sold_date', 'desc');
+            }]);
+        }, 'admin'])->findOrFail($id);
+
+        return response()->json($building);
+    }
+
+    /**
+     * Update a building.
+     */
+    public function update(Request $request, $id)
+    {
+        $building = Building::findOrFail($id);
+        $user     = $request->user();
+
+        if ($user->role !== 'super_admin' && $building->admin_id !== $user->id) {
+            return response()->json(['message' => 'Unauthorized.'], 403);
+        }
+
+        $data = $request->all();
+
+        foreach ([
+            'fullAddress'  => 'full_address',
+            'areaNumber'   => 'area_number',
+            'totalFloors'  => 'total_floors',
+            'yearBuilt'    => 'year_built',
+        ] as $camel => $snake) {
+            if (isset($data[$camel]) && !isset($data[$snake])) {
+                $data[$snake] = $data[$camel];
+            }
+        }
+
+        $validator = Validator::make($data, [
+            'name'         => 'sometimes|required|string|max:255',
+            'description'  => 'sometimes|nullable|string',
+            'city'         => 'sometimes|required|string',
+            'country'      => 'sometimes|nullable|string',
+            'district'     => 'sometimes|nullable|string',
+            'full_address' => 'sometimes|nullable|string',
+            'area_number'  => 'sometimes|nullable|string',
+            'total_floors' => 'sometimes|nullable|integer|min:1',
+            'year_built'   => 'sometimes|nullable|integer',
+            'lat'          => 'sometimes|required|numeric',
+            'lng'          => 'sometimes|required|numeric',
+            'images'       => 'sometimes|nullable|array',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => 'Validation error', 'errors' => $validator->errors()], 422);
+        }
+
+        $building->update($validator->validated());
+        $building->load(['listings.admin', 'admin']);
+
+        return response()->json($building);
+    }
+
+    /**
+     * Delete a building (only if it has no listings).
+     */
+    public function destroy(Request $request, $id)
+    {
+        $building = Building::findOrFail($id);
+        $user     = $request->user();
+
+        if ($user->role !== 'super_admin' && $building->admin_id !== $user->id) {
+            return response()->json(['message' => 'Unauthorized.'], 403);
+        }
+
+        if ($building->listings()->count() > 0) {
+            return response()->json([
+                'message' => 'Cannot delete building with existing listings. Remove all listings first.',
+            ], 422);
+        }
+
+        $building->delete();
+        return response()->json(['message' => 'Building deleted successfully']);
+    }
+
+    /**
+     * Add a new listing inside a building.
+     * This creates a listing and associates it with the building.
+     */
+    public function addListing(Request $request, $id)
+    {
+        $building = Building::findOrFail($id);
+        $user     = $request->user();
+
+        $data = $request->all();
+
+        // camelCase → snake_case
+        foreach ([
+            'ownerName'   => 'owner_name',
+            'ownerPhone'  => 'owner_phone',
+            'yearBuilt'   => 'year_built',
+            'areaNumber'  => 'area_number',
+            'fullAddress' => 'full_address',
+        ] as $camel => $snake) {
+            if (isset($data[$camel]) && !isset($data[$snake])) {
+                $data[$snake] = $data[$camel];
+            }
+        }
+
+        $data['admin_id']    = $user->id;
+        $data['building_id'] = $building->id;
+        // Inherit location from building
+        $data['lat'] = $building->lat;
+        $data['lng'] = $building->lng;
+        // Inherit address data from building if not explicitly provided
+        $data['city']         = $data['city'] ?? $building->city;
+        $data['country']      = $data['country'] ?? $building->country;
+        $data['district']     = $data['district'] ?? $building->district;
+        $data['full_address'] = $data['full_address'] ?? $building->full_address;
+
+        $validator = Validator::make($data, [
+            'title'          => 'required|string|max:255',
+            'description'    => 'nullable|string',
+            'price'          => 'required|numeric',
+            'area'           => 'required|numeric',
+            'type'           => 'required|string',
+            'status'         => 'required|string',
+            'rooms'          => 'nullable|integer',
+            'bedrooms'       => 'nullable|integer',
+            'bathrooms'      => 'nullable|integer',
+            'floors'         => 'nullable|integer',
+            'year_built'     => 'nullable|integer',
+            'facing'         => 'nullable|string',
+            'area_number'    => 'nullable|string',
+            'owner_name'     => 'required|string',
+            'owner_phone'    => 'required|string',
+            'images'         => 'nullable|array',
+            'listing_status' => 'sometimes|string',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => 'Validation error', 'errors' => $validator->errors()], 422);
+        }
+
+        try {
+            $validated               = $validator->validated();
+            $validated['admin_id']   = $data['admin_id'];
+            $validated['building_id'] = $building->id;
+            $validated['lat']        = $building->lat;
+            $validated['lng']        = $building->lng;
+            $validated['city']       = $data['city'];
+            $validated['country']    = $data['country'];
+            $validated['district']   = $data['district'];
+            $validated['full_address'] = $data['full_address'];
+
+            $listing = Listing::create($validated);
+
+            // Return the full building with all listings
+            $building->load(['listings' => function ($q) {
+                $q->with(['admin', 'salesHistory' => function ($sq) {
+                    $sq->orderBy('sold_date', 'desc');
+                }]);
+            }, 'admin']);
+
+            return response()->json($building, 201);
+        } catch (\Exception $e) {
+            Log::error('Building Listing Creation Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Server error while saving listing.'], 500);
+        }
+    }
+}

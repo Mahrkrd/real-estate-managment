@@ -112,6 +112,36 @@ const saveToLocalStorage = (key, data) => {
   }
 }
 
+// Helper: normalize a single listing object from the API (snake_case → camelCase)
+const normalizeProperty = (item) => {
+  const normalized = {
+    ...item,
+    addedBy: item.admin_id,
+    ownerName: item.owner_name || '',
+    ownerPhone: item.owner_phone || '',
+    yearBuilt: item.year_built || null,
+    areaNumber: item.area_number || '',
+    fullAddress: item.full_address || '',
+    listingStatus: item.listing_status || 'active',
+    price: parseFloat(item.price) || 0,
+    area: parseFloat(item.area) || 0,
+    dateAdded: item.created_at ? item.created_at.split('T')[0] : null,
+    updatedAt: item.updated_at ? item.updated_at.split('T')[0] : null,
+    image: item.images && item.images.length > 0 ? item.images[0] : null,
+    salesHistory: item.sales_history || [],
+    // Apartments are now real listings — normalize each one recursively
+    apartmentListings: (item.apartment_listings || []).map(apt => normalizeProperty(apt)),
+    // Parent building info for apartments
+    parentListing: item.parent_listing ? {
+      id: item.parent_listing.id,
+      title: item.parent_listing.title,
+      city: item.parent_listing.city,
+      fullAddress: item.parent_listing.full_address,
+    } : null,
+  }
+  return normalized
+}
+
 export const usePropertyStore = create((set, get) => ({
   properties: [],
   isLoading: false,
@@ -144,20 +174,7 @@ export const usePropertyStore = create((set, get) => ({
     set({ isLoading: true });
     try {
       const rawItems = await get()._fetchAllPages('/listings', params)
-      const normalizedData = rawItems.map(item => ({
-        ...item,
-        addedBy: item.admin_id,
-        ownerName: item.owner_name || '',
-        ownerPhone: item.owner_phone || '',
-        yearBuilt: item.year_built || null,
-        areaNumber: item.area_number || '',
-        fullAddress: item.full_address || '',
-        listingStatus: item.listing_status || 'available',
-        price: parseFloat(item.price) || 0,
-        area: parseFloat(item.area) || 0,
-        dateAdded: item.created_at ? item.created_at.split('T')[0] : null,
-        image: item.images && item.images.length > 0 ? item.images[0] : null
-      }))
+      const normalizedData = rawItems.map(normalizeProperty)
       set({ properties: normalizedData, isLoading: false });
     } catch (error) {
       set({ error: error.message, isLoading: false });
@@ -168,20 +185,7 @@ export const usePropertyStore = create((set, get) => ({
     set({ isLoading: true });
     try {
       const response = await apiClient.post('/listings', propertyData);
-      const newProp = {
-        ...response,
-        addedBy: response.admin_id,
-        ownerName: response.owner_name || '',
-        ownerPhone: response.owner_phone || '',
-        yearBuilt: response.year_built || null,
-        areaNumber: response.area_number || '',
-        fullAddress: response.full_address || '',
-        listingStatus: response.listing_status || 'active',
-        price: parseFloat(response.price) || 0,
-        area: parseFloat(response.area) || 0,
-        dateAdded: response.created_at ? response.created_at.split('T')[0] : null,
-        image: response.images && response.images.length > 0 ? response.images[0] : null
-      };
+      const newProp = normalizeProperty(response);
       set(state => ({
         properties: [newProp, ...state.properties],
         isLoading: false
@@ -197,20 +201,7 @@ export const usePropertyStore = create((set, get) => ({
     set({ isLoading: true });
     try {
       const response = await apiClient.put(`/listings/${id}`, updates);
-      const updatedProp = {
-        ...response,
-        addedBy: response.admin_id,
-        ownerName: response.owner_name || '',
-        ownerPhone: response.owner_phone || '',
-        yearBuilt: response.year_built || null,
-        areaNumber: response.area_number || '',
-        fullAddress: response.full_address || '',
-        listingStatus: response.listing_status || 'active',
-        price: parseFloat(response.price) || 0,
-        area: parseFloat(response.area) || 0,
-        dateAdded: response.created_at ? response.created_at.split('T')[0] : null,
-        image: response.images && response.images.length > 0 ? response.images[0] : null
-      };
+      const updatedProp = normalizeProperty(response);
       set(state => ({
         properties: state.properties.map(p => p.id === id ? updatedProp : p),
         isLoading: false
@@ -234,6 +225,27 @@ export const usePropertyStore = create((set, get) => ({
       set({ error: error.message, isLoading: false });
       throw error;
     }
+  },
+
+  // ── Building Apartments (Real Listings) ──────────────────────────
+  addApartment: async (listingId, apartmentData) => {
+    const response = await apiClient.post(`/listings/${listingId}/apartments`, apartmentData);
+    // Response is the parent building with apartment_listings loaded
+    const normalized = normalizeProperty(response);
+    set(state => ({
+      properties: state.properties.map(p => p.id === listingId ? normalized : p)
+    }));
+    return normalized;
+  },
+
+  removeApartment: async (listingId, aptId) => {
+    const response = await apiClient.delete(`/listings/${listingId}/apartments/${aptId}`);
+    // Response is the parent building with apartment_listings loaded
+    const normalized = normalizeProperty(response);
+    set(state => ({
+      properties: state.properties.map(p => p.id === listingId ? normalized : p)
+    }));
+    return normalized;
   },
 
   // Toggle favorite status for current user
@@ -476,9 +488,20 @@ export const usePropertyStore = create((set, get) => ({
   },
 
   // Archive property by updating listing_status in DB
+  // SALES HISTORY TRACKING:
+  // - When archiving, backend automatically saves buyer info to listing_sales_history table
+  // - Each sale is permanently stored: owner_name, owner_phone, sold_price, sold_date
+  // - When you restore and sell again, the previous sale remains in history
+  // - Archive page shows all sales for listings sold multiple times
+  // - Example flow: Archive (sale 1) → Restore → Archive (sale 2) → Both sales saved forever
   archiveProperty: async (propertyId, ownerName, ownerPhone, soldPrice) => {
     try {
-      await apiClient.put(`/listings/${propertyId}`, { listing_status: 'archived' })
+      await apiClient.put(`/listings/${propertyId}`, {
+        listing_status: 'archived',
+        owner_name: ownerName,
+        owner_phone: ownerPhone,
+        price: parseFloat(soldPrice)
+      })
       // Refresh from server
       await get().fetchProperties()
     } catch (e) {
@@ -511,7 +534,12 @@ export const usePropertyStore = create((set, get) => ({
     return base.filter(p => p.listingStatus === 'archived').map(p => ({
       propertyId: p.id,
       propertyData: p,
-      ownerHistory: [],
+      ownerHistory: (p.salesHistory || []).map(sale => ({
+        ownerName: sale.owner_name,
+        ownerPhone: sale.owner_phone,
+        soldPrice: sale.sold_price,
+        soldDate: sale.sold_date
+      })),
       restored: false
     }))
   },
@@ -567,7 +595,13 @@ export const useContractStore = create((set, get) => ({
         salePrice: c.sale_price,
         contractDate: c.contract_date,
         type: c.contract_type || c.type,
-        dateAdded: c.contract_date ? c.contract_date.split('T')[0] : null
+        dateAdded: c.contract_date ? c.contract_date.split('T')[0] : null,
+        financeContract: c.finance_contract || c.financeContract ? {
+          ...(c.finance_contract || c.financeContract),
+          ...((c.finance_contract || c.financeContract)?.receipt_data || {})
+        } : null,
+        landContract: c.land_contract || c.landContract || null,
+        ...((c.land_contract || c.landContract)?.contract_data || {}),
       }))
       set({ contracts: normalizedData, isLoading: false });
     } catch (error) {
@@ -595,6 +629,12 @@ export const useContractStore = create((set, get) => ({
         contractDate: response.contract_date,
         type: response.contract_type || response.type,
         dateAdded: response.contract_date ? response.contract_date.split('T')[0] : null,
+        financeContract: response.finance_contract || response.financeContract ? {
+          ...(response.finance_contract || response.financeContract),
+          ...((response.finance_contract || response.financeContract)?.receipt_data || {})
+        } : null,
+        landContract: response.land_contract || response.landContract || null,
+        ...((response.land_contract || response.landContract)?.contract_data || {}),
       }
       set(state => ({
         contracts: [normalized, ...state.contracts],
@@ -660,6 +700,12 @@ export const useContractStore = create((set, get) => ({
         contractDate: response.contract_date,
         type: response.contract_type || response.type,
         dateAdded: response.contract_date ? response.contract_date.split('T')[0] : null,
+        financeContract: response.finance_contract || response.financeContract ? {
+          ...(response.finance_contract || response.financeContract),
+          ...((response.finance_contract || response.financeContract)?.receipt_data || {})
+        } : null,
+        landContract: response.land_contract || response.landContract || null,
+        ...((response.land_contract || response.landContract)?.contract_data || {}),
       }
       set(state => ({
         contracts: state.contracts.map(c => c.id === id ? normalized : c),
@@ -925,4 +971,94 @@ export const useClientStore = create((set, get) => ({
   clearAllClients: () => {
     set({ clients: [] })
   }
+}))
+
+// ─── Building Store ───────────────────────────────────
+// A building is a physical structure with one map marker.
+// Each building can contain multiple listings/apartments.
+const normalizeBuilding = (b) => ({
+  ...b,
+  addedBy: b.admin_id,
+  fullAddress: b.full_address || '',
+  areaNumber: b.area_number || '',
+  totalFloors: b.total_floors || 1,
+  yearBuilt: b.year_built || null,
+  dateAdded: b.created_at ? b.created_at.split('T')[0] : null,
+  images: b.images || [],
+  listings: (b.listings || []).map(normalizeProperty),
+})
+
+export const useBuildingStore = create((set, get) => ({
+  buildings: [],
+  isLoading: false,
+  error: null,
+
+  fetchBuildings: async () => {
+    set({ isLoading: true })
+    try {
+      const response = await apiClient.get('/buildings')
+      const items = Array.isArray(response) ? response : (response.data || response)
+      set({ buildings: items.map(normalizeBuilding), isLoading: false })
+    } catch (error) {
+      set({ error: error.message, isLoading: false })
+    }
+  },
+
+  addBuilding: async (data) => {
+    set({ isLoading: true })
+    try {
+      const response = await apiClient.post('/buildings', data)
+      const normalized = normalizeBuilding(response)
+      set(state => ({ buildings: [normalized, ...state.buildings], isLoading: false }))
+      return normalized
+    } catch (error) {
+      set({ error: error.message, isLoading: false })
+      throw error
+    }
+  },
+
+  updateBuilding: async (id, updates) => {
+    set({ isLoading: true })
+    try {
+      const response = await apiClient.put(`/buildings/${id}`, updates)
+      const normalized = normalizeBuilding(response)
+      set(state => ({
+        buildings: state.buildings.map(b => b.id === id ? normalized : b),
+        isLoading: false,
+      }))
+      return normalized
+    } catch (error) {
+      set({ error: error.message, isLoading: false })
+      throw error
+    }
+  },
+
+  deleteBuilding: async (id) => {
+    set({ isLoading: true })
+    try {
+      await apiClient.delete(`/buildings/${id}`)
+      set(state => ({ buildings: state.buildings.filter(b => b.id !== id), isLoading: false }))
+    } catch (error) {
+      set({ error: error.message, isLoading: false })
+      throw error
+    }
+  },
+
+  addListingToBuilding: async (buildingId, listingData) => {
+    set({ isLoading: true })
+    try {
+      const response = await apiClient.post(`/buildings/${buildingId}/listings`, listingData)
+      const normalized = normalizeBuilding(response)
+      set(state => ({
+        buildings: state.buildings.map(b => b.id === buildingId ? normalized : b),
+        isLoading: false,
+      }))
+      return normalized
+    } catch (error) {
+      set({ error: error.message, isLoading: false })
+      throw error
+    }
+  },
+
+  getBuildingById: (id) => get().buildings.find(b => b.id === id),
 }))

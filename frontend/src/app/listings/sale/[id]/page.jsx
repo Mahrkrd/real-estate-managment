@@ -247,11 +247,11 @@ export default function SaleContractPage() {
             display: flex; 
             flex-direction: column;
             align-items: center; 
-            padding-top: 3px; 
+            padding-top: 1px; 
             background: white; 
         }
         img { 
-            width: calc(210mm - 6px); 
+            width: calc(210mm - 2px); 
             height: auto; 
             object-fit: contain; 
         }
@@ -271,11 +271,20 @@ export default function SaleContractPage() {
     <meta charset="UTF-8">
     <title>هەڤبەستا فروتنێ - ${contractData.contractNumber || ''}</title>
     <style>
-        * { margin: 0; padding: 0; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         @page { size: A4; margin: 0; }
         html, body { width: 210mm; height: 297mm; overflow: hidden; }
-        body { display: flex; justify-content: center; align-items: center; }
-        img { width: 210mm; height: 297mm; object-fit: fill; }
+        body { 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            padding: 1px; 
+        }
+        img { 
+            width: calc(210mm - 2px); 
+            height: calc(297mm - 2px); 
+            object-fit: fill; 
+        }
     </style>
 </head>
 <body>
@@ -342,6 +351,12 @@ export default function SaleContractPage() {
       const numId = parseInt(propertyId, 10)
 
       // Save contract to database first
+      console.log('💾 Saving contract with land_details:', {
+        hasLandDetails: true,
+        propertyType: contractData.propertyType,
+        companyName: contractData.companyName,
+        term2Details: contractData.term2Details,
+      })
       const saved = await addContract({
         // Use snake_case — backend expects these
         contract_number: contractData.contractNumber,
@@ -357,10 +372,63 @@ export default function SaleContractPage() {
         listing_id: numId,
         sale_price: contractData.salePrice,
 
-        // Extra fields stored as-is (backend ignores unknown fields)
         paid_amount: contractData.paidAmount,
         remaining_amount: contractData.remainingAmount,
         notes: contractData.notes,
+
+        // Store ALL land contract form data as JSON (mirrors receipt_data for finance)
+        land_details: {
+          companyName: contractData.companyName,
+          companyOwner: contractData.companyOwner,
+          companyPhone1: contractData.companyPhone1,
+          companyPhone2: contractData.companyPhone2,
+          companyManager: contractData.companyManager,
+          companyAddress: contractData.companyAddress,
+          companyLogo: contractData.companyLogo,
+          contractNumber: contractData.contractNumber,
+          contractDate: contractData.contractDate,
+          sellerName: contractData.sellerName,
+          sellerPhone: contractData.sellerPhone,
+          buyerName: contractData.buyerName,
+          buyerPhone: contractData.buyerPhone,
+          propertyType: contractData.propertyType,
+          houseNumber: contractData.houseNumber,
+          sectorNumber: contractData.sectorNumber,
+          sectorName: contractData.sectorName,
+          parcelNumber: contractData.parcelNumber,
+          registrationNumber: contractData.registrationNumber,
+          areaDonum: contractData.areaDonum,
+          areaMeter: contractData.areaMeter,
+          chainNumber: contractData.chainNumber,
+          district: contractData.district,
+          unitType: contractData.unitType,
+          salePrice: contractData.salePrice,
+          paidAmount: contractData.paidAmount,
+          remainingAmount: contractData.remainingAmount,
+          paymentDeadline: contractData.paymentDeadline,
+          vacateDate: contractData.vacateDate,
+          term2Details: contractData.term2Details,
+          term2Currency: contractData.term2Currency,
+          term3Penalty: contractData.term3Penalty,
+          guarantor: contractData.guarantor,
+          term5Details: contractData.term5Details,
+          commissionPercent: contractData.commissionPercent,
+          brokerName: contractData.brokerName,
+          witnessDetails: contractData.witnessDetails,
+          sellerSignatureName: contractData.sellerSignatureName,
+          buyerSignatureName: contractData.buyerSignatureName,
+          witness1: contractData.witness1,
+          witness2: contractData.witness2,
+          notes: contractData.notes,
+        },
+      })
+
+      console.log('✅ Contract saved! Response has land data:', {
+        hasLandContract: !!saved.landContract,
+        hasContractData: !!saved.landContract?.contract_data,
+        propertyType: saved.propertyType,
+        companyName: saved.companyName,
+        term2Details: saved.term2Details,
       })
 
       setSavedContract(saved)
@@ -474,8 +542,8 @@ export default function SaleContractPage() {
 
     try {
       if (savedContract?.id) {
-        // Attach finance receipt to the Step 1 contract
-        await updateContract(savedContract.id, { finance_details: financePayload })
+        // Attach finance receipt to the Step 1 contract & mark as finished
+        await updateContract(savedContract.id, { finance_details: financePayload, status: 'finished' })
         router.push(`/contracts-archive?highlight=${savedContract.id}`)
       } else {
         // Fallback: no saved contract — create a standalone finance contract
@@ -557,7 +625,7 @@ export default function SaleContractPage() {
   return (
     <div className="min-h-screen bg-gray-100">
       {/* Header */}
-      <div className="bg-gradient-to-r from-emerald-600 to-emerald-700 shadow-lg border-b border-emerald-500/30">
+      <div className={`shadow-lg border-b ${activeStep === 2 ? 'bg-gradient-to-r from-blue-600 to-blue-700 border-blue-500/30' : 'bg-gradient-to-r from-emerald-600 to-emerald-700 border-emerald-500/30'}`}>
         <div className="max-w-7xl mx-auto px-4 py-4">
 
           {/* Progress Indicator */}

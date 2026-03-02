@@ -12,6 +12,8 @@ use App\Http\Controllers\LanguageController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\MapController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\UploadController;
+use App\Http\Controllers\BuildingController;
 
 Route::post('/login', [AuthController::class, 'login']);
 
@@ -27,6 +29,13 @@ Route::middleware('auth:sanctum')->group(function () {
     
     Route::apiResource('clients', ClientController::class);
     Route::apiResource('listings', ListingController::class);
+    Route::post('listings/{id}/apartments', [ListingController::class, 'addApartment']);
+    Route::get('listings/{id}/apartments', [ListingController::class, 'getApartments']);
+    Route::delete('listings/{id}/apartments/{aptId}', [ListingController::class, 'removeApartment']);
+
+    // Buildings (one marker per building, many listings inside)
+    Route::apiResource('buildings', BuildingController::class);
+    Route::post('buildings/{id}/listings', [BuildingController::class, 'addListing']);
     Route::get('contracts/summary', [ContractController::class, 'summary']);
     Route::apiResource('contracts', ContractController::class);
     Route::apiResource('land-contracts', LandContractController::class);
@@ -35,4 +44,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('permissions', PermissionController::class);
     
     Route::get('map/listings', [MapController::class, 'index']);
+
+    // Image upload (multipart/form-data — avoids JSON body size limits)
+    Route::post('upload', [UploadController::class, 'store']);
+    Route::delete('upload', [UploadController::class, 'destroy']);
 });

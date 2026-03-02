@@ -1,4 +1,6 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://real-estate.test/api';
+// Use same-origin proxy to avoid CORS issues.
+// Next.js rewrites /backend-api/* → backend /api/*
+const API_URL = process.env.NEXT_PUBLIC_API_URL || '/backend-api';
 
 export const apiClient = {
     async request(endpoint, options = {}) {
@@ -33,16 +35,23 @@ export const apiClient = {
         const config = {
             ...fetchOptions,
             headers,
+            credentials: 'include', // Send cookies for SPA auth alongside bearer token
         };
 
         try {
             const response = await fetch(url, config);
 
             if (response.status === 401) {
-                // Clear state on unauthorized
-                if (typeof window !== 'undefined') {
+                // Only clear auth state if this is NOT the login endpoint itself
+                // to avoid clearing tokens on unrelated 401s
+                if (typeof window !== 'undefined' && !endpoint.includes('/login')) {
+                    // Redirect to login instead of silently clearing
                     localStorage.removeItem('auth-token');
                     localStorage.removeItem('auth-user');
+                    // Only redirect if we're not already on the login page
+                    if (!window.location.pathname.includes('/login')) {
+                        window.location.href = '/login';
+                    }
                 }
             }
 
@@ -77,5 +86,34 @@ export const apiClient = {
 
     delete(endpoint, options = {}) {
         return this.request(endpoint, { ...options, method: 'DELETE' });
+    },
+
+    /**
+     * Upload a single image file via multipart/form-data.
+     * Returns the public URL string.
+     */
+    async uploadImage(file) {
+        const token = typeof window !== 'undefined' ? localStorage.getItem('auth-token') : null;
+        const formData = new FormData();
+        formData.append('image', file);
+
+        const url = `${API_URL}/upload`;
+        const headers = { 'Accept': 'application/json' };
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+
+        const response = await fetch(url, {
+            method: 'POST',
+            headers,
+            body: formData,
+            credentials: 'include', // Send cookies for SPA auth alongside bearer token
+        });
+
+        if (!response.ok) {
+            const err = await response.json().catch(() => ({}));
+            throw new Error(err.message || 'Image upload failed');
+        }
+
+        const data = await response.json();
+        return data.url;
     }
 };

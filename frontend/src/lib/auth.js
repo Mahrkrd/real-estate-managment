@@ -36,6 +36,12 @@ export const useAuthStore = create(
     login: async (email, password) => {
       set({ isLoading: true, error: null })
       try {
+        // Fetch CSRF cookie for session-based auth
+        await fetch('/sanctum/csrf-cookie', {
+          method: 'GET',
+          credentials: 'include',
+        });
+
         const response = await apiClient.post('/login', { email, password });
         const { user, token } = response;
 

@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Contract;
 use App\Services\ContractService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class ContractController extends Controller
 {
@@ -65,19 +64,17 @@ class ContractController extends Controller
             }
         }
 
-        // Auto-generate contract number if not provided or to ensure uniqueness
+        // Auto-generate contract number if not provided (will be regenerated in transaction if needed)
         if (empty($data['contract_number'])) {
-            $year  = date('Y');
-            // Extract numeric sequence from existing CNT-YYYY-XXXXX format
+            $year = date('Y');
             $lastContract = Contract::where('contract_number', 'LIKE', "CNT-{$year}-%")
                 ->orderByDesc('id')
                 ->first();
             
             $nextSeq = 1;
             if ($lastContract) {
-                // Parse last number
                 $parts = explode('-', $lastContract->contract_number);
-                if (count($parts) === 3) {
+                if (count($parts) >= 3) {
                     $nextSeq = (int)$parts[2] + 1;
                 }
             }
@@ -146,7 +143,55 @@ class ContractController extends Controller
         $data['admin_id'] = $request->user()->id;
 
         try {
-            $contract = $this->contractService->createContract($data);
+            // Wrap in transaction to handle potential race conditions with contract number generation
+            $contract = \Illuminate\Support\Facades\DB::transaction(function () use (&$data) {
+                // If contract number collision occurs, retry with fresh sequence
+                $attempts = 0;
+                $maxAttempts = 5;
+                
+                while ($attempts < $maxAttempts) {
+                    try {
+                        // Generate fresh contract number on each retry attempt
+                        if ($attempts > 0) {
+                            $year = date('Y');
+                            
+                            // Use FOR UPDATE lock to get consistent view of last contract
+                            $lastContract = Contract::where('contract_number', 'LIKE', "CNT-{$year}-%")
+                                ->lockForUpdate()
+                                ->orderByDesc('id')
+                                ->first();
+                            
+                            $nextSeq = 1;
+                            if ($lastContract) {
+                                $parts = explode('-', $lastContract->contract_number);
+                                if (count($parts) >= 3) {
+                                    $nextSeq = (int)$parts[2] + 1;
+                                }
+                            }
+                            
+                            $data['contract_number'] = "CNT-{$year}-" . str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
+                        }
+                        
+                        return $this->contractService->createContract($data);
+                        
+                    } catch (\Illuminate\Database\QueryException $e) {
+                        // Check if it's a duplicate key error (error code 23000 or 1062)
+                        if ($e->getCode() == 23000 || strpos($e->getMessage(), 'Duplicate entry') !== false) {
+                            $attempts++;
+                            if ($attempts >= $maxAttempts) {
+                                throw $e;
+                            }
+                            // Wait a tiny bit before retry (helps with concurrent requests)
+                            usleep(10000 * $attempts); // 10ms, 20ms, 30ms, etc.
+                            continue;
+                        }
+                        throw $e;
+                    }
+                }
+                
+                throw new \Exception('Failed to generate unique contract number after ' . $maxAttempts . ' attempts');
+            });
+            
             return response()->json($contract->load(['admin', 'client', 'listing', 'landContract', 'financeContract']), 201);
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('Contract Creation Error: ' . $e->getMessage());

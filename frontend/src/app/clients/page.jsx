@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import FinancialReceiptA5 from '../../components/FinancialReceiptA5'
+import Pagination from '../../components/Pagination'
 
 export default function Page() {
   const clients = useClientStore(s => s.clients)
@@ -32,6 +33,8 @@ export default function Page() {
   const { t, tForLang, language } = useLanguageStore()
   const [contractLang, setContractLang] = useState(language)
   const contractPreviewRef = useRef(null)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [itemsPerPage] = useState(10)
 
   // Sync contract paper language with system language initially
   React.useEffect(() => {
@@ -88,6 +91,16 @@ export default function Page() {
 
     return results
   }, [selectedClient, allContracts, contractSearch, sortBy, sortOrder])
+
+  // Calculate paginated contracts
+  const indexOfLastItem = currentPage * itemsPerPage
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage
+  const paginatedClientContracts = clientContracts.slice(indexOfFirstItem, indexOfLastItem)
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [selectedClient, contractSearch, sortBy, sortOrder])
 
   // ── Stats ──
   const clientStats = useMemo(() => {
@@ -203,10 +216,11 @@ export default function Page() {
           <meta charset="UTF-8">
           <title>Contract #${contract.contractNumber || contract.id}</title>
           <style>
-            * { margin: 0; padding: 0; }
+            * { margin: 0; padding: 0; box-sizing: border-box; }
             @page { size: ${isReceipt ? 'A5 landscape' : 'A4 portrait'}; margin: 0; }
-            html, body { width: 100%; height: 100%; overflow: hidden; display: flex; justify-content: center; align-items: flex-start; }
-            img { width: ${isReceipt ? '210mm' : '210mm'}; height: ${isReceipt ? '148.5mm' : '297mm'}; object-fit: contain; }
+            html, body { width: ${isReceipt ? '210mm' : '210mm'}; height: ${isReceipt ? '148mm' : '297mm'}; overflow: hidden; display: flex; justify-content: center; align-items: center; }
+            body { padding: 1px; }
+            img { width: ${isReceipt ? 'calc(210mm - 2px)' : 'calc(210mm - 2px)'}; height: ${isReceipt ? 'calc(148mm - 2px)' : 'calc(297mm - 2px)'}; object-fit: ${isReceipt ? 'contain' : 'fill'}; }
           </style>
         </head>
         <body>
@@ -353,7 +367,7 @@ export default function Page() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {clientContracts.map((contract, index) => (
+                    {paginatedClientContracts.map((contract, index) => (
                       <tr key={contract.id} className={`hover:bg-blue-50/50 transition-colors ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50/30'}`}>
                         <td className="px-4 py-4">
                           <span className="inline-flex items-center px-2.5 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm font-medium">
@@ -405,6 +419,16 @@ export default function Page() {
                   </tbody>
                 </table>
               </div>
+
+              {/* Pagination */}
+              {clientContracts.length > 0 && (
+                <Pagination
+                  currentPage={currentPage}
+                  totalItems={clientContracts.length}
+                  itemsPerPage={itemsPerPage}
+                  onPageChange={setCurrentPage}
+                />
+              )}
             </div>
           )}
         </div>
@@ -667,7 +691,7 @@ export default function Page() {
                     {/* Customer Copy */}
                     <div className="w-[210mm] h-[148.5mm] flex justify-center items-center">
                       <FinancialReceiptA5
-                        contract={{ ...(previewTab === 'finance' ? showContractPreview.financeContract : showContractPreview), isCopy: 'customer' }}
+                        contract={{ ...(previewTab === 'finance' ? (showContractPreview.financeContract?.receipt_data || showContractPreview.financeContract || {}) : showContractPreview), isCopy: 'customer' }}
                         lang={contractLang}
                       />
                     </div>
@@ -682,7 +706,7 @@ export default function Page() {
                     {/* Office Copy */}
                     <div className="w-[210mm] h-[148.5mm] flex justify-center items-center">
                       <FinancialReceiptA5
-                        contract={{ ...(previewTab === 'finance' ? showContractPreview.financeContract : showContractPreview), isCopy: 'office' }}
+                        contract={{ ...(previewTab === 'finance' ? (showContractPreview.financeContract?.receipt_data || showContractPreview.financeContract || {}) : showContractPreview), isCopy: 'office' }}
                         lang={contractLang}
                       />
                     </div>
@@ -721,7 +745,7 @@ export default function Page() {
                           <div className="flex-1 text-left space-y-3 pl-4 pt-1">
                             <div className="flex items-center gap-2 justify-end mb-1">
                               <span className="font-bold">{tForLang(contractLang, 'contracts.receiptNo')} :</span>
-                              <span className="border border-gray-400 bg-gray-50 px-2 min-w-[50pt] text-center text-blue-900 font-bold" dir="ltr">{showContractPreview.contractNumber || showContractPreview.id}</span>
+                              <span className="px-2 min-w-[50pt] text-center text-blue-900 font-bold" dir="ltr">{showContractPreview.contractNumber || showContractPreview.id}</span>
                             </div>
                           </div>
                         </div>

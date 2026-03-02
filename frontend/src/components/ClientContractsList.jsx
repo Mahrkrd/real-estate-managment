@@ -102,7 +102,7 @@ export default function ClientContractsList({ clientId }) {
       scrollY: 0, scrollX: 0, backgroundColor: '#ffffff',
     })
     const imgData = canvas.toDataURL('image/png')
-    printWindow.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Contract #${contract.contractNumber || contract.id}</title><style>*{margin:0;padding:0}@page{size:A4;margin:0}html,body{width:210mm;height:297mm;overflow:hidden}body{display:flex;justify-content:center;align-items:center}img{width:210mm;height:297mm;object-fit:fill}</style></head><body><img src="${imgData}" /></body></html>`)
+    printWindow.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Contract #${contract.contractNumber || contract.id}</title><style>*{margin:0;padding:0;box-sizing:border-box}@page{size:A4;margin:0}html,body{width:210mm;height:297mm;overflow:hidden}body{display:flex;justify-content:center;align-items:center;padding:1px}img{width:calc(210mm - 2px);height:calc(297mm - 2px);object-fit:fill}</style></head><body><img src="${imgData}" /></body></html>`)
     printWindow.document.close()
     printWindow.focus()
     setTimeout(() => { printWindow.print(); printWindow.close() }, 500)

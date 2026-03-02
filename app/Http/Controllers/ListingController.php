@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Listing;
+use App\Models\ListingSalesHistory;
 use App\Services\ListingService;
 use Illuminate\Http\Request;
 
@@ -22,7 +23,16 @@ class ListingController extends Controller
 
         $user  = $request->user();
         // Use orderByDesc('id') — uses PRIMARY KEY index, no sort buffer needed
-        $query = Listing::with('admin')->orderByDesc('id');
+        $query = Listing::with(['admin', 'salesHistory' => function($q) {
+            $q->orderBy('sold_date', 'desc');
+        }, 'apartmentListings.contracts', 'apartmentListings.salesHistory', 'parentListing'])
+            ->where(function($q) {
+                // Include parent buildings (no parent_listing_id)
+                // OR include archived apartments (so they appear in archive page)
+                $q->whereNull('parent_listing_id')
+                  ->orWhere('listing_status', 'archived');
+            })
+            ->orderByDesc('id');
 
         // Regular admins only see their own listings
         if ($user && $user->role !== 'super_admin') {
@@ -141,7 +151,9 @@ class ListingController extends Controller
 
     public function show($id)
     {
-        $listing = Listing::with('admin', 'contracts')->findOrFail($id);
+        $listing = Listing::with(['admin', 'contracts', 'salesHistory' => function($q) {
+            $q->orderBy('sold_date', 'desc');
+        }, 'apartmentListings.contracts', 'apartmentListings.salesHistory'])->findOrFail($id);
         return response()->json($listing);
     }
 
@@ -154,7 +166,21 @@ class ListingController extends Controller
             return response()->json(['message' => 'Unauthorized.'], 403);
         }
 
-        $validated = $request->validate([
+        // Support camelCase → snake_case mapping from frontend (same as store)
+        $data = $request->all();
+        foreach ([
+            'ownerName'   => 'owner_name',
+            'ownerPhone'  => 'owner_phone',
+            'yearBuilt'   => 'year_built',
+            'areaNumber'  => 'area_number',
+            'fullAddress' => 'full_address',
+        ] as $camel => $snake) {
+            if (isset($data[$camel]) && !isset($data[$snake])) {
+                $data[$snake] = $data[$camel];
+            }
+        }
+
+        $validator = \Illuminate\Support\Facades\Validator::make($data, [
             'title'          => 'sometimes|required|string|max:255',
             'description'    => 'sometimes|nullable|string',
             'price'          => 'sometimes|required|numeric',
@@ -180,7 +206,38 @@ class ListingController extends Controller
             'listing_status' => 'sometimes|string',
         ]);
 
-        $listing->update($validated);
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => 'Validation error',
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
+
+        $validatedData = $validator->validated();
+        
+        // SALES HISTORY TRACKING
+        // When archiving a listing (listing_status = 'archived'), automatically save buyer info
+        // to listing_sales_history table. This creates a permanent record of each sale.
+        // Multiple sales are supported: Archive → Restore → Archive creates 2 history records.
+        // Sales history is NEVER deleted when restoring, only when the entire listing is deleted.
+        if (isset($validatedData['listing_status']) && $validatedData['listing_status'] === 'archived') {
+            // Use the new owner info if provided, otherwise use current listing data
+            $ownerName = $validatedData['owner_name'] ?? $listing->owner_name;
+            $ownerPhone = $validatedData['owner_phone'] ?? $listing->owner_phone;
+            $soldPrice = $validatedData['price'] ?? $listing->price;
+            
+            if ($ownerName && $ownerPhone && $soldPrice) {
+                ListingSalesHistory::create([
+                    'listing_id' => $listing->id,
+                    'owner_name' => $ownerName,
+                    'owner_phone' => $ownerPhone,
+                    'sold_price' => $soldPrice,
+                    'sold_date' => now()->toDateString(),
+                ]);
+            }
+        }
+
+        $listing->update($validatedData);
         $listing->refresh();
 
         return response()->json($listing);
@@ -197,5 +254,110 @@ class ListingController extends Controller
 
         $listing->delete();
         return response()->json(['message' => 'Listing deleted successfully']);
+    }
+
+    /* ────────────────────────────────────────────
+     *  BUILDING APARTMENTS (Real Listings)
+     * ──────────────────────────────────────────── */
+
+    /**
+     * Add an apartment to a Building-type listing.
+     * Creates a REAL listing with parent_listing_id pointing to the building.
+     */
+    public function addApartment(Request $request, $id)
+    {
+        $listing = Listing::findOrFail($id);
+        $user    = $request->user();
+
+        if ($user->role !== 'super_admin' && $listing->admin_id !== $user->id) {
+            return response()->json(['message' => 'Unauthorized.'], 403);
+        }
+
+        if ($listing->type !== 'Building') {
+            return response()->json(['message' => 'Apartments can only be added to Building type listings.'], 422);
+        }
+
+        $data = $request->validate([
+            'name'        => 'required|string|max:255',
+            'floor'       => 'nullable|integer',
+            'price'       => 'required|numeric',
+            'area'        => 'required|numeric',
+            'rooms'       => 'nullable|integer',
+            'bedrooms'    => 'nullable|integer',
+            'bathrooms'   => 'nullable|integer',
+            'status'      => 'required|string|in:Sale,Rent',
+            'ownerName'   => 'nullable|string',
+            'ownerPhone'  => 'nullable|string',
+            'description' => 'nullable|string',
+            'images'      => 'nullable|array',
+        ]);
+
+        // Create a real listing record for the apartment
+        $apartment = Listing::create([
+            'admin_id'          => $user->id,
+            'parent_listing_id' => $listing->id,
+            'title'             => $data['name'],
+            'description'       => $data['description'] ?? '',
+            'price'             => (float) $data['price'],
+            'area'              => (float) $data['area'],
+            'city'              => $listing->city,
+            'country'           => $listing->country,
+            'district'          => $listing->district,
+            'full_address'      => $listing->full_address,
+            'type'              => 'Apartment',
+            'status'            => $data['status'],
+            'rooms'             => $data['rooms'] ?? 0,
+            'bedrooms'          => $data['bedrooms'] ?? 0,
+            'bathrooms'         => $data['bathrooms'] ?? 0,
+            'floors'            => $data['floor'] ?? 0,
+            'year_built'        => $listing->year_built,
+            'facing'            => $listing->facing,
+            'area_number'       => $listing->area_number,
+            'owner_name'        => $data['ownerName'] ?? $listing->owner_name,
+            'owner_phone'       => $data['ownerPhone'] ?? $listing->owner_phone,
+            'lat'               => $listing->lat,
+            'lng'               => $listing->lng,
+            'images'            => $data['images'] ?? [],
+            'listing_status'    => 'active',
+        ]);
+
+        // Return the building with all its apartment listings
+        $listing->load(['apartmentListings.contracts', 'apartmentListings.salesHistory']);
+        return response()->json($listing, 201);
+    }
+
+    /**
+     * Get all apartment listings for a Building-type listing.
+     */
+    public function getApartments($id)
+    {
+        $listing = Listing::with(['apartmentListings.contracts', 'apartmentListings.salesHistory'])->findOrFail($id);
+        return response()->json($listing->apartmentListings);
+    }
+
+    /**
+     * Remove an apartment listing from a building.
+     */
+    public function removeApartment(Request $request, $id, $aptId)
+    {
+        $listing = Listing::findOrFail($id);
+        $user    = $request->user();
+
+        if ($user->role !== 'super_admin' && $listing->admin_id !== $user->id) {
+            return response()->json(['message' => 'Unauthorized.'], 403);
+        }
+
+        $apartment = Listing::where('id', $aptId)
+            ->where('parent_listing_id', $id)
+            ->first();
+
+        if (!$apartment) {
+            return response()->json(['message' => 'Apartment not found.'], 404);
+        }
+
+        $apartment->delete();
+
+        $listing->load(['apartmentListings.contracts', 'apartmentListings.salesHistory']);
+        return response()->json($listing);
     }
 }

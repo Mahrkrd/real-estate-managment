@@ -15,11 +15,13 @@ class LandContract extends Model
         'block_number',
         'land_area',
         'land_type',
-        'other_details'
+        'other_details',
+        'contract_data'
     ];
 
     protected $casts = [
-        'land_area' => 'decimal:2'
+        'land_area' => 'decimal:2',
+        'contract_data' => 'array'
     ];
 
     public function contract()

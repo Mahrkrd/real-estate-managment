@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
 import { usePropertyStore, useLanguageStore } from '../../lib/data'
+import Pagination from '../../components/Pagination'
 import {
   Building,
   MapPin,
@@ -51,6 +52,8 @@ export default function SalesArchivePage() {
     ownerName: '',
     ownerPhone: ''
   })
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 12
 
   // Stats
   const [stats, setStats] = useState({
@@ -196,8 +199,17 @@ export default function SalesArchivePage() {
     const currentIndex = getCardImageIndex(propData.id)
     const currentImage = images[currentIndex]
     const ownerHistory = item.ownerHistory || []
-    const latestSale = ownerHistory[ownerHistory.length - 1]
+    // Latest sale from history, or fallback to listing's current owner data
+    const latestSale = ownerHistory.length > 0 
+      ? ownerHistory[ownerHistory.length - 1]
+      : (propData.ownerName && propData.ownerPhone ? {
+          ownerName: propData.ownerName,
+          ownerPhone: propData.ownerPhone,
+          soldPrice: propData.price,
+          soldDate: propData.updatedAt || propData.dateAdded
+        } : null)
     const isExpanded = expandedProperty === propData.id
+    const hasMutipleSales = ownerHistory.length > 1
 
     return (
       <div className="bg-white rounded-2xl shadow-sm flex flex-col hover:shadow-lg transition-all duration-300 overflow-hidden group h-full">
@@ -232,11 +244,17 @@ export default function SalesArchivePage() {
           )}
 
           {/* Sold Badge */}
-          <div className="absolute top-3 left-3">
+          <div className="absolute top-3 left-3 flex flex-col gap-2">
             <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-emerald-600 to-emerald-700 text-white flex items-center gap-1.5 shadow-lg">
               <ShoppingBag size={12} />
               {t('archive.sold')}
             </span>
+            {hasMutipleSales && (
+              <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-gradient-to-r from-orange-600 to-orange-700 text-white flex items-center gap-1.5 shadow-lg">
+                <Clock size={12} />
+                {ownerHistory.length} Times
+              </span>
+            )}
           </div>
 
           <button
@@ -254,6 +272,16 @@ export default function SalesArchivePage() {
             <h3 className="text-lg font-bold text-gray-900 line-clamp-1 flex-1">{propData.title}</h3>
             <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded ml-2">{t(`property.${propData.type?.toLowerCase()}`)}</span>
           </div>
+
+          {/* Apartment Parent Building Info */}
+          {propData.parentListing && (
+            <div className="mb-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded-lg">
+              <p className="text-xs font-medium text-blue-700 flex items-center gap-1">
+                <Building size={12} />
+                <span>Apartment in: {propData.parentListing.title}</span>
+              </p>
+            </div>
+          )}
 
           {/* Location */}
           <div className="flex items-center text-sm text-gray-500 mb-3">
@@ -274,18 +302,25 @@ export default function SalesArchivePage() {
               <div className="flex justify-between items-center mb-2">
                 <span className="text-xs font-medium text-emerald-700 flex items-center gap-1">
                   <TrendingUp size={12} />
-                  {t('archive.salePrice')}
+                  {hasMutipleSales ? t('archive.latestSale') || 'Latest Sale' : t('archive.salePrice')}
                 </span>
-                <span className="text-xs text-gray-500">{formatDate(latestSale.soldDate)}</span>
+                <div className="flex items-center gap-2">
+                  {hasMutipleSales && (
+                    <span className="px-2 py-0.5 bg-emerald-600 text-white text-[10px] font-bold rounded-full">
+                      {ownerHistory.length} SALES
+                    </span>
+                  )}
+                  <span className="text-xs text-gray-500">{formatDate(latestSale.soldDate)}</span>
+                </div>
               </div>
               <p className="text-2xl font-bold text-emerald-700">${parseFloat(latestSale.soldPrice).toLocaleString()}</p>
-              <div className="mt-2 pt-2 border-t border-emerald-100">
-                <p className="text-sm text-gray-600 flex items-center gap-1">
-                  <User size={12} />
-                  <span className="font-medium">{latestSale.ownerName}</span>
+              <div className="mt-3 pt-3 border-t border-emerald-100 space-y-1">
+                <p className="text-sm font-semibold text-gray-800 flex items-center gap-1.5">
+                  <User size={13} className="text-emerald-600" />
+                  <span>{latestSale.ownerName}</span>
                 </p>
-                <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
-                  <Phone size={10} />
+                <p className="text-sm text-gray-600 flex items-center gap-1.5">
+                  <Phone size={12} className="text-emerald-600" />
                   {latestSale.ownerPhone}
                 </p>
               </div>
@@ -293,7 +328,7 @@ export default function SalesArchivePage() {
           )}
 
           <div className="mt-auto space-y-3">
-            {/* Owner History Toggle */}
+            {/* Owner History Toggle - Only show when sold multiple times */}
             {ownerHistory.length > 1 && (
               <button
                 onClick={() => setExpandedProperty(propData.id)}
@@ -301,7 +336,7 @@ export default function SalesArchivePage() {
               >
                 <span className="font-medium text-gray-700 flex items-center gap-2">
                   <Clock size={14} />
-                  {t('archive.saleHistory')} ({ownerHistory.length})
+                  {t('archive.saleHistory')} ({ownerHistory.length} sales)
                 </span>
                 <Maximize size={14} className="text-gray-400" />
               </button>
@@ -329,7 +364,16 @@ export default function SalesArchivePage() {
     const images = propData.images || [propData.image]
     const currentImage = images[0]
     const ownerHistory = item.ownerHistory || []
-    const latestSale = ownerHistory[ownerHistory.length - 1]
+    // Latest sale from history, or fallback to listing's current owner data
+    const latestSale = ownerHistory.length > 0 
+      ? ownerHistory[ownerHistory.length - 1]
+      : (propData.ownerName && propData.ownerPhone ? {
+          ownerName: propData.ownerName,
+          ownerPhone: propData.ownerPhone,
+          soldPrice: propData.price,
+          soldDate: propData.updatedAt || propData.dateAdded
+        } : null)
+    const hasMutipleSales = ownerHistory.length > 1
 
     return (
       <div className="bg-white rounded-xl shadow-sm hover:shadow-md transition-all p-4 flex gap-4">
@@ -344,6 +388,11 @@ export default function SalesArchivePage() {
           <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-600 text-white">
             {t('archive.sold')}
           </span>
+          {hasMutipleSales && (
+            <span className="absolute top-1 right-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white">
+              {ownerHistory.length}x
+            </span>
+          )}
         </div>
 
         {/* Content */}
@@ -354,6 +403,13 @@ export default function SalesArchivePage() {
               <p className="text-sm text-gray-500 flex items-center gap-1 mt-0.5">
                 <MapPin size={12} /> {propData.city}
               </p>
+              {/* Apartment Parent Building Info */}
+              {propData.parentListing && (
+                <p className="text-xs text-blue-600 flex items-center gap-1 mt-1">
+                  <Building size={11} />
+                  <span>Apartment in: {propData.parentListing.title}</span>
+                </p>
+              )}
             </div>
             {latestSale && (
               <div className="text-right ml-3">
@@ -364,9 +420,21 @@ export default function SalesArchivePage() {
           </div>
 
           {latestSale && (
-            <div className="flex items-center gap-4 mt-2 text-sm text-gray-600">
-              <span className="flex items-center gap-1"><User size={12} /> {latestSale.ownerName}</span>
-              <span className="flex items-center gap-1"><Phone size={12} /> {latestSale.ownerPhone}</span>
+            <div className="flex items-center gap-4 mt-2.5 text-sm">
+              <span className="flex items-center gap-1.5 font-medium text-gray-800">
+                <User size={13} className="text-emerald-600" /> {latestSale.ownerName}
+              </span>
+              <span className="flex items-center gap-1.5 text-gray-600">
+                <Phone size={12} className="text-emerald-600" /> {latestSale.ownerPhone}
+              </span>
+              {hasMutipleSales && (
+                <button
+                  onClick={() => setExpandedProperty(propData.id)}
+                  className="ml-auto text-xs px-2 py-1 bg-emerald-100 text-emerald-700 rounded-md hover:bg-emerald-200 transition-colors font-medium"
+                >
+                  View {ownerHistory.length} Sales
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -490,16 +558,36 @@ export default function SalesArchivePage() {
           </div>
         ) : viewMode === 'grid' ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredProperties.map(item => (
-              <PropertyCard key={item.propertyId} item={item} />
-            ))}
+            {(() => {
+              const indexOfLastItem = currentPage * itemsPerPage
+              const indexOfFirstItem = indexOfLastItem - itemsPerPage
+              const paginatedProperties = filteredProperties.slice(indexOfFirstItem, indexOfLastItem)
+              return paginatedProperties.map(item => (
+                <PropertyCard key={item.propertyId} item={item} />
+              ))
+            })()}
           </div>
         ) : (
           <div className="space-y-4">
-            {filteredProperties.map(item => (
-              <PropertyListItem key={item.propertyId} item={item} />
-            ))}
+            {(() => {
+              const indexOfLastItem = currentPage * itemsPerPage
+              const indexOfFirstItem = indexOfLastItem - itemsPerPage
+              const paginatedProperties = filteredProperties.slice(indexOfFirstItem, indexOfLastItem)
+              return paginatedProperties.map(item => (
+                <PropertyListItem key={item.propertyId} item={item} />
+              ))
+            })()}
           </div>
+        )}
+        
+        {/* Pagination */}
+        {filteredProperties.length > 0 && (
+          <Pagination
+            currentPage={currentPage}
+            totalItems={filteredProperties.length}
+            itemsPerPage={itemsPerPage}
+            onPageChange={setCurrentPage}
+          />
         )}
       </div>
 
@@ -528,6 +616,14 @@ export default function SalesArchivePage() {
                 <p className="text-sm text-gray-500 flex items-center gap-1 mt-1">
                   <MapPin size={12} /> {propData.city}
                 </p>
+                {ownerHistory.length > 1 && (
+                  <div className="mt-2 pt-2 border-t border-gray-200 flex items-center justify-between">
+                    <span className="text-xs font-semibold text-gray-600">Total Sales</span>
+                    <span className="px-2 py-0.5 bg-emerald-600 text-white text-xs font-bold rounded-full">
+                      {ownerHistory.length}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <div className="overflow-y-auto space-y-3 pr-2 flex-1 pb-2">

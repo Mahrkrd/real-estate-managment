@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useAuthStore } from '../../lib/auth'
 import { useAdminStore } from '../../lib/data'
+import Pagination from '../../components/Pagination'
 import {
   Users,
   Plus,
@@ -25,6 +26,8 @@ export default function AdminsPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [showAddModal, setShowAddModal] = useState(false)
   const [editingAdmin, setEditingAdmin] = useState(null)
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 10
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -197,6 +200,7 @@ export default function AdminsPage() {
             </button>
           </div>
         ) : (
+          <>
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
@@ -219,7 +223,11 @@ export default function AdminsPage() {
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {filteredAdmins.map((admin) => (
+                {(() => {
+                  const indexOfLastItem = currentPage * itemsPerPage
+                  const indexOfFirstItem = indexOfLastItem - itemsPerPage
+                  const paginatedAdmins = filteredAdmins.slice(indexOfFirstItem, indexOfLastItem)
+                  return paginatedAdmins.map((admin) => (
                   <tr key={admin.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
@@ -280,10 +288,22 @@ export default function AdminsPage() {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  ))
+                })()}
               </tbody>
             </table>
           </div>
+          
+          {/* Pagination */}
+          {filteredAdmins.length > 0 && (
+            <Pagination
+              currentPage={currentPage}
+              totalItems={filteredAdmins.length}
+              itemsPerPage={itemsPerPage}
+              onPageChange={setCurrentPage}
+            />
+          )}
+          </>
         )}
       </div>
 
