@@ -45,10 +45,11 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-        // Delete the personal access token
-        if ($request->user()->currentAccessToken() &&
-            !($request->user()->currentAccessToken() instanceof \Laravel\Sanctum\TransientToken)) {
-            $request->user()->currentAccessToken()->delete();
+        // Delete the current access token
+        $user = $request->user();
+        if ($user) {
+            // Delete current token using Sanctum's method
+            $user->tokens()->where('id', $user->currentAccessToken()->id)->delete();
         }
 
         // Also destroy the web session

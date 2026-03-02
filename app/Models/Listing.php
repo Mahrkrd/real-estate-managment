@@ -12,6 +12,7 @@ class Listing extends Model
     protected $fillable = [
         'admin_id',
         'building_id',
+        'parent_listing_id',
         'title',
         'description',
         'price',
@@ -35,12 +36,10 @@ class Listing extends Model
         'lng',
         'images',
         'listing_status',
-        'apartments'
     ];
 
     protected $casts = [
         'images' => 'array',
-        'apartments' => 'array',
         'price' => 'decimal:2',
         'area' => 'decimal:2',
         'lat' => 'double',
@@ -55,6 +54,18 @@ class Listing extends Model
     public function building()
     {
         return $this->belongsTo(Building::class);
+    }
+
+    // Parent building listing (for apartments)
+    public function parentListing()
+    {
+        return $this->belongsTo(Listing::class, 'parent_listing_id');
+    }
+
+    // Child apartment listings (for buildings)
+    public function apartmentListings()
+    {
+        return $this->hasMany(Listing::class, 'parent_listing_id');
     }
 
     public function contracts()

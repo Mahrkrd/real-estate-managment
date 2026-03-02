@@ -25,7 +25,14 @@ class ListingController extends Controller
         // Use orderByDesc('id') — uses PRIMARY KEY index, no sort buffer needed
         $query = Listing::with(['admin', 'salesHistory' => function($q) {
             $q->orderBy('sold_date', 'desc');
-        }])->orderByDesc('id');
+        }, 'apartmentListings.contracts', 'apartmentListings.salesHistory', 'parentListing'])
+            ->where(function($q) {
+                // Include parent buildings (no parent_listing_id)
+                // OR include archived apartments (so they appear in archive page)
+                $q->whereNull('parent_listing_id')
+                  ->orWhere('listing_status', 'archived');
+            })
+            ->orderByDesc('id');
 
         // Regular admins only see their own listings
         if ($user && $user->role !== 'super_admin') {
@@ -146,7 +153,7 @@ class ListingController extends Controller
     {
         $listing = Listing::with(['admin', 'contracts', 'salesHistory' => function($q) {
             $q->orderBy('sold_date', 'desc');
-        }])->findOrFail($id);
+        }, 'apartmentListings.contracts', 'apartmentListings.salesHistory'])->findOrFail($id);
         return response()->json($listing);
     }
 
@@ -250,11 +257,12 @@ class ListingController extends Controller
     }
 
     /* ────────────────────────────────────────────
-     *  BUILDING APARTMENTS
+     *  BUILDING APARTMENTS (Real Listings)
      * ──────────────────────────────────────────── */
 
     /**
      * Add an apartment to a Building-type listing.
+     * Creates a REAL listing with parent_listing_id pointing to the building.
      */
     public function addApartment(Request $request, $id)
     {
@@ -277,89 +285,58 @@ class ListingController extends Controller
             'rooms'       => 'nullable|integer',
             'bedrooms'    => 'nullable|integer',
             'bathrooms'   => 'nullable|integer',
-            'status'      => 'required|string|in:Available,Sale,Rent,Sold,Rented',
+            'status'      => 'required|string|in:Sale,Rent',
             'ownerName'   => 'nullable|string',
             'ownerPhone'  => 'nullable|string',
             'description' => 'nullable|string',
             'images'      => 'nullable|array',
         ]);
 
-        $apartments = $listing->apartments ?? [];
-
-        $newApartment = [
-            'id'          => count($apartments) > 0 ? max(array_column($apartments, 'id')) + 1 : 1,
-            'name'        => $data['name'],
-            'floor'       => $data['floor'] ?? 0,
-            'price'       => (float)$data['price'],
-            'area'        => (float)$data['area'],
-            'rooms'       => $data['rooms'] ?? 0,
-            'bedrooms'    => $data['bedrooms'] ?? 0,
-            'bathrooms'   => $data['bathrooms'] ?? 0,
-            'status'      => $data['status'],
-            'ownerName'   => $data['ownerName'] ?? '',
-            'ownerPhone'  => $data['ownerPhone'] ?? '',
-            'description' => $data['description'] ?? '',
-            'images'      => $data['images'] ?? [],
-            'createdAt'   => now()->toDateTimeString(),
-        ];
-
-        $apartments[] = $newApartment;
-        $listing->apartments = $apartments;
-        $listing->save();
-
-        return response()->json($listing->fresh(), 201);
-    }
-
-    /**
-     * Update an apartment within a Building-type listing.
-     */
-    public function updateApartment(Request $request, $id, $aptId)
-    {
-        $listing = Listing::findOrFail($id);
-        $user    = $request->user();
-
-        if ($user->role !== 'super_admin' && $listing->admin_id !== $user->id) {
-            return response()->json(['message' => 'Unauthorized.'], 403);
-        }
-
-        $apartments = $listing->apartments ?? [];
-        $index = null;
-
-        foreach ($apartments as $i => $apt) {
-            if ((int)$apt['id'] === (int)$aptId) {
-                $index = $i;
-                break;
-            }
-        }
-
-        if ($index === null) {
-            return response()->json(['message' => 'Apartment not found.'], 404);
-        }
-
-        $data = $request->validate([
-            'name'        => 'sometimes|string|max:255',
-            'floor'       => 'sometimes|integer',
-            'price'       => 'sometimes|numeric',
-            'area'        => 'sometimes|numeric',
-            'rooms'       => 'sometimes|integer',
-            'bedrooms'    => 'sometimes|integer',
-            'bathrooms'   => 'sometimes|integer',
-            'status'      => 'sometimes|string|in:Available,Sale,Rent,Sold,Rented',
-            'ownerName'   => 'sometimes|string',
-            'ownerPhone'  => 'sometimes|string',
-            'description' => 'sometimes|string',
-            'images'      => 'sometimes|array',
+        // Create a real listing record for the apartment
+        $apartment = Listing::create([
+            'admin_id'          => $user->id,
+            'parent_listing_id' => $listing->id,
+            'title'             => $data['name'],
+            'description'       => $data['description'] ?? '',
+            'price'             => (float) $data['price'],
+            'area'              => (float) $data['area'],
+            'city'              => $listing->city,
+            'country'           => $listing->country,
+            'district'          => $listing->district,
+            'full_address'      => $listing->full_address,
+            'type'              => 'Apartment',
+            'status'            => $data['status'],
+            'rooms'             => $data['rooms'] ?? 0,
+            'bedrooms'          => $data['bedrooms'] ?? 0,
+            'bathrooms'         => $data['bathrooms'] ?? 0,
+            'floors'            => $data['floor'] ?? 0,
+            'year_built'        => $listing->year_built,
+            'facing'            => $listing->facing,
+            'area_number'       => $listing->area_number,
+            'owner_name'        => $data['ownerName'] ?? $listing->owner_name,
+            'owner_phone'       => $data['ownerPhone'] ?? $listing->owner_phone,
+            'lat'               => $listing->lat,
+            'lng'               => $listing->lng,
+            'images'            => $data['images'] ?? [],
+            'listing_status'    => 'active',
         ]);
 
-        $apartments[$index] = array_merge($apartments[$index], $data);
-        $listing->apartments = $apartments;
-        $listing->save();
-
-        return response()->json($listing->fresh());
+        // Return the building with all its apartment listings
+        $listing->load(['apartmentListings.contracts', 'apartmentListings.salesHistory']);
+        return response()->json($listing, 201);
     }
 
     /**
-     * Remove an apartment from a Building-type listing.
+     * Get all apartment listings for a Building-type listing.
+     */
+    public function getApartments($id)
+    {
+        $listing = Listing::with(['apartmentListings.contracts', 'apartmentListings.salesHistory'])->findOrFail($id);
+        return response()->json($listing->apartmentListings);
+    }
+
+    /**
+     * Remove an apartment listing from a building.
      */
     public function removeApartment(Request $request, $id, $aptId)
     {
@@ -370,11 +347,17 @@ class ListingController extends Controller
             return response()->json(['message' => 'Unauthorized.'], 403);
         }
 
-        $apartments = $listing->apartments ?? [];
-        $apartments = array_values(array_filter($apartments, fn($a) => (int)$a['id'] !== (int)$aptId));
-        $listing->apartments = $apartments;
-        $listing->save();
+        $apartment = Listing::where('id', $aptId)
+            ->where('parent_listing_id', $id)
+            ->first();
 
-        return response()->json($listing->fresh());
+        if (!$apartment) {
+            return response()->json(['message' => 'Apartment not found.'], 404);
+        }
+
+        $apartment->delete();
+
+        $listing->load(['apartmentListings.contracts', 'apartmentListings.salesHistory']);
+        return response()->json($listing);
     }
 }

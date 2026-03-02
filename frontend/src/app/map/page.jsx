@@ -35,6 +35,7 @@ import {
   CheckCircle,
   Globe,
   Users,
+  ShoppingBag,
   ChevronRight as ChevronRightIcon,
   List as ListIcon,
   LayoutList
@@ -190,7 +191,7 @@ export default function MapPage() {
   const router = useRouter()
   const { user } = useAuthStore()
   const { t } = useLanguageStore()
-  const { fetchProperties, properties: storeProperties, getProperties, addProperty, setSelectedProperty, selectedProperty, toggleFavorite, isFavorite, archiveProperty, getArchiveHistory, getCityLandStats, getLandsByCity, addApartment, updateApartment, removeApartment } = usePropertyStore()
+  const { fetchProperties, properties: storeProperties, getProperties, addProperty, setSelectedProperty, selectedProperty, toggleFavorite, isFavorite, archiveProperty, getArchiveHistory, getCityLandStats, getLandsByCity, addApartment, removeApartment, updateProperty } = usePropertyStore()
   const { getAdminById } = useAdminStore()
   const { buildings, fetchBuildings, addBuilding, addListingToBuilding } = useBuildingStore()
   const [properties, setProperties] = useState([])
@@ -228,7 +229,7 @@ export default function MapPage() {
   const [selectedApartment, setSelectedApartment] = useState(null)
   const [apartmentFormData, setApartmentFormData] = useState({
     name: '', floor: '', price: '', area: '', rooms: '', bedrooms: '', bathrooms: '',
-    status: 'Available', owner_name: '', owner_phone: '', description: ''
+    status: 'Sale', ownerName: '', ownerPhone: '', description: ''
   })
 
   // Building states
@@ -664,7 +665,7 @@ export default function MapPage() {
       })
       setShowApartmentModal(false)
       setApartmentBuildingId(null)
-      setApartmentFormData({ name: '', floor: '', price: '', area: '', rooms: '', bedrooms: '', bathrooms: '', status: 'Available', owner_name: '', owner_phone: '', description: '' })
+      setApartmentFormData({ name: '', floor: '', price: '', area: '', rooms: '', bedrooms: '', bathrooms: '', status: 'Sale', ownerName: '', ownerPhone: '', description: '' })
       setApartmentImages([])
       setProperties(getProperties(user))
     } catch (error) {
@@ -672,14 +673,9 @@ export default function MapPage() {
     }
   }
 
-  const handleUpdateApartmentStatus = async (buildingId, aptId, newStatus) => {
-    try {
-      await updateApartment(buildingId, aptId, { status: newStatus })
-      setProperties(getProperties(user))
-      setSelectedApartment(prev => prev ? { ...prev, status: newStatus } : null)
-    } catch (error) {
-      alert('Failed to update apartment: ' + error.message)
-    }
+  const handleArchiveApartment = (aptId) => {
+    // Redirect to sale contract page — apartment is a real listing
+    router.push(`/listings/sale/${aptId}`)
   }
 
   const handleRemoveApartment = async (buildingId, aptId) => {
@@ -984,9 +980,9 @@ export default function MapPage() {
               spiderfyOnMaxZoom={true}
               showCoverageOnHover={false}
               zoomToBoundsOnClick={true}
-              maxClusterRadius={60}
+              maxClusterRadius={200}
               spiderfyDistanceMultiplier={2}
-              disableClusteringAtZoom={19}
+              disableClusteringAtZoom={13}
               iconCreateFunction={(cluster) => {
                 const count = cluster.getChildCount()
                 let size = 'small'
@@ -1252,7 +1248,7 @@ export default function MapPage() {
                             <div className="flex items-center justify-between mb-2">
                               <h4 className="text-xs font-bold text-gray-700 flex items-center gap-1">
                                 <Building size={12} className="text-blue-600" />
-                                Apartments ({(property.apartments || []).length})
+                                Apartments ({(property.apartmentListings || []).length})
                               </h4>
                               {property.addedBy === user?.id && (
                                 <button
@@ -1262,8 +1258,8 @@ export default function MapPage() {
                                     // Pre-fill owner info from building listing
                                     setApartmentFormData(prev => ({
                                       ...prev,
-                                      owner_name: property.ownerName || property.owner_name || '',
-                                      owner_phone: property.ownerPhone || property.owner_phone || ''
+                                      ownerName: property.ownerName || property.owner_name || '',
+                                      ownerPhone: property.ownerPhone || property.owner_phone || ''
                                     }))
                                     setShowApartmentModal(true)
                                   }}
@@ -1274,18 +1270,16 @@ export default function MapPage() {
                               )}
                             </div>
                             <div className="flex flex-wrap gap-2">
-                              {(property.apartments || []).length === 0 ? (
+                              {(property.apartmentListings || []).length === 0 ? (
                                 <p className="text-xs text-gray-400 italic">No apartments added yet</p>
                               ) : (
-                                (property.apartments || []).map(apt => {
+                                (property.apartmentListings || []).map(apt => {
+                                  const isArchived = apt.listingStatus === 'archived'
                                   const statusColors = {
-                                    'Available': 'bg-green-500 ring-green-300',
                                     'Sale': 'bg-orange-500 ring-orange-300',
                                     'Rent': 'bg-blue-500 ring-blue-300',
-                                    'Sold': 'bg-red-500 ring-red-300',
-                                    'Rented': 'bg-purple-500 ring-purple-300',
                                   }
-                                  const colorClass = statusColors[apt.status] || 'bg-gray-400 ring-gray-300'
+                                  const colorClass = isArchived ? 'bg-red-500 ring-red-300' : (statusColors[apt.status] || 'bg-green-500 ring-green-300')
                                   return (
                                     <button
                                       key={apt.id}
@@ -1294,23 +1288,22 @@ export default function MapPage() {
                                         setSelectedApartment({ ...apt, buildingId: property.id, buildingTitle: property.title })
                                       }}
                                       className={`w-11 h-11 rounded-full flex flex-col items-center justify-center text-white font-bold shadow-lg ring-2 transition-all hover:scale-110 hover:shadow-xl cursor-pointer ${colorClass}`}
-                                      title={`${apt.name} — ${apt.status}\nFloor: ${apt.floor || '-'} | $${(apt.price || 0).toLocaleString()}`}
+                                      title={`${apt.title} — ${isArchived ? 'Sold' : apt.status}\nFloor: ${apt.floors || '-'} | $${(apt.price || 0).toLocaleString()}`}
                                     >
-                                      <span className="text-[10px] leading-none">{apt.name || `#${apt.id}`}</span>
-                                      <span className="text-[7px] leading-none opacity-80 mt-0.5">{apt.status}</span>
+                                      <span className="text-[10px] leading-none">{apt.title || `#${apt.id}`}</span>
+                                      <span className="text-[7px] leading-none opacity-80 mt-0.5">{isArchived ? 'Sold' : apt.status}</span>
                                     </button>
                                   )
                                 })
                               )}
                             </div>
                             {/* Legend */}
-                            {(property.apartments || []).length > 0 && (
+                            {(property.apartmentListings || []).length > 0 && (
                               <div className="flex flex-wrap gap-2 mt-2 text-[9px] text-gray-500">
-                                <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-green-500 inline-block"></span>Available</span>
+                                <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-green-500 inline-block"></span>Active</span>
                                 <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-orange-500 inline-block"></span>Sale</span>
                                 <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-blue-500 inline-block"></span>Rent</span>
                                 <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-red-500 inline-block"></span>Sold</span>
-                                <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-purple-500 inline-block"></span>Rented</span>
                               </div>
                             )}
                           </div>
@@ -2444,11 +2437,8 @@ export default function MapPage() {
                     onChange={(e) => setApartmentFormData(prev => ({ ...prev, status: e.target.value }))}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
                   >
-                    <option value="Available">Available</option>
                     <option value="Sale">For Sale</option>
                     <option value="Rent">For Rent</option>
-                    <option value="Sold">Sold</option>
-                    <option value="Rented">Rented</option>
                   </select>
                 </div>
 
@@ -2458,8 +2448,8 @@ export default function MapPage() {
                     <input
                       type="text"
                       placeholder="Owner name"
-                      value={apartmentFormData.owner_name}
-                      onChange={(e) => setApartmentFormData(prev => ({ ...prev, owner_name: e.target.value }))}
+                      value={apartmentFormData.ownerName}
+                      onChange={(e) => setApartmentFormData(prev => ({ ...prev, ownerName: e.target.value }))}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
                     />
                   </div>
@@ -2468,8 +2458,8 @@ export default function MapPage() {
                     <input
                       type="text"
                       placeholder="Phone number"
-                      value={apartmentFormData.owner_phone}
-                      onChange={(e) => setApartmentFormData(prev => ({ ...prev, owner_phone: e.target.value }))}
+                      value={apartmentFormData.ownerPhone}
+                      onChange={(e) => setApartmentFormData(prev => ({ ...prev, ownerPhone: e.target.value }))}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
                     />
                   </div>
@@ -2536,13 +2526,11 @@ export default function MapPage() {
                 <div>
                   <h2 className="text-lg font-bold text-text flex items-center gap-2">
                     <span className={`w-4 h-4 rounded-full inline-block ${
-                      selectedApartment.status === 'Available' ? 'bg-green-500' :
+                      selectedApartment.listingStatus === 'archived' ? 'bg-red-500' :
                       selectedApartment.status === 'Sale' ? 'bg-orange-500' :
-                      selectedApartment.status === 'Rent' ? 'bg-blue-500' :
-                      selectedApartment.status === 'Sold' ? 'bg-red-500' :
-                      selectedApartment.status === 'Rented' ? 'bg-purple-500' : 'bg-gray-400'
+                      selectedApartment.status === 'Rent' ? 'bg-blue-500' : 'bg-green-500'
                     }`}></span>
-                    {selectedApartment.name || `Apartment #${selectedApartment.id}`}
+                    {selectedApartment.title || `Apartment #${selectedApartment.id}`}
                   </h2>
                   <p className="text-xs text-gray-500 mt-0.5">
                     in {selectedApartment.buildingTitle}
@@ -2554,24 +2542,36 @@ export default function MapPage() {
               </div>
 
               {/* Status Badge */}
-              <div className="mb-4">
+              <div className="mb-4 flex gap-2">
                 <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-sm font-bold ${
-                  selectedApartment.status === 'Available' ? 'bg-green-100 text-green-700' :
                   selectedApartment.status === 'Sale' ? 'bg-orange-100 text-orange-700' :
-                  selectedApartment.status === 'Rent' ? 'bg-blue-100 text-blue-700' :
-                  selectedApartment.status === 'Sold' ? 'bg-red-100 text-red-700' :
-                  selectedApartment.status === 'Rented' ? 'bg-purple-100 text-purple-700' : 'bg-gray-100 text-gray-700'
+                  selectedApartment.status === 'Rent' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'
                 }`}>
                   {selectedApartment.status}
                 </span>
+                {selectedApartment.listingStatus === 'archived' && (
+                  <span className="inline-flex items-center px-3 py-1.5 rounded-full text-sm font-bold bg-red-100 text-red-700">
+                    Sold
+                  </span>
+                )}
               </div>
+
+              {/* Apartment Images */}
+              {selectedApartment.images && selectedApartment.images.length > 0 && (
+                <div className="mb-4 rounded-lg overflow-hidden bg-gray-100">
+                  <img src={selectedApartment.images[0]} alt={selectedApartment.title} className="w-full h-48 object-cover" />
+                  {selectedApartment.images.length > 1 && (
+                    <span className="text-xs text-gray-500 px-2 py-1">+{selectedApartment.images.length - 1} more</span>
+                  )}
+                </div>
+              )}
 
               {/* Details Grid */}
               <div className="grid grid-cols-3 gap-2 mb-4">
-                {selectedApartment.floor && (
+                {selectedApartment.floors > 0 && (
                   <div className="text-center p-2 bg-gray-50 rounded-lg">
                     <p className="text-[10px] text-gray-500 uppercase">Floor</p>
-                    <p className="text-sm font-bold text-text">{selectedApartment.floor}</p>
+                    <p className="text-sm font-bold text-text">{selectedApartment.floors}</p>
                   </div>
                 )}
                 <div className="text-center p-2 bg-gray-50 rounded-lg">
@@ -2596,17 +2596,33 @@ export default function MapPage() {
                 </div>
               </div>
 
+              {/* Sales History - Only show when sold multiple times */}
+              {selectedApartment.salesHistory && selectedApartment.salesHistory.length > 1 && (
+                <div className="border-t pt-3 mb-4">
+                  <p className="text-xs font-semibold text-gray-600 uppercase mb-2">Sales History ({selectedApartment.salesHistory.length} sales)</p>
+                  <div className="space-y-1">
+                    {selectedApartment.salesHistory.map((sale, idx) => (
+                      <div key={idx} className="flex justify-between text-xs bg-gray-50 px-2 py-1 rounded">
+                        <span className="font-medium">{sale.owner_name}</span>
+                        <span className="text-primary font-bold">${parseFloat(sale.sold_price || 0).toLocaleString()}</span>
+                        <span className="text-gray-400">{sale.sold_date}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Owner Info */}
-              {(selectedApartment.owner_name || selectedApartment.owner_phone) && (
+              {(selectedApartment.ownerName || selectedApartment.ownerPhone) && (
                 <div className="border-t pt-3 mb-4 space-y-1">
-                  {selectedApartment.owner_name && (
+                  {selectedApartment.ownerName && (
                     <div className="flex items-center gap-2 text-sm">
                       <Phone size={12} className="text-gray-400" />
-                      <span className="font-medium text-text">{selectedApartment.owner_name}</span>
+                      <span className="font-medium text-text">{selectedApartment.ownerName}</span>
                     </div>
                   )}
-                  {selectedApartment.owner_phone && (
-                    <p className="text-xs text-primary font-medium ml-5">{selectedApartment.owner_phone}</p>
+                  {selectedApartment.ownerPhone && (
+                    <p className="text-xs text-primary font-medium ml-5">{selectedApartment.ownerPhone}</p>
                   )}
                 </div>
               )}
@@ -2618,35 +2634,24 @@ export default function MapPage() {
                 </div>
               )}
 
-              {/* Status Change Actions (for property owner) */}
+              {/* Actions (for property owner) */}
               {user?.role === 'admin' && (
                 <div className="border-t pt-4 space-y-3">
-                  <p className="text-xs font-semibold text-gray-600 uppercase">Change Status</p>
-                  <div className="flex flex-wrap gap-2">
-                    {['Available', 'Sale', 'Rent', 'Sold', 'Rented'].filter(s => s !== selectedApartment.status).map(status => {
-                      const btnColors = {
-                        'Available': 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100',
-                        'Sale': 'bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100',
-                        'Rent': 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100',
-                        'Sold': 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100',
-                        'Rented': 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100',
-                      }
-                      return (
-                        <button
-                          key={status}
-                          onClick={() => handleUpdateApartmentStatus(selectedApartment.buildingId, selectedApartment.id, status)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${btnColors[status]}`}
-                        >
-                          {status}
-                        </button>
-                      )
-                    })}
-                  </div>
+                  {/* Mark as Sold — redirects to sale contract page */}
+                  {selectedApartment.listingStatus !== 'archived' && (
+                    <button
+                      onClick={() => handleArchiveApartment(selectedApartment.id)}
+                      className="w-full px-4 py-2.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl text-sm font-semibold hover:bg-emerald-100 transition-colors flex items-center justify-center gap-2"
+                    >
+                      <ShoppingBag size={14} />
+                      Mark as Sold / Create Contract
+                    </button>
+                  )}
 
                   {/* Delete Apartment */}
                   <button
                     onClick={() => handleRemoveApartment(selectedApartment.buildingId, selectedApartment.id)}
-                    className="w-full mt-2 px-4 py-2 bg-red-50 text-red-600 border border-red-200 rounded-xl text-sm font-semibold hover:bg-red-100 transition-colors flex items-center justify-center gap-2"
+                    className="w-full px-4 py-2 bg-red-50 text-red-600 border border-red-200 rounded-xl text-sm font-semibold hover:bg-red-100 transition-colors flex items-center justify-center gap-2"
                   >
                     <Trash2 size={14} />
                     Remove Apartment

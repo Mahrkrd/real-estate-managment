@@ -273,6 +273,16 @@ export default function SalesArchivePage() {
             <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded ml-2">{t(`property.${propData.type?.toLowerCase()}`)}</span>
           </div>
 
+          {/* Apartment Parent Building Info */}
+          {propData.parentListing && (
+            <div className="mb-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded-lg">
+              <p className="text-xs font-medium text-blue-700 flex items-center gap-1">
+                <Building size={12} />
+                <span>Apartment in: {propData.parentListing.title}</span>
+              </p>
+            </div>
+          )}
+
           {/* Location */}
           <div className="flex items-center text-sm text-gray-500 mb-3">
             <MapPin size={14} className="mr-1" />
@@ -318,15 +328,15 @@ export default function SalesArchivePage() {
           )}
 
           <div className="mt-auto space-y-3">
-            {/* Owner History Toggle */}
-            {ownerHistory.length > 0 && (
+            {/* Owner History Toggle - Only show when sold multiple times */}
+            {ownerHistory.length > 1 && (
               <button
                 onClick={() => setExpandedProperty(propData.id)}
                 className="w-full flex items-center justify-between py-2 px-3 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors text-sm"
               >
                 <span className="font-medium text-gray-700 flex items-center gap-2">
                   <Clock size={14} />
-                  {t('archive.saleHistory')} ({ownerHistory.length})
+                  {t('archive.saleHistory')} ({ownerHistory.length} sales)
                 </span>
                 <Maximize size={14} className="text-gray-400" />
               </button>
@@ -393,6 +403,13 @@ export default function SalesArchivePage() {
               <p className="text-sm text-gray-500 flex items-center gap-1 mt-0.5">
                 <MapPin size={12} /> {propData.city}
               </p>
+              {/* Apartment Parent Building Info */}
+              {propData.parentListing && (
+                <p className="text-xs text-blue-600 flex items-center gap-1 mt-1">
+                  <Building size={11} />
+                  <span>Apartment in: {propData.parentListing.title}</span>
+                </p>
+              )}
             </div>
             {latestSale && (
               <div className="text-right ml-3">

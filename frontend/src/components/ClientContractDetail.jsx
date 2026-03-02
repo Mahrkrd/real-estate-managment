@@ -43,9 +43,9 @@ export default function ClientContractDetail({ clientId, contractId }) {
       const w = window.open('', '_blank')
 
       if (isReceipt) {
-        w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Contract #${contract.contractNumber || contract.id}</title><style>*{margin:0;padding:0}@page{size:210mm 148mm landscape;margin:0}html,body{width:210mm;height:148mm;overflow:hidden}body{display:flex;justify-content:center;align-items:center}img{width:210mm;height:148mm;object-fit:fill}</style></head><body><img src="${imgData}" /></body></html>`)
+        w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Contract #${contract.contractNumber || contract.id}</title><style>*{margin:0;padding:0;box-sizing:border-box}@page{size:210mm 148mm landscape;margin:0}html,body{width:210mm;height:148mm;overflow:hidden}body{display:flex;justify-content:center;align-items:center;padding:1px}img{width:calc(210mm - 2px);height:calc(148mm - 2px);object-fit:fill}</style></head><body><img src="${imgData}" /></body></html>`)
       } else {
-        w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Contract #${contract.contractNumber || contract.id}</title><style>*{margin:0;padding:0}@page{size:A4;margin:0}html,body{width:210mm;height:297mm;overflow:hidden}body{display:flex;justify-content:center;align-items:center}img{width:210mm;height:297mm;object-fit:fill}</style></head><body><img src="${imgData}" /></body></html>`)
+        w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Contract #${contract.contractNumber || contract.id}</title><style>*{margin:0;padding:0;box-sizing:border-box}@page{size:A4;margin:0}html,body{width:210mm;height:297mm;overflow:hidden}body{display:flex;justify-content:center;align-items:center;padding:1px}img{width:calc(210mm - 2px);height:calc(297mm - 2px);object-fit:fill}</style></head><body><img src="${imgData}" /></body></html>`)
       }
 
       w.document.close()

@@ -89,7 +89,7 @@ export default function SaleContractModal({
           <title>هەڵبەستا فروشتن - Sale Contract</title>
           <style>
             * { margin: 0; padding: 0; box-sizing: border-box; }
-            @page { size: A4; margin: 10mm; }
+            @page { size: A4; margin: 1px; }
             body { 
               font-family: 'Segoe UI', Tahoma, sans-serif; 
               direction: ${language === 'en' ? 'ltr' : 'rtl'};

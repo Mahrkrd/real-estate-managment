@@ -30,7 +30,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('clients', ClientController::class);
     Route::apiResource('listings', ListingController::class);
     Route::post('listings/{id}/apartments', [ListingController::class, 'addApartment']);
-    Route::put('listings/{id}/apartments/{aptId}', [ListingController::class, 'updateApartment']);
+    Route::get('listings/{id}/apartments', [ListingController::class, 'getApartments']);
     Route::delete('listings/{id}/apartments/{aptId}', [ListingController::class, 'removeApartment']);
 
     // Buildings (one marker per building, many listings inside)

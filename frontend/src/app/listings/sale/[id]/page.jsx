@@ -247,11 +247,11 @@ export default function SaleContractPage() {
             display: flex; 
             flex-direction: column;
             align-items: center; 
-            padding-top: 3px; 
+            padding-top: 1px; 
             background: white; 
         }
         img { 
-            width: calc(210mm - 6px); 
+            width: calc(210mm - 2px); 
             height: auto; 
             object-fit: contain; 
         }
@@ -271,11 +271,20 @@ export default function SaleContractPage() {
     <meta charset="UTF-8">
     <title>هەڤبەستا فروتنێ - ${contractData.contractNumber || ''}</title>
     <style>
-        * { margin: 0; padding: 0; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         @page { size: A4; margin: 0; }
         html, body { width: 210mm; height: 297mm; overflow: hidden; }
-        body { display: flex; justify-content: center; align-items: center; }
-        img { width: 210mm; height: 297mm; object-fit: fill; }
+        body { 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            padding: 1px; 
+        }
+        img { 
+            width: calc(210mm - 2px); 
+            height: calc(297mm - 2px); 
+            object-fit: fill; 
+        }
     </style>
 </head>
 <body>
@@ -616,7 +625,7 @@ export default function SaleContractPage() {
   return (
     <div className="min-h-screen bg-gray-100">
       {/* Header */}
-      <div className="bg-gradient-to-r from-emerald-600 to-emerald-700 shadow-lg border-b border-emerald-500/30">
+      <div className={`shadow-lg border-b ${activeStep === 2 ? 'bg-gradient-to-r from-blue-600 to-blue-700 border-blue-500/30' : 'bg-gradient-to-r from-emerald-600 to-emerald-700 border-emerald-500/30'}`}>
         <div className="max-w-7xl mx-auto px-4 py-4">
 
           {/* Progress Indicator */}

@@ -216,10 +216,11 @@ export default function Page() {
           <meta charset="UTF-8">
           <title>Contract #${contract.contractNumber || contract.id}</title>
           <style>
-            * { margin: 0; padding: 0; }
+            * { margin: 0; padding: 0; box-sizing: border-box; }
             @page { size: ${isReceipt ? 'A5 landscape' : 'A4 portrait'}; margin: 0; }
-            html, body { width: 100%; height: 100%; overflow: hidden; display: flex; justify-content: center; align-items: flex-start; }
-            img { width: ${isReceipt ? '210mm' : '210mm'}; height: ${isReceipt ? '148.5mm' : '297mm'}; object-fit: contain; }
+            html, body { width: ${isReceipt ? '210mm' : '210mm'}; height: ${isReceipt ? '148mm' : '297mm'}; overflow: hidden; display: flex; justify-content: center; align-items: center; }
+            body { padding: 1px; }
+            img { width: ${isReceipt ? 'calc(210mm - 2px)' : 'calc(210mm - 2px)'}; height: ${isReceipt ? 'calc(148mm - 2px)' : 'calc(297mm - 2px)'}; object-fit: ${isReceipt ? 'contain' : 'fill'}; }
           </style>
         </head>
         <body>

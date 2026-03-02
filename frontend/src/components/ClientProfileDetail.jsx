@@ -97,7 +97,7 @@ export default function ClientProfileDetail({ clientId }) {
       const imgData = canvas.toDataURL('image/png')
       const isReceipt = contract.type === 'financial_receipt' || previewTab === 'finance'
       const pw = window.open('', '_blank')
-      pw.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><style>* { margin: 0; padding: 0; } @page { size: ${isReceipt ? 'A5 landscape' : 'A4 portrait'}; margin: 0; } html, body { width: 100%; height: 100%; overflow: hidden; display: flex; justify-content: center; align-items: flex-start; } img { width: 210mm; height: ${isReceipt ? '148.5mm' : '297mm'}; object-fit: contain; }</style></head><body><img src="${imgData}" /></body></html>`)
+      pw.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><style>* { margin: 0; padding: 0; box-sizing: border-box; } @page { size: ${isReceipt ? 'A5 landscape' : 'A4 portrait'}; margin: 0; } html, body { width: ${isReceipt ? '210mm' : '210mm'}; height: ${isReceipt ? '148mm' : '297mm'}; overflow: hidden; display: flex; justify-content: center; align-items: center; } body { padding: 1px; } img { width: ${isReceipt ? 'calc(210mm - 2px)' : 'calc(210mm - 2px)'}; height: ${isReceipt ? 'calc(148mm - 2px)' : 'calc(297mm - 2px)'}; object-fit: ${isReceipt ? 'contain' : 'fill'}; }</style></head><body><img src="${imgData}" /></body></html>`)
       pw.document.close(); pw.focus(); setTimeout(() => { pw.print(); pw.close() }, 700)
     } catch (e) { console.error(e) }
   }

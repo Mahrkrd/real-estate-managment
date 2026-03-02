@@ -120,9 +120,21 @@ export default function AdminContractViewPage() {
         <style>
           @page { size: A4 portrait; margin: 0; }
           * { margin:0; padding:0; box-sizing: border-box; }
-          body { width: 210mm; display: flex; flex-direction: column; align-items: center; background: white; }
-          img { width: 100%; height: auto; display: block; }
-          ${isReceipt ? 'img { width: calc(210mm - 6px); }' : ''}
+          body { 
+            width: 210mm; 
+            height: 297mm; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            background: white; 
+            padding: 1px;
+          }
+          img { 
+            width: calc(210mm - 2px); 
+            height: ${isReceipt ? 'auto' : 'calc(297mm - 2px)'}; 
+            object-fit: ${isReceipt ? 'contain' : 'fill'};
+            display: block; 
+          }
         </style>
       </head>
       <body>

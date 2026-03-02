@@ -112,6 +112,36 @@ const saveToLocalStorage = (key, data) => {
   }
 }
 
+// Helper: normalize a single listing object from the API (snake_case → camelCase)
+const normalizeProperty = (item) => {
+  const normalized = {
+    ...item,
+    addedBy: item.admin_id,
+    ownerName: item.owner_name || '',
+    ownerPhone: item.owner_phone || '',
+    yearBuilt: item.year_built || null,
+    areaNumber: item.area_number || '',
+    fullAddress: item.full_address || '',
+    listingStatus: item.listing_status || 'active',
+    price: parseFloat(item.price) || 0,
+    area: parseFloat(item.area) || 0,
+    dateAdded: item.created_at ? item.created_at.split('T')[0] : null,
+    updatedAt: item.updated_at ? item.updated_at.split('T')[0] : null,
+    image: item.images && item.images.length > 0 ? item.images[0] : null,
+    salesHistory: item.sales_history || [],
+    // Apartments are now real listings — normalize each one recursively
+    apartmentListings: (item.apartment_listings || []).map(apt => normalizeProperty(apt)),
+    // Parent building info for apartments
+    parentListing: item.parent_listing ? {
+      id: item.parent_listing.id,
+      title: item.parent_listing.title,
+      city: item.parent_listing.city,
+      fullAddress: item.parent_listing.full_address,
+    } : null,
+  }
+  return normalized
+}
+
 export const usePropertyStore = create((set, get) => ({
   properties: [],
   isLoading: false,
@@ -144,23 +174,7 @@ export const usePropertyStore = create((set, get) => ({
     set({ isLoading: true });
     try {
       const rawItems = await get()._fetchAllPages('/listings', params)
-      const normalizedData = rawItems.map(item => ({
-        ...item,
-        addedBy: item.admin_id,
-        ownerName: item.owner_name || '',
-        ownerPhone: item.owner_phone || '',
-        yearBuilt: item.year_built || null,
-        areaNumber: item.area_number || '',
-        fullAddress: item.full_address || '',
-        listingStatus: item.listing_status || 'available',
-        price: parseFloat(item.price) || 0,
-        area: parseFloat(item.area) || 0,
-        dateAdded: item.created_at ? item.created_at.split('T')[0] : null,
-        updatedAt: item.updated_at ? item.updated_at.split('T')[0] : null,
-        image: item.images && item.images.length > 0 ? item.images[0] : null,
-        salesHistory: item.sales_history || [],
-        apartments: item.apartments || []
-      }))
+      const normalizedData = rawItems.map(normalizeProperty)
       set({ properties: normalizedData, isLoading: false });
     } catch (error) {
       set({ error: error.message, isLoading: false });
@@ -171,23 +185,7 @@ export const usePropertyStore = create((set, get) => ({
     set({ isLoading: true });
     try {
       const response = await apiClient.post('/listings', propertyData);
-      const newProp = {
-        ...response,
-        addedBy: response.admin_id,
-        ownerName: response.owner_name || '',
-        ownerPhone: response.owner_phone || '',
-        yearBuilt: response.year_built || null,
-        areaNumber: response.area_number || '',
-        fullAddress: response.full_address || '',
-        listingStatus: response.listing_status || 'active',
-        price: parseFloat(response.price) || 0,
-        area: parseFloat(response.area) || 0,
-        dateAdded: response.created_at ? response.created_at.split('T')[0] : null,
-        updatedAt: response.updated_at ? response.updated_at.split('T')[0] : null,
-        image: response.images && response.images.length > 0 ? response.images[0] : null,
-        salesHistory: response.sales_history || [],
-        apartments: response.apartments || []
-      };
+      const newProp = normalizeProperty(response);
       set(state => ({
         properties: [newProp, ...state.properties],
         isLoading: false
@@ -203,23 +201,7 @@ export const usePropertyStore = create((set, get) => ({
     set({ isLoading: true });
     try {
       const response = await apiClient.put(`/listings/${id}`, updates);
-      const updatedProp = {
-        ...response,
-        addedBy: response.admin_id,
-        ownerName: response.owner_name || '',
-        ownerPhone: response.owner_phone || '',
-        yearBuilt: response.year_built || null,
-        areaNumber: response.area_number || '',
-        fullAddress: response.full_address || '',
-        listingStatus: response.listing_status || 'active',
-        price: parseFloat(response.price) || 0,
-        area: parseFloat(response.area) || 0,
-        dateAdded: response.created_at ? response.created_at.split('T')[0] : null,
-        updatedAt: response.updated_at ? response.updated_at.split('T')[0] : null,
-        image: response.images && response.images.length > 0 ? response.images[0] : null,
-        salesHistory: response.sales_history || [],
-        apartments: response.apartments || []
-      };
+      const updatedProp = normalizeProperty(response);
       set(state => ({
         properties: state.properties.map(p => p.id === id ? updatedProp : p),
         isLoading: false
@@ -245,51 +227,11 @@ export const usePropertyStore = create((set, get) => ({
     }
   },
 
-  // ── Building Apartments ──────────────────────────
+  // ── Building Apartments (Real Listings) ──────────────────────────
   addApartment: async (listingId, apartmentData) => {
     const response = await apiClient.post(`/listings/${listingId}/apartments`, apartmentData);
-    const normalized = {
-      ...response,
-      addedBy: response.admin_id,
-      ownerName: response.owner_name || '',
-      ownerPhone: response.owner_phone || '',
-      yearBuilt: response.year_built || null,
-      areaNumber: response.area_number || '',
-      fullAddress: response.full_address || '',
-      listingStatus: response.listing_status || 'active',
-      price: parseFloat(response.price) || 0,
-      area: parseFloat(response.area) || 0,
-      dateAdded: response.created_at ? response.created_at.split('T')[0] : null,
-      updatedAt: response.updated_at ? response.updated_at.split('T')[0] : null,
-      image: response.images && response.images.length > 0 ? response.images[0] : null,
-      salesHistory: response.sales_history || [],
-      apartments: response.apartments || []
-    };
-    set(state => ({
-      properties: state.properties.map(p => p.id === listingId ? normalized : p)
-    }));
-    return normalized;
-  },
-
-  updateApartment: async (listingId, aptId, updates) => {
-    const response = await apiClient.put(`/listings/${listingId}/apartments/${aptId}`, updates);
-    const normalized = {
-      ...response,
-      addedBy: response.admin_id,
-      ownerName: response.owner_name || '',
-      ownerPhone: response.owner_phone || '',
-      yearBuilt: response.year_built || null,
-      areaNumber: response.area_number || '',
-      fullAddress: response.full_address || '',
-      listingStatus: response.listing_status || 'active',
-      price: parseFloat(response.price) || 0,
-      area: parseFloat(response.area) || 0,
-      dateAdded: response.created_at ? response.created_at.split('T')[0] : null,
-      updatedAt: response.updated_at ? response.updated_at.split('T')[0] : null,
-      image: response.images && response.images.length > 0 ? response.images[0] : null,
-      salesHistory: response.sales_history || [],
-      apartments: response.apartments || []
-    };
+    // Response is the parent building with apartment_listings loaded
+    const normalized = normalizeProperty(response);
     set(state => ({
       properties: state.properties.map(p => p.id === listingId ? normalized : p)
     }));
@@ -298,23 +240,8 @@ export const usePropertyStore = create((set, get) => ({
 
   removeApartment: async (listingId, aptId) => {
     const response = await apiClient.delete(`/listings/${listingId}/apartments/${aptId}`);
-    const normalized = {
-      ...response,
-      addedBy: response.admin_id,
-      ownerName: response.owner_name || '',
-      ownerPhone: response.owner_phone || '',
-      yearBuilt: response.year_built || null,
-      areaNumber: response.area_number || '',
-      fullAddress: response.full_address || '',
-      listingStatus: response.listing_status || 'active',
-      price: parseFloat(response.price) || 0,
-      area: parseFloat(response.area) || 0,
-      dateAdded: response.created_at ? response.created_at.split('T')[0] : null,
-      updatedAt: response.updated_at ? response.updated_at.split('T')[0] : null,
-      image: response.images && response.images.length > 0 ? response.images[0] : null,
-      salesHistory: response.sales_history || [],
-      apartments: response.apartments || []
-    };
+    // Response is the parent building with apartment_listings loaded
+    const normalized = normalizeProperty(response);
     set(state => ({
       properties: state.properties.map(p => p.id === listingId ? normalized : p)
     }));
@@ -1058,22 +985,7 @@ const normalizeBuilding = (b) => ({
   yearBuilt: b.year_built || null,
   dateAdded: b.created_at ? b.created_at.split('T')[0] : null,
   images: b.images || [],
-  listings: (b.listings || []).map(item => ({
-    ...item,
-    addedBy: item.admin_id,
-    ownerName: item.owner_name || '',
-    ownerPhone: item.owner_phone || '',
-    yearBuilt: item.year_built || null,
-    areaNumber: item.area_number || '',
-    fullAddress: item.full_address || '',
-    listingStatus: item.listing_status || 'available',
-    price: parseFloat(item.price) || 0,
-    area: parseFloat(item.area) || 0,
-    dateAdded: item.created_at ? item.created_at.split('T')[0] : null,
-    image: item.images && item.images.length > 0 ? item.images[0] : null,
-    salesHistory: item.sales_history || [],
-    apartments: item.apartments || [],
-  })),
+  listings: (b.listings || []).map(normalizeProperty),
 })
 
 export const useBuildingStore = create((set, get) => ({
