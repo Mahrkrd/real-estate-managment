@@ -33,11 +33,13 @@ class Listing extends Model
         'lat',
         'lng',
         'images',
-        'listing_status'
+        'listing_status',
+        'apartments'
     ];
 
     protected $casts = [
         'images' => 'array',
+        'apartments' => 'array',
         'price' => 'decimal:2',
         'area' => 'decimal:2',
         'lat' => 'double',
@@ -52,5 +54,10 @@ class Listing extends Model
     public function contracts()
     {
         return $this->hasMany(Contract::class);
+    }
+
+    public function salesHistory()
+    {
+        return $this->hasMany(ListingSalesHistory::class);
     }
 }

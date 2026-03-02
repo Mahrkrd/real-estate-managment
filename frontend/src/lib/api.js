@@ -1,4 +1,6 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://real-estate-managment.test/api';
+// Use same-origin proxy to avoid CORS issues.
+// Next.js rewrites /backend-api/* → backend /api/*
+const API_URL = process.env.NEXT_PUBLIC_API_URL || '/backend-api';
 
 export const apiClient = {
     async request(endpoint, options = {}) {
@@ -33,16 +35,23 @@ export const apiClient = {
         const config = {
             ...fetchOptions,
             headers,
+            credentials: 'include', // Send cookies for SPA auth alongside bearer token
         };
 
         try {
             const response = await fetch(url, config);
 
             if (response.status === 401) {
-                // Clear state on unauthorized
-                if (typeof window !== 'undefined') {
+                // Only clear auth state if this is NOT the login endpoint itself
+                // to avoid clearing tokens on unrelated 401s
+                if (typeof window !== 'undefined' && !endpoint.includes('/login')) {
+                    // Redirect to login instead of silently clearing
                     localStorage.removeItem('auth-token');
                     localStorage.removeItem('auth-user');
+                    // Only redirect if we're not already on the login page
+                    if (!window.location.pathname.includes('/login')) {
+                        window.location.href = '/login';
+                    }
                 }
             }
 
@@ -96,6 +105,7 @@ export const apiClient = {
             method: 'POST',
             headers,
             body: formData,
+            credentials: 'include', // Send cookies for SPA auth alongside bearer token
         });
 
         if (!response.ok) {

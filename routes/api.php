@@ -28,6 +28,9 @@ Route::middleware('auth:sanctum')->group(function () {
     
     Route::apiResource('clients', ClientController::class);
     Route::apiResource('listings', ListingController::class);
+    Route::post('listings/{id}/apartments', [ListingController::class, 'addApartment']);
+    Route::put('listings/{id}/apartments/{aptId}', [ListingController::class, 'updateApartment']);
+    Route::delete('listings/{id}/apartments/{aptId}', [ListingController::class, 'removeApartment']);
     Route::get('contracts/summary', [ContractController::class, 'summary']);
     Route::apiResource('contracts', ContractController::class);
     Route::apiResource('land-contracts', LandContractController::class);

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
 import { usePropertyStore, useLanguageStore, useAdminStore } from '../../lib/data'
 import { apiClient } from '../../lib/api'
+import Pagination from '../../components/Pagination'
 import {
   Building,
   MapPin,
@@ -53,6 +54,8 @@ export default function ListingsPage() {
   const [editImages, setEditImages] = useState([])
   const [editImageError, setEditImageError] = useState('')
   const editFileInputRef = useRef(null)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [itemsPerPage] = useState(12)
 
   useEffect(() => {
     if (user) {
@@ -124,7 +127,13 @@ export default function ListingsPage() {
     }
 
     setFilteredProperties(filtered)
+    setCurrentPage(1) // Reset to first page when filters change
   }, [properties, searchTerm, filters])
+
+  // Calculate paginated data
+  const indexOfLastItem = currentPage * itemsPerPage
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage
+  const paginatedProperties = filteredProperties.slice(indexOfFirstItem, indexOfLastItem)
 
   const handleViewOnMap = (property) => {
     router.push(`/map?propertyId=${property.id}&adminId=${property.addedBy}`)
@@ -725,7 +734,7 @@ export default function ListingsPage() {
               ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
               : 'flex flex-col gap-4'
           }>
-            {filteredProperties.map(property => (
+            {paginatedProperties.map(property => (
               viewMode === 'grid' ? (
                 <PropertyCard key={property.id} property={property} />
               ) : (
@@ -733,6 +742,16 @@ export default function ListingsPage() {
               )
             ))}
           </div>
+        )}
+
+        {/* Pagination */}
+        {filteredProperties.length > 0 && (
+          <Pagination
+            currentPage={currentPage}
+            totalItems={filteredProperties.length}
+            itemsPerPage={itemsPerPage}
+            onPageChange={setCurrentPage}
+          />
         )}
       </div>
 

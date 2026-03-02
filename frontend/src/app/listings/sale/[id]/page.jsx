@@ -342,6 +342,12 @@ export default function SaleContractPage() {
       const numId = parseInt(propertyId, 10)
 
       // Save contract to database first
+      console.log('💾 Saving contract with land_details:', {
+        hasLandDetails: true,
+        propertyType: contractData.propertyType,
+        companyName: contractData.companyName,
+        term2Details: contractData.term2Details,
+      })
       const saved = await addContract({
         // Use snake_case — backend expects these
         contract_number: contractData.contractNumber,
@@ -357,10 +363,63 @@ export default function SaleContractPage() {
         listing_id: numId,
         sale_price: contractData.salePrice,
 
-        // Extra fields stored as-is (backend ignores unknown fields)
         paid_amount: contractData.paidAmount,
         remaining_amount: contractData.remainingAmount,
         notes: contractData.notes,
+
+        // Store ALL land contract form data as JSON (mirrors receipt_data for finance)
+        land_details: {
+          companyName: contractData.companyName,
+          companyOwner: contractData.companyOwner,
+          companyPhone1: contractData.companyPhone1,
+          companyPhone2: contractData.companyPhone2,
+          companyManager: contractData.companyManager,
+          companyAddress: contractData.companyAddress,
+          companyLogo: contractData.companyLogo,
+          contractNumber: contractData.contractNumber,
+          contractDate: contractData.contractDate,
+          sellerName: contractData.sellerName,
+          sellerPhone: contractData.sellerPhone,
+          buyerName: contractData.buyerName,
+          buyerPhone: contractData.buyerPhone,
+          propertyType: contractData.propertyType,
+          houseNumber: contractData.houseNumber,
+          sectorNumber: contractData.sectorNumber,
+          sectorName: contractData.sectorName,
+          parcelNumber: contractData.parcelNumber,
+          registrationNumber: contractData.registrationNumber,
+          areaDonum: contractData.areaDonum,
+          areaMeter: contractData.areaMeter,
+          chainNumber: contractData.chainNumber,
+          district: contractData.district,
+          unitType: contractData.unitType,
+          salePrice: contractData.salePrice,
+          paidAmount: contractData.paidAmount,
+          remainingAmount: contractData.remainingAmount,
+          paymentDeadline: contractData.paymentDeadline,
+          vacateDate: contractData.vacateDate,
+          term2Details: contractData.term2Details,
+          term2Currency: contractData.term2Currency,
+          term3Penalty: contractData.term3Penalty,
+          guarantor: contractData.guarantor,
+          term5Details: contractData.term5Details,
+          commissionPercent: contractData.commissionPercent,
+          brokerName: contractData.brokerName,
+          witnessDetails: contractData.witnessDetails,
+          sellerSignatureName: contractData.sellerSignatureName,
+          buyerSignatureName: contractData.buyerSignatureName,
+          witness1: contractData.witness1,
+          witness2: contractData.witness2,
+          notes: contractData.notes,
+        },
+      })
+
+      console.log('✅ Contract saved! Response has land data:', {
+        hasLandContract: !!saved.landContract,
+        hasContractData: !!saved.landContract?.contract_data,
+        propertyType: saved.propertyType,
+        companyName: saved.companyName,
+        term2Details: saved.term2Details,
       })
 
       setSavedContract(saved)

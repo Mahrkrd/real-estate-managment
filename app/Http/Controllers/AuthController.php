@@ -33,6 +33,9 @@ class AuthController extends Controller
 
         $token = $admin->createToken('auth_token')->plainTextToken;
 
+        // Also establish a session for SPA (cookie-based) auth as a fallback
+        Auth::guard('web')->login($admin);
+
         return response()->json([
             'user' => $admin,
             'token' => $token,
@@ -42,7 +45,16 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-        $request->user()->currentAccessToken()->delete();
+        // Delete the personal access token
+        if ($request->user()->currentAccessToken() &&
+            !($request->user()->currentAccessToken() instanceof \Laravel\Sanctum\TransientToken)) {
+            $request->user()->currentAccessToken()->delete();
+        }
+
+        // Also destroy the web session
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return response()->json([
             'message' => 'Successfully logged out'

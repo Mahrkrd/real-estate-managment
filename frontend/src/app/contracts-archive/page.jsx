@@ -33,6 +33,7 @@ import {
 } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import FinancialReceiptA5 from '../../components/FinancialReceiptA5'
+import Pagination from '../../components/Pagination'
 
 export default function ContractsArchivePage() {
     const router = useRouter()
@@ -64,6 +65,8 @@ export default function ContractsArchivePage() {
     const qsParams = useSearchParams()
     const { t, tForLang, language } = useLanguageStore()
     const [contractLang, setContractLang] = useState(language)
+    const [currentPage, setCurrentPage] = useState(1)
+    const itemsPerPage = 15
 
     // Sync contract paper language with system language initially or when contract is opened
     useEffect(() => {
@@ -249,6 +252,16 @@ export default function ContractsArchivePage() {
 
         return results
     }, [user, searchQuery, dateFilter, sortBy, sortOrder, contracts, searchContracts, highlightedContractId])
+
+    // Calculate paginated contracts
+    const indexOfLastItem = currentPage * itemsPerPage
+    const indexOfFirstItem = indexOfLastItem - itemsPerPage
+    const paginatedContracts = filteredContracts.slice(indexOfFirstItem, indexOfLastItem)
+
+    // Reset to page 1 when filters change
+    useEffect(() => {
+        setCurrentPage(1)
+    }, [searchQuery, dateFilter, sortBy, sortOrder])
 
     // Stats
     const stats = useMemo(() => {
@@ -665,7 +678,7 @@ export default function ContractsArchivePage() {
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-100">
-                                    {filteredContracts.map((contract, index) => {
+                                    {paginatedContracts.map((contract, index) => {
                                         const isNew = contract.id === highlightedContractId
                                         return (
                                             <tr key={contract.id}
@@ -773,7 +786,7 @@ export default function ContractsArchivePage() {
                 ) : (
                     /* Cards View */
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {filteredContracts.map((contract) => {
+                        {paginatedContracts.map((contract) => {
                             const isNew = contract.id === highlightedContractId
                             return (
                                 <div key={contract.id}
@@ -881,6 +894,16 @@ export default function ContractsArchivePage() {
                             )
                         })}
                     </div>
+                )}
+
+                {/* Pagination */}
+                {filteredContracts.length > 0 && (
+                    <Pagination
+                        currentPage={currentPage}
+                        totalItems={filteredContracts.length}
+                        itemsPerPage={itemsPerPage}
+                        onPageChange={setCurrentPage}
+                    />
                 )}
             </div>
 
@@ -1132,7 +1155,7 @@ export default function ContractsArchivePage() {
                                             <div className="flex flex-col items-center">
                                                 {/* Customer Copy */}
                                                 <div className="w-[210mm] h-[148.5mm] flex justify-center items-center">
-                                                    <FinancialReceiptA5 contract={{ ...(previewTab === 'finance' ? showContractPreview.financeContract : showContractPreview), isCopy: 'customer' }} lang={contractLang} />
+                                                    <FinancialReceiptA5 contract={{ ...(previewTab === 'finance' ? (showContractPreview.financeContract?.receipt_data || showContractPreview.financeContract || {}) : showContractPreview), isCopy: 'customer' }} lang={contractLang} />
                                                 </div>
 
                                                 {/* Dotted Cut Line */}
@@ -1144,7 +1167,7 @@ export default function ContractsArchivePage() {
 
                                                 {/* Office Copy */}
                                                 <div className="w-[210mm] h-[148.5mm] flex justify-center items-center">
-                                                    <FinancialReceiptA5 contract={{ ...(previewTab === 'finance' ? showContractPreview.financeContract : showContractPreview), isCopy: 'office' }} lang={contractLang} />
+                                                    <FinancialReceiptA5 contract={{ ...(previewTab === 'finance' ? (showContractPreview.financeContract?.receipt_data || showContractPreview.financeContract || {}) : showContractPreview), isCopy: 'office' }} lang={contractLang} />
                                                 </div>
                                             </div>
                                         ) : (
@@ -1196,7 +1219,7 @@ export default function ContractsArchivePage() {
                                                                 <div className="flex items-center gap-2 justify-end mb-1">
                                                                     <span className="font-bold">{tForLang(contractLang, 'contracts.receiptNo')} :</span>
                                                                     <span
-                                                                        className="border border-gray-400 bg-gray-50 px-2 min-w-[50pt] text-center text-blue-900 font-bold"
+                                                                        className="px-2 min-w-[50pt] text-center text-blue-900 font-bold"
                                                                         dir="ltr">{showContractPreview.contractNumber ||
                                                                             showContractPreview.id}</span>
                                                                 </div>

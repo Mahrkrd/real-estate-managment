@@ -232,7 +232,7 @@ export default function AdminContractViewPage() {
                             <div ref={contractRef} className="bg-white shadow-2xl flex-shrink-0">
                                 {previewTab === 'finance' ? (
                                     <div className="p-8">
-                                        <FinancialReceiptA5 contract={contract.financeContract || contract} />
+                                        <FinancialReceiptA5 contract={contract.financeContract?.receipt_data || contract.financeContract || contract} />
                                     </div>
                                 ) : (
                                     /* Premium UI for Step 1 - Ported from main archive */

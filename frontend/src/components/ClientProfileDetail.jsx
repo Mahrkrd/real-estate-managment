@@ -470,7 +470,7 @@ export default function ClientProfileDetail({ clientId }) {
                     <div className="flex flex-col items-center">
                       {/* Customer Copy */}
                       <div className="w-[210mm] h-[148.5mm] flex justify-center items-center">
-                        <FinancialReceiptA5 contract={{ ...(previewTab === 'finance' ? showFullPreview.financeContract : showFullPreview), isCopy: 'customer' }} />
+                        <FinancialReceiptA5 contract={{ ...(previewTab === 'finance' ? (showFullPreview.financeContract?.receipt_data || showFullPreview.financeContract || {}) : showFullPreview), isCopy: 'customer' }} />
                       </div>
 
                       {/* Dotted Cut Line */}
@@ -482,7 +482,7 @@ export default function ClientProfileDetail({ clientId }) {
 
                       {/* Office Copy */}
                       <div className="w-[210mm] h-[148.5mm] flex justify-center items-center">
-                        <FinancialReceiptA5 contract={{ ...(previewTab === 'finance' ? showFullPreview.financeContract : showFullPreview), isCopy: 'office' }} />
+                        <FinancialReceiptA5 contract={{ ...(previewTab === 'finance' ? (showFullPreview.financeContract?.receipt_data || showFullPreview.financeContract || {}) : showFullPreview), isCopy: 'office' }} />
                       </div>
                     </div>
                   ) : (

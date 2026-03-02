@@ -141,7 +141,7 @@ export default function FinancialReceiptA5({ contract, lang }) {
                             {t('contracts.date')}: <span style={{ color: '#1E3A8A' }}>{formatDate(contract.receiptDate || contract.contractDate)}</span>
                         </div>
                         <div style={{ direction: 'ltr', textAlign: 'right', marginTop: '2px' }}>
-                            No. <span style={{ color: '#1E3A8A' }}>{contract.contractNumber || contract.id || '_____'}</span>
+                            No. <span style={{ color: '#1E3A8A', fontWeight: 'bold' }}>{contract.contractNumber || contract.id || '_____'}</span>
                         </div>
                     </div>
                 </div>
