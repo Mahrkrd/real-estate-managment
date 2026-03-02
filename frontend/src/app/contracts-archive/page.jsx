@@ -85,8 +85,18 @@ export default function ContractsArchivePage() {
     const [financialData, setFinancialData] = useState({})
     const [isSavingFinance, setIsSavingFinance] = useState(false)
 
+    // Helper function to normalize currency values to translation keys
+    const getCurrencyKey = (currency) => {
+        if (!currency) return 'dollar'
+        const normalized = currency.toLowerCase()
+        if (normalized.includes('دینار') || normalized.includes('dinar') || normalized === 'دینار') return 'dinar'
+        if (normalized.includes('دولار') || normalized.includes('dollar') || normalized === 'دولار' || normalized === 'دۆلار') return 'dollar'
+        return 'dollar' // default
+    }
+
     const openFinanceModal = (contract) => {
         setFinanceModalContract(contract)
+        const currencyKey = getCurrencyKey(contract.term2Currency)
         setFinancialData({
             companyName: contract.companyName || t('contracts.companyName'),
             companySubtitle: contract.companySubtitle || t('contracts.subtitle'),
@@ -99,7 +109,7 @@ export default function ContractsArchivePage() {
             contractNumber: contract.contractNumber || '',
             receivedFrom: contract.buyerName || '',
             amount: contract.paidAmount || '',
-            currencyType: (contract.term2Currency === 'دینار' || contract.term2Currency === 'دولار') ? contract.term2Currency : 'دولار',
+            currencyType: t(`contracts.${currencyKey}`),
             receiverName: contract.sellerName || '',
             payerName: contract.buyerName || '',
             companyPhone1: contract.companyPhone1 || '',
