@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { useAuthStore } from '../../../../../../lib/auth'
-import { useAdminStore, useContractStore, useLanguageStore } from '../../../../../../lib/data'
+import { useAdminStore, useContractStore, useLanguageStore, usePropertyStore } from '../../../../../../lib/data'
 import {
     ArrowLeft,
     Download,
@@ -24,15 +24,28 @@ export default function AdminContractViewPage() {
     const router = useRouter()
     const { adminId, contractId } = useParams()
     const { user } = useAuthStore()
-    const { getAdminById } = useAdminStore()
-    const { getContractById } = useContractStore()
+    const { getAdminById, fetchAdmins } = useAdminStore()
+    const { getContractById, fetchContracts } = useContractStore()
+    const { fetchProperties } = usePropertyStore()
     const { t } = useLanguageStore()
 
     const [admin, setAdmin] = useState(null)
     const [contract, setContract] = useState(null)
     const [loading, setLoading] = useState(true)
+    const [dataReady, setDataReady] = useState(false)
     const [previewTab, setPreviewTab] = useState('land') // 'land' or 'finance'
     const contractRef = useRef(null)
+
+    // Fetch all data on mount to ensure stores are populated
+    useEffect(() => {
+        if (user && user.role === 'super_admin') {
+            Promise.all([
+                fetchAdmins(),
+                fetchContracts(),
+                fetchProperties()
+            ]).then(() => setDataReady(true))
+        }
+    }, [user, fetchAdmins, fetchContracts, fetchProperties])
 
     useEffect(() => {
         if (!user) {
@@ -44,6 +57,8 @@ export default function AdminContractViewPage() {
             router.push('/dashboard')
             return
         }
+
+        if (!dataReady) return
 
         const adminData = getAdminById(parseInt(adminId))
         const contractData = getContractById(parseInt(contractId))
@@ -62,7 +77,7 @@ export default function AdminContractViewPage() {
         }
 
         setLoading(false)
-    }, [user, adminId, contractId, getAdminById, getContractById, router])
+    }, [user, adminId, contractId, getAdminById, getContractById, router, dataReady])
 
     const handleDownloadPDF = async () => {
         try {

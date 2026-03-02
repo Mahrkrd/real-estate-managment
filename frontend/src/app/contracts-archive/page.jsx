@@ -32,7 +32,8 @@ import {
     ArrowLeft,
     Receipt,
     Save,
-    Globe
+    Globe,
+    EyeOff
 } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import FinancialReceiptA5 from '../../components/FinancialReceiptA5'
@@ -41,7 +42,7 @@ import Pagination from '../../components/Pagination'
 export default function ContractsArchivePage() {
     const router = useRouter()
     const { user, can, canUseContractLanguage } = useAuthStore()
-    const { contracts, fetchContracts, getContracts, searchContracts, permanentlyHideContract, getTotalContractValue, getContractCount, updateContract, clearAllContracts, copyContractGroup } =
+    const { contracts, fetchContracts, getContracts, searchContracts, permanentlyHideContract, hideContract, unhideContract, getTotalContractValue, getContractCount, updateContract, clearAllContracts, copyContractGroup } =
         useContractStore()
     const { clearAllClients } = useClientStore()
     const getContractById = useContractStore(s => s.getContractById)
@@ -60,6 +61,7 @@ export default function ContractsArchivePage() {
     const [sortOrder, setSortOrder] = useState('desc')
     const [selectedContract, setSelectedContract] = useState(null)
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(null)
+    const [contractToHide, setContractToHide] = useState(null)
     const [showContractPreview, setShowContractPreview] = useState(null)
     const [previewTab, setPreviewTab] = useState('land') // 'land' or 'finance'
     const contractPreviewRef = useRef(null)
@@ -235,6 +237,53 @@ export default function ContractsArchivePage() {
             // ignore
         }
     }, [contracts, qsParams])
+
+    // Get the last visible contract ID for the current user
+    const lastContractId = useMemo(() => {
+        if (!user) return null
+        const visibleContracts = contracts.filter(c => !c.is_hidden)
+        const userContracts = user.role === 'super_admin' 
+            ? visibleContracts 
+            : visibleContracts.filter(c => String(c.createdBy) === String(user.id))
+        if (userContracts.length === 0) return null
+        // Sort by ID descending and get the first one
+        const sorted = [...userContracts].sort((a, b) => b.id - a.id)
+        return sorted[0]?.id
+    }, [contracts, user])
+
+    // Handle hiding a specific contract
+    const handleHideContract = async (contractId) => {
+        try {
+            const result = await hideContract(contractId)
+            if (result.success) {
+                alert('Contract hidden successfully! The next contract will reuse this number.')
+                setContractToHide(null)
+                // Refresh contracts to reflect changes
+                await fetchContracts()
+            } else {
+                alert(result.message || 'Failed to hide contract')
+            }
+        } catch (error) {
+            console.error('Error hiding contract:', error)
+            alert('Failed to hide contract. Please try again.')
+        }
+    }
+
+    // Handle unhiding a contract
+    const handleUnhideContract = async (contractId) => {
+        try {
+            const result = await unhideContract(contractId)
+            if (result.success) {
+                alert('Contract unhidden successfully!')
+                await fetchContracts()
+            } else {
+                alert(result.message || 'Failed to unhide contract')
+            }
+        } catch (error) {
+            console.error('Error unhiding contract:', error)
+            alert('Failed to unhide contract. Please try again.')
+        }
+    }
 
     // Get filtered and sorted contracts
     const filteredContracts = useMemo(() => {
@@ -416,29 +465,33 @@ export default function ContractsArchivePage() {
     <title>Contract #${contract.contractNumber || contract.id}</title>
     <style>
         @page {
-            size: A4 portrait; /* Keep paper vertical as requested */
+            size: A4 portrait;
             margin: 0;
         }
         * { margin:0; padding:0; box-sizing: border-box; }
-        body { 
+        html, body { 
             width: 210mm; 
             height: 297mm; 
             margin: 0; 
-            display: flex; 
-            flex-direction: column;
-            align-items: center; 
-            padding-top: 1px; 
+            padding: 0;
+            overflow: hidden;
             background: white; 
+        }
+        body {
+            display: flex; 
+            justify-content: center;
+            align-items: flex-start; 
+            padding-top: 1px; 
         }
         img { 
             width: calc(210mm - 2px); 
-            height: auto; 
+            max-height: calc(297mm - 2px);
             object-fit: contain; 
         }
     </style>
 </head>
 <body>
-    <img src="${imgData}" />
+    <img src="${imgData}" onload="setTimeout(function(){window.print();window.close()},400)" />
 </body>
 </html>
 `)
@@ -482,10 +535,12 @@ export default function ContractsArchivePage() {
         printWindow.document.close()
         printWindow.focus()
 
-        setTimeout(() => {
-            printWindow.print()
-            printWindow.close()
-        }, 500)
+        if (!isReceipt) {
+            setTimeout(() => {
+                printWindow.print()
+                printWindow.close()
+            }, 500)
+        }
     }
 
     const formatCurrency = (amount) => {
@@ -602,6 +657,18 @@ export default function ContractsArchivePage() {
                                 <Grid3X3 className="w-5 h-5" />
                             </button>
                         </div>
+
+                        {/* Hide Last Contract Button */}
+                        {filteredContracts.length > 0 && (
+                            <button
+                                onClick={() => setShowHideConfirm(true)}
+                                className="flex items-center gap-2 px-4 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-xl transition-colors"
+                                title="Hide the last contract if it was created by mistake"
+                            >
+                                <EyeOff className="w-5 h-5" />
+                                <span className="hidden md:inline">Hide Last</span>
+                            </button>
+                        )}
                     </div>
 
                     {/* Active Filters */}
@@ -1754,6 +1821,42 @@ export default function ContractsArchivePage() {
                     </div>
                 )
             }
+
+            {/* Hide Last Contract Confirmation Modal */}
+            {showHideConfirm && (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                    <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
+                        <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <EyeOff className="w-6 h-6 text-orange-600" />
+                        </div>
+                        <h3 className="text-lg font-bold text-gray-900 mb-2 text-center">
+                            Hide Last Contract?
+                        </h3>
+                        <p className="text-sm text-gray-600 text-center mb-4">
+                            This will hide the most recently created contract. The contract number will be reused for the next contract you create.
+                        </p>
+                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-6">
+                            <p className="text-xs text-blue-800 text-center">
+                                <strong>Note:</strong> Only the last created contract can be hidden. This is useful if you created a contract by mistake.
+                            </p>
+                        </div>
+                        <div className="flex gap-3">
+                            <button
+                                onClick={() => setShowHideConfirm(false)}
+                                className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-gray-700 hover:bg-gray-50 transition-colors font-medium"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleHideLastContract}
+                                className="flex-1 px-4 py-2.5 bg-orange-500 text-white rounded-xl hover:bg-orange-600 transition-colors font-medium"
+                            >
+                                Hide Contract
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Delete Confirmation Modal */}
             {

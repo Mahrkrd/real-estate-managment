@@ -17,6 +17,8 @@ import {
   ArrowRight,
   Plus,
   ChevronRight,
+  AlertTriangle,
+  Clock,
 } from 'lucide-react'
 
 export default function DashboardPage() {
@@ -114,6 +116,96 @@ export default function DashboardPage() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        {/* Account Plan Warning for Admin Users */}
+        {user?.role !== 'super_admin' && user?.days_remaining !== null && user?.days_remaining !== undefined && user?.days_remaining <= 30 && (
+          <div className={`rounded-xl p-4 flex items-start gap-3 shadow-sm ${
+            user.days_remaining <= 0
+              ? 'bg-red-50 border border-red-200'
+              : user.days_remaining <= 7
+                ? 'bg-orange-50 border border-orange-200'
+                : 'bg-yellow-50 border border-yellow-200'
+          }`}>
+            <AlertTriangle size={24} className={`flex-shrink-0 mt-0.5 ${
+              user.days_remaining <= 0 ? 'text-red-500' :
+              user.days_remaining <= 7 ? 'text-orange-500' : 'text-yellow-500'
+            }`} />
+            <div>
+              <h3 className={`font-bold text-sm ${
+                user.days_remaining <= 0 ? 'text-red-800' :
+                user.days_remaining <= 7 ? 'text-orange-800' : 'text-yellow-800'
+              }`}>
+                {user.days_remaining <= 0
+                  ? 'Your account plan has expired!'
+                  : `Your account plan expires in ${user.days_remaining} days`
+                }
+              </h3>
+              <p className={`text-xs mt-1 ${
+                user.days_remaining <= 0 ? 'text-red-600' :
+                user.days_remaining <= 7 ? 'text-orange-600' : 'text-yellow-600'
+              }`}>
+                {user.days_remaining <= 0
+                  ? 'Please contact the super admin to renew your account. Your service will be stopped until renewal.'
+                  : 'Please contact the super admin to renew your account before it expires to avoid service interruption.'
+                }
+              </p>
+              <div className="flex items-center gap-2 mt-2 text-xs text-gray-500">
+                <Clock size={12} />
+                <span>Plan: {user.account_plan === 'trial' ? '10-Day Trial' : '1-Year Plan'}</span>
+                {user.plan_expires_at && (
+                  <>
+                    <span>•</span>
+                    <span>Expires: {new Date(user.plan_expires_at).toLocaleDateString()}</span>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Super Admin: Show admins approaching expiry */}
+        {user?.role === 'super_admin' && (() => {
+          const allAdmins = getAdmins()
+          const expiringAdmins = allAdmins.filter(a =>
+            a.role !== 'super_admin' &&
+            a.days_remaining !== null && a.days_remaining !== undefined &&
+            a.days_remaining <= 30
+          )
+          if (expiringAdmins.length === 0) return null
+          return (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 shadow-sm">
+              <div className="flex items-center gap-2 mb-3">
+                <AlertTriangle size={20} className="text-amber-500" />
+                <h3 className="font-bold text-sm text-amber-800">
+                  {expiringAdmins.length} Admin{expiringAdmins.length > 1 ? 's' : ''} Approaching Plan Expiry
+                </h3>
+              </div>
+              <div className="space-y-2">
+                {expiringAdmins.map(admin => (
+                  <div key={admin.id} className={`flex items-center justify-between p-3 rounded-lg ${
+                    admin.days_remaining <= 0 ? 'bg-red-100' :
+                    admin.days_remaining <= 7 ? 'bg-orange-100' : 'bg-yellow-100'
+                  }`}>
+                    <div>
+                      <span className="font-semibold text-sm text-gray-800">{admin.name}</span>
+                      <span className="text-xs text-gray-500 ml-2">({admin.email})</span>
+                      <span className={`ml-2 text-xs font-bold px-2 py-0.5 rounded-full ${
+                        admin.account_plan === 'trial' ? 'bg-purple-100 text-purple-700' : 'bg-teal-100 text-teal-700'
+                      }`}>
+                        {admin.account_plan === 'trial' ? 'Trial' : 'Yearly'}
+                      </span>
+                    </div>
+                    <span className={`text-xs font-bold ${
+                      admin.days_remaining <= 0 ? 'text-red-700' :
+                      admin.days_remaining <= 7 ? 'text-orange-700' : 'text-yellow-700'
+                    }`}>
+                      {admin.days_remaining <= 0 ? 'EXPIRED' : `${admin.days_remaining} days left`}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )
+        })()}
         {/* Stats Grid */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Total Properties */}
