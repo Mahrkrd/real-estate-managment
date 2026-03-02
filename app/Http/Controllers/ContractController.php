@@ -19,9 +19,7 @@ class ContractController extends Controller
     {
         \Illuminate\Support\Facades\DB::statement('SET SESSION sort_buffer_size = 67108864');
         $user  = $request->user();
-        $query = Contract::with('admin', 'client', 'listing', 'landContract', 'financeContract')
-            ->where('is_hidden', false)
-            ->orderByDesc('id');
+        $query = Contract::with('admin', 'client', 'listing', 'landContract', 'financeContract')->orderByDesc('id');
 
         // Regular admins only see their own contracts
         if ($user && $user->role !== 'super_admin') {
@@ -69,31 +67,28 @@ class ContractController extends Controller
         // Auto-generate contract number if not provided (will be regenerated in transaction if needed)
         if (empty($data['contract_number'])) {
             $year = date('Y');
-            
-            // First, check if there's a hidden contract to reuse its number
-            $hiddenContract = Contract::where('is_hidden', true)
-                ->where('contract_number', 'LIKE', "CNT-{$year}-%")
+
+            // Get the absolute latest contract (including hidden ones) by contract_number
+            $latestContract = Contract::where('contract_number', 'LIKE', "CNT-{$year}-%")
                 ->orderByDesc('contract_number')
                 ->first();
-            
-            if ($hiddenContract) {
-                // Reuse the hidden contract's number and delete it
-                $data['contract_number'] = $hiddenContract->contract_number;
-                $hiddenContract->delete();
+
+            if ($latestContract && $latestContract->is_hidden) {
+                // The last contract was hidden — reuse its number
+                $data['contract_number'] = $latestContract->contract_number;
+                // Remove the hidden placeholder so the new contract takes its number
+                $latestContract->landContract()->delete();
+                $latestContract->financeContract()->delete();
+                $latestContract->delete();
             } else {
-                // Generate new contract number
-                $lastContract = Contract::where('contract_number', 'LIKE', "CNT-{$year}-%")
-                    ->orderByDesc('contract_number')
-                    ->first();
-                
+                // No hidden gap — increment from the latest contract number
                 $nextSeq = 1;
-                if ($lastContract) {
-                    $parts = explode('-', $lastContract->contract_number);
+                if ($latestContract) {
+                    $parts = explode('-', $latestContract->contract_number);
                     if (count($parts) >= 3) {
                         $nextSeq = (int)$parts[2] + 1;
                     }
                 }
-                
                 $data['contract_number'] = "CNT-{$year}-" . str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
             }
         }
@@ -173,8 +168,9 @@ class ContractController extends Controller
                             
                             // Use FOR UPDATE lock to get consistent view of last contract
                             $lastContract = Contract::where('contract_number', 'LIKE', "CNT-{$year}-%")
+                                ->where('is_hidden', false)
                                 ->lockForUpdate()
-                                ->orderByDesc('id')
+                                ->orderByDesc('contract_number')
                                 ->first();
                             
                             $nextSeq = 1;
@@ -246,36 +242,49 @@ class ContractController extends Controller
         return response()->json($contract);
     }
 
-    public function hide($id)
-    {
-        $contract = Contract::findOrFail($id);
-        
-        // Only allow hiding the last created contract
-        $latestContract = Contract::where('is_hidden', false)->orderByDesc('id')->first();
-        
-        if ($latestContract && $latestContract->id !== $contract->id) {
-            return response()->json(['message' => 'Only the last contract can be hidden'], 403);
-        }
-        
-        $contract->update(['is_hidden' => true]);
-        
-        return response()->json(['message' => 'Contract hidden successfully']);
-    }
-
-    public function unhide($id)
-    {
-        $contract = Contract::findOrFail($id);
-        $contract->update(['is_hidden' => false]);
-        
-        return response()->json(['message' => 'Contract unhidden successfully']);
-    }
-
     public function destroy($id)
     {
         $contract = Contract::findOrFail($id);
         $contract->delete();
 
         return response()->json(['message' => 'Contract deleted successfully']);
+    }
+
+    /**
+     * Soft-hide request — only the LAST contract (by contract_number) may be hidden.
+     * The contract stays in the DB with is_hidden = true.
+     */
+    public function hide(Request $request, $id)
+    {
+        $contract = Contract::findOrFail($id);
+
+        if ($contract->is_hidden) {
+            return response()->json(['message' => 'Contract is already hidden.'], 422);
+        }
+
+        // Determine the latest NON-hidden contract for this admin (by contract_number DESC)
+        $user = $request->user();
+        $query = Contract::where('is_hidden', false);
+
+        // Regular admins can only hide their own; super_admin can hide any
+        if ($user->role !== 'super_admin') {
+            $query->where('admin_id', $user->id);
+        }
+
+        $latestContract = $query->orderByDesc('contract_number')->first();
+
+        if (!$latestContract || $latestContract->id !== $contract->id) {
+            return response()->json([
+                'message' => 'Only the last created contract can be hidden.'
+            ], 403);
+        }
+
+        $contract->update(['is_hidden' => true]);
+
+        return response()->json([
+            'message' => 'Contract hidden successfully. Its number will be reused for the next contract.',
+            'contract' => $contract->load(['admin', 'client', 'listing', 'landContract', 'financeContract']),
+        ]);
     }
 
     public function summary()

@@ -17,13 +17,13 @@ class Contract extends Model
         'contract_date',
         'sale_price',
         'status',
-        'is_hidden',
         'language',
         'contract_type',
         'seller_name',
         'seller_phone',
         'buyer_name',
-        'buyer_phone'
+        'buyer_phone',
+        'is_hidden'
     ];
 
     protected $casts = [

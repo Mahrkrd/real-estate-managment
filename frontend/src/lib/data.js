@@ -732,34 +732,10 @@ export const useContractStore = create((set, get) => ({
     }
   },
 
-  hideContract: async (id) => {
-    set({ isLoading: true });
-    try {
-      await apiClient.post(`/contracts/${id}/hide`);
-      await get().fetchContracts();
-      set({ isLoading: false });
-    } catch (error) {
-      set({ error: error.message, isLoading: false });
-      throw error;
-    }
-  },
-
-  unhideContract: async (id) => {
-    set({ isLoading: true });
-    try {
-      await apiClient.post(`/contracts/${id}/unhide`);
-      await get().fetchContracts();
-      set({ isLoading: false });
-    } catch (error) {
-      set({ error: error.message, isLoading: false });
-      throw error;
-    }
-  },
-
   getContracts: (user, includeHidden = false) => {
     const { contracts } = get()
     if (!user) return []
-    const baseContracts = includeHidden ? contracts : contracts.filter(c => c.status !== 'hidden')
+    const baseContracts = includeHidden ? contracts : contracts.filter(c => !c.is_hidden && !c.isHidden)
     if (user.role === 'super_admin') return baseContracts
     return baseContracts.filter(c => String(c.createdBy) === String(user.id))
   },
@@ -800,13 +776,18 @@ export const useContractStore = create((set, get) => ({
     return results
   },
 
-  // Hide or delete contract
-  permanentlyHideContract: async (id, userId) => {
+  // Hide contract (soft-hide via API — only last contract allowed)
+  hideContract: async (id) => {
+    set({ isLoading: true });
     try {
-      await get().deleteContract(id)
-      return { success: true }
+      const result = await apiClient.post(`/contracts/${id}/hide`);
+      // Refresh contracts from server to get updated is_hidden state
+      await get().fetchContracts();
+      set({ isLoading: false });
+      return { success: true, data: result };
     } catch (error) {
-      return { success: false, message: error.message }
+      set({ error: error.message, isLoading: false });
+      return { success: false, message: error.response?.data?.message || error.message };
     }
   },
 
