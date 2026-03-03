@@ -1075,20 +1075,6 @@ export default function ListingsPage() {
                           </div>
                         </div>
 
-                        {/* Sales History - Only show when sold multiple times */}
-                        {apt.salesHistory && apt.salesHistory.length > 1 && (
-                          <div className="border-t pt-2 mb-2">
-                            <p className="text-xs font-semibold text-gray-600 mb-1">Sales History ({apt.salesHistory.length} sales)</p>
-                            {apt.salesHistory.map((sale, idx) => (
-                              <div key={idx} className="flex justify-between text-xs bg-gray-50 px-2 py-1 rounded mb-1">
-                                <span className="font-medium">{sale.owner_name}</span>
-                                <span className="text-primary font-bold">${parseFloat(sale.sold_price || 0).toLocaleString()}</span>
-                                <span className="text-gray-400">{sale.sold_date}</span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-
                         {/* Owner Info */}
                         {apt.ownerName && (
                           <div className="border-t pt-3 mt-3">

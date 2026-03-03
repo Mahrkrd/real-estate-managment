@@ -6,6 +6,7 @@ use App\Models\Admin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
+use Carbon\Carbon;
 
 class AdminController extends Controller
 {
@@ -27,6 +28,12 @@ class AdminController extends Controller
         $page    = max(1, (int) $request->get('page', 1));
         $total   = $query->count();
         $items   = (clone $query)->skip(($page - 1) * $perPage)->take($perPage)->get();
+
+        // Append computed fields
+        $items->each(function ($admin) {
+            $admin->is_expired = $admin->isPlanExpired();
+            $admin->days_remaining = $admin->daysRemaining();
+        });
 
         return response()->json([
             'data'         => $items,
@@ -63,6 +70,7 @@ class AdminController extends Controller
             'password' => 'required|string|min:8',
             'role' => ['required', Rule::in(['admin', 'super_admin'])],
             'status' => ['required', Rule::in(['active', 'inactive', 'suspended'])],
+            'account_plan' => ['sometimes', Rule::in(['trial', 'yearly'])],
             'system_language' => 'nullable|string|max:10',
             'contract_language' => 'nullable|string|max:10',
             'permissions' => 'nullable|array',
@@ -71,7 +79,24 @@ class AdminController extends Controller
         $data = $request->all();
         $data['password'] = Hash::make($data['password']);
 
+        // Set plan dates based on account_plan
+        $plan = $data['account_plan'] ?? 'yearly';
+        $data['account_plan'] = $plan;
+        $data['plan_started_at'] = now();
+        $data['is_suspended'] = false;
+
+        if ($plan === 'trial') {
+            $data['plan_expires_at'] = now()->addDays(10);
+        } else {
+            // yearly
+            $data['plan_expires_at'] = now()->addYear();
+        }
+
         $admin = Admin::create($data);
+
+        // Append computed fields
+        $admin->is_expired = $admin->isPlanExpired();
+        $admin->days_remaining = $admin->daysRemaining();
 
         return response()->json($admin, 201);
     }
@@ -79,6 +104,8 @@ class AdminController extends Controller
     public function show($id)
     {
         $admin = Admin::findOrFail($id);
+        $admin->is_expired = $admin->isPlanExpired();
+        $admin->days_remaining = $admin->daysRemaining();
         return response()->json($admin);
     }
 
@@ -93,6 +120,7 @@ class AdminController extends Controller
             'password' => 'sometimes|nullable|string|min:8',
             'role' => ['sometimes', 'required', Rule::in(['admin', 'super_admin'])],
             'status' => ['sometimes', 'required', Rule::in(['active', 'inactive', 'suspended'])],
+            'account_plan' => ['sometimes', Rule::in(['trial', 'yearly'])],
             'system_language' => 'sometimes|string|max:10',
             'contract_language' => 'sometimes|string|max:10',
             'permissions' => 'nullable|array',
@@ -103,6 +131,9 @@ class AdminController extends Controller
         }
 
         $admin->update($validated);
+
+        $admin->is_expired = $admin->isPlanExpired();
+        $admin->days_remaining = $admin->daysRemaining();
 
         return response()->json($admin);
     }
@@ -128,5 +159,72 @@ class AdminController extends Controller
         ]);
 
         return response()->json(['message' => 'Permissions updated successfully', 'admin' => $admin]);
+    }
+
+    /**
+     * Suspend an admin account (e.g. non-payment).
+     * Data is preserved, admin just can't log in.
+     */
+    public function suspend($id)
+    {
+        $admin = Admin::findOrFail($id);
+        if ($admin->role === 'super_admin') {
+            return response()->json(['message' => 'Cannot suspend a super admin.'], 403);
+        }
+
+        $admin->update([
+            'is_suspended' => true,
+            'status' => 'suspended',
+        ]);
+
+        $admin->is_expired = $admin->isPlanExpired();
+        $admin->days_remaining = $admin->daysRemaining();
+
+        return response()->json(['message' => 'Admin suspended successfully.', 'admin' => $admin]);
+    }
+
+    /**
+     * Reactivate a suspended admin account.
+     */
+    public function activate($id)
+    {
+        $admin = Admin::findOrFail($id);
+
+        $admin->update([
+            'is_suspended' => false,
+            'status' => 'active',
+        ]);
+
+        $admin->is_expired = $admin->isPlanExpired();
+        $admin->days_remaining = $admin->daysRemaining();
+
+        return response()->json(['message' => 'Admin activated successfully.', 'admin' => $admin]);
+    }
+
+    /**
+     * Upgrade an admin account plan.
+     * trial -> yearly  OR  renew yearly for another year.
+     * Preserves all existing data.
+     */
+    public function upgrade(Request $request, $id)
+    {
+        $admin = Admin::findOrFail($id);
+
+        $request->validate([
+            'plan' => ['required', Rule::in(['yearly'])],
+        ]);
+
+        $admin->update([
+            'account_plan' => 'yearly',
+            'plan_started_at' => now(),
+            'plan_expires_at' => now()->addYear(),
+            'is_suspended' => false,
+            'status' => 'active',
+        ]);
+
+        $admin->is_expired = $admin->isPlanExpired();
+        $admin->days_remaining = $admin->daysRemaining();
+
+        return response()->json(['message' => 'Admin upgraded to yearly plan successfully.', 'admin' => $admin]);
     }
 }

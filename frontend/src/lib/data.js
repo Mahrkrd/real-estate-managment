@@ -735,7 +735,7 @@ export const useContractStore = create((set, get) => ({
   getContracts: (user, includeHidden = false) => {
     const { contracts } = get()
     if (!user) return []
-    const baseContracts = includeHidden ? contracts : contracts.filter(c => c.status !== 'hidden')
+    const baseContracts = includeHidden ? contracts : contracts.filter(c => !c.is_hidden && !c.isHidden)
     if (user.role === 'super_admin') return baseContracts
     return baseContracts.filter(c => String(c.createdBy) === String(user.id))
   },
@@ -776,13 +776,18 @@ export const useContractStore = create((set, get) => ({
     return results
   },
 
-  // Hide or delete contract
-  permanentlyHideContract: async (id, userId) => {
+  // Hide contract (soft-hide via API — only last contract allowed)
+  hideContract: async (id) => {
+    set({ isLoading: true });
     try {
-      await get().deleteContract(id)
-      return { success: true }
+      const result = await apiClient.post(`/contracts/${id}/hide`);
+      // Refresh contracts from server to get updated is_hidden state
+      await get().fetchContracts();
+      set({ isLoading: false });
+      return { success: true, data: result };
     } catch (error) {
-      return { success: false, message: error.message }
+      set({ error: error.message, isLoading: false });
+      return { success: false, message: error.response?.data?.message || error.message };
     }
   },
 
@@ -888,6 +893,70 @@ export const useAdminStore = create((set, get) => ({
         admins: state.admins.filter(admin => admin.id !== id),
         isLoading: false
       }));
+    } catch (error) {
+      set({ error: error.message, isLoading: false });
+      throw error;
+    }
+  },
+
+  // Suspend admin account (data preserved, can't login)
+  suspendAdmin: async (id) => {
+    set({ isLoading: true });
+    try {
+      const response = await apiClient.post(`/admins/${id}/suspend`);
+      set(state => ({
+        admins: state.admins.map(admin => admin.id === id ? response.admin : admin),
+        isLoading: false
+      }));
+      return response;
+    } catch (error) {
+      set({ error: error.message, isLoading: false });
+      throw error;
+    }
+  },
+
+  // Activate (reactivate) a suspended admin account
+  activateAdmin: async (id) => {
+    set({ isLoading: true });
+    try {
+      const response = await apiClient.post(`/admins/${id}/activate`);
+      set(state => ({
+        admins: state.admins.map(admin => admin.id === id ? response.admin : admin),
+        isLoading: false
+      }));
+      return response;
+    } catch (error) {
+      set({ error: error.message, isLoading: false });
+      throw error;
+    }
+  },
+
+  // Upgrade admin plan (trial->yearly or renew yearly)
+  upgradeAdmin: async (id) => {
+    set({ isLoading: true });
+    try {
+      const response = await apiClient.post(`/admins/${id}/upgrade`, { plan: 'yearly' });
+      set(state => ({
+        admins: state.admins.map(admin => admin.id === id ? response.admin : admin),
+        isLoading: false
+      }));
+      return response;
+    } catch (error) {
+      set({ error: error.message, isLoading: false });
+      throw error;
+    }
+  },
+
+  // Update admin permissions
+  updateAdminPermissions: async (id, permissions) => {
+    set({ isLoading: true });
+    try {
+      const response = await apiClient.put(`/admins/${id}/permissions`, { permissions });
+      set(state => ({
+        admins: state.admins.map(admin => admin.id === id ? response.admin : admin),
+        isLoading: false
+      }));
+      return response;
     } catch (error) {
       set({ error: error.message, isLoading: false });
       throw error;

@@ -31,10 +31,30 @@ class AuthController extends Controller
             ]);
         }
 
+        // Check if account is suspended by super admin
+        if ($admin->is_suspended) {
+            throw ValidationException::withMessages([
+                'email' => ['Your account has been suspended. Please contact the super admin to reactivate.'],
+            ]);
+        }
+
+        // Check if plan has expired (for non super_admin accounts)
+        if ($admin->role !== 'super_admin' && $admin->isPlanExpired()) {
+            // Auto-set status to inactive
+            $admin->update(['status' => 'inactive']);
+            throw ValidationException::withMessages([
+                'email' => ['Your account plan has expired. Please contact the super admin to renew.'],
+            ]);
+        }
+
         $token = $admin->createToken('auth_token')->plainTextToken;
 
         // Also establish a session for SPA (cookie-based) auth as a fallback
         Auth::guard('web')->login($admin);
+
+        // Append computed fields
+        $admin->is_expired = $admin->isPlanExpired();
+        $admin->days_remaining = $admin->daysRemaining();
 
         return response()->json([
             'user' => $admin,
@@ -64,6 +84,9 @@ class AuthController extends Controller
 
     public function me(Request $request)
     {
-        return response()->json($request->user());
+        $user = $request->user();
+        $user->is_expired = $user->isPlanExpired();
+        $user->days_remaining = $user->daysRemaining();
+        return response()->json($user);
     }
 }

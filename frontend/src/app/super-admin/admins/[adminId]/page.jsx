@@ -36,7 +36,13 @@ import {
   ShoppingBag,
   TrendingUp,
   RotateCcw,
-  Clock
+  Clock,
+  X,
+  Edit2,
+  Shield,
+  Globe,
+  Layout,
+  Layers
 } from 'lucide-react'
 
 // Dynamically import map components to avoid SSR issues
@@ -63,8 +69,9 @@ export default function AdminProfilePage() {
   const adminId = parseInt(params.adminId)
 
   const { user } = useAuthStore()
-  const { getAdminById } = useAdminStore()
-  const { getProperties, getArchivedProperties, getArchiveHistory, isFavorite, getFavoriteProperties } = usePropertyStore()
+  const { getAdminById, fetchAdmins, updateAdminPermissions } = useAdminStore()
+  const { getProperties, getArchivedProperties, getArchiveHistory, isFavorite, getFavoriteProperties, fetchProperties } = usePropertyStore()
+  const { fetchContracts } = useContractStore()
   const { t } = useLanguageStore()
 
   const [admin, setAdmin] = useState(null)
@@ -76,11 +83,15 @@ export default function AdminProfilePage() {
   const [mapMarkers, setMapMarkers] = useState([])
   const [expandedArchive, setExpandedArchive] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [dataReady, setDataReady] = useState(false)
   const [viewMode, setViewMode] = useState('grid')
   const [isClient, setIsClient] = useState(false)
   const [selectedPropertyId, setSelectedPropertyId] = useState(null)
   const [galleryView, setGalleryView] = useState(null)
   const [cardImageIndices, setCardImageIndices] = useState({})
+  const [showEditPermissions, setShowEditPermissions] = useState(false)
+  const [editPermissions, setEditPermissions] = useState(null)
+  const [permissionsSaving, setPermissionsSaving] = useState(false)
   const mapRef = useRef(null)
   const markersRef = useRef({})
   const popupRefs = useRef({})
@@ -155,6 +166,43 @@ export default function AdminProfilePage() {
     setGalleryView(null)
   }
 
+  const handleEditPermissions = () => {
+    setEditPermissions(admin.permissions || {
+      pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true, favorites: true },
+      actions: { create_contracts: true, edit_contracts: true, hide_contracts: true, delete_listings: false, view_only: false },
+      systemLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true },
+      contractLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true }
+    })
+    setShowEditPermissions(true)
+  }
+
+  const toggleEditPermission = (category, key) => {
+    setEditPermissions(prev => ({
+      ...prev,
+      [category]: {
+        ...prev[category],
+        [key]: !prev[category][key]
+      }
+    }))
+  }
+
+  const handleSavePermissions = async () => {
+    setPermissionsSaving(true)
+    try {
+      await updateAdminPermissions(admin.id, editPermissions)
+      await fetchAdmins()
+      setShowEditPermissions(false)
+      // Refresh admin data
+      const updatedAdmin = getAdminById(adminId)
+      setAdmin(updatedAdmin)
+    } catch (error) {
+      console.error('Failed to update permissions:', error)
+      alert('Failed to update permissions: ' + (error.message || 'Unknown error'))
+    } finally {
+      setPermissionsSaving(false)
+    }
+  }
+
   const formatDate = (dateStr) => {
     if (!dateStr) return '-'
     const date = new Date(dateStr)
@@ -189,6 +237,17 @@ export default function AdminProfilePage() {
     }
   }, [])
 
+  // Fetch all data on mount to ensure stores are populated
+  useEffect(() => {
+    if (user && user.role === 'super_admin') {
+      Promise.all([
+        fetchAdmins(),
+        fetchProperties(),
+        fetchContracts()
+      ]).then(() => setDataReady(true))
+    }
+  }, [user, fetchAdmins, fetchProperties, fetchContracts])
+
   useEffect(() => {
     // Check if super admin
     if (!user) {
@@ -201,6 +260,8 @@ export default function AdminProfilePage() {
       return
     }
 
+    if (!dataReady) return
+
     const adminData = getAdminById(adminId)
     if (!adminData) {
       router.push('/super-admin/admins')
@@ -211,10 +272,17 @@ export default function AdminProfilePage() {
 
     const state = usePropertyStore.getState()
     const allSystemProperties = state.properties || []
-    const allSystemArchived = state.archivedProperties || []
+    
+    // Get ALL archived properties (not just this admin's) by passing super_admin context
+    const allSystemArchived = getArchivedProperties({ role: 'super_admin', id: user?.id })
 
     // 1. Strictly isolate properties added by this specific admin
-    const adminProperties = allSystemProperties.filter(p => String(p.addedBy) === String(adminData.id))
+    //    Exclude archived items and child apartments (they are nested inside buildings)
+    const adminProperties = allSystemProperties.filter(p =>
+      String(p.addedBy) === String(adminData.id) &&
+      p.listingStatus !== 'archived' &&
+      !p.parent_listing_id
+    )
     setListings(adminProperties)
 
     // 2. Strictly isolate archived properties for this specific admin
@@ -251,7 +319,7 @@ export default function AdminProfilePage() {
     setAdminContracts(isolatedContracts)
 
     setLoading(false)
-  }, [user, adminId, getAdminById, getProperties, getArchivedProperties, getFavoriteProperties, router])
+  }, [user, adminId, getAdminById, getProperties, getArchivedProperties, getFavoriteProperties, router, dataReady])
 
   if (loading) {
     return (
@@ -650,12 +718,23 @@ export default function AdminProfilePage() {
               Joined {new Date(admin.dateJoined).toLocaleDateString()}
             </p>
           </div>
-          <span className={`px-4 py-2 rounded-full text-sm font-semibold ${admin.status === 'active'
-            ? 'bg-green-100 text-green-700'
-            : 'bg-gray-100 text-gray-600'
-            }`}>
-            {admin.status === 'active' ? 'Active' : 'Inactive'}
-          </span>
+          <div className="flex flex-col gap-3 items-end">
+            <span className={`px-4 py-2 rounded-full text-sm font-semibold ${admin.status === 'active'
+              ? 'bg-green-100 text-green-700'
+              : 'bg-gray-100 text-gray-600'
+              }`}>
+              {admin.status === 'active' ? 'Active' : 'Inactive'}
+            </span>
+            {admin.role !== 'super_admin' && (
+              <button
+                onClick={handleEditPermissions}
+                className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary-600 transition-colors"
+              >
+                <Edit2 size={16} />
+                Edit Permissions
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -1261,6 +1340,180 @@ export default function AdminProfilePage() {
           </div>
         )
       })()}
+
+      {/* Edit Permissions Modal */}
+      {showEditPermissions && editPermissions && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4">
+          <div className="bg-white rounded-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto shadow-xl">
+            <div className="sticky top-0 bg-gradient-to-r from-primary to-blue-700 p-6 text-white z-10">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-xl font-bold flex items-center gap-2">
+                    <Shield size={24} />
+                    Edit Permissions for {admin.name}
+                  </h2>
+                  <p className="text-blue-100 text-sm mt-1 opacity-90">Modify access control and permissions</p>
+                </div>
+                <button
+                  onClick={() => setShowEditPermissions(false)}
+                  className="p-2 hover:bg-white/10 rounded-lg transition-colors"
+                  disabled={permissionsSaving}
+                >
+                  <X size={20} />
+                </button>
+              </div>
+            </div>
+
+            <div className="p-8">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                {/* Page Access */}
+                <div className="bg-gray-50 p-6 rounded-2xl border border-gray-100">
+                  <div className="flex items-center gap-2 mb-4 text-primary">
+                    <Layout size={18} className="font-bold" />
+                    <h4 className="font-bold">Page Access</h4>
+                  </div>
+                  <div className="space-y-3">
+                    {Object.keys(editPermissions.pages).map(page => (
+                      <label key={page} className="flex items-center group cursor-pointer">
+                        <div className="relative">
+                          <input
+                            type="checkbox"
+                            className="sr-only"
+                            checked={editPermissions.pages[page]}
+                            onChange={() => toggleEditPermission('pages', page)}
+                          />
+                          <div className={`w-10 h-5 rounded-full transition-colors ${editPermissions.pages[page] ? 'bg-primary' : 'bg-gray-300'}`} />
+                          <div className={`absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${editPermissions.pages[page] ? 'translate-x-5' : 'translate-x-0'}`} />
+                        </div>
+                        <span className="ml-3 text-sm font-medium text-gray-700 capitalize group-hover:text-primary transition-colors">{page}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Actions */}
+                <div className="bg-gray-50 p-6 rounded-2xl border border-gray-100">
+                  <div className="flex items-center gap-2 mb-4 text-emerald-600">
+                    <Shield size={18} />
+                    <h4 className="font-bold">Action Permissions</h4>
+                  </div>
+                  <div className="space-y-3">
+                    {Object.keys(editPermissions.actions).map(action => (
+                      <label key={action} className="flex items-center group cursor-pointer">
+                        <div className="relative">
+                          <input
+                            type="checkbox"
+                            className="sr-only"
+                            checked={editPermissions.actions[action]}
+                            onChange={() => toggleEditPermission('actions', action)}
+                          />
+                          <div className={`w-10 h-5 rounded-full transition-colors ${editPermissions.actions[action] ? 'bg-emerald-500' : 'bg-gray-300'}`} />
+                          <div className={`absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${editPermissions.actions[action] ? 'translate-x-5' : 'translate-x-0'}`} />
+                        </div>
+                        <span className="ml-3 text-sm font-medium text-gray-700 group-hover:text-emerald-600 transition-colors">
+                          {action.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                {/* System Language Settings */}
+                <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                  <div className="flex items-center gap-3 mb-1 text-purple-600">
+                    <div className="p-2 bg-purple-50 rounded-lg">
+                      <Globe size={20} />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-gray-900">System Interface</h4>
+                      <p className="text-[10px] text-gray-500 uppercase tracking-wider font-semibold">Dashboard languages</p>
+                    </div>
+                  </div>
+
+                  <div className="mt-6">
+                    <label className="block text-xs font-bold text-gray-400 mb-3 uppercase tracking-widest">Allowed Languages</label>
+                    <div className="grid grid-cols-2 gap-3">
+                      {Object.keys(editPermissions.systemLanguages).map(lang => (
+                        <label key={lang} className="flex items-center p-3 rounded-xl border border-gray-100 bg-gray-50/50 hover:bg-purple-50 hover:border-purple-100 cursor-pointer transition-all group">
+                          <div className="relative">
+                            <input
+                              type="checkbox"
+                              className="sr-only"
+                              checked={editPermissions.systemLanguages[lang]}
+                              onChange={() => toggleEditPermission('systemLanguages', lang)}
+                            />
+                            <div className={`w-10 h-5 rounded-full transition-colors ${editPermissions.systemLanguages[lang] ? 'bg-purple-500' : 'bg-gray-300'}`} />
+                            <div className={`absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${editPermissions.systemLanguages[lang] ? 'translate-x-5' : 'translate-x-0'}`} />
+                          </div>
+                          <span className="ml-3 text-sm font-bold text-gray-600 group-hover:text-purple-700 capitalize">{lang}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Contract Language Settings */}
+                <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm lg:col-span-2">
+                  <div className="flex items-center gap-3 mb-1 text-emerald-600">
+                    <div className="p-2 bg-emerald-50 rounded-lg">
+                      <FileText size={20} />
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-gray-900">Contract Papers</h4>
+                      <p className="text-[10px] text-gray-500 uppercase tracking-wider font-semibold">Contract print languages</p>
+                    </div>
+                  </div>
+
+                  <div className="mt-6">
+                    <label className="block text-xs font-bold text-gray-400 mb-3 uppercase tracking-widest">Allowed Languages</label>
+                    <div className="grid grid-cols-2 gap-3">
+                      {Object.keys(editPermissions.contractLanguages).map(lang => (
+                        <label key={lang} className="flex items-center p-3 rounded-xl border border-gray-100 bg-gray-50/50 hover:bg-emerald-50 hover:border-emerald-100 cursor-pointer transition-all group">
+                          <div className="relative">
+                            <input
+                              type="checkbox"
+                              className="sr-only"
+                              checked={editPermissions.contractLanguages[lang]}
+                              onChange={() => toggleEditPermission('contractLanguages', lang)}
+                            />
+                            <div className={`w-10 h-5 rounded-full transition-colors ${editPermissions.contractLanguages[lang] ? 'bg-emerald-500' : 'bg-gray-300'}`} />
+                            <div className={`absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${editPermissions.contractLanguages[lang] ? 'translate-x-5' : 'translate-x-0'}`} />
+                          </div>
+                          <span className="ml-3 text-sm font-bold text-gray-600 group-hover:text-emerald-700 capitalize">{lang}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-6 mt-6 border-t border-gray-200">
+                <button
+                  onClick={() => setShowEditPermissions(false)}
+                  className="px-6 py-3 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 transition-colors"
+                  disabled={permissionsSaving}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSavePermissions}
+                  disabled={permissionsSaving}
+                  className="px-8 py-3 bg-primary text-white rounded-xl font-bold shadow-lg shadow-primary/30 hover:shadow-xl hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:translate-y-0"
+                >
+                  {permissionsSaving ? (
+                    <div className="flex items-center gap-2">
+                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      Saving...
+                    </div>
+                  ) : (
+                    'Save Permissions'
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   )

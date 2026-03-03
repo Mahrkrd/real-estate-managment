@@ -26,6 +26,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('admins', AdminController::class)->middleware('role:super_admin');
     Route::put('admins/{id}/permissions', [AdminController::class, 'updatePermissions'])->middleware('role:super_admin');
+    Route::post('admins/{id}/suspend', [AdminController::class, 'suspend'])->middleware('role:super_admin');
+    Route::post('admins/{id}/activate', [AdminController::class, 'activate'])->middleware('role:super_admin');
+    Route::post('admins/{id}/upgrade', [AdminController::class, 'upgrade'])->middleware('role:super_admin');
     
     Route::apiResource('clients', ClientController::class);
     Route::apiResource('listings', ListingController::class);
@@ -37,6 +40,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('buildings', BuildingController::class);
     Route::post('buildings/{id}/listings', [BuildingController::class, 'addListing']);
     Route::get('contracts/summary', [ContractController::class, 'summary']);
+    Route::post('contracts/{id}/hide', [ContractController::class, 'hide']);
     Route::apiResource('contracts', ContractController::class);
     Route::apiResource('land-contracts', LandContractController::class);
     Route::apiResource('finance-contracts', FinanceContractController::class);

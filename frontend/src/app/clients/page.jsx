@@ -7,7 +7,6 @@ import {
   X, Eye, Download, Printer, FileText, User, Calendar, DollarSign, Building2,
   Search, Phone, Clock, ChevronDown, ChevronUp, Users, ArrowLeft, Filter, Globe
 } from 'lucide-react'
-import Link from 'next/link'
 import FinancialReceiptA5 from '../../components/FinancialReceiptA5'
 import Pagination from '../../components/Pagination'
 
@@ -997,11 +996,7 @@ export default function Page() {
                   </div>
 
                   {/* Actions */}
-                  <div className="px-5 py-3 border-t border-gray-100 flex items-center justify-between">
-                    <Link href={`/client-profile/${encodeURIComponent(c.id)}`}
-                      className="text-sm text-gray-500 hover:text-gray-700 transition-colors flex items-center gap-1">
-                      <User className="w-3.5 h-3.5" /> {t('navigation.dashboard')}
-                    </Link>
+                  <div className="px-5 py-3 border-t border-gray-100 flex items-center justify-end">
                     <button onClick={() => setSelectedClient(c)}
                       className="px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg hover:from-blue-600 hover:to-indigo-700 transition-colors text-sm font-medium flex items-center gap-1.5">
                       <FileText className="w-3.5 h-3.5" /> {t('actions.view')}

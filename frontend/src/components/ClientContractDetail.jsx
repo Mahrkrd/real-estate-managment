@@ -43,13 +43,15 @@ export default function ClientContractDetail({ clientId, contractId }) {
       const w = window.open('', '_blank')
 
       if (isReceipt) {
-        w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Contract #${contract.contractNumber || contract.id}</title><style>*{margin:0;padding:0;box-sizing:border-box}@page{size:210mm 148mm landscape;margin:0}html,body{width:210mm;height:148mm;overflow:hidden}body{display:flex;justify-content:center;align-items:center;padding:1px}img{width:calc(210mm - 2px);height:calc(148mm - 2px);object-fit:fill}</style></head><body><img src="${imgData}" /></body></html>`)
+        w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Contract #${contract.contractNumber || contract.id}</title><style>*{margin:0;padding:0;box-sizing:border-box}@page{size:A4 portrait;margin:0}html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden}body{display:flex;justify-content:center;align-items:flex-start;background:white}img{width:100vw;max-width:210mm;height:auto;max-height:148mm;object-fit:contain;margin:0 auto;display:block}</style></head><body><img src="${imgData}" onload="setTimeout(function(){window.print();window.close()},300)" /></body></html>`)
       } else {
         w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Contract #${contract.contractNumber || contract.id}</title><style>*{margin:0;padding:0;box-sizing:border-box}@page{size:A4;margin:0}html,body{width:210mm;height:297mm;overflow:hidden}body{display:flex;justify-content:center;align-items:center;padding:1px}img{width:calc(210mm - 2px);height:calc(297mm - 2px);object-fit:fill}</style></head><body><img src="${imgData}" /></body></html>`)
       }
 
       w.document.close()
-      setTimeout(() => { w.print(); w.close() }, 500)
+      if (!isReceipt) {
+        setTimeout(() => { w.print(); w.close() }, 500)
+      }
     } catch (e) {
       console.error(e)
       alert('Failed to print')

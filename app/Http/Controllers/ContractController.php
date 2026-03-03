@@ -67,19 +67,30 @@ class ContractController extends Controller
         // Auto-generate contract number if not provided (will be regenerated in transaction if needed)
         if (empty($data['contract_number'])) {
             $year = date('Y');
-            $lastContract = Contract::where('contract_number', 'LIKE', "CNT-{$year}-%")
-                ->orderByDesc('id')
+
+            // Get the absolute latest contract (including hidden ones) by contract_number
+            $latestContract = Contract::where('contract_number', 'LIKE', "CNT-{$year}-%")
+                ->orderByDesc('contract_number')
                 ->first();
-            
-            $nextSeq = 1;
-            if ($lastContract) {
-                $parts = explode('-', $lastContract->contract_number);
-                if (count($parts) >= 3) {
-                    $nextSeq = (int)$parts[2] + 1;
+
+            if ($latestContract && $latestContract->is_hidden) {
+                // The last contract was hidden — reuse its number
+                $data['contract_number'] = $latestContract->contract_number;
+                // Remove the hidden placeholder so the new contract takes its number
+                $latestContract->landContract()->delete();
+                $latestContract->financeContract()->delete();
+                $latestContract->delete();
+            } else {
+                // No hidden gap — increment from the latest contract number
+                $nextSeq = 1;
+                if ($latestContract) {
+                    $parts = explode('-', $latestContract->contract_number);
+                    if (count($parts) >= 3) {
+                        $nextSeq = (int)$parts[2] + 1;
+                    }
                 }
+                $data['contract_number'] = "CNT-{$year}-" . str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
             }
-            
-            $data['contract_number'] = "CNT-{$year}-" . str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
         }
 
         if (empty($data['contract_date'])) {
@@ -157,8 +168,9 @@ class ContractController extends Controller
                             
                             // Use FOR UPDATE lock to get consistent view of last contract
                             $lastContract = Contract::where('contract_number', 'LIKE', "CNT-{$year}-%")
+                                ->where('is_hidden', false)
                                 ->lockForUpdate()
-                                ->orderByDesc('id')
+                                ->orderByDesc('contract_number')
                                 ->first();
                             
                             $nextSeq = 1;
@@ -236,6 +248,43 @@ class ContractController extends Controller
         $contract->delete();
 
         return response()->json(['message' => 'Contract deleted successfully']);
+    }
+
+    /**
+     * Soft-hide request — only the LAST contract (by contract_number) may be hidden.
+     * The contract stays in the DB with is_hidden = true.
+     */
+    public function hide(Request $request, $id)
+    {
+        $contract = Contract::findOrFail($id);
+
+        if ($contract->is_hidden) {
+            return response()->json(['message' => 'Contract is already hidden.'], 422);
+        }
+
+        // Determine the latest NON-hidden contract for this admin (by contract_number DESC)
+        $user = $request->user();
+        $query = Contract::where('is_hidden', false);
+
+        // Regular admins can only hide their own; super_admin can hide any
+        if ($user->role !== 'super_admin') {
+            $query->where('admin_id', $user->id);
+        }
+
+        $latestContract = $query->orderByDesc('contract_number')->first();
+
+        if (!$latestContract || $latestContract->id !== $contract->id) {
+            return response()->json([
+                'message' => 'Only the last created contract can be hidden.'
+            ], 403);
+        }
+
+        $contract->update(['is_hidden' => true]);
+
+        return response()->json([
+            'message' => 'Contract hidden successfully. Its number will be reused for the next contract.',
+            'contract' => $contract->load(['admin', 'client', 'listing', 'landContract', 'financeContract']),
+        ]);
     }
 
     public function summary()
