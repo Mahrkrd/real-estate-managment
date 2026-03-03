@@ -310,7 +310,7 @@ export default function DashboardPage() {
                   <Building size={24} className="text-gray-400" />
                 </div>
                 <h3 className="font-medium text-gray-900 mb-1">{t('dashboard.noProperties')}</h3>
-                <p className="text-sm text-gray-500 mb-4">{t('dashboard.startAdding')}</p>
+                <p className="text-sm text-gray-500 mb-4">{t('dashboard.startAdding')}</p>x
                 <button
                   onClick={() => router.push('/map')}
                   className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white text-sm rounded-lg hover:bg-primary-700 transition-colors"
