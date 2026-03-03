@@ -602,6 +602,8 @@ export const useContractStore = create((set, get) => ({
         } : null,
         landContract: c.land_contract || c.landContract || null,
         ...((c.land_contract || c.landContract)?.contract_data || {}),
+        rentContract: c.rent_contract || c.rentContract || null,
+        ...((c.rent_contract || c.rentContract)?.contract_data || {}),
       }))
       set({ contracts: normalizedData, isLoading: false });
     } catch (error) {
@@ -635,6 +637,8 @@ export const useContractStore = create((set, get) => ({
         } : null,
         landContract: response.land_contract || response.landContract || null,
         ...((response.land_contract || response.landContract)?.contract_data || {}),
+        rentContract: response.rent_contract || response.rentContract || null,
+        ...((response.rent_contract || response.rentContract)?.contract_data || {}),
       }
       set(state => ({
         contracts: [normalized, ...state.contracts],
@@ -706,6 +710,8 @@ export const useContractStore = create((set, get) => ({
         } : null,
         landContract: response.land_contract || response.landContract || null,
         ...((response.land_contract || response.landContract)?.contract_data || {}),
+        rentContract: response.rent_contract || response.rentContract || null,
+        ...((response.rent_contract || response.rentContract)?.contract_data || {}),
       }
       set(state => ({
         contracts: state.contracts.map(c => c.id === id ? normalized : c),

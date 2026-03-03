@@ -28,6 +28,7 @@ import {
   Square,
   ShoppingBag,
   Calendar,
+  Home,
 } from 'lucide-react'
 
 export default function ListingsPage() {
@@ -293,7 +294,13 @@ export default function ListingsPage() {
   }
 
   const handleSaleClick = (property) => {
-    router.push(`/listings/sale/${property.id}`)
+    if (property.status === 'Rent') {
+      // Rent listings go to rent contract page
+      router.push(`/listings/rent/${property.id}`)
+    } else {
+      // Sale listings go to sale contract page
+      router.push(`/listings/sale/${property.id}`)
+    }
   }
 
   // Property Card Component - Clean Modern Design
@@ -447,10 +454,10 @@ export default function ListingsPage() {
                   </button>
                   <button
                     onClick={() => handleSaleClick(property)}
-                    className="p-2 text-gray-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
-                    title={t('actions.markAsSold')}
+                    className={`p-2 text-gray-500 rounded-lg transition-colors ${property.status === 'Rent' ? 'hover:text-blue-600 hover:bg-blue-50' : 'hover:text-emerald-600 hover:bg-emerald-50'}`}
+                    title={property.status === 'Rent' ? t('actions.markAsRented') || 'Mark as Rented' : t('actions.markAsSold')}
                   >
-                    <ShoppingBag size={18} />
+                    {property.status === 'Rent' ? <Home size={18} /> : <ShoppingBag size={18} />}
                   </button>
                   <button
                     onClick={() => handleDeleteProperty(property.id)}
@@ -555,8 +562,8 @@ export default function ListingsPage() {
               {property.addedBy === user?.id && !can('view_only') && (
                 <>
                   {can('create_contracts') && (
-                    <button onClick={() => handleSaleClick(property)} className="p-2 text-gray-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors">
-                      <ShoppingBag size={16} />
+                    <button onClick={() => handleSaleClick(property)} className={`p-2 text-gray-500 rounded-lg transition-colors ${property.status === 'Rent' ? 'hover:text-blue-600 hover:bg-blue-50' : 'hover:text-emerald-600 hover:bg-emerald-50'}`}>
+                      {property.status === 'Rent' ? <Home size={16} /> : <ShoppingBag size={16} />}
                     </button>
                   )}
                   {can('delete_listings') && (
@@ -1096,12 +1103,20 @@ export default function ListingsPage() {
                             <button
                               onClick={() => {
                                 setShowApartmentsModal(false)
-                                router.push(`/listings/sale/${apt.id}`)
+                                if (apt.status === 'Rent') {
+                                  router.push(`/listings/rent/${apt.id}`)
+                                } else {
+                                  router.push(`/listings/sale/${apt.id}`)
+                                }
                               }}
-                              className="w-full px-3 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-sm font-semibold hover:bg-emerald-100 transition-colors flex items-center justify-center gap-2"
+                              className={`w-full px-3 py-2 border rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2 ${
+                                apt.status === 'Rent'
+                                  ? 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                              }`}
                             >
-                              <ShoppingBag size={14} />
-                              Mark as Sold / Create Contract
+                              {apt.status === 'Rent' ? <Home size={14} /> : <ShoppingBag size={14} />}
+                              {apt.status === 'Rent' ? 'Mark as Rented / Create Contract' : 'Mark as Sold / Create Contract'}
                             </button>
                           </div>
                         )}

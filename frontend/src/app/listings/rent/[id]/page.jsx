@@ -1,0 +1,1050 @@
+'use client'
+
+import { useState, useEffect, useRef } from 'react'
+import { useRouter, useParams } from 'next/navigation'
+import { useAuthStore } from '../../../../lib/auth'
+import { usePropertyStore, useContractStore, useLanguageStore } from '../../../../lib/data'
+import { apiClient } from '../../../../lib/api'
+import {
+  ArrowLeft,
+  Printer,
+  CheckCircle2,
+  Building2,
+  Phone,
+  User,
+  Hash,
+  DollarSign,
+  FileText,
+  MapPin,
+  Bed,
+  Bath,
+  Square,
+  Download,
+  ImagePlus,
+  X,
+  Home,
+  Save,
+  Globe,
+  Calendar,
+  Clock,
+  Shield,
+} from 'lucide-react'
+
+export default function RentContractPage() {
+  const router = useRouter()
+  const params = useParams()
+  const propertyId = params.id
+  const contractRef = useRef(null)
+
+  const { user, canUseContractLanguage } = useAuthStore()
+  const { getPropertyById, archiveProperty } = usePropertyStore()
+  const { addContract, getNextContractNumber } = useContractStore()
+  const { t, language, tForLang } = useLanguageStore()
+  const [contractLang, setContractLang] = useState(language)
+
+  const [property, setProperty] = useState(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [notFound, setNotFound] = useState(false)
+  const [companyLogo, setCompanyLogo] = useState(null)
+
+  // Sync contract language with user preference or system language
+  useEffect(() => {
+    if (user?.contractLanguage) {
+      setContractLang(user.contractLanguage)
+    } else {
+      setContractLang(language)
+    }
+  }, [language, user])
+
+  const [contractData, setContractData] = useState({
+    // Company Info
+    companyName: '',
+    companyPhone1: '',
+    companyPhone2: '',
+    companyManager: '',
+    companyAddress: '',
+
+    // Contract Info
+    contractNumber: '',
+    contractDate: new Date().toISOString().split('T')[0],
+
+    // Landlord Info (Owner)
+    landlordName: '',
+    landlordPhone: '',
+
+    // Tenant Info
+    tenantName: '',
+    tenantPhone: '',
+
+    // Property Details
+    propertyType: 'House',
+    houseNumber: '',
+    sectorNumber: '',
+    sectorName: '',
+    parcelNumber: '',
+    chainNumber: '',
+    district: '',
+
+    // Rent Details
+    monthlyRent: '',
+    rentCurrency: 'Dollar',
+    rentStartDate: '',
+    rentEndDate: '',
+    rentDurationMonths: '',
+    depositAmount: '',
+    paymentMethod: 'cash',
+
+    // Signature Names
+    landlordSignatureName: '',
+    tenantSignatureName: '',
+    witness1: '',
+    witness2: '',
+
+    // Notes
+    notes: '',
+  })
+
+  useEffect(() => {
+    if (!propertyId) return
+    const numId = parseInt(propertyId, 10)
+
+    const applyProp = (prop) => {
+      setProperty(prop)
+      setNotFound(false)
+      setContractData(prev => ({
+        ...prev,
+        contractNumber: getNextContractNumber(user?.id),
+        landlordName: prop.ownerName || prop.owner_name || '',
+        landlordPhone: prop.ownerPhone || prop.owner_phone || '',
+        propertyType: prop.type || 'House',
+        houseNumber: prop.areaNumber || prop.area_number || '',
+        sectorName: prop.city || '',
+        monthlyRent: prop.price?.toString() || '',
+        rentStartDate: new Date().toISOString().split('T')[0],
+      }))
+    }
+
+    // Try from store first
+    const storeProps = getPropertyById(numId)
+    if (storeProps) {
+      applyProp(storeProps)
+      return
+    }
+
+    // Fallback: fetch from API
+    apiClient.get(`/listings/${numId}`)
+      .then(data => {
+        if (data && data.id) {
+          applyProp(data)
+        } else {
+          setNotFound(true)
+        }
+      })
+      .catch(() => setNotFound(true))
+  }, [propertyId, getPropertyById, user?.id, getNextContractNumber])
+
+  // Auto-calculate end date when start date or duration changes
+  useEffect(() => {
+    if (contractData.rentStartDate && contractData.rentDurationMonths) {
+      const start = new Date(contractData.rentStartDate)
+      const months = parseInt(contractData.rentDurationMonths) || 0
+      if (months > 0) {
+        start.setMonth(start.getMonth() + months)
+        setContractData(prev => ({
+          ...prev,
+          rentEndDate: start.toISOString().split('T')[0]
+        }))
+      }
+    }
+  }, [contractData.rentStartDate, contractData.rentDurationMonths])
+
+  const handleInputChange = (field, value) => {
+    setContractData(prev => ({ ...prev, [field]: value }))
+  }
+
+  const handleLogoUpload = (e) => {
+    const file = e.target.files[0]
+    if (file) {
+      const reader = new FileReader()
+      reader.onloadend = () => setCompanyLogo(reader.result)
+      reader.readAsDataURL(file)
+    }
+  }
+
+  const handlePrint = async () => {
+    try {
+      const html2canvas = (await import('html2canvas')).default
+      const element = contractRef.current
+      if (!element) return
+
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        useCORS: true,
+        letterRendering: true,
+        scrollY: 0,
+        scrollX: 0,
+        backgroundColor: '#ffffff',
+      })
+
+      const imgData = canvas.toDataURL('image/png')
+      const printWindow = window.open('', '_blank')
+
+      printWindow.document.write(`
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Rent Contract - ${contractData.contractNumber || ''}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        @page { size: A4; margin: 0; }
+        html, body { width: 210mm; height: 297mm; overflow: hidden; }
+        body { display: flex; justify-content: center; align-items: center; padding: 1px; }
+        img { width: calc(210mm - 2px); height: calc(297mm - 2px); object-fit: fill; }
+    </style>
+</head>
+<body>
+    <img src="${imgData}" />
+</body>
+</html>
+`)
+
+      printWindow.document.close()
+      printWindow.focus()
+      setTimeout(() => {
+        printWindow.print()
+        printWindow.close()
+      }, 500)
+    } catch (error) {
+      console.error('Print failed:', error)
+    }
+  }
+
+  const handleDownloadPDF = async () => {
+    try {
+      const html2canvas = (await import('html2canvas')).default
+      const { jsPDF } = await import('jspdf')
+      const element = contractRef.current
+      const contractNum = contractData.contractNumber || 'contract'
+      const tenantName = contractData.tenantName || 'tenant'
+      const dateStr = contractData.contractDate || new Date().toISOString().split('T')[0]
+      const filename = `RentContract_${contractNum}_${tenantName}_${dateStr}.pdf`
+
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        useCORS: true,
+        letterRendering: true,
+        scrollY: 0,
+        scrollX: 0,
+        backgroundColor: '#ffffff',
+      })
+
+      const imgData = canvas.toDataURL('image/jpeg', 0.95)
+      const pdf = new jsPDF('p', 'mm', 'a4')
+      pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297)
+      pdf.save(filename)
+    } catch (error) {
+      console.error('PDF generation failed:', error)
+      alert('PDF failed - please try again.')
+    }
+  }
+
+  const handleSubmit = async () => {
+    if (!contractData.tenantName || !contractData.tenantPhone || !contractData.monthlyRent) {
+      alert(t('contracts.messages.fillRequired') || 'Please fill all required fields')
+      return
+    }
+
+    setIsSubmitting(true)
+
+    try {
+      const numId = parseInt(propertyId, 10)
+
+      const saved = await addContract({
+        contract_number: contractData.contractNumber,
+        contract_date: contractData.contractDate,
+        contract_type: 'rent',
+        language: contractLang,
+
+        seller_name: contractData.landlordName,
+        seller_phone: contractData.landlordPhone,
+        buyer_name: contractData.tenantName,
+        buyer_phone: contractData.tenantPhone,
+
+        listing_id: numId,
+        sale_price: parseFloat(contractData.monthlyRent) || 0,
+
+        notes: contractData.notes,
+
+        // All rent form data
+        rent_details: {
+          companyName: contractData.companyName,
+          companyOwner: contractData.companyOwner,
+          companyPhone1: contractData.companyPhone1,
+          companyPhone2: contractData.companyPhone2,
+          companyManager: contractData.companyManager,
+          companyAddress: contractData.companyAddress,
+          companyLogo: companyLogo,
+          contractNumber: contractData.contractNumber,
+          contractDate: contractData.contractDate,
+          landlordName: contractData.landlordName,
+          landlordPhone: contractData.landlordPhone,
+          tenantName: contractData.tenantName,
+          tenantPhone: contractData.tenantPhone,
+          propertyType: contractData.propertyType,
+          houseNumber: contractData.houseNumber,
+          sectorNumber: contractData.sectorNumber,
+          sectorName: contractData.sectorName,
+          parcelNumber: contractData.parcelNumber,
+          chainNumber: contractData.chainNumber,
+          district: contractData.district,
+          floorNumber: contractData.floorNumber,
+          apartmentNumber: contractData.apartmentNumber,
+          monthlyRent: contractData.monthlyRent,
+          rentCurrency: contractData.rentCurrency,
+          rentStartDate: contractData.rentStartDate,
+          rentEndDate: contractData.rentEndDate,
+          rentDurationMonths: contractData.rentDurationMonths,
+          depositAmount: contractData.depositAmount,
+          paymentMethod: contractData.paymentMethod,
+          term1Details: contractData.term1Details,
+          term2Utilities: contractData.term2Utilities,
+          term3Maintenance: contractData.term3Maintenance,
+          term4Penalty: contractData.term4Penalty,
+          term5Renewal: contractData.term5Renewal,
+          landlordSignatureName: contractData.landlordSignatureName,
+          tenantSignatureName: contractData.tenantSignatureName,
+          witness1: contractData.witness1,
+          witness2: contractData.witness2,
+          notes: contractData.notes,
+        },
+      })
+
+      // Archive the property as 'rented' (backend handles listing_status = 'rented')
+      try {
+        await apiClient.put(`/listings/${numId}`, {
+          listing_status: 'rented',
+          owner_name: contractData.landlordName,
+          owner_phone: contractData.landlordPhone,
+          price: parseFloat(contractData.monthlyRent)
+        })
+      } catch (e) {
+        console.error('Failed to update listing status:', e)
+      }
+
+      router.push(`/contracts-archive?highlight=${saved.id}`)
+    } catch (err) {
+      console.error('Contract save failed:', err)
+      const msg = err?.response?.data?.message || err?.message || 'Something went wrong'
+      const errs = err?.response?.data?.errors
+      if (errs) {
+        const detail = Object.entries(errs).map(([k, v]) => `${k}: ${v.join(', ')}`).join('\n')
+        alert('Error:\n' + detail)
+      } else {
+        alert('Error: ' + msg)
+      }
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const formatDate = (dateStr) => {
+    if (!dateStr) return '___________'
+    const date = new Date(dateStr)
+    return `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()}`
+  }
+
+  const formatCurrency = (amount) => {
+    if (!amount) return '___________'
+    return Number(amount).toLocaleString()
+  }
+
+  const isFormValid = contractData.tenantName && contractData.tenantPhone && contractData.monthlyRent
+
+  // Translation helper for rent-specific labels
+  const rt = (key, fallback) => {
+    const val = t(`rentContract.${key}`)
+    return val && val !== `rentContract.${key}` ? val : fallback
+  }
+
+  const rtForLang = (lang, key, fallback, replacements = {}) => {
+    const val = tForLang(lang, `rentContract.${key}`, replacements)
+    return val && val !== `rentContract.${key}` ? val : fallback
+  }
+
+  if (notFound) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center bg-red-100 rounded-full">
+            <FileText className="w-8 h-8 text-red-600" />
+          </div>
+          <h3 className="text-lg font-semibold text-gray-900 mb-1">{t('listings.noProperties')}</h3>
+          <p className="text-gray-500 mb-4">{t('messages.noPropertiesDesc')}</p>
+          <button onClick={() => router.push('/listings')} className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-700 transition-colors">
+            {t('actions.back')}
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (!property) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">{t('messages.loading')}</p>
+        </div>
+      </div>
+    )
+  }
+
+  const dir = contractLang === 'en' ? 'ltr' : 'rtl'
+
+  return (
+    <div className="min-h-screen bg-gray-100">
+      {/* Header */}
+      <div className="shadow-lg border-b bg-gradient-to-r from-blue-600 to-indigo-700 border-blue-500/30">
+        <div className="max-w-7xl mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <button onClick={() => router.back()} className="p-2 hover:bg-white/20 rounded-lg transition-colors">
+                <ArrowLeft className="w-5 h-5 text-white" />
+              </button>
+              <div>
+                <h1 className="text-xl font-bold text-white flex items-center gap-2">
+                  <Home className="w-5 h-5" />
+                  {rt('title', 'Rent Contract')}
+                </h1>
+                <div className="flex items-center gap-2 mt-1">
+                  <p className="text-blue-100 text-sm">
+                    {property.title} &bull; ${property.price?.toLocaleString()}/mo
+                  </p>
+                  <div className="h-3 w-[1px] bg-white/20 mx-1"></div>
+                  {/* Language Selector */}
+                  <div className="flex items-center gap-1.5 bg-blue-800/50 p-1 rounded-lg border border-blue-500/30">
+                    <Globe className="w-3 h-3 text-blue-200 ml-1" />
+                    {[
+                      { code: 'badini', name: 'Badini' },
+                      { code: 'sorani', name: 'Sorani' },
+                      { code: 'en', name: 'EN' },
+                      { code: 'ar', name: 'AR' },
+                      { code: 'tr', name: 'TR' }
+                    ].filter(l => canUseContractLanguage(l.code)).map((lang) => (
+                      <button
+                        key={lang.code}
+                        onClick={() => setContractLang(lang.code)}
+                        className={`px-2 py-0.5 text-[10px] font-bold rounded transition-all ${contractLang === lang.code
+                          ? 'bg-white text-blue-700 shadow-sm'
+                          : 'text-blue-100 hover:bg-white/10'
+                        }`}
+                      >
+                        {lang.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 sm:gap-3">
+              <button
+                onClick={handleDownloadPDF}
+                disabled={!isFormValid}
+                className="px-3 sm:px-4 py-2 border border-white/30 text-white rounded-lg hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                title="Download PDF"
+              >
+                <Download className="w-4 h-4" />
+                <span className="hidden sm:inline">PDF</span>
+              </button>
+              <button
+                onClick={handlePrint}
+                disabled={!isFormValid}
+                className="px-3 sm:px-4 py-2 border border-white/30 text-white rounded-lg hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
+                title="Print Contract"
+              >
+                <Printer className="w-4 h-4" />
+                <span className="hidden sm:inline">{t('contracts.print') || 'Print'}</span>
+              </button>
+              <button
+                onClick={handleSubmit}
+                disabled={!isFormValid || isSubmitting}
+                className="px-4 sm:px-5 py-2 bg-white text-blue-700 rounded-lg hover:bg-blue-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium flex items-center gap-2"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                {isSubmitting ? (t('actions.loading') || 'Loading...') : rt('completeRent', 'Complete Rent')}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content - Split Layout */}
+      <div className="max-w-7xl mx-auto px-4 py-6 animate-in fade-in slide-in-from-left-4 duration-500">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+          {/* Left Side - Form */}
+          <div className="space-y-5">
+            <div className="bg-white rounded-2xl shadow-sm p-6 sticky top-6">
+              <h2 className="text-lg font-semibold text-gray-900 mb-5 flex items-center gap-2">
+                <FileText className="w-5 h-5 text-blue-600" />
+                {rt('contractDetails', 'Rent Contract Details')}
+              </h2>
+
+              {/* Property Preview Card */}
+              <div className="bg-blue-50 rounded-xl p-4 mb-6 flex gap-4 border border-blue-100">
+                {property.images?.[0] && (
+                  <img src={property.images[0]} alt={property.title} className="w-20 h-20 rounded-lg object-cover" />
+                )}
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-medium text-gray-900 truncate">{property.title}</h3>
+                  <div className="flex items-center gap-1 text-sm text-gray-500 mt-1">
+                    <MapPin size={12} />
+                    <span>{property.city}</span>
+                  </div>
+                  <div className="flex items-center gap-3 mt-2 text-xs text-gray-600">
+                    <span className="flex items-center gap-1"><Bed size={12} /> {property.bedrooms}</span>
+                    <span className="flex items-center gap-1"><Bath size={12} /> {property.bathrooms}</span>
+                    <span className="flex items-center gap-1"><Square size={12} /> {property.area}m&sup2;</span>
+                  </div>
+                  <div className="mt-2">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700">
+                      <Home size={10} /> {t('listings.forRent') || 'For Rent'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Contract Info */}
+              <div className="space-y-5">
+                {/* Company Info */}
+                <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-4 border border-blue-100">
+                  <h4 className="text-sm font-semibold text-blue-700 mb-3 flex items-center gap-2">
+                    <Building2 className="w-4 h-4" />
+                    {t('contracts.companyInfo')}
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.companyName')}</label>
+                      <input type="text" value={contractData.companyName} onChange={(e) => handleInputChange('companyName', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white text-sm text-right"
+                        dir={contractLang === 'en' ? 'ltr' : 'rtl'} placeholder={t('contracts.companyName')} />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.phone')} 1</label>
+                      <input type="tel" value={contractData.companyPhone1} onChange={(e) => handleInputChange('companyPhone1', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white text-sm"
+                        placeholder="0751 744 7374" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.phone')} 2</label>
+                      <input type="tel" value={contractData.companyPhone2} onChange={(e) => handleInputChange('companyPhone2', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white text-sm"
+                        placeholder="0750 429 5601" />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.companyManager')}</label>
+                      <input type="text" value={contractData.companyManager} onChange={(e) => handleInputChange('companyManager', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white text-sm text-right"
+                        dir="rtl" placeholder={t('contracts.companyManager')} />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.address')}</label>
+                      <input type="text" value={contractData.companyAddress} onChange={(e) => handleInputChange('companyAddress', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white text-sm text-right"
+                        dir="rtl" placeholder="دەهوك - قەسارا" />
+                    </div>
+                    {/* Logo Upload */}
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.logo')}</label>
+                      {companyLogo ? (
+                        <div className="flex items-center gap-3">
+                          <img src={companyLogo} alt="Logo" className="w-16 h-16 object-contain rounded-lg border border-gray-200" />
+                          <button type="button" onClick={() => setCompanyLogo(null)} className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition-colors" title={t('actions.remove')}>
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ) : (
+                        <label className="flex items-center justify-center gap-2 w-full px-3 py-3 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-blue-400 hover:bg-blue-50/30 transition-colors">
+                          <ImagePlus className="w-5 h-5 text-gray-400" />
+                          <span className="text-sm text-gray-500">{t('contracts.pickLogo')}</span>
+                          <input type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
+                        </label>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Contract Number & Date */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.receiptNo')}</label>
+                    <input type="text" value={contractData.contractNumber} readOnly
+                      className="w-full px-3 py-2.5 border border-gray-200 rounded-xl bg-gray-50 text-gray-700 cursor-not-allowed outline-none text-sm font-mono" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.date')}</label>
+                    <input type="date" value={contractData.contractDate} onChange={(e) => handleInputChange('contractDate', e.target.value)}
+                      className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all text-sm" />
+                  </div>
+                </div>
+
+                {/* Landlord (Owner) */}
+                <div className="bg-blue-50 rounded-xl p-4 border border-blue-100">
+                  <h4 className="text-sm font-semibold text-blue-700 mb-3 flex items-center gap-2">
+                    <User className="w-4 h-4" />
+                    {rt('landlord', 'Landlord (Owner)')}
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('user.name')} *</label>
+                      <input type="text" value={contractData.landlordName} onChange={(e) => handleInputChange('landlordName', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white text-sm"
+                        placeholder={t('user.name')} />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.phone')}</label>
+                      <input type="tel" value={contractData.landlordPhone} onChange={(e) => handleInputChange('landlordPhone', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white text-sm"
+                        placeholder="+964 750 000 0000" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Tenant */}
+                <div className="bg-indigo-50 rounded-xl p-4 border border-indigo-100">
+                  <h4 className="text-sm font-semibold text-indigo-700 mb-3 flex items-center gap-2">
+                    <User className="w-4 h-4" />
+                    {rt('tenant', 'Tenant')} *
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('user.name')} *</label>
+                      <input type="text" value={contractData.tenantName} onChange={(e) => handleInputChange('tenantName', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white text-sm"
+                        placeholder={t('user.name')} required />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.phone')} *</label>
+                      <input type="tel" value={contractData.tenantPhone} onChange={(e) => handleInputChange('tenantPhone', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white text-sm"
+                        placeholder="+964 750 000 0000" required />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Property Details */}
+                <div className="bg-amber-50 rounded-xl p-4 border border-amber-100">
+                  <h4 className="text-sm font-semibold text-amber-700 mb-3 flex items-center gap-2">
+                    <Building2 className="w-4 h-4" />
+                    {t('contracts.propertyInfo')}
+                  </h4>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('property.type')}</label>
+                      <select value={contractData.propertyType} onChange={(e) => handleInputChange('propertyType', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none bg-white text-sm">
+                        <option value="House">{t('property.house')}</option>
+                        <option value="Villa">{t('property.villa')}</option>
+                        <option value="Building">{t('property.building') || 'Building'}</option>
+                        <option value="Apartment">{t('property.apartment')}</option>
+                        <option value="Shop">{rt('shop', 'Shop')}</option>
+                        <option value="Office">{rt('office', 'Office')}</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.houseNo')}</label>
+                      <input type="text" value={contractData.houseNumber} onChange={(e) => handleInputChange('houseNumber', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.chainNo')}</label>
+                      <input type="text" value={contractData.chainNumber} onChange={(e) => handleInputChange('chainNumber', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.district')}</label>
+                      <input type="text" value={contractData.district} onChange={(e) => handleInputChange('district', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.parcelNo')}</label>
+                      <input type="text" value={contractData.parcelNumber} onChange={(e) => handleInputChange('parcelNumber', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.sectorNo')}</label>
+                      <input type="text" value={contractData.sectorNumber} onChange={(e) => handleInputChange('sectorNumber', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm" />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.sectorName')}</label>
+                      <input type="text" value={contractData.sectorName} onChange={(e) => handleInputChange('sectorName', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Rent Details */}
+                <div className="bg-teal-50 rounded-xl p-4 border border-teal-100">
+                  <h4 className="text-sm font-semibold text-teal-700 mb-3 flex items-center gap-2">
+                    <DollarSign className="w-4 h-4" />
+                    {rt('rentDetails', 'Rent Details')}
+                  </h4>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{rt('monthlyRent', 'Monthly Rent')} *</label>
+                      <input type="number" value={contractData.monthlyRent} onChange={(e) => handleInputChange('monthlyRent', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none bg-white text-sm" required />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.currency')}</label>
+                      <select value={contractData.rentCurrency} onChange={(e) => handleInputChange('rentCurrency', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none bg-white text-sm">
+                        <option value="Dollar">{t('contracts.dollar')}</option>
+                        <option value="Dinar">{t('contracts.dinar')}</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{rt('deposit', 'Security Deposit')}</label>
+                      <input type="number" value={contractData.depositAmount} onChange={(e) => handleInputChange('depositAmount', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none bg-white text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{rt('startDate', 'Start Date')}</label>
+                      <input type="date" value={contractData.rentStartDate} onChange={(e) => handleInputChange('rentStartDate', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none bg-white text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{rt('duration', 'Duration (Months)')}</label>
+                      <input type="number" value={contractData.rentDurationMonths} onChange={(e) => handleInputChange('rentDurationMonths', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none bg-white text-sm"
+                        placeholder="12" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{rt('endDate', 'End Date')}</label>
+                      <input type="date" value={contractData.rentEndDate} onChange={(e) => handleInputChange('rentEndDate', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-gray-50 outline-none text-sm" readOnly />
+                    </div>
+                    <div className="sm:col-span-3">
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{rt('paymentMethod', 'Payment Method')}</label>
+                      <div className="flex gap-4 bg-white p-3 rounded-lg border border-teal-200">
+                        {['cash', 'bank', 'check'].map(method => (
+                          <label key={method} className="flex items-center gap-2 cursor-pointer">
+                            <input type="radio" name="paymentMethod" value={method} checked={contractData.paymentMethod === method}
+                              onChange={(e) => handleInputChange('paymentMethod', e.target.value)} className="w-4 h-4 text-teal-600" />
+                            <span className="text-sm capitalize">{rt(`method_${method}`, method === 'cash' ? 'Cash' : method === 'bank' ? 'Bank Transfer' : 'Check')}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Signatures */}
+                <div className="bg-indigo-50 rounded-xl p-4 border border-indigo-100">
+                  <h4 className="text-sm font-semibold text-indigo-700 mb-3 flex items-center gap-2">
+                    <User className="w-4 h-4" />
+                    {t('contracts.signatures')}
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{rt('landlordSig', 'Landlord Signature')}</label>
+                      <input type="text" value={contractData.landlordSignatureName} onChange={(e) => handleInputChange('landlordSignatureName', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white text-sm"
+                        placeholder="ناڤ و نیشانەی خاوەنخانوو..." dir="rtl" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{rt('tenantSig', 'Tenant Signature')}</label>
+                      <input type="text" value={contractData.tenantSignatureName} onChange={(e) => handleInputChange('tenantSignatureName', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white text-sm"
+                        placeholder="ناڤ و نیشانەی کرێچی..." dir="rtl" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.witness1')}</label>
+                      <input type="text" value={contractData.witness1} onChange={(e) => handleInputChange('witness1', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white text-sm"
+                        placeholder="ناڤێ شاهیدی یەکەم..." dir="rtl" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.witness2')}</label>
+                      <input type="text" value={contractData.witness2} onChange={(e) => handleInputChange('witness2', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white text-sm"
+                        placeholder="ناڤێ شاهیدی دووەم..." dir="rtl" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Notes */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.notes')}</label>
+                  <textarea value={contractData.notes} onChange={(e) => handleInputChange('notes', e.target.value)}
+                    rows={3} className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none resize-none text-sm"
+                    placeholder="هەر مەرجەکێ دی..." dir={contractLang === 'en' ? 'ltr' : 'rtl'} />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Side - Preview */}
+          <div className="lg:sticky lg:top-6 lg:self-start">
+            <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
+              <div className="bg-gray-50 px-6 py-3 border-b flex items-center justify-between">
+                <h2 className="font-semibold text-gray-700 flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-blue-600" />
+                  {t('contracts.previewTitle')}
+                </h2>
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-1.5 bg-white border border-gray-200 rounded-lg px-2 py-1 shadow-sm">
+                    <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{t('contracts.paperLanguage')}:</span>
+                    <select value={contractLang} onChange={(e) => setContractLang(e.target.value)}
+                      className="text-xs font-bold text-primary focus:outline-none bg-transparent cursor-pointer">
+                      <option value="badini">Badini</option>
+                      <option value="sorani">Sorani</option>
+                      <option value="en">English</option>
+                      <option value="ar">Arabic</option>
+                      <option value="tr">Turkish</option>
+                    </select>
+                  </div>
+                  <span className="text-xs text-gray-500">{t('contracts.livePreview')}</span>
+                </div>
+              </div>
+
+              <div className="p-4 max-h-[calc(100vh-200px)] overflow-y-auto">
+                {/* Contract Preview - A4 Page Design */}
+                <div ref={contractRef} className="bg-white border border-gray-300 overflow-hidden shadow-sm" style={{ width: '210mm', height: '297mm', maxHeight: '297mm', overflow: 'hidden' }}>
+                  <div className="contract-preview p-[10mm]"
+                    style={{ position: 'relative', fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif", fontSize: '9.5pt', lineHeight: 1.45, color: '#0f172a', width: '210mm', height: '297mm', overflow: 'hidden', fontWeight: 600 }}>
+
+                    {/* Header */}
+                    <div className="bg-white text-black border-b-2 border-black" dir={dir}>
+                      <div className="py-3">
+                        <div className="flex items-center justify-between">
+                          {/* Right Side - Company Info */}
+                          <div className="flex-1 text-right">
+                            <div className="flex items-center gap-1.5 mb-1">
+                              <span className="text-[9.5pt] font-bold text-blue-900">{contractData.companyName || tForLang(contractLang, 'contracts.companyName')}</span>
+                            </div>
+                            <p className="text-[9.5pt] text-black font-medium mt-0.5">{rtForLang(contractLang, 'subtitle', 'For Buying, Selling and Renting Real Estate')}</p>
+                            <p className="text-[9.5pt] text-black mt-0.5">{tForLang(contractLang, 'contracts.template.manager')} <span className="text-blue-900 font-bold">{contractData.companyManager || tForLang(contractLang, 'contracts.companyManager')}</span></p>
+                          </div>
+
+                          {/* Center - Logo */}
+                          <div className="flex-shrink-0 mx-6">
+                            {companyLogo ? (
+                              <div style={{ width: '60pt', height: '60pt' }} className="overflow-hidden bg-white flex items-center justify-center">
+                                <img src={companyLogo} alt="Logo" className="w-full h-full object-contain" />
+                              </div>
+                            ) : (
+                              <div style={{ width: '60pt', height: '60pt' }} className="border border-gray-300 flex items-center justify-center bg-gray-50">
+                                <div className="text-center"><p className="text-[9.5pt] text-gray-400">Logo</p></div>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Left Side - Phone Numbers */}
+                          <div className="flex-1 text-left">
+                            <div className="text-blue-900 font-bold text-sm tracking-wide font-mono leading-tight mb-1">{contractData.companyPhone1 || ''}</div>
+                            <div className="text-blue-900 font-bold text-sm tracking-wide font-mono leading-tight mb-1">{contractData.companyPhone2 || ''}</div>
+                            <div className="text-blue-900 text-[9.5pt] mt-1 font-medium">{contractData.companyAddress || tForLang(contractLang, 'contracts.address')}</div>
+                            <div className="text-blue-900 text-[9.5pt] mt-0.5 font-mono">{contractData.contractNumber || ''}</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Contract Title */}
+                    <div className="pt-3 pb-2 text-center" dir={dir}>
+                      <h2 className="text-[14pt] font-bold text-blue-900 mb-1">{rtForLang(contractLang, 'contractTitle', 'RENT CONTRACT')}</h2>
+                      <div className="flex justify-between items-center text-sm font-medium mt-2">
+                        <div className="flex items-center gap-1">
+                          <span>{tForLang(contractLang, 'contracts.template.date')}</span>
+                          <span className="border-b border-gray-400 px-1 min-w-[15pt] text-center text-blue-900 font-bold">{contractData.contractDate ? new Date(contractData.contractDate).getDate() : '....'}</span>
+                          <span>/</span>
+                          <span className="border-b border-gray-400 px-1 min-w-[15pt] text-center text-blue-900 font-bold">{contractData.contractDate ? new Date(contractData.contractDate).getMonth() + 1 : '....'}</span>
+                          <span>/</span>
+                          <span className="text-blue-900 font-bold">{contractData.contractDate ? new Date(contractData.contractDate).getFullYear() : '....'}</span>
+                        </div>
+                        {/* Payment Method Checkboxes */}
+                        <div className="flex gap-3 text-xs">
+                          {['cash', 'bank', 'check'].map(m => (
+                            <label key={m} className="flex items-center gap-1">
+                              <input type="checkbox" checked={contractData.paymentMethod === m} readOnly className="w-3.5 h-3.5 accent-black" />
+                              <span className="font-medium capitalize">{m === 'cash' ? rtForLang(contractLang, 'method_cash', 'Cash') : m === 'bank' ? rtForLang(contractLang, 'method_bank', 'Bank') : rtForLang(contractLang, 'method_check', 'Check')}</span>
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Main Content */}
+                    <div className="py-2 text-[9.5pt] leading-relaxed" dir={dir}>
+
+                      {/* Landlord Info Row */}
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="font-bold text-sm">{rtForLang(contractLang, 'landlord', 'Landlord')} :</span>
+                        <span className="flex-1 border-b border-dotted border-gray-500 min-h-[13.5pt] px-1 text-blue-900 font-bold text-sm">{contractData.landlordName || '............................................................'}</span>
+                        <span className="font-medium">{tForLang(contractLang, 'contracts.phone')} :</span>
+                        <span className="w-32 border-b border-dotted border-gray-500 px-1 text-left text-blue-900 font-bold" dir="ltr">{contractData.landlordPhone || '..........................'}</span>
+                      </div>
+
+                      {/* Tenant Info Row */}
+                      <div className="flex items-center gap-2 mb-3">
+                        <span className="font-bold text-sm">{rtForLang(contractLang, 'tenant', 'Tenant')} :</span>
+                        <span className="flex-1 border-b border-dotted border-gray-500 min-h-[13.5pt] px-1 mr-4 text-blue-900 font-bold text-sm">{contractData.tenantName || '............................................................'}</span>
+                        <span className="font-medium">{tForLang(contractLang, 'contracts.phone')} :</span>
+                        <span className="w-32 border-b border-dotted border-gray-500 px-1 text-left text-blue-900 font-bold" dir="ltr">{contractData.tenantPhone || '..........................'}</span>
+                      </div>
+
+                      {/* Agreement Notice */}
+                      <div className="text-[11pt] text-gray-600 mb-3 leading-tight">
+                        {rtForLang(contractLang, 'agreementNotice', 'Both parties agreed on this rental contract according to the following terms:')}
+                      </div>
+
+                      {/* Property Details Table */}
+                      <div className="mb-2">
+                        <p className="text-[9.5pt] font-medium mb-2">
+                          {rtForLang(contractLang, 'propertyClause', '1. The landlord confirms that the property described below has been rented to the tenant.')}
+                        </p>
+                        <div className="border border-gray-400">
+                          <table className="w-full text-[9.5pt] border-collapse">
+                            <thead className="bg-gray-100">
+                              <tr>
+                                <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.type')}</th>
+                                <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.houseNo')}</th>
+                                <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.chain')}</th>
+                                <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.district')}</th>
+                                <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.parcel')}</th>
+                                <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.sectorNo')}</th>
+                                <th className="pb-3 pt-0 px-1 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.sectorName')}</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              <tr className="border-t border-gray-400 text-blue-900 font-bold">
+                                <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center">{contractData.propertyType || '............'}</td>
+                                <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center" dir="ltr">{contractData.houseNumber || '............'}</td>
+                                <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center" dir="ltr">{contractData.chainNumber || '............'}</td>
+                                <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center">{contractData.district || '............'}</td>
+                                <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center" dir="ltr">{contractData.parcelNumber || '............'}</td>
+                                <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center" dir="ltr">{contractData.sectorNumber || '............'}</td>
+                                <td className="pb-3 pt-0 px-1 text-center">{contractData.sectorName || '............'}</td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+
+                      {/* Rent Details Box */}
+                      <div className="border border-gray-400 rounded p-2 mb-2 bg-blue-50/30">
+                        <div className="grid grid-cols-3 gap-2 text-[9.5pt]">
+                          <div className="flex items-center gap-1">
+                            <span className="font-bold">{rtForLang(contractLang, 'monthlyRent', 'Monthly Rent')}:</span>
+                            <span className="text-blue-900 font-bold">{contractData.monthlyRent ? formatCurrency(contractData.monthlyRent) : '............'}</span>
+                            <span className="text-[8pt] text-gray-600">{contractData.rentCurrency === 'Dinar' ? tForLang(contractLang, 'contracts.dinar') : tForLang(contractLang, 'contracts.dollar')}</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <span className="font-bold">{rtForLang(contractLang, 'deposit', 'Deposit')}:</span>
+                            <span className="text-blue-900 font-bold">{contractData.depositAmount ? formatCurrency(contractData.depositAmount) : '............'}</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <span className="font-bold">{rtForLang(contractLang, 'duration', 'Duration')}:</span>
+                            <span className="text-blue-900 font-bold">{contractData.rentDurationMonths || '....'} {rtForLang(contractLang, 'months', 'months')}</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <span className="font-bold">{rtForLang(contractLang, 'from', 'From')}:</span>
+                            <span className="text-blue-900 font-bold">{contractData.rentStartDate ? formatDate(contractData.rentStartDate) : '../../....'}</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <span className="font-bold">{rtForLang(contractLang, 'to', 'To')}:</span>
+                            <span className="text-blue-900 font-bold">{contractData.rentEndDate ? formatDate(contractData.rentEndDate) : '../../....'}</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <span className="font-bold">{rtForLang(contractLang, 'paymentMethod', 'Payment')}:</span>
+                            <span className="text-blue-900 font-bold capitalize">{contractData.paymentMethod}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Contract Terms */}
+                      <div className="text-[9.5pt] leading-[1.6] space-y-1 mb-2">
+                        <p>{rtForLang(contractLang, 'term2', '2. The monthly rent is agreed upon as {amount} {currency}, to be paid at the beginning of each month.', { amount: contractData.monthlyRent ? formatCurrency(contractData.monthlyRent) : '................', currency: contractData.rentCurrency === 'Dinar' ? tForLang(contractLang, 'contracts.dinar') : tForLang(contractLang, 'contracts.dollar') })}</p>
+
+                        <p>{rtForLang(contractLang, 'term3', '3. The tenant has paid a security deposit of {deposit} which will be returned at the end of the contract period provided the property is in good condition.', { deposit: contractData.depositAmount ? formatCurrency(contractData.depositAmount) : '................' })}</p>
+
+                        <p>{rtForLang(contractLang, 'term4', '4. The rental period starts from {start} and ends on {end}.', { start: contractData.rentStartDate ? formatDate(contractData.rentStartDate) : '../../....', end: contractData.rentEndDate ? formatDate(contractData.rentEndDate) : '../../....' })}</p>
+
+                        {contractData.term1Details && (
+                          <p>{rtForLang(contractLang, 'term5_special', '5. Special conditions: {details}', { details: contractData.term1Details })}</p>
+                        )}
+
+                        {contractData.term2Utilities && (
+                          <p>{rtForLang(contractLang, 'term6_utilities', '6. Utilities responsibility: {details}', { details: contractData.term2Utilities })}</p>
+                        )}
+
+                        {contractData.term3Maintenance && (
+                          <p>{rtForLang(contractLang, 'term7_maintenance', '7. Maintenance terms: {details}', { details: contractData.term3Maintenance })}</p>
+                        )}
+
+                        {contractData.term4Penalty && (
+                          <p>{rtForLang(contractLang, 'term8_penalty', '8. Early termination: {details}', { details: contractData.term4Penalty })}</p>
+                        )}
+
+                        {contractData.term5Renewal && (
+                          <p>{rtForLang(contractLang, 'term9_renewal', '9. Renewal conditions: {details}', { details: contractData.term5Renewal })}</p>
+                        )}
+                      </div>
+
+                      {/* Important Notice */}
+                      <div className="text-[9.5pt] mb-1 p-1 pb-2 bg-gray-50 border border-gray-300 rounded flex justify-center flex-col">
+                        <div className="flex gap-1 -mt-2">
+                          <span className="font-bold text-black">{tForLang(contractLang, 'contracts.template.noteLabel')}</span>
+                          <span className="text-gray-700">{rtForLang(contractLang, 'validityNote', 'This contract is valid for the specified rental period. Any extension must be agreed upon by both parties in writing.')}</span>
+                        </div>
+                      </div>
+
+                      {/* Additional Notes */}
+                      {contractData.notes && (
+                        <div className="text-[9.5pt] mb-2 p-2.5 pt-1 bg-gray-50 border border-gray-300 rounded">
+                          <div className="-mt-2">
+                            <div className="font-bold text-black mb-1">{tForLang(contractLang, 'contracts.template.noteLabel')}</div>
+                            <pre className="text-gray-700 font-sans text-[9.5pt] whitespace-pre-wrap break-words leading-[1.5em] h-[4em] overflow-hidden block">{contractData.notes}</pre>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Signatures Section */}
+                      <table className="w-full mt-4 text-[9.5pt] border-collapse table-fixed" dir={dir}>
+                        <tbody>
+                          <tr>
+                            <td className="w-1/4 text-right align-top px-2 break-words">
+                              <p className="font-bold mb-1">{rtForLang(contractLang, 'landlordSig', 'Landlord Name & Signature')}</p>
+                              <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{contractData.landlordSignatureName || ''}</p>
+                            </td>
+                            <td className="w-1/4 text-center align-top px-2 break-words">
+                              <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.template.witness1Sig')}</p>
+                              <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{contractData.witness1 || ''}</p>
+                            </td>
+                            <td className="w-1/4 text-center align-top px-2 break-words">
+                              <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.template.witness2Sig')}</p>
+                              <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{contractData.witness2 || ''}</p>
+                            </td>
+                            <td className="w-1/4 text-left align-top px-2 break-words">
+                              <p className="font-bold mb-1">{rtForLang(contractLang, 'tenantSig', 'Tenant Name & Signature')}</p>
+                              <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{contractData.tenantSignatureName || ''}</p>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

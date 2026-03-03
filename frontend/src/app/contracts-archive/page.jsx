@@ -15,7 +15,6 @@ import {
     Filter,
     Download,
     Eye,
-    Trash2,
     Plus,
     X,
     ChevronDown,
@@ -23,7 +22,6 @@ import {
     Clock,
     TrendingUp,
     FileCheck,
-    AlertCircle,
     CheckCircle2,
     Grid3X3,
     List,
@@ -34,6 +32,7 @@ import {
     Save,
     Globe
 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import FinancialReceiptA5 from '../../components/FinancialReceiptA5'
 import Pagination from '../../components/Pagination'
@@ -41,7 +40,7 @@ import Pagination from '../../components/Pagination'
 export default function ContractsArchivePage() {
     const router = useRouter()
     const { user, can, canUseContractLanguage } = useAuthStore()
-    const { contracts, fetchContracts, getContracts, searchContracts, hideContract, getTotalContractValue, getContractCount, updateContract, clearAllContracts, copyContractGroup } =
+    const { contracts, fetchContracts, getContracts, searchContracts, deleteContract, getTotalContractValue, getContractCount, updateContract, clearAllContracts, copyContractGroup } =
         useContractStore()
     const { clearAllClients } = useClientStore()
     const getContractById = useContractStore(s => s.getContractById)
@@ -59,7 +58,7 @@ export default function ContractsArchivePage() {
     const [sortBy, setSortBy] = useState('date') // 'date', 'seller', 'price'
     const [sortOrder, setSortOrder] = useState('desc')
     const [selectedContract, setSelectedContract] = useState(null)
-    const [showDeleteConfirm, setShowDeleteConfirm] = useState(null)
+    const [showPermanentDeleteConfirm, setShowPermanentDeleteConfirm] = useState(null)
     const [showContractPreview, setShowContractPreview] = useState(null)
     const [previewTab, setPreviewTab] = useState('land') // 'land' or 'finance'
     const contractPreviewRef = useRef(null)
@@ -300,7 +299,7 @@ export default function ContractsArchivePage() {
         return dir === 'rtl' ? 'right' : 'left'
     }
 
-    // Find the latest active (non-hidden) contract number for each creator to restrict hiding
+    // Find the latest active (non-hidden) contract number per admin to restrict deleting
     const maxActiveNumsPerUser = useMemo(() => {
         const map = {}
         contracts.forEach(c => {
@@ -314,17 +313,29 @@ export default function ContractsArchivePage() {
         return map
     }, [contracts])
 
-    const handleConfirmHide = async (contractId) => {
+    const handleConfirmDelete = async (contractId) => {
         if (!user) return
         try {
-            const result = await hideContract(contractId)
-            if (result && !result.success) {
-                alert(result.message || 'Failed to hide contract.')
-            }
+            // Close modal immediately for better UX
+            setShowPermanentDeleteConfirm(null)
+            
+            // Delete from database and remove from global state
+            await deleteContract(contractId)
+            
+            // Refresh contracts from server to ensure sync across all system views
+            await fetchContracts()
+            
+            alert('✓ Contract permanently deleted from the system!')
         } catch (e) {
-            console.error('Hide failed', e)
+            console.error('Delete failed', e)
+            alert('❌ Failed to delete contract: ' + e.message)
+            // Refresh list to restore UI state
+            fetchContracts()
         }
-        setShowDeleteConfirm(null)
+    }
+
+    const openDeleteModal = (contractId) => {
+        setShowPermanentDeleteConfirm(contractId)
     }
 
     const handleCopyGroup = async (contractId) => {
@@ -790,6 +801,10 @@ export default function ContractsArchivePage() {
                                                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-100 text-gray-500 rounded-lg text-xs font-bold w-fit border border-gray-300">
                                                                 Hidden
                                                             </span>
+                                                        ) : contract.type === 'rent' ? (
+                                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-100 text-blue-800 rounded-lg text-xs font-bold w-fit border border-blue-200">
+                                                                <span>🏠</span> Rent
+                                                            </span>
                                                         ) : contract.financeContract || contract.type === 'financial_receipt' ? (
                                                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg text-xs font-bold w-fit border border-emerald-200">
                                                                 <span>✅</span> Completed
@@ -812,22 +827,31 @@ export default function ContractsArchivePage() {
                                                         >
                                                             <Eye className="w-4 h-4" />
                                                         </button>
-                                                        {(!contract.financeContract && contract.type !== 'financial_receipt') && !can('view_only') && can('edit_contracts') && (
+                                                        {(!contract.financeContract && contract.type !== 'financial_receipt' && contract.type !== 'rent') && !can('view_only') && can('edit_contracts') && (
                                                             <button onClick={() => openFinanceModal(contract)}
                                                                 className="p-2 text-amber-600 hover:bg-amber-100 rounded-lg transition-colors"
                                                                 title="Complete Step 2"
                                                             >
                                                                 <Plus className="w-4 h-4" />
                                                             </button>
-                                                        )}
-                                                        {!(contract.is_hidden || contract.isHidden) && !can('view_only') && can('hide_contracts') && ((contract.contract_number || contract.contractNumber) === maxActiveNumsPerUser[String(contract.createdBy || contract.admin_id)]) && (
-                                                            <button onClick={() => setShowDeleteConfirm(contract.id)}
-                                                                className="p-2 text-gray-400 hover:bg-gray-100 rounded-lg transition-colors"
-                                                                title="Hide Contract (Number will be reused)"
-                                                            >
-                                                                <Trash2 className="w-4 h-4 text-red-400" />
-                                                            </button>
-                                                        )}
+                                                        )}  
+                                                        {(() => {
+                                                            const contractNum = contract.contract_number || contract.contractNumber
+                                                            const creatorId = String(contract.createdBy || contract.admin_id)
+                                                            const maxNum = maxActiveNumsPerUser[creatorId]
+                                                            const isHidden = contract.is_hidden || contract.isHidden
+                                                            const isLastContract = contractNum === maxNum
+                                                            
+                                                            // Show delete only for non-hidden, last contract, if user has permission
+                                                            return !isHidden && !can('view_only') && can('delete_contracts') && isLastContract ? (
+                                                                <button onClick={() => openDeleteModal(contract.id)}
+                                                                    className="p-2 text-red-400 hover:bg-red-100 rounded-lg transition-colors"
+                                                                    title="Permanently Delete Last Contract"
+                                                                >
+                                                                    <Trash2 className="w-4 h-4 text-red-600" />
+                                                                </button>
+                                                            ) : null
+                                                        })()}
                                                     </div>
                                                 </td>
                                             </tr>
@@ -950,14 +974,22 @@ export default function ContractsArchivePage() {
                                                 <Plus className="w-4 h-4" /> Finish
                                             </button>
                                         )}
-                                        {!(contract.is_hidden || contract.isHidden) && !can('view_only') && can('hide_contracts') && ((contract.contract_number || contract.contractNumber) === maxActiveNumsPerUser[String(contract.createdBy || contract.admin_id)]) && (
-                                            <button onClick={() => setShowDeleteConfirm(contract.id)}
-                                                className="px-3 py-1.5 text-sm text-gray-500 hover:bg-gray-100 rounded-lg transition-colors flex items-center gap-1"
-                                                title="Hide Contract (Number will be reused)"
-                                            >
-                                                <Trash2 className="w-4 h-4 text-red-400" /> Hide
-                                            </button>
-                                        )}
+                                        {(() => {
+                                            const contractNum = contract.contract_number || contract.contractNumber
+                                            const creatorId = String(contract.createdBy || contract.admin_id)
+                                            const maxNum = maxActiveNumsPerUser[creatorId]
+                                            const isHidden = contract.is_hidden || contract.isHidden
+                                            const isLastContract = contractNum === maxNum
+                                            
+                                            return !isHidden && !can('view_only') && can('delete_contracts') && isLastContract ? (
+                                                <button onClick={() => openDeleteModal(contract.id)}
+                                                    className="px-3 py-1.5 text-sm text-red-600 hover:bg-red-100 rounded-lg transition-colors flex items-center gap-1"
+                                                    title="Permanently Delete Last Contract"
+                                                >
+                                                    <Trash2 className="w-4 h-4 text-red-600" /> Delete
+                                                </button>
+                                            ) : null
+                                        })()}
                                     </div>
                                 </div>
                             )
@@ -1120,13 +1152,17 @@ export default function ContractsArchivePage() {
                         <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full my-4">
                             {/* Modal Header with Actions */}
                             <div
-                                className="bg-gradient-to-r from-emerald-600 to-emerald-700 px-6 py-4 text-white flex items-center justify-between sticky top-0 z-10 rounded-t-2xl">
+                                className={`${showContractPreview.type === 'rent' ? 'bg-gradient-to-r from-blue-600 to-indigo-700' : 'bg-gradient-to-r from-emerald-600 to-emerald-700'} px-6 py-4 text-white flex items-center justify-between sticky top-0 z-10 rounded-t-2xl`}>
                                 <div>
                                     <h3 className="text-lg font-bold flex items-center gap-2">
                                         <FileText className="w-5 h-5" />
-                                        {showContractPreview.financeContract ? `Contract Group #${showContractPreview.contractNumber || showContractPreview.id}` : `Contract #${showContractPreview.contractNumber || showContractPreview.id}`}
+                                        {showContractPreview.type === 'rent' 
+                                            ? `Rent Contract #${showContractPreview.contractNumber || showContractPreview.id}`
+                                            : showContractPreview.financeContract 
+                                                ? `Contract Group #${showContractPreview.contractNumber || showContractPreview.id}` 
+                                                : `Contract #${showContractPreview.contractNumber || showContractPreview.id}`}
                                     </h3>
-                                    <p className="text-sm text-emerald-100">Official Document View - Ready to Print/Download</p>
+                                    <p className={`text-sm ${showContractPreview.type === 'rent' ? 'text-blue-100' : 'text-emerald-100'}`}>Official Document View - Ready to Print/Download</p>
                                 </div>
 
                                 {/* Tab toggles if grouped contract */}
@@ -1237,6 +1273,205 @@ export default function ContractsArchivePage() {
                                                 {/* Office Copy */}
                                                 <div className="w-[210mm] h-[148.5mm] flex justify-center items-center">
                                                     <FinancialReceiptA5 contract={{ ...(previewTab === 'finance' ? (showContractPreview.financeContract?.receipt_data || showContractPreview.financeContract || {}) : showContractPreview), isCopy: 'office' }} lang={contractLang} />
+                                                </div>
+                                            </div>
+                                        ) : showContractPreview.type === 'rent' ? (
+                                            /* ====== RENT CONTRACT PREVIEW ====== */
+                                            <div className="contract-preview p-[10mm]"
+                                                style={{ position: 'relative', fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif", fontSize: '9.5pt', lineHeight: 1.45, color: '#0f172a', width: '210mm', minHeight: '297mm', fontWeight: 600 }}>
+
+                                                {/* Header */}
+                                                <div className="bg-white text-black border-b-2 border-black" dir={contractLang === 'en' ? 'ltr' : 'rtl'}>
+                                                    <div className="py-3">
+                                                        <div className="flex items-center justify-between">
+                                                            <div className="flex-1 text-right">
+                                                                <div className="flex items-center gap-1.5 mb-1">
+                                                                    <span className="text-[9.5pt] font-bold text-blue-900">{showContractPreview.companyName || tForLang(contractLang, 'contracts.companyName')}</span>
+                                                                </div>
+                                                                <p className="text-[9.5pt] text-black font-medium mt-0.5">For Buying, Selling and Renting Real Estate</p>
+                                                                <p className="text-[9.5pt] text-black mt-0.5">
+                                                                    {tForLang(contractLang, 'contracts.template.manager')}
+                                                                    <span className="text-blue-900 font-bold">{showContractPreview.companyManager || tForLang(contractLang, 'contracts.companyManager')}</span>
+                                                                </p>
+                                                            </div>
+                                                            <div className="mx-8 flex flex-col items-center flex-shrink-0">
+                                                                {showContractPreview.companyLogo ? (
+                                                                    <img src={showContractPreview.companyLogo} alt="Company Logo" className="w-24 h-24 object-contain" />
+                                                                ) : (
+                                                                    <div className="w-24 h-24 border-2 border-black rounded flex items-center justify-center">
+                                                                        <span className="text-[9.5pt] font-bold opacity-30">LOGO</span>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                            <div className="flex-1 text-left space-y-1 pl-4">
+                                                                <div className="text-blue-900 font-bold text-sm tracking-wide font-mono leading-tight">{showContractPreview.companyPhone1 || ''}</div>
+                                                                <div className="text-blue-900 font-bold text-sm tracking-wide font-mono leading-tight">{showContractPreview.companyPhone2 || ''}</div>
+                                                                <div className="text-blue-900 text-[9.5pt] font-medium">{showContractPreview.companyAddress || tForLang(contractLang, 'contracts.address')}</div>
+                                                                <div className="text-blue-900 text-[9.5pt] font-mono">{showContractPreview.contractNumber || ''}</div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {/* Contract Title */}
+                                                <div className="pt-3 pb-2 text-center" dir={contractLang === 'en' ? 'ltr' : 'rtl'}>
+                                                    <h2 className="text-[14pt] font-bold text-blue-900 mb-1">RENT CONTRACT</h2>
+                                                    <div className="flex justify-between items-center text-sm font-medium mt-2">
+                                                        <div className="flex items-center gap-1">
+                                                            <span>{tForLang(contractLang, 'contracts.template.date')}</span>
+                                                            <span className="border-b border-gray-400 px-1 min-w-[15pt] text-center text-blue-900 font-bold">{showContractPreview.contractDate ? new Date(showContractPreview.contractDate).getDate() : '....'}</span>
+                                                            <span>/</span>
+                                                            <span className="border-b border-gray-400 px-1 min-w-[15pt] text-center text-blue-900 font-bold">{showContractPreview.contractDate ? new Date(showContractPreview.contractDate).getMonth() + 1 : '....'}</span>
+                                                            <span>/</span>
+                                                            <span className="text-blue-900 font-bold">{showContractPreview.contractDate ? new Date(showContractPreview.contractDate).getFullYear() : '....'}</span>
+                                                        </div>
+                                                        <div className="flex gap-3 text-xs">
+                                                            {['cash', 'bank', 'check'].map(m => (
+                                                                <label key={m} className="flex items-center gap-1">
+                                                                    <input type="checkbox" checked={showContractPreview.paymentMethod === m} readOnly className="w-3.5 h-3.5 accent-black" />
+                                                                    <span className="font-medium capitalize">{m}</span>
+                                                                </label>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                {/* Main Content */}
+                                                <div className="py-2 text-[9.5pt] leading-relaxed" dir={contractLang === 'en' ? 'ltr' : 'rtl'}>
+                                                    {/* Landlord Info */}
+                                                    <div className="flex items-center gap-2 mb-2">
+                                                        <span className="font-bold text-sm">Landlord :</span>
+                                                        <span className="flex-1 border-b border-dotted border-gray-500 min-h-[13.5pt] px-1 text-blue-900 font-bold text-sm">{showContractPreview.landlordName || showContractPreview.sellerName || '............................................................'}</span>
+                                                        <span className="font-medium">{tForLang(contractLang, 'contracts.phone')} :</span>
+                                                        <span className="w-32 border-b border-dotted border-gray-500 px-1 text-left text-blue-900 font-bold" dir="ltr">{showContractPreview.landlordPhone || showContractPreview.sellerPhone || '..........................'}</span>
+                                                    </div>
+                                                    {/* Tenant Info */}
+                                                    <div className="flex items-center gap-2 mb-3">
+                                                        <span className="font-bold text-sm">Tenant :</span>
+                                                        <span className="flex-1 border-b border-dotted border-gray-500 min-h-[13.5pt] px-1 mr-4 text-blue-900 font-bold text-sm">{showContractPreview.tenantName || showContractPreview.buyerName || '............................................................'}</span>
+                                                        <span className="font-medium">{tForLang(contractLang, 'contracts.phone')} :</span>
+                                                        <span className="w-32 border-b border-dotted border-gray-500 px-1 text-left text-blue-900 font-bold" dir="ltr">{showContractPreview.tenantPhone || showContractPreview.buyerPhone || '..........................'}</span>
+                                                    </div>
+
+                                                    <div className="text-[11pt] text-gray-600 mb-3 leading-tight">
+                                                        Both parties agreed on this rental contract according to the following terms:
+                                                    </div>
+
+                                                    {/* Property Table */}
+                                                    <div className="mb-2">
+                                                        <p className="text-[9.5pt] font-medium mb-2">1. The landlord confirms that the property described below has been rented to the tenant.</p>
+                                                        <div className="border border-gray-400">
+                                                            <table className="w-full text-[9.5pt] border-collapse">
+                                                                <thead className="bg-gray-100">
+                                                                    <tr>
+                                                                        <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.type')}</th>
+                                                                        <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.houseNo')}</th>
+                                                                        <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.chain')}</th>
+                                                                        <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.district')}</th>
+                                                                        <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.parcel')}</th>
+                                                                        <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.sectorNo')}</th>
+                                                                        <th className="pb-3 pt-0 px-1 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.sectorName')}</th>
+                                                                    </tr>
+                                                                </thead>
+                                                                <tbody>
+                                                                    <tr className="border-t border-gray-400 text-blue-900 font-bold">
+                                                                        <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center">{showContractPreview.propertyType || '............'}</td>
+                                                                        <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center" dir="ltr">{showContractPreview.houseNumber || '............'}</td>
+                                                                        <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center" dir="ltr">{showContractPreview.chainNumber || '............'}</td>
+                                                                        <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center">{showContractPreview.district || '............'}</td>
+                                                                        <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center" dir="ltr">{showContractPreview.parcelNumber || '............'}</td>
+                                                                        <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center" dir="ltr">{showContractPreview.sectorNumber || '............'}</td>
+                                                                        <td className="pb-3 pt-0 px-1 text-center">{showContractPreview.sectorName || '............'}</td>
+                                                                    </tr>
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Rent Details Box */}
+                                                    <div className="border border-gray-400 rounded p-2 mb-2 bg-blue-50/30">
+                                                        <div className="grid grid-cols-3 gap-2 text-[9.5pt]">
+                                                            <div className="flex items-center gap-1">
+                                                                <span className="font-bold">Monthly Rent:</span>
+                                                                <span className="text-blue-900 font-bold">{showContractPreview.monthlyRent ? Number(showContractPreview.monthlyRent).toLocaleString() : '............'}</span>
+                                                                <span className="text-[8pt] text-gray-600">{showContractPreview.rentCurrency === 'Dinar' ? tForLang(contractLang, 'contracts.dinar') : tForLang(contractLang, 'contracts.dollar')}</span>
+                                                            </div>
+                                                            <div className="flex items-center gap-1">
+                                                                <span className="font-bold">Deposit:</span>
+                                                                <span className="text-blue-900 font-bold">{showContractPreview.depositAmount ? Number(showContractPreview.depositAmount).toLocaleString() : '............'}</span>
+                                                            </div>
+                                                            <div className="flex items-center gap-1">
+                                                                <span className="font-bold">Duration:</span>
+                                                                <span className="text-blue-900 font-bold">{showContractPreview.rentDurationMonths || '....'} months</span>
+                                                            </div>
+                                                            <div className="flex items-center gap-1">
+                                                                <span className="font-bold">From:</span>
+                                                                <span className="text-blue-900 font-bold">{showContractPreview.rentStartDate ? formatDate(showContractPreview.rentStartDate) : '../../....'}</span>
+                                                            </div>
+                                                            <div className="flex items-center gap-1">
+                                                                <span className="font-bold">To:</span>
+                                                                <span className="text-blue-900 font-bold">{showContractPreview.rentEndDate ? formatDate(showContractPreview.rentEndDate) : '../../....'}</span>
+                                                            </div>
+                                                            <div className="flex items-center gap-1">
+                                                                <span className="font-bold">Payment:</span>
+                                                                <span className="text-blue-900 font-bold capitalize">{showContractPreview.paymentMethod || 'cash'}</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Rent Terms */}
+                                                    <div className="text-[9.5pt] leading-[1.6] space-y-1 mb-2">
+                                                        <p>2. The monthly rent is agreed upon as {showContractPreview.monthlyRent ? Number(showContractPreview.monthlyRent).toLocaleString() : '................'} {showContractPreview.rentCurrency === 'Dinar' ? tForLang(contractLang, 'contracts.dinar') : tForLang(contractLang, 'contracts.dollar')}, to be paid at the beginning of each month.</p>
+                                                        <p>3. The tenant has paid a security deposit of {showContractPreview.depositAmount ? Number(showContractPreview.depositAmount).toLocaleString() : '................'} which will be returned at the end of the contract period provided the property is in good condition.</p>
+                                                        <p>4. The rental period starts from {showContractPreview.rentStartDate ? formatDate(showContractPreview.rentStartDate) : '../../....'} and ends on {showContractPreview.rentEndDate ? formatDate(showContractPreview.rentEndDate) : '../../....'}.</p>
+                                                        {showContractPreview.term1Details && <p>5. Special conditions: {showContractPreview.term1Details}</p>}
+                                                        {showContractPreview.term2Utilities && <p>6. Utilities responsibility: {showContractPreview.term2Utilities}</p>}
+                                                        {showContractPreview.term3Maintenance && <p>7. Maintenance terms: {showContractPreview.term3Maintenance}</p>}
+                                                        {showContractPreview.term4Penalty && <p>8. Early termination: {showContractPreview.term4Penalty}</p>}
+                                                        {showContractPreview.term5Renewal && <p>9. Renewal conditions: {showContractPreview.term5Renewal}</p>}
+                                                    </div>
+
+                                                    {/* Notice */}
+                                                    <div className="text-[9.5pt] mb-1 p-1 pb-2 bg-gray-50 border border-gray-300 rounded flex justify-center flex-col">
+                                                        <div className="flex gap-1 -mt-2">
+                                                            <span className="font-bold text-black">{tForLang(contractLang, 'contracts.template.noteLabel')}</span>
+                                                            <span className="text-gray-700">This contract is valid for the specified rental period. Any extension must be agreed upon by both parties in writing.</span>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Notes */}
+                                                    {showContractPreview.notes && (
+                                                        <div className="text-[9.5pt] mb-2 p-2.5 pt-1 bg-gray-50 border border-gray-300 rounded">
+                                                            <div className="-mt-2">
+                                                                <div className="font-bold text-black mb-1">{tForLang(contractLang, 'contracts.template.noteLabel')}</div>
+                                                                <pre className="text-gray-700 font-sans text-[9.5pt] whitespace-pre-wrap break-words leading-[1.5em] min-h-[4em] block">{showContractPreview.notes}</pre>
+                                                            </div>
+                                                        </div>
+                                                    )}
+
+                                                    {/* Signatures */}
+                                                    <table className="w-full mt-4 text-[9.5pt] border-collapse table-fixed" dir={contractLang === 'en' ? 'ltr' : 'rtl'}>
+                                                        <tbody>
+                                                            <tr>
+                                                                <td className="w-1/4 text-right align-top px-2 break-words">
+                                                                    <p className="font-bold mb-1">Landlord Name & Signature</p>
+                                                                    <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{showContractPreview.landlordSignatureName || showContractPreview.sellerSignatureName || ''}</p>
+                                                                </td>
+                                                                <td className="w-1/4 text-center align-top px-2 break-words">
+                                                                    <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.template.witness1Sig')}</p>
+                                                                    <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{showContractPreview.witness1 || ''}</p>
+                                                                </td>
+                                                                <td className="w-1/4 text-center align-top px-2 break-words">
+                                                                    <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.template.witness2Sig')}</p>
+                                                                    <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{showContractPreview.witness2 || ''}</p>
+                                                                </td>
+                                                                <td className="w-1/4 text-left align-top px-2 break-words">
+                                                                    <p className="font-bold mb-1">Tenant Name & Signature</p>
+                                                                    <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{showContractPreview.tenantSignatureName || showContractPreview.buyerSignatureName || ''}</p>
+                                                                </td>
+                                                            </tr>
+                                                        </tbody>
+                                                    </table>
                                                 </div>
                                             </div>
                                         ) : (
@@ -1832,31 +2067,32 @@ export default function ContractsArchivePage() {
                 )
             }
 
-            {/* Hide Confirmation Modal */}
+            {/* Permanent Delete Confirmation Modal */}
             {
-                showDeleteConfirm && (
+                showPermanentDeleteConfirm && (
                     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-                        <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center">
+                        <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 text-center">
                             <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                                <AlertCircle className="w-6 h-6 text-red-600" />
+                                <Trash2 className="w-6 h-6 text-red-600" />
                             </div>
                             <h3 className="text-lg font-bold text-gray-900 mb-2">
-                                Hide this Contract?
+                                ⚠️ Permanently Delete Contract?
                             </h3>
                             <p className="text-sm text-gray-500 text-center mb-6 px-2">
-                                The contract will be marked as hidden and excluded from counts.
-                                <span className="block mt-2 font-bold text-red-600">Its contract number will be reused for the next new contract.</span>
+                                <span className="block font-bold text-red-600 mb-2">This action cannot be undone!</span>
+                                The contract will be permanently removed from the database.
+                                <span className="block mt-2 font-bold text-amber-600">Its contract number will be reused for the next contract.</span>
                             </p>
                             <div className="flex gap-3">
-                                <button onClick={() => setShowDeleteConfirm(null)}
+                                <button onClick={() => setShowPermanentDeleteConfirm(null)}
                                     className="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-gray-700 hover:bg-gray-50 transition-colors font-medium font-sans"
                                 >
                                     Cancel
                                 </button>
-                                <button onClick={() => handleConfirmHide(showDeleteConfirm)}
-                                    className="flex-[2] px-4 py-2.5 bg-red-500 text-white rounded-xl hover:bg-red-600 transition-colors font-medium font-sans"
+                                <button onClick={() => handleConfirmDelete(showPermanentDeleteConfirm)}
+                                    className="flex-[2] px-4 py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors font-medium font-sans"
                                 >
-                                    Confirm Hide
+                                    Permanently Delete
                                 </button>
                             </div>
                         </div>

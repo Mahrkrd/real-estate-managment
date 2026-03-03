@@ -11,9 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('contracts', function (Blueprint $table) {
-            $table->boolean('is_hidden')->default(false)->after('status');
-        });
+        if (!Schema::hasColumn('contracts', 'is_hidden')) {
+            Schema::table('contracts', function (Blueprint $table) {
+                $table->boolean('is_hidden')->default(false)->after('status');
+            });
+        }
     }
 
     /**

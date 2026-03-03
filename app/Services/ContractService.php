@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Contract;
 use App\Models\LandContract;
 use App\Models\FinanceContract;
+use App\Models\RentContract;
 use Illuminate\Support\Facades\DB;
 
 class ContractService
@@ -32,12 +33,25 @@ class ContractService
                 FinanceContract::create($financeData);
             }
 
-            // Automatically archive the listing when a contract is created
-            if ($contract->listing_id) {
-                \App\Models\Listing::where('id', $contract->listing_id)->update(['listing_status' => 'archived']);
+            if (isset($data['rent_details']) && is_array($data['rent_details'])) {
+                $rentData = $this->mapRentDetails($data['rent_details']);
+                $rentData['contract_id'] = $contract->id;
+                RentContract::create($rentData);
             }
 
-            return $contract->load(['landContract', 'financeContract']);
+            // Automatically update the listing status when a contract is created
+            if ($contract->listing_id) {
+                $listing = \App\Models\Listing::find($contract->listing_id);
+                if ($listing) {
+                    if ($contract->contract_type === 'rent') {
+                        $listing->update(['listing_status' => 'rented']);
+                    } else {
+                        $listing->update(['listing_status' => 'archived']);
+                    }
+                }
+            }
+
+            return $contract->load(['landContract', 'financeContract', 'rentContract']);
         });
     }
 
@@ -50,7 +64,7 @@ class ContractService
             $contract = Contract::findOrFail($id);
 
             $contractData = $data;
-            unset($contractData['land_details'], $contractData['finance_details']);
+            unset($contractData['land_details'], $contractData['finance_details'], $contractData['rent_details']);
 
             $contract->update($contractData);
 
@@ -74,7 +88,15 @@ class ContractService
                 $contract->update(['status' => 'finished']);
             }
 
-            return $contract->load(['landContract', 'financeContract']);
+            if (isset($data['rent_details']) && is_array($data['rent_details'])) {
+                $rentData = $this->mapRentDetails($data['rent_details']);
+                $contract->rentContract()->updateOrCreate(
+                    ['contract_id' => $contract->id],
+                    $rentData
+                );
+            }
+
+            return $contract->load(['landContract', 'financeContract', 'rentContract']);
         });
     }
 
@@ -129,6 +151,44 @@ class ContractService
         }
 
         // Only remove actual null values — NOT empty strings or zeros
+        return array_filter($mapped, fn($v) => $v !== null);
+    }
+
+    /**
+     * Map rent contract payload from frontend.
+     * Full payload preserved in contract_data JSON for display.
+     */
+    private function mapRentDetails(array $details): array
+    {
+        $mapped = [
+            'contract_data' => $details,
+        ];
+
+        if (isset($details['rentType']) || isset($details['rent_type'])) {
+            $mapped['rent_type'] = $details['rentType'] ?? $details['rent_type'] ?? null;
+        }
+        if (isset($details['monthlyRent']) || isset($details['monthly_rent'])) {
+            $mapped['monthly_rent'] = $details['monthlyRent'] ?? $details['monthly_rent'] ?? null;
+        }
+        if (isset($details['rentCurrency']) || isset($details['rent_currency'])) {
+            $mapped['rent_currency'] = $details['rentCurrency'] ?? $details['rent_currency'] ?? null;
+        }
+        if (isset($details['rentStartDate']) || isset($details['rent_start_date'])) {
+            $mapped['rent_start_date'] = $details['rentStartDate'] ?? $details['rent_start_date'] ?? null;
+        }
+        if (isset($details['rentEndDate']) || isset($details['rent_end_date'])) {
+            $mapped['rent_end_date'] = $details['rentEndDate'] ?? $details['rent_end_date'] ?? null;
+        }
+        if (isset($details['rentDurationMonths']) || isset($details['rent_duration_months'])) {
+            $mapped['rent_duration_months'] = $details['rentDurationMonths'] ?? $details['rent_duration_months'] ?? null;
+        }
+        if (isset($details['depositAmount']) || isset($details['deposit_amount'])) {
+            $mapped['deposit_amount'] = $details['depositAmount'] ?? $details['deposit_amount'] ?? null;
+        }
+        if (isset($details['paymentMethod']) || isset($details['payment_method'])) {
+            $mapped['payment_method'] = $details['paymentMethod'] ?? $details['payment_method'] ?? null;
+        }
+
         return array_filter($mapped, fn($v) => $v !== null);
     }
 

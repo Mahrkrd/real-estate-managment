@@ -56,4 +56,9 @@ class Contract extends Model
     {
         return $this->hasOne(FinanceContract::class);
     }
+
+    public function rentContract()
+    {
+        return $this->hasOne(RentContract::class);
+    }
 }

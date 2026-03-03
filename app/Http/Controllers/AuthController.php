@@ -52,6 +52,20 @@ class AuthController extends Controller
         // Also establish a session for SPA (cookie-based) auth as a fallback
         Auth::guard('web')->login($admin);
 
+        // Ensure delete_contracts permission is correctly set
+        // Super admins: false (they manage, not delete)
+        // Regular admins: true (they can delete their last mistake)
+        $perms = $admin->permissions ?? [];
+        if (!is_array($perms)) {
+            $perms = json_decode(json_encode($perms), true) ?? [];
+        }
+        if (!isset($perms['actions'])) {
+            $perms['actions'] = [];
+        }
+        $perms['actions']['delete_contracts'] = ($admin->role !== 'super_admin');
+        $admin->permissions = $perms;
+        $admin->save();
+
         // Append computed fields
         $admin->is_expired = $admin->isPlanExpired();
         $admin->days_remaining = $admin->daysRemaining();

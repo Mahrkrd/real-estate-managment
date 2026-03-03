@@ -19,7 +19,7 @@ class ContractController extends Controller
     {
         \Illuminate\Support\Facades\DB::statement('SET SESSION sort_buffer_size = 67108864');
         $user  = $request->user();
-        $query = Contract::with('admin', 'client', 'listing', 'landContract', 'financeContract')->orderByDesc('id');
+        $query = Contract::with('admin', 'client', 'listing', 'landContract', 'financeContract', 'rentContract')->orderByDesc('id');
 
         // Regular admins only see their own contracts
         if ($user && $user->role !== 'super_admin') {
@@ -64,33 +64,25 @@ class ContractController extends Controller
             }
         }
 
-        // Auto-generate contract number if not provided (will be regenerated in transaction if needed)
+        // Auto-generate contract number if not provided
         if (empty($data['contract_number'])) {
             $year = date('Y');
 
-            // Get the absolute latest contract (including hidden ones) by contract_number
+            // Get the latest contract by number for this year
             $latestContract = Contract::where('contract_number', 'LIKE', "CNT-{$year}-%")
                 ->orderByDesc('contract_number')
                 ->first();
 
-            if ($latestContract && $latestContract->is_hidden) {
-                // The last contract was hidden — reuse its number
-                $data['contract_number'] = $latestContract->contract_number;
-                // Remove the hidden placeholder so the new contract takes its number
-                $latestContract->landContract()->delete();
-                $latestContract->financeContract()->delete();
-                $latestContract->delete();
-            } else {
-                // No hidden gap — increment from the latest contract number
-                $nextSeq = 1;
-                if ($latestContract) {
-                    $parts = explode('-', $latestContract->contract_number);
-                    if (count($parts) >= 3) {
-                        $nextSeq = (int)$parts[2] + 1;
-                    }
+            // Increment from the latest contract number (if a contract was deleted,
+            // its number slot is automatically reused since the max is now lower)
+            $nextSeq = 1;
+            if ($latestContract) {
+                $parts = explode('-', $latestContract->contract_number);
+                if (count($parts) >= 3) {
+                    $nextSeq = (int)$parts[2] + 1;
                 }
-                $data['contract_number'] = "CNT-{$year}-" . str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
             }
+            $data['contract_number'] = "CNT-{$year}-" . str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
         }
 
         if (empty($data['contract_date'])) {
@@ -101,8 +93,29 @@ class ContractController extends Controller
         if (empty($data['contract_type'])) {
             $data['contract_type'] = 'standard';
         }
-        if (!in_array($data['contract_type'], ['standard', 'land', 'finance'])) {
+        if (!in_array($data['contract_type'], ['standard', 'land', 'finance', 'rent'])) {
             $data['contract_type'] = 'standard';
+        }
+
+        // Validate listing rule matches contract type
+        if (!empty($data['listing_id'])) {
+            $listing = \App\Models\Listing::find($data['listing_id']);
+            if ($listing) {
+                // Rent listings can ONLY create rent contracts
+                if ($listing->status === 'Rent' && $data['contract_type'] !== 'rent') {
+                    return response()->json([
+                        'message' => 'Rent listings can only create rent contracts.',
+                        'errors' => ['contract_type' => ['This listing is for rent. Only rent contracts are allowed.']]
+                    ], 422);
+                }
+                // Sale listings cannot create rent contracts
+                if ($listing->status === 'Sale' && $data['contract_type'] === 'rent') {
+                    return response()->json([
+                        'message' => 'Sale listings cannot create rent contracts.',
+                        'errors' => ['contract_type' => ['This listing is for sale. Rent contracts are not allowed.']]
+                    ], 422);
+                }
+            }
         }
 
         // Auto-create/find client from buyer_phone if client_id missing
@@ -131,13 +144,14 @@ class ContractController extends Controller
             'sale_price'      => 'required|numeric|min:0',
             'status'          => 'sometimes|string',
             'language'        => 'sometimes|string|max:20',
-            'contract_type'   => 'required|string|in:standard,land,finance',
+            'contract_type'   => 'required|string|in:standard,land,finance,rent',
             'seller_name'     => 'nullable|string|max:255',
             'seller_phone'    => 'nullable|string|max:50',
             'buyer_name'      => 'nullable|string|max:255',
             'buyer_phone'     => 'nullable|string|max:50',
             'land_details'    => 'nullable|array',
             'finance_details' => 'nullable|array',
+            'rent_details'    => 'nullable|array',
         ]);
 
         if ($validator->fails()) {
@@ -168,7 +182,6 @@ class ContractController extends Controller
                             
                             // Use FOR UPDATE lock to get consistent view of last contract
                             $lastContract = Contract::where('contract_number', 'LIKE', "CNT-{$year}-%")
-                                ->where('is_hidden', false)
                                 ->lockForUpdate()
                                 ->orderByDesc('contract_number')
                                 ->first();
@@ -204,7 +217,7 @@ class ContractController extends Controller
                 throw new \Exception('Failed to generate unique contract number after ' . $maxAttempts . ' attempts');
             });
             
-            return response()->json($contract->load(['admin', 'client', 'listing', 'landContract', 'financeContract']), 201);
+            return response()->json($contract->load(['admin', 'client', 'listing', 'landContract', 'financeContract', 'rentContract']), 201);
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('Contract Creation Error: ' . $e->getMessage());
             return response()->json(['message' => 'Server error: ' . $e->getMessage()], 500);
@@ -213,7 +226,7 @@ class ContractController extends Controller
 
     public function show($id)
     {
-        $contract = Contract::with('admin', 'client', 'listing', 'landContract', 'financeContract')->findOrFail($id);
+        $contract = Contract::with('admin', 'client', 'listing', 'landContract', 'financeContract', 'rentContract')->findOrFail($id);
         return response()->json($contract);
     }
 
@@ -227,7 +240,7 @@ class ContractController extends Controller
             'sale_price'      => 'sometimes|required|numeric',
             'status'          => 'sometimes|string',
             'language'        => 'sometimes|string',
-            'contract_type'   => 'sometimes|required|string|in:standard,land,finance',
+            'contract_type'   => 'sometimes|required|string|in:standard,land,finance,rent',
             'seller_name'     => 'sometimes|nullable|string',
             'seller_phone'    => 'sometimes|nullable|string',
             'buyer_name'      => 'sometimes|nullable|string',
@@ -235,6 +248,7 @@ class ContractController extends Controller
             // Allow finance_details for any contract type (Step 2 attaches to Step 1 standard contract)
             'land_details'    => 'sometimes|nullable|array',
             'finance_details' => 'sometimes|nullable|array',
+            'rent_details'    => 'sometimes|nullable|array',
         ]);
 
         $contract = $this->contractService->updateContract($id, $validated);
@@ -245,14 +259,50 @@ class ContractController extends Controller
     public function destroy($id)
     {
         $contract = Contract::findOrFail($id);
+        $user = request()->user();
+
+        // Only regular admins can delete contracts (not super_admin)
+        if ($user->role === 'super_admin') {
+            return response()->json([
+                'message' => 'Super admins cannot delete contracts. Only regular admins can.'
+            ], 403);
+        }
+
+        // Admin can only delete their own contracts
+        if ($contract->admin_id !== $user->id) {
+            return response()->json([
+                'message' => 'You can only delete your own contracts.'
+            ], 403);
+        }
+
+        // Only allow deleting the admin's LAST contract (highest contract_number)
+        $latestContract = Contract::where('admin_id', $user->id)
+            ->where('is_hidden', false)
+            ->orderByDesc('contract_number')
+            ->first();
+
+        if (!$latestContract || $latestContract->id !== $contract->id) {
+            return response()->json([
+                'message' => 'You can only delete your last created contract.'
+            ], 403);
+        }
+
+        // Delete related records first (land contract, finance contract, rent contract)
+        $contract->landContract()->delete();
+        $contract->financeContract()->delete();
+        $contract->rentContract()->delete();
+        
+        // Delete the main contract — its number will be auto-reused by the next contract
         $contract->delete();
 
-        return response()->json(['message' => 'Contract deleted successfully']);
+        return response()->json([
+            'message' => 'Contract deleted successfully. Its number will be reused for the next contract.'
+        ]);
     }
 
     /**
-     * Soft-hide request — only the LAST contract (by contract_number) may be hidden.
-     * The contract stays in the DB with is_hidden = true.
+     * Hide contract (soft-delete) — mark as hidden so number can be reused
+     * Any contract can be hidden now (no restriction to last contract only)
      */
     public function hide(Request $request, $id)
     {
@@ -262,28 +312,12 @@ class ContractController extends Controller
             return response()->json(['message' => 'Contract is already hidden.'], 422);
         }
 
-        // Determine the latest NON-hidden contract for this admin (by contract_number DESC)
-        $user = $request->user();
-        $query = Contract::where('is_hidden', false);
-
-        // Regular admins can only hide their own; super_admin can hide any
-        if ($user->role !== 'super_admin') {
-            $query->where('admin_id', $user->id);
-        }
-
-        $latestContract = $query->orderByDesc('contract_number')->first();
-
-        if (!$latestContract || $latestContract->id !== $contract->id) {
-            return response()->json([
-                'message' => 'Only the last created contract can be hidden.'
-            ], 403);
-        }
-
+        // Mark contract as hidden
         $contract->update(['is_hidden' => true]);
 
         return response()->json([
             'message' => 'Contract hidden successfully. Its number will be reused for the next contract.',
-            'contract' => $contract->load(['admin', 'client', 'listing', 'landContract', 'financeContract']),
+            'contract' => $contract->load(['admin', 'client', 'listing', 'landContract', 'financeContract', 'rentContract']),
         ]);
     }
 

@@ -695,9 +695,13 @@ export default function MapPage() {
     }
   }
 
-  const handleArchiveApartment = (aptId) => {
-    // Redirect to sale contract page — apartment is a real listing
-    router.push(`/listings/sale/${aptId}`)
+  const handleArchiveApartment = (apt) => {
+    // Route to rent or sale contract based on listing status
+    if (apt.status === 'Rent') {
+      router.push(`/listings/rent/${apt.id}`)
+    } else {
+      router.push(`/listings/sale/${apt.id}`)
+    }
   }
   const handleRemoveApartment = async (buildingId, aptId) => {
     if (!confirm('Are you sure you want to remove this apartment?')) return
@@ -2687,14 +2691,18 @@ export default function MapPage() {
               {/* Actions (for admin or property owner) */}
               {(user?.role === 'admin' || selectedApartment.addedBy === user?.id) && (
                 <div className="border-t pt-3 space-y-2">
-                  {/* Mark as Sold — redirects to sale contract page */}
+                  {/* Mark as Sold/Rented — redirects to appropriate contract page */}
                   {selectedApartment.listingStatus !== 'archived' && (
                     <button
-                      onClick={() => handleArchiveApartment(selectedApartment.id)}
-                      className="w-full px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold transition-all active:scale-95 flex items-center justify-center gap-2 shadow-md shadow-emerald-100"
+                      onClick={() => handleArchiveApartment(selectedApartment)}
+                      className={`w-full px-4 py-2.5 ${
+                        selectedApartment.status === 'Rent' 
+                          ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-100' 
+                          : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-100'
+                      } text-white rounded-xl text-sm font-bold transition-all active:scale-95 flex items-center justify-center gap-2 shadow-md`}
                     >
-                      <ShoppingBag size={14} />
-                      Mark as Sold / Create Contract
+                      {selectedApartment.status === 'Rent' ? <Home size={14} /> : <ShoppingBag size={14} />}
+                      {selectedApartment.status === 'Rent' ? 'Mark as Rented / Create Rent Contract' : 'Mark as Sold / Create Contract'}
                     </button>
                   )}
 

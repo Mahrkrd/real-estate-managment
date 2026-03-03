@@ -21,6 +21,13 @@ export const useAuthStore = create(
 
         if (storedUser && token) {
           const user = JSON.parse(storedUser)
+          
+          // Ensure delete_contracts permission exists (may be missing in old cached data)
+          if (user.permissions?.actions && !('delete_contracts' in user.permissions.actions)) {
+            user.permissions.actions.delete_contracts = (user.role !== 'super_admin')
+            localStorage.setItem('auth-user', JSON.stringify(user))
+          }
+          
           set({ user, isHydrated: true })
         } else {
           set({ isHydrated: true })
@@ -50,14 +57,14 @@ export const useAuthStore = create(
           if (user.role === 'super_admin') {
             user.permissions = {
               pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true, favorites: true },
-              actions: { create_contracts: true, edit_contracts: true, hide_contracts: true, delete_listings: true, view_only: false },
+              actions: { create_contracts: true, edit_contracts: true, delete_listings: true, delete_contracts: false, view_only: false },
               systemLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true },
               contractLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true }
             }
           } else {
             user.permissions = {
               pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true, favorites: true },
-              actions: { create_contracts: true, edit_contracts: true, hide_contracts: true, delete_listings: false, view_only: false },
+              actions: { create_contracts: true, edit_contracts: true, delete_listings: false, delete_contracts: true, view_only: false },
               systemLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true },
               contractLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true }
             }
@@ -134,6 +141,10 @@ export const useAuthStore = create(
     can: (action) => {
       const state = get()
       if (!state.user) return false
+      // delete_contracts must always check the actual permission value (no role bypass)
+      if (action === 'delete_contracts') {
+        return state.user.permissions?.actions?.delete_contracts === true
+      }
       if (state.user.role === 'super_admin') return true
       return state.user.permissions?.actions?.[action] === true
     },
