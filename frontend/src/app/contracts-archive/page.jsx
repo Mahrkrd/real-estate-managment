@@ -285,6 +285,21 @@ export default function ContractsArchivePage() {
         }
     }, [user, contracts, getContractCount, getTotalContractValue])
 
+    // Detect text direction based on content
+    const detectTextDirection = (text) => {
+        if (!text || typeof text !== 'string') return 'ltr'
+        // RTL Unicode ranges: Arabic, Hebrew, Kurdish, Persian, etc.
+        const rtlRegex = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/
+        const hasRTL = rtlRegex.test(text)
+        return hasRTL ? 'rtl' : 'ltr'
+    }
+
+    // Get text alignment based on direction
+    const getTextAlign = (text) => {
+        const dir = detectTextDirection(text)
+        return dir === 'rtl' ? 'right' : 'left'
+    }
+
     // Find the latest active (non-hidden) contract number for each creator to restrict hiding
     const maxActiveNumsPerUser = useMemo(() => {
         const map = {}
@@ -1237,22 +1252,37 @@ export default function ContractsArchivePage() {
                                                             <div className="flex-1 text-right">
                                                                 <div className="flex items-center gap-1.5 mb-1">
                                                                     <span
-                                                                        className="text-[9.5pt] font-bold text-blue-900">{showContractPreview.companyName
-                                                                            || tForLang(contractLang, 'contracts.companyName')}</span>
+                                                                        className="text-[9.5pt] font-bold text-blue-900"
+                                                                        dir={detectTextDirection(showContractPreview.companyName)}
+                                                                        style={{ textAlign: getTextAlign(showContractPreview.companyName) }}>
+                                                                        {showContractPreview.companyName || tForLang(contractLang, 'contracts.companyName')}
+                                                                    </span>
                                                                 </div>
                                                                 <p className="text-[9.5pt] text-black font-medium mt-0.5">{tForLang(contractLang, 'contracts.template.subtitle')}</p>
-                                                                <p className="text-[9.5pt] text-black mt-0.5">{tForLang(contractLang, 'contracts.template.manager')} <span
-                                                                    className="text-blue-900 font-bold">{showContractPreview.companyManager
-                                                                        || tForLang(contractLang, 'contracts.companyManager')}</span></p>
+                                                                <p className="text-[9.5pt] text-black mt-0.5">
+                                                                    {tForLang(contractLang, 'contracts.template.manager')} 
+                                                                    <span
+                                                                        className="text-blue-900 font-bold"
+                                                                        dir={detectTextDirection(showContractPreview.companyManager)}
+                                                                        style={{ display: 'inline-block' }}>
+                                                                        {showContractPreview.companyManager || tForLang(contractLang, 'contracts.companyManager')}
+                                                                    </span>
+                                                                </p>
                                                                 <div className="flex items-center gap-3 mt-1.5">
                                                                     <span className="text-blue-900 font-bold"
                                                                         dir="ltr">{showContractPreview.companyPhone1 || '0750 000 00 00'}</span>
                                                                     <span className="text-blue-900 font-bold"
                                                                         dir="ltr">{showContractPreview.companyPhone2 || '0750 000 00 00'}</span>
                                                                 </div>
-                                                                <p className="text-[9.5pt] font-medium text-black mt-1">{tForLang(contractLang, 'contracts.address')} / <span
-                                                                    className="text-blue-900 font-bold">{showContractPreview.companyAddress
-                                                                        || tForLang(contractLang, 'contracts.address')}</span></p>
+                                                                <p className="text-[9.5pt] font-medium text-black mt-1">
+                                                                    {tForLang(contractLang, 'contracts.address')} / 
+                                                                    <span
+                                                                        className="text-blue-900 font-bold"
+                                                                        dir={detectTextDirection(showContractPreview.companyAddress)}
+                                                                        style={{ display: 'inline-block' }}>
+                                                                        {showContractPreview.companyAddress || tForLang(contractLang, 'contracts.address')}
+                                                                    </span>
+                                                                </p>
                                                             </div>
 
                                                             {/* Center - Simple Logo */}
@@ -1333,8 +1363,11 @@ export default function ContractsArchivePage() {
                                                     <div className="flex items-center gap-2 mb-2">
                                                         <span className="font-bold text-sm">{tForLang(contractLang, 'contracts.seller')} :</span>
                                                         <span
-                                                            className="flex-1 border-b border-dotted border-gray-500 min-h-[13.5pt] px-1 text-blue-900 font-bold text-sm">{showContractPreview.sellerName
-                                                                || '............................................................'}</span>
+                                                            className="flex-1 border-b border-dotted border-gray-500 min-h-[13.5pt] px-1 text-blue-900 font-bold text-sm"
+                                                            dir={detectTextDirection(showContractPreview.sellerName)}
+                                                            style={{ textAlign: getTextAlign(showContractPreview.sellerName) }}>
+                                                            {showContractPreview.sellerName || '............................................................'}
+                                                        </span>
                                                         <span className="font-medium">{tForLang(contractLang, 'contracts.phone')} :</span>
                                                         <span
                                                             className="w-32 border-b border-dotted border-gray-500 px-1 text-left text-blue-900 font-bold"
@@ -1345,8 +1378,11 @@ export default function ContractsArchivePage() {
                                                     <div className="flex items-center gap-2 mb-3">
                                                         <span className="font-bold text-sm">{tForLang(contractLang, 'contracts.buyer')} :</span>
                                                         <span
-                                                            className="flex-1 border-b border-dotted border-gray-500 min-h-[13.5pt] px-1 mr-4 text-blue-900 font-bold text-sm">{showContractPreview.buyerName
-                                                                || '............................................................'}</span>
+                                                            className="flex-1 border-b border-dotted border-gray-500 min-h-[13.5pt] px-1 mr-4 text-blue-900 font-bold text-sm"
+                                                            dir={detectTextDirection(showContractPreview.buyerName)}
+                                                            style={{ textAlign: getTextAlign(showContractPreview.buyerName) }}>
+                                                            {showContractPreview.buyerName || '............................................................'}
+                                                        </span>
                                                         <span className="font-medium">{tForLang(contractLang, 'contracts.phone')} :</span>
                                                         <span
                                                             className="w-32 border-b border-dotted border-gray-500 px-1 text-left text-blue-900 font-bold"
@@ -1379,19 +1415,22 @@ export default function ContractsArchivePage() {
                                                                 </thead>
                                                                 <tbody>
                                                                     <tr className="border-t border-gray-400 text-blue-900 font-bold">
-                                                                        <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center">
+                                                                        <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center"
+                                                                            dir={detectTextDirection(showContractPreview.propertyType)}>
                                                                             {showContractPreview.propertyType || '............'}</td>
                                                                         <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center"
                                                                             dir="ltr">{showContractPreview.houseNumber || '............'}</td>
                                                                         <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center"
                                                                             dir="ltr">{showContractPreview.chainNumber || '............'}</td>
-                                                                        <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center">
+                                                                        <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center"
+                                                                            dir={detectTextDirection(showContractPreview.district)}>
                                                                             {showContractPreview.district || '............'}</td>
                                                                         <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center"
                                                                             dir="ltr">{showContractPreview.parcelNumber || '............'}</td>
                                                                         <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center"
                                                                             dir="ltr">{showContractPreview.sectorNumber || '............'}</td>
-                                                                        <td className="pb-3 pt-0 px-1 text-center">
+                                                                        <td className="pb-3 pt-0 px-1 text-center"
+                                                                            dir={detectTextDirection(showContractPreview.sectorName)}>
                                                                             {showContractPreview.sectorName || '............'}</td>
                                                                     </tr>
                                                                 </tbody>
@@ -1470,7 +1509,9 @@ export default function ContractsArchivePage() {
                                      leading-[1.5em]
                                      min-h-[6.2em]
                                      block
-                                   ">
+                                                   "
+                                                                    dir={detectTextDirection(showContractPreview.notes)}
+                                                                    style={{ textAlign: getTextAlign(showContractPreview.notes) }}>
                                                                     {showContractPreview.notes}
                                                                 </pre>
                                                             </div>
@@ -1485,7 +1526,9 @@ export default function ContractsArchivePage() {
                                                             <td className="w-1/4 text-right align-top px-2 break-words">
                                                                 <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.sellerSig')}</p>
                                                                 <p
-                                                                    className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">
+                                                                    className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words"
+                                                                    dir={detectTextDirection(showContractPreview.sellerSignatureName)}
+                                                                    style={{ textAlign: getTextAlign(showContractPreview.sellerSignatureName) }}>
                                                                     {showContractPreview.sellerSignatureName || ''}
                                                                 </p>
                                                             </td>
@@ -1494,7 +1537,9 @@ export default function ContractsArchivePage() {
                                                             <td className="w-1/4 text-center align-top px-2 break-words">
                                                                 <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.template.witness1Sig')}</p>
                                                                 <p
-                                                                    className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">
+                                                                    className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words"
+                                                                    dir={detectTextDirection(showContractPreview.witness1)}
+                                                                    style={{ textAlign: getTextAlign(showContractPreview.witness1) }}>
                                                                     {showContractPreview.witness1 || ''}
                                                                 </p>
                                                             </td>
@@ -1503,7 +1548,9 @@ export default function ContractsArchivePage() {
                                                             <td className="w-1/4 text-center align-top px-2 break-words">
                                                                 <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.template.witness2Sig')}</p>
                                                                 <p
-                                                                    className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">
+                                                                    className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words"
+                                                                    dir={detectTextDirection(showContractPreview.witness2)}
+                                                                    style={{ textAlign: getTextAlign(showContractPreview.witness2) }}>
                                                                     {showContractPreview.witness2 || ''}
                                                                 </p>
                                                             </td>
@@ -1512,7 +1559,9 @@ export default function ContractsArchivePage() {
                                                             <td className="w-1/4 text-left align-top px-2 break-words">
                                                                 <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.buyerSig')}</p>
                                                                 <p
-                                                                    className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">
+                                                                    className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words"
+                                                                    dir={detectTextDirection(showContractPreview.buyerSignatureName)}
+                                                                    style={{ textAlign: getTextAlign(showContractPreview.buyerSignatureName) }}>
                                                                     {showContractPreview.buyerSignatureName || ''}
                                                                 </p>
                                                             </td>

@@ -7,6 +7,21 @@ export default function FinancialReceiptA5({ contract, lang }) {
 
     const t = (key, replacements) => tForLang(currentLang, key, replacements)
 
+    // Detect text direction based on content
+    const detectTextDirection = (text) => {
+        if (!text || typeof text !== 'string') return 'ltr'
+        // RTL Unicode ranges: Arabic, Hebrew, Kurdish, Persian, etc.
+        const rtlRegex = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/
+        const hasRTL = rtlRegex.test(text)
+        return hasRTL ? 'rtl' : 'ltr'
+    }
+
+    // Get text alignment based on direction
+    const getTextAlign = (text) => {
+        const dir = detectTextDirection(text)
+        return dir === 'rtl' ? 'right' : 'left'
+    }
+
     const formatDate = (dateStr) => {
         if (!dateStr) return '___  /  ___  /  ___'
         const d = new Date(dateStr)
@@ -99,11 +114,11 @@ export default function FinancialReceiptA5({ contract, lang }) {
                             <span style={{ fontSize: '10px', color: '#999' }}>Logo</span>
                         )}
                     </div>
-                    <div style={{ fontSize: '19px', fontWeight: '900', color: '#B91C1C', marginBottom: '1px' }}>
+                    <div style={{ fontSize: '19px', fontWeight: '900', color: '#B91C1C', marginBottom: '1px', direction: detectTextDirection(contract.companyName), textAlign: 'center' }}>
                         {contract.companyName || ''}
                     </div>
                     {contract.companySubtitle && (
-                        <div style={{ fontSize: '12px', fontWeight: 'bold', color: '#1E3A8A', marginBottom: '2px' }}>
+                        <div style={{ fontSize: '12px', fontWeight: 'bold', color: '#1E3A8A', marginBottom: '2px', direction: detectTextDirection(contract.companySubtitle), textAlign: 'center' }}>
                             {contract.companySubtitle}
                         </div>
                     )}
@@ -154,19 +169,19 @@ export default function FinancialReceiptA5({ contract, lang }) {
             <div style={{ flex: 1, fontSize: '13px', fontWeight: 'bold', lineHeight: '2.0', padding: '0 8mm', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'flex-end', marginBottom: '4px', justifyContent: 'center' }}>
                     <span style={{ whiteSpace: 'nowrap', marginLeft: '6px' }}>{t('contracts.receivedFrom')} :</span>
-                    <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#1E3A8A', paddingBottom: '2px', textAlign: 'center', paddingRight: '10px' }}>
+                    <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#1E3A8A', paddingBottom: '2px', textAlign: getTextAlign(contract.receivedFrom || contract.buyerName), paddingRight: '10px', direction: detectTextDirection(contract.receivedFrom || contract.buyerName) }}>
                         {contract.receivedFrom || contract.buyerName || ''}
                     </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'flex-end', marginBottom: '4px', justifyContent: 'center' }}>
                     <span style={{ whiteSpace: 'nowrap', marginLeft: '6px' }}>{t('contracts.paymentPurpose')} :</span>
-                    <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#1E3A8A', paddingBottom: '2px', textAlign: 'center', paddingRight: '10px' }}>
+                    <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#1E3A8A', paddingBottom: '2px', textAlign: getTextAlign(contract.paymentPurpose), paddingRight: '10px', direction: detectTextDirection(contract.paymentPurpose) }}>
                         {contract.paymentPurpose || ''}
                     </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'flex-end', marginBottom: '4px', justifyContent: 'center' }}>
                     <span style={{ whiteSpace: 'nowrap', marginLeft: '6px' }}>{t('contracts.reason')} :</span>
-                    <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#1E3A8A', paddingBottom: '2px', textAlign: 'center', paddingRight: '10px' }}>
+                    <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#1E3A8A', paddingBottom: '2px', textAlign: getTextAlign(contract.reason), paddingRight: '10px', direction: detectTextDirection(contract.reason) }}>
                         {contract.reason || ''}
                     </div>
                 </div>
@@ -191,14 +206,14 @@ export default function FinancialReceiptA5({ contract, lang }) {
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1, textAlign: 'center' }}>
                     <div style={{ fontSize: '13px', fontWeight: 'bold', marginBottom: '6mm', width: '100%' }}>{t('contracts.receiverName')}</div>
                     <div style={{ width: '55mm', borderBottom: '1.5px dotted #000', marginBottom: '3mm' }}></div>
-                    <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#1E3A8A', width: '100%' }}>
+                    <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#1E3A8A', width: '100%', direction: detectTextDirection(contract.receiverName || contract.sellerSignatureName), textAlign: getTextAlign(contract.receiverName || contract.sellerSignatureName) }}>
                         {contract.receiverName || contract.sellerSignatureName || ''}
                     </div>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1, textAlign: 'center' }}>
                     <div style={{ fontSize: '13px', fontWeight: 'bold', marginBottom: '6mm', width: '100%' }}>{t('contracts.payerName')}</div>
                     <div style={{ width: '55mm', borderBottom: '1.5px dotted #000', marginBottom: '3mm' }}></div>
-                    <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#1E3A8A', width: '100%' }}>
+                    <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#1E3A8A', width: '100%', direction: detectTextDirection(contract.payerName || contract.buyerSignatureName), textAlign: getTextAlign(contract.payerName || contract.buyerSignatureName) }}>
                         {contract.payerName || contract.buyerSignatureName || ''}
                     </div>
                 </div>
