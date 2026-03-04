@@ -28,9 +28,9 @@ class ListingController extends Controller
         }, 'apartmentListings.contracts', 'apartmentListings.salesHistory', 'parentListing'])
             ->where(function($q) {
                 // Include parent buildings (no parent_listing_id)
-                // OR include archived apartments (so they appear in archive page)
+                // OR include archived/rented listings so they appear in the archive page
                 $q->whereNull('parent_listing_id')
-                  ->orWhere('listing_status', 'archived');
+                  ->orWhereIn('listing_status', ['archived', 'rented']);
             })
             ->orderByDesc('id');
 

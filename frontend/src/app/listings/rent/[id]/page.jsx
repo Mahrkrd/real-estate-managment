@@ -4,7 +4,6 @@ import { useState, useEffect, useRef } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { useAuthStore } from '../../../../lib/auth'
 import { usePropertyStore, useContractStore, useLanguageStore } from '../../../../lib/data'
-import { apiClient } from '../../../../lib/api'
 import {
   ArrowLeft,
   Printer,
@@ -37,7 +36,7 @@ export default function RentContractPage() {
   const contractRef = useRef(null)
 
   const { user, canUseContractLanguage } = useAuthStore()
-  const { getPropertyById, archiveProperty } = usePropertyStore()
+  const { getPropertyById, archiveProperty, rentProperty } = usePropertyStore()
   const { addContract, getNextContractNumber } = useContractStore()
   const { t, language, tForLang } = useLanguageStore()
   const [contractLang, setContractLang] = useState(language)
@@ -320,17 +319,13 @@ export default function RentContractPage() {
         },
       })
 
-      // Archive the property as 'rented' (backend handles listing_status = 'rented')
-      try {
-        await apiClient.put(`/listings/${numId}`, {
-          listing_status: 'rented',
-          owner_name: contractData.landlordName,
-          owner_phone: contractData.landlordPhone,
-          price: parseFloat(contractData.monthlyRent)
-        })
-      } catch (e) {
-        console.error('Failed to update listing status:', e)
-      }
+      // Mark property as RENTED — distinct from archived/sold
+      await rentProperty(
+        numId,
+        contractData.landlordName,
+        contractData.tenantName,
+        contractData.monthlyRent
+      )
 
       router.push(`/contracts-archive?highlight=${saved.id}`)
     } catch (err) {
@@ -438,7 +433,7 @@ export default function RentContractPage() {
                         className={`px-2 py-0.5 text-[10px] font-bold rounded transition-all ${contractLang === lang.code
                           ? 'bg-white text-blue-700 shadow-sm'
                           : 'text-blue-100 hover:bg-white/10'
-                        }`}
+                          }`}
                       >
                         {lang.name}
                       </button>
@@ -776,12 +771,36 @@ export default function RentContractPage() {
                   </div>
                 </div>
 
-                {/* Notes */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.notes')}</label>
-                  <textarea value={contractData.notes} onChange={(e) => handleInputChange('notes', e.target.value)}
-                    rows={3} className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none resize-none text-sm"
-                    placeholder="هەر مەرجەکێ دی..." dir={contractLang === 'en' ? 'ltr' : 'rtl'} />
+                  <label className="block text-sm font-medium text-gray-600 mb-1.5">
+                    {t('contracts.notes')}
+                    <span className="ml-2 text-xs text-gray-400 font-normal">(max 4 lines)</span>
+                  </label>
+                  <textarea
+                    value={contractData.notes}
+                    rows={4}
+                    onChange={(e) => {
+                      // Enforce max 4 lines
+                      const lines = e.target.value.split('\n')
+                      if (lines.length > 4) return
+                      handleInputChange('notes', e.target.value)
+                    }}
+                    onKeyDown={(e) => {
+                      // Block Enter key if already at 4 lines
+                      if (e.key === 'Enter') {
+                        const lines = contractData.notes.split('\n')
+                        if (lines.length >= 4) e.preventDefault()
+                      }
+                    }}
+                    className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none resize-none text-sm"
+                    placeholder="هەر مەرجەکێ دی..." dir={contractLang === 'en' ? 'ltr' : 'rtl'}
+                  />
+                  <div className="flex justify-end mt-0.5">
+                    <span className={`text-xs ${contractData.notes.split('\n').length >= 4 ? 'text-red-400 font-semibold' : 'text-gray-400'
+                      }`}>
+                      {contractData.notes.split('\n').length} / 4 lines
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1003,15 +1022,19 @@ export default function RentContractPage() {
                         </div>
                       </div>
 
-                      {/* Additional Notes */}
-                      {contractData.notes && (
-                        <div className="text-[9.5pt] mb-2 p-2.5 pt-1 bg-gray-50 border border-gray-300 rounded">
-                          <div className="-mt-2">
-                            <div className="font-bold text-black mb-1">{tForLang(contractLang, 'contracts.template.noteLabel')}</div>
-                            <pre className="text-gray-700 font-sans text-[9.5pt] whitespace-pre-wrap break-words leading-[1.5em] h-[4em] overflow-hidden block">{contractData.notes}</pre>
-                          </div>
-                        </div>
-                      )}
+                      {/* Additional Notes — always show 4 lines */}
+                      <div className="text-[9.5pt] mb-2 p-2 pt-1 bg-gray-50 border border-gray-300 rounded">
+                        <div className="font-bold text-black mb-1">{tForLang(contractLang, 'contracts.template.noteLabel')}</div>
+                        {/* Always render exactly 4 lines for print */}
+                        {[0, 1, 2, 3].map(i => {
+                          const lineText = (contractData.notes || '').split('\n')[i] || ''
+                          return (
+                            <div key={i} className="border-b border-gray-400 leading-[1.8em] min-h-[1.8em] text-gray-700 text-[9.5pt] px-0.5">
+                              {lineText}
+                            </div>
+                          )
+                        })}
+                      </div>
 
                       {/* Signatures Section */}
                       <table className="w-full mt-4 text-[9.5pt] border-collapse table-fixed" dir={dir}>

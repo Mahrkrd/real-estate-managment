@@ -348,10 +348,23 @@ export default function ListingsPage() {
 
           {/* Top Actions */}
           <div className="absolute top-3 left-3 right-3 flex justify-between items-start">
-            <span className={`px-2.5 py-1 text-xs font-medium rounded-full ${property.status === 'Sale' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white'
-              }`}>
-              {property.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
-            </span>
+            <div className="flex flex-col gap-1">
+              <span className={`px-2.5 py-1 text-xs font-medium rounded-full ${property.status === 'Sale' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white'
+                }`}>
+                {property.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
+              </span>
+              {/* RENTED / SOLD status overlay — shown when listing has been contracted */}
+              {property.listingStatus === 'rented' && (
+                <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-blue-700 text-white flex items-center gap-1 shadow">
+                  🏠 RENTED
+                </span>
+              )}
+              {property.listingStatus === 'archived' && (
+                <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-red-600 text-white flex items-center gap-1 shadow">
+                  🏷️ SOLD
+                </span>
+              )}
+            </div>
 
             <button
               onClick={(e) => {
@@ -526,12 +539,19 @@ export default function ListingsPage() {
 
         {/* Content */}
         <div className="flex-1 min-w-0">
-          <div className="flex flex-wrap items-start gap-2 mb-1">
+          <div className="flex flex-wrap items-center gap-2 mb-1">
             <span className={`px-2 py-0.5 text-xs font-medium rounded ${property.status === 'Sale' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'
               }`}>
               {property.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
             </span>
             <span className="px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-600 rounded">{t(`property.${property.type?.toLowerCase()}`)}</span>
+            {/* RENTED / SOLD badge for list view */}
+            {property.listingStatus === 'rented' && (
+              <span className="px-2 py-0.5 text-xs font-bold rounded bg-blue-700 text-white">🏠 RENTED</span>
+            )}
+            {property.listingStatus === 'archived' && (
+              <span className="px-2 py-0.5 text-xs font-bold rounded bg-red-600 text-white">🏷️ SOLD</span>
+            )}
           </div>
 
           <h3 className="font-semibold text-gray-900 mb-1 line-clamp-1">{property.title}</h3>
@@ -1030,11 +1050,10 @@ export default function ListingsPage() {
                         <div className="flex items-center justify-between mb-2">
                           <h3 className="font-bold text-lg text-gray-900">{apt.title}</h3>
                           <div className="flex gap-1">
-                            <span className={`text-xs font-medium px-2 py-1 rounded-full ${
-                              apt.status === 'Sale' ? 'bg-orange-100 text-orange-700' :
-                              apt.status === 'Rent' ? 'bg-blue-100 text-blue-700' :
-                              'bg-green-100 text-green-700'
-                            }`}>
+                            <span className={`text-xs font-medium px-2 py-1 rounded-full ${apt.status === 'Sale' ? 'bg-orange-100 text-orange-700' :
+                                apt.status === 'Rent' ? 'bg-blue-100 text-blue-700' :
+                                  'bg-green-100 text-green-700'
+                              }`}>
                               {apt.status}
                             </span>
                             {isArchived && (
@@ -1109,11 +1128,10 @@ export default function ListingsPage() {
                                   router.push(`/listings/sale/${apt.id}`)
                                 }
                               }}
-                              className={`w-full px-3 py-2 border rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2 ${
-                                apt.status === 'Rent'
+                              className={`w-full px-3 py-2 border rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2 ${apt.status === 'Rent'
                                   ? 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
                                   : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                              }`}
+                                }`}
                             >
                               {apt.status === 'Rent' ? <Home size={14} /> : <ShoppingBag size={14} />}
                               {apt.status === 'Rent' ? 'Mark as Rented / Create Contract' : 'Mark as Sold / Create Contract'}

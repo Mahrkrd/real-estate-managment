@@ -108,15 +108,38 @@ export default function ClientContractsList({ clientId }) {
     setTimeout(() => { printWindow.print(); printWindow.close() }, 500)
   }
 
+  const [typeTab, setTypeTab] = useState('all') // 'all' | 'rent' | 'sold'
+  const visibleContracts = typeTab === 'rent'
+    ? contracts.filter(c => c.type === 'rent')
+    : typeTab === 'sold'
+      ? contracts.filter(c => c.type !== 'rent')
+      : contracts
+
   return (
     <div className="p-6 max-w-6xl mx-auto">
       <div className="bg-white rounded-2xl shadow p-6 mb-6">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold">Contracts for {client.name || client.phone}</h1>
-            <div className="text-sm text-gray-600">Total: {contracts.length} contracts</div>
+            <div className="text-sm text-gray-600">Total: {visibleContracts.length} contracts</div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
+            {/* Rent / Sold filter tabs */}
+            <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
+              {[
+                { value: 'all', label: '📋 All' },
+                { value: 'rent', label: '🏠 Rent' },
+                { value: 'sold', label: '🏷️ Sold' },
+              ].map(opt => (
+                <button key={opt.value} onClick={() => setTypeTab(opt.value)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${typeTab === opt.value
+                    ? opt.value === 'rent' ? 'bg-blue-500 text-white shadow-sm'
+                      : opt.value === 'sold' ? 'bg-emerald-500 text-white shadow-sm'
+                        : 'bg-white text-gray-700 shadow-sm'
+                    : 'text-gray-500 hover:text-gray-700'
+                    }`}>{opt.label}</button>
+              ))}
+            </div>
             <button onClick={() => router.back()} className="px-3 py-2 border border-gray-300 text-gray-700 rounded hover:bg-gray-50 transition-colors">← Back</button>
           </div>
         </div>
@@ -136,14 +159,19 @@ export default function ClientContractsList({ clientId }) {
             </tr>
           </thead>
           <tbody>
-            {contracts.map(ct => (
-              <tr key={ct.id} className="border-b hover:bg-gray-50 transition-colors">
-                <td className="p-3 align-top font-mono text-sm">#{ct.contractNumber || ct.id}</td>
+            {visibleContracts.map(ct => (
+              <tr key={ct.id} className={`border-b transition-colors ${ct.type === 'rent' ? 'hover:bg-blue-50/40' : 'hover:bg-emerald-50/30'}`}>
+                <td className="p-3 align-top">
+                  <span className={`font-mono text-sm px-2 py-0.5 rounded ${ct.type === 'rent' ? 'bg-blue-50 text-blue-800' : 'bg-emerald-50 text-emerald-800'}`}>
+                    #{ct.contractNumber || ct.id}
+                  </span>
+                </td>
                 <td className="p-3 align-top">{ct.propertyTitle || ct.propertyId || '—'}</td>
                 <td className="p-3 align-top">
-                  <span className="px-2 py-0.5 bg-blue-50 text-blue-700 text-xs font-semibold rounded-full border border-blue-100">
-                    {ct.type || ct.contractType || (ct.salePrice ? 'Sale' : 'Rent')}
-                  </span>
+                  {ct.type === 'rent'
+                    ? <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-100 text-blue-700 text-xs font-bold rounded-full border border-blue-200">🏠 Rent</span>
+                    : <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-100 text-emerald-700 text-xs font-bold rounded-full border border-emerald-200">🏷️ Sold</span>
+                  }
                 </td>
                 <td className="p-3 align-top font-semibold text-emerald-700">{ct.salePrice != null ? `$${formatCurrency(ct.salePrice)}` : '—'}</td>
                 <td className="p-3 align-top text-sm">{ct.contractDate ? formatDate(ct.contractDate) : ct.createdAt ? formatDate(ct.createdAt) : '—'}</td>
@@ -170,9 +198,11 @@ export default function ClientContractsList({ clientId }) {
                 </td>
               </tr>
             ))}
-            {contracts.length === 0 && (
+            {visibleContracts.length === 0 && (
               <tr>
-                <td colSpan={7} className="p-6 text-center text-sm text-gray-500">No contracts for this client.</td>
+                <td colSpan={7} className="p-6 text-center text-sm text-gray-500">
+                  {typeTab !== 'all' ? `No ${typeTab} contracts for this client.` : 'No contracts for this client.'}
+                </td>
               </tr>
             )}
           </tbody>
@@ -184,10 +214,13 @@ export default function ClientContractsList({ clientId }) {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             {/* Modal Header */}
-            <div className="bg-gradient-to-r from-blue-500 to-indigo-600 px-6 py-4 text-white flex items-center justify-between sticky top-0 z-10 rounded-t-2xl">
+            <div className={`px-6 py-4 text-white flex items-center justify-between sticky top-0 z-10 rounded-t-2xl bg-gradient-to-r ${selectedContract.type === 'rent' ? 'from-blue-500 to-blue-700' : 'from-emerald-500 to-teal-600'
+              }`}>
               <div>
-                <h3 className="text-lg font-bold">Contract Details</h3>
-                <p className="text-sm text-blue-100">#{selectedContract.contractNumber || selectedContract.id}</p>
+                <h3 className="text-lg font-bold flex items-center gap-2">
+                  {selectedContract.type === 'rent' ? '🏠 Rent Contract' : '🏷️ Sale Contract'}
+                </h3>
+                <p className="text-sm opacity-80">#{selectedContract.contractNumber || selectedContract.id}</p>
               </div>
               <button onClick={() => setSelectedContract(null)} className="p-2 hover:bg-white/20 rounded-lg transition-colors">
                 <X className="w-5 h-5" />

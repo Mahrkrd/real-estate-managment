@@ -53,6 +53,7 @@ export default function SalesArchivePage() {
     ownerPhone: ''
   })
   const [currentPage, setCurrentPage] = useState(1)
+  const [typeFilter, setTypeFilter] = useState('all') // 'all', 'sold', 'rent'
   const itemsPerPage = 12
 
   // Stats
@@ -102,8 +103,15 @@ export default function SalesArchivePage() {
       })
     }
 
+    if (typeFilter === 'sold') {
+      filtered = filtered.filter(item => item.propertyData?.listingStatus !== 'rented')
+    } else if (typeFilter === 'rent') {
+      filtered = filtered.filter(item => item.propertyData?.listingStatus === 'rented')
+    }
+
+    setCurrentPage(1)
     setFilteredProperties(filtered)
-  }, [searchTerm, archivedProperties])
+  }, [searchTerm, typeFilter, archivedProperties])
 
   const getCardImageIndex = (propertyId) => cardImageIndices[propertyId] || 0
 
@@ -200,19 +208,22 @@ export default function SalesArchivePage() {
     const currentImage = images[currentIndex]
     const ownerHistory = item.ownerHistory || []
     // Latest sale from history, or fallback to listing's current owner data
-    const latestSale = ownerHistory.length > 0 
+    const latestSale = ownerHistory.length > 0
       ? ownerHistory[ownerHistory.length - 1]
       : (propData.ownerName && propData.ownerPhone ? {
-          ownerName: propData.ownerName,
-          ownerPhone: propData.ownerPhone,
-          soldPrice: propData.price,
-          soldDate: propData.updatedAt || propData.dateAdded
-        } : null)
+        ownerName: propData.ownerName,
+        ownerPhone: propData.ownerPhone,
+        soldPrice: propData.price,
+        soldDate: propData.updatedAt || propData.dateAdded
+      } : null)
     const isExpanded = expandedProperty === propData.id
     const hasMutipleSales = ownerHistory.length > 1
 
+    const isRent = propData.listingStatus === 'rented'
+
     return (
-      <div className="bg-white rounded-2xl shadow-sm flex flex-col hover:shadow-lg transition-all duration-300 overflow-hidden group h-full">
+      <div className={`bg-white rounded-2xl shadow-sm flex flex-col hover:shadow-lg transition-all duration-300 overflow-hidden group h-full ${isRent ? 'border-2 border-blue-300 shadow-blue-100' : 'border border-transparent'
+        }`}>
         {/* Image */}
         <div className="relative h-48 flex-shrink-0 overflow-hidden bg-gray-100">
           <img
@@ -243,12 +254,18 @@ export default function SalesArchivePage() {
             </>
           )}
 
-          {/* Sold Badge */}
+          {/* Sold / Rent Badge */}
           <div className="absolute top-3 left-3 flex flex-col gap-2">
-            <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-emerald-600 to-emerald-700 text-white flex items-center gap-1.5 shadow-lg">
-              <ShoppingBag size={12} />
-              {t('archive.sold')}
-            </span>
+            {propData.listingStatus === 'rented' ? (
+              <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-blue-500 to-blue-700 text-white flex items-center gap-1.5 shadow-lg">
+                🏠 کرێ
+              </span>
+            ) : (
+              <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-emerald-600 to-emerald-700 text-white flex items-center gap-1.5 shadow-lg">
+                <ShoppingBag size={12} />
+                فروتن
+              </span>
+            )}
             {hasMutipleSales && (
               <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-gradient-to-r from-orange-600 to-orange-700 text-white flex items-center gap-1.5 shadow-lg">
                 <Clock size={12} />
@@ -296,13 +313,19 @@ export default function SalesArchivePage() {
             <span className="flex items-center gap-1"><Square size={14} className="text-gray-400" /> {propData.area}m²</span>
           </div>
 
-          {/* Sale Info */}
+          {/* Sale / Rent Info */}
           {latestSale && (
-            <div className="bg-gradient-to-r from-emerald-50 to-teal-50 rounded-xl p-4 mb-4 border border-emerald-100">
+            <div className={`rounded-xl p-4 mb-4 border ${isRent
+              ? 'bg-gradient-to-r from-blue-50 to-sky-50 border-blue-100'
+              : 'bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-100'
+              }`}>
               <div className="flex justify-between items-center mb-2">
-                <span className="text-xs font-medium text-emerald-700 flex items-center gap-1">
+                <span className={`text-xs font-medium flex items-center gap-1 ${isRent ? 'text-blue-700' : 'text-emerald-700'
+                  }`}>
                   <TrendingUp size={12} />
-                  {hasMutipleSales ? t('archive.latestSale') || 'Latest Sale' : t('archive.salePrice')}
+                  {isRent
+                    ? 'Monthly Rent'
+                    : hasMutipleSales ? t('archive.latestSale') || 'Latest Sale' : t('archive.salePrice')}
                 </span>
                 <div className="flex items-center gap-2">
                   {hasMutipleSales && (
@@ -365,14 +388,14 @@ export default function SalesArchivePage() {
     const currentImage = images[0]
     const ownerHistory = item.ownerHistory || []
     // Latest sale from history, or fallback to listing's current owner data
-    const latestSale = ownerHistory.length > 0 
+    const latestSale = ownerHistory.length > 0
       ? ownerHistory[ownerHistory.length - 1]
       : (propData.ownerName && propData.ownerPhone ? {
-          ownerName: propData.ownerName,
-          ownerPhone: propData.ownerPhone,
-          soldPrice: propData.price,
-          soldDate: propData.updatedAt || propData.dateAdded
-        } : null)
+        ownerName: propData.ownerName,
+        ownerPhone: propData.ownerPhone,
+        soldPrice: propData.price,
+        soldDate: propData.updatedAt || propData.dateAdded
+      } : null)
     const hasMutipleSales = ownerHistory.length > 1
 
     return (
@@ -385,9 +408,15 @@ export default function SalesArchivePage() {
             className="w-full h-full object-cover cursor-pointer"
             onClick={() => handleOpenImageGallery(propData.id, 0)}
           />
-          <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-600 text-white">
-            {t('archive.sold')}
-          </span>
+          {propData.listingStatus === 'rented' ? (
+            <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
+              🏠 کرێ
+            </span>
+          ) : (
+            <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-600 text-white">
+              فروتن
+            </span>
+          )}
           {hasMutipleSales && (
             <span className="absolute top-1 right-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white">
               {ownerHistory.length}x
@@ -530,16 +559,35 @@ export default function SalesArchivePage() {
             </div>
           </div>
 
-          {/* Search */}
-          <div className="relative">
-            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              placeholder={t('archive.searchPlaceholder')}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-colors"
-            />
+          {/* Search + Type Filter Row */}
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                placeholder={t('archive.searchPlaceholder')}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-colors"
+              />
+            </div>
+            {/* Sold / Rent filter */}
+            <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl flex-shrink-0">
+              {[
+                { value: 'all', label: 'All', cls: 'bg-white text-gray-700' },
+                { value: 'sold', label: '🏷️ Sold', cls: 'bg-emerald-500 text-white' },
+                { value: 'rent', label: '🏠 Rent', cls: 'bg-blue-500 text-white' },
+              ].map(opt => (
+                <button
+                  key={opt.value}
+                  onClick={() => setTypeFilter(opt.value)}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${typeFilter === opt.value ? opt.cls + ' shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                    }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -579,7 +627,7 @@ export default function SalesArchivePage() {
             })()}
           </div>
         )}
-        
+
         {/* Pagination */}
         {filteredProperties.length > 0 && (
           <Pagination

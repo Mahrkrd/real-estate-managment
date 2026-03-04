@@ -45,7 +45,8 @@
         "loading": "Yükleniyor...",
         "noResults": "Sonuç bulunamadı",
         "selectAll": "Hepsini Seç",
-        "deselectAll": "Seçimi Kaldır"
+        "deselectAll": "Seçimi Kaldır",
+        "showing": "Gösteriliyor"
     },
     "property": {
         "title": "Başlık",
@@ -353,6 +354,13 @@
         "term7Broker": "Madde 7: Emlakçı Adı",
         "term9Label": "Madde 9: Aylık Kira/Şahitler",
         "signatures": "İmzalar",
+        "steps": "Adımlar",
+        "step2Pending": "Adım 2 Beklemede",
+        "completed": "Tamamlandı",
+        "pending": "Beklemede",
+        "groupTitle": "Sözleşme Grubu",
+        "officialView": "Resmi Belge Görünümü - Yazdırma/İndirme İçin Hazır",
+        "by": "tarafından",
         "sellerSig": "Satıcı İmza Adı",
         "buyerSig": "Alıcı İmza Adı",
         "witness1": "Şahit 1",
@@ -446,7 +454,16 @@
         "currentOwner": "Mevcut Sahibi",
         "previousOwner": "Önceki Sahibi",
         "closeHistory": "Geçmişi Kapat",
-        "restoreDesc": "Emlağı aktif ilanlara geri yüklemek için bilgilerini güncelleyin."
+        "restoreDesc": "Emlağı aktif ilanlara geri yüklemek için bilgilerini güncelleyin.",
+        "rented": "Kiralandi",
+        "soldBadge": "Satıldı",
+        "rentBadge": "Kirada",
+        "latestSale": "Son Satış",
+        "latestRent": "Aylık Kira",
+        "filterAll": "Tümü",
+        "filterSold": "Satıldı",
+        "filterRent": "Kiralandı",
+        "contractType": "Sözleşme Türü"
     },
     "rentContract": {
         "title": "Kira Sözleşmesi",
@@ -490,5 +507,44 @@
         "term8_penalty": "8. Erken fesih: {details}",
         "term9_renewal": "9. Yenileme koşulları: {details}",
         "validityNote": "Bu sözleşme kira süresi boyunca geçerlidir. Herhangi bir uzatma, her iki tarafın yazılı onayını gerektirir."
+    },
+    "clients": {
+        "title": "Müşteriler",
+        "subtitle": "Müşteri Sözleşmeleri",
+        "addClient": "Müşteri Ekle",
+        "totalContracts": "Toplam Sözleşmeler",
+        "totalValue": "Toplam Değer",
+        "searchPlaceholder": "Müşteri adı veya telefona göre ara...",
+        "noClients": "Müşteri Bulunamadı",
+        "contractSearch": "Sözleşmeleri satıcı, alıcı, emlak ile ara...",
+        "noContracts": "Sözleşme Bulunamadı",
+        "noContractsDesc": "Henüz bu müşteriye bağlı sözleşme yok",
+        "filterAll": "Tüm Müşteriler",
+        "filterRent": "Kiracı Müşteriler",
+        "filterSold": "Alıcı Müşteriler",
+        "contractType": "Sözleşme Türü",
+        "rentLabel": "Kira",
+        "soldLabel": "Satış",
+        "backToClients": "Müşterilere Dön",
+        "clientNotes": "Müşteri Notları",
+        "noNotes": "Bu müşteri için ek not bulunmuyor.",
+        "totalLifetimeValue": "Toplam İşlem Değeri",
+        "contractHistory": "Sözleşme Geçmişi",
+        "noContractsLinked": "Bu müşteri henüz herhangi bir sözleşmeyle ilişkilendirilmedi.",
+        "printProfile": "Profili Yazdır",
+        "showAll": "Hepsini Göster",
+        "unknownClient": "Bilinmeyen Müşteri",
+        "fullySync": "Tamamlandi",
+        "financePendingBadge": "Finans Beklemede",
+        "totalPrice": "Toplam Fiyat",
+        "propertyHash": "Emlak #",
+        "step1Label": "Adım 1: Arazi Sözleşmesi",
+        "step2Label": "Adım 2: Finansal Makbuz",
+        "financialReceiptDetails": "Finansal Makbuz Detayları",
+        "sortBy": {
+            "date": "Tarihe Göre Sırala",
+            "seller": "Satıcıya Göre Sırala",
+            "price": "Fiyata Göre Sırala"
+        }
     }
 }

@@ -272,15 +272,16 @@ export default function AdminProfilePage() {
 
     const state = usePropertyStore.getState()
     const allSystemProperties = state.properties || []
-    
+
     // Get ALL archived properties (not just this admin's) by passing super_admin context
     const allSystemArchived = getArchivedProperties({ role: 'super_admin', id: user?.id })
 
     // 1. Strictly isolate properties added by this specific admin
-    //    Exclude archived items and child apartments (they are nested inside buildings)
+    //    Exclude archived/rented items and child apartments (they are nested inside buildings)
     const adminProperties = allSystemProperties.filter(p =>
       String(p.addedBy) === String(adminData.id) &&
       p.listingStatus !== 'archived' &&
+      p.listingStatus !== 'rented' &&
       !p.parent_listing_id
     )
     setListings(adminProperties)

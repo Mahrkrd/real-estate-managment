@@ -287,16 +287,41 @@ class ContractController extends Controller
             ], 403);
         }
 
-        // Delete related records first (land contract, finance contract, rent contract)
+        // ── Restore listing if this was its only/last active contract ──────────
+        $listingRestored = false;
+        $listingId = $contract->listing_id;
+
+        if ($listingId) {
+            // Count OTHER non-hidden contracts for this listing (before we delete this one)
+            $otherContractsCount = Contract::where('listing_id', $listingId)
+                ->where('id', '!=', $contract->id)
+                ->where('is_hidden', false)
+                ->count();
+
+            // Only restore if no other contracts exist for this listing
+            if ($otherContractsCount === 0) {
+                $listing = \App\Models\Listing::find($listingId);
+                if ($listing && in_array($listing->listing_status, ['archived', 'rented'])) {
+                    $listing->update(['listing_status' => 'available']);
+                    $listingRestored = true;
+                }
+            }
+        }
+        // ─────────────────────────────────────────────────────────────────────
+
+        // Delete related records first
         $contract->landContract()->delete();
         $contract->financeContract()->delete();
         $contract->rentContract()->delete();
-        
-        // Delete the main contract — its number will be auto-reused by the next contract
+
+        // Delete the main contract
         $contract->delete();
 
         return response()->json([
-            'message' => 'Contract deleted successfully. Its number will be reused for the next contract.'
+            'message'          => $listingRestored
+                ? 'Contract deleted. Listing restored to available.'
+                : 'Contract deleted successfully.',
+            'listing_restored' => $listingRestored,
         ]);
     }
 

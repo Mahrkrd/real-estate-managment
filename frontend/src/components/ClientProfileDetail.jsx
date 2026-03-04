@@ -23,20 +23,27 @@ import FinancialReceiptA5 from './FinancialReceiptA5'
 export default function ClientProfileDetail({ clientId }) {
   const getClientByPhone = useClientStore(s => s.getClientByPhone)
   const allContracts = useContractStore(s => s.contracts)
-  const { language } = useLanguageStore()
+  const { language, t } = useLanguageStore()
   const [client, setClient] = useState(null)
   const [selectedContract, setSelectedContract] = useState(null)
   const [showFullPreview, setShowFullPreview] = useState(null)
   const [previewTab, setPreviewTab] = useState('land')
   const contractPreviewRef = useRef(null)
   const router = useRouter()
+  const [contractTypeFilter, setContractTypeFilter] = useState('all') // 'all', 'sold', 'rent'
 
   // Filter contracts for this client - Single source of truth
   const clientContracts = useMemo(() => {
     if (!clientId) return []
-    // Support both ID matching and Phone matching
     return allContracts.filter(c => String(c.clientId) === String(clientId) || String(c.buyerPhone) === String(clientId))
   }, [clientId, allContracts])
+
+  // Apply type filter on top
+  const displayedContracts = useMemo(() => {
+    if (contractTypeFilter === 'rent') return clientContracts.filter(c => c.type === 'rent')
+    if (contractTypeFilter === 'sold') return clientContracts.filter(c => c.type !== 'rent')
+    return clientContracts
+  }, [clientContracts, contractTypeFilter])
 
   useEffect(() => {
     if (!clientId) return
@@ -49,9 +56,9 @@ export default function ClientProfileDetail({ clientId }) {
       <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
         <Users className="w-8 h-8 text-gray-400" />
       </div>
-      <h2 className="text-xl font-bold text-gray-900">Client not found</h2>
-      <p className="text-gray-500 mt-2">No profile exists for this ID.</p>
-      <button onClick={() => router.back()} className="mt-4 text-blue-600 font-medium">Go Back</button>
+      <h2 className="text-xl font-bold text-gray-900">{t('clients.unknownClient')}</h2>
+      <p className="text-gray-500 mt-2">{t('clients.noContractsDesc')}</p>
+      <button onClick={() => router.back()} className="mt-4 text-blue-600 font-medium">{t('actions.back')}</button>
     </div>
   )
 
@@ -109,7 +116,7 @@ export default function ClientProfileDetail({ clientId }) {
         <div className="max-w-6xl mx-auto px-4 py-8">
           <button onClick={() => router.back()} className="flex items-center gap-2 text-gray-500 hover:text-gray-900 transition-colors mb-6 text-sm font-medium group">
             <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-            Back to Clients
+            {t('clients.backToClients')}
           </button>
 
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -118,7 +125,7 @@ export default function ClientProfileDetail({ clientId }) {
                 <Users size={36} />
               </div>
               <div>
-                <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">{client?.name || 'Unknown Client'}</h1>
+                <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">{client?.name || t('clients.unknownClient')}</h1>
                 <div className="flex flex-wrap items-center gap-4 mt-2">
                   <div className="flex items-center gap-1.5 text-gray-500 font-medium bg-gray-100 px-3 py-1 rounded-full text-sm">
                     <Clock className="w-4 h-4" />
@@ -136,7 +143,7 @@ export default function ClientProfileDetail({ clientId }) {
 
             <div className="flex items-center gap-3">
               <button onClick={() => window.print()} className="px-5 py-2.5 bg-gray-900 text-white rounded-xl shadow-md hover:bg-black transition-all flex items-center gap-2 font-bold text-sm">
-                <Printer size={18} /> Print Profile
+                <Printer size={18} /> {t('clients.printProfile')}
               </button>
             </div>
           </div>
@@ -147,20 +154,20 @@ export default function ClientProfileDetail({ clientId }) {
         {/* Sidebar Info */}
         <div className="space-y-6">
           <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6">
-            <h2 className="text-sm font-black text-gray-400 uppercase tracking-widest mb-4">Client Notes</h2>
+            <h2 className="text-sm font-black text-gray-400 uppercase tracking-widest mb-4">{t('clients.clientNotes')}</h2>
             <div className="text-gray-700 leading-relaxed text-sm bg-gray-50 p-4 rounded-2xl border border-gray-100 min-h-[80pt]">
-              {client?.notes ? client.notes : <span className="italic text-gray-400">No additional notes for this client.</span>}
+              {client?.notes ? client.notes : <span className="italic text-gray-400">{t('clients.noNotes')}</span>}
             </div>
           </div>
 
           <div className="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-3xl shadow-lg p-6 text-white">
-            <div className="text-emerald-100 text-xs font-bold uppercase tracking-wider mb-1">Total Lifetime Value</div>
+            <div className="text-emerald-100 text-xs font-bold uppercase tracking-wider mb-1">{t('clients.totalLifetimeValue')}</div>
             <div className="text-3xl font-black">
               ${formatCurrency(clientContracts.reduce((sum, c) => sum + (parseFloat(c.salePrice) || 0), 0))}
             </div>
             <div className="mt-4 flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-xl w-fit text-xs font-bold">
               <FileText className="w-3.5 h-3.5" />
-              {clientContracts.length} Total Contracts
+              {clientContracts.length} {t('clients.totalContracts')}
             </div>
           </div>
         </div>
@@ -170,11 +177,34 @@ export default function ClientProfileDetail({ clientId }) {
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
               <Receipt className="w-5 h-5 text-blue-600" />
-              Contract History
+              {t('clients.contractHistory')}
             </h2>
-            <span className="text-xs font-bold text-gray-400 bg-white px-2 py-1 rounded-lg border border-gray-100">
-              {clientContracts.length} Records found
-            </span>
+            <div className="flex items-center gap-2">
+              {/* Contract type filter tabs */}
+              <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
+                {[
+                  { value: 'all', label: t('archive.filterAll') },
+                  { value: 'sold', label: `🏷️ ${t('clients.soldLabel')}` },
+                  { value: 'rent', label: `🏠 ${t('clients.rentLabel')}` },
+                ].map(opt => (
+                  <button
+                    key={opt.value}
+                    onClick={() => setContractTypeFilter(opt.value)}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${contractTypeFilter === opt.value
+                      ? opt.value === 'rent' ? 'bg-blue-500 text-white shadow-sm'
+                        : opt.value === 'sold' ? 'bg-emerald-500 text-white shadow-sm'
+                          : 'bg-white text-gray-700 shadow-sm'
+                      : 'text-gray-500 hover:text-gray-700'
+                      }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <span className="text-xs font-bold text-gray-400 bg-white px-2 py-1 rounded-lg border border-gray-100">
+                {displayedContracts.length} / {clientContracts.length}
+              </span>
+            </div>
           </div>
 
           {!clientContracts.length ? (
@@ -182,18 +212,30 @@ export default function ClientProfileDetail({ clientId }) {
               <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4 text-blue-400">
                 <FileText size={32} />
               </div>
-              <h3 className="text-lg font-bold text-gray-900">No contracts found</h3>
-              <p className="text-gray-500 text-sm mt-1">This client hasn't been linked to any contracts yet.</p>
+              <h3 className="text-lg font-bold text-gray-900">{t('clients.noContracts')}</h3>
+              <p className="text-gray-500 text-sm mt-1">{t('clients.noContractsLinked')}</p>
+            </div>
+          ) : displayedContracts.length === 0 ? (
+            <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-8 text-center">
+              <p className="text-gray-500 text-sm">No {contractTypeFilter === 'rent' ? t('clients.rentLabel') : t('clients.soldLabel')} {t('clients.noContracts').toLowerCase()} .</p>
+              <button onClick={() => setContractTypeFilter('all')} className="mt-2 text-xs text-blue-500 underline">{t('clients.showAll')}</button>
             </div>
           ) : (
-            clientContracts.map((c) => (
+            displayedContracts.map((c) => (
               <div key={c.id} className="bg-white rounded-[2.5rem] shadow-sm border border-gray-200 overflow-hidden group hover:border-blue-300 transition-all hover:shadow-xl hover:shadow-blue-500/5">
                 {/* Header with Contract ID */}
-                <div className="bg-gray-50 px-6 py-4 flex items-center justify-between border-b border-gray-100">
+                <div className={`bg-gray-50 px-6 py-4 flex items-center justify-between border-b border-gray-100 ${c.type === 'rent' ? 'bg-blue-50 border-blue-100' : ''
+                  }`}>
                   <div className="flex items-center gap-4">
-                    <div className="px-3 py-1.5 bg-white border border-gray-200 rounded-xl shadow-sm font-black text-blue-600 text-sm">
+                    <div className={`px-3 py-1.5 bg-white border rounded-xl shadow-sm font-black text-sm ${c.type === 'rent' ? 'border-blue-200 text-blue-600' : 'border-gray-200 text-blue-600'
+                      }`}>
                       #{c.contractNumber || c.id}
                     </div>
+                    {/* Sold / Rent badge */}
+                    {c.type === 'rent'
+                      ? <span className="px-2 py-0.5 bg-blue-500 text-white rounded-md text-[10px] font-bold uppercase tracking-wide">🏠 {t('clients.rentLabel')}</span>
+                      : <span className="px-2 py-0.5 bg-emerald-500 text-white rounded-md text-[10px] font-bold uppercase tracking-wide">🏷️ {t('clients.soldLabel')}</span>
+                    }
                     <div className="flex items-center gap-2 text-gray-500 text-[11px] font-bold uppercase tracking-wider">
                       <Calendar className="w-3.5 h-3.5" />
                       {formatDate(c.contractDate || c.createdAt)}
@@ -202,11 +244,11 @@ export default function ClientProfileDetail({ clientId }) {
                   <div className="flex items-center gap-2">
                     {c.financeContract ? (
                       <span className="flex items-center gap-1 px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-[10px] font-black uppercase tracking-tighter border border-emerald-200 shadow-sm animate-in fade-in">
-                        <CheckCircle2 className="w-3 h-3" /> Fully Synced
+                        <CheckCircle2 className="w-3 h-3" /> {t('clients.fullySync')}
                       </span>
                     ) : (
                       <span className="flex items-center gap-1 px-3 py-1 bg-amber-50 text-amber-600 rounded-full text-[10px] font-black uppercase tracking-tighter border border-amber-200 flex-shrink-0">
-                        <Clock className="w-3 h-3" /> Finance Pending
+                        <Clock className="w-3 h-3" /> {t('clients.financePendingBadge')}
                       </span>
                     )}
                   </div>
@@ -220,7 +262,7 @@ export default function ClientProfileDetail({ clientId }) {
                         <div className="p-1.5 bg-blue-50 rounded-lg text-blue-600">
                           <Building2 size={16} />
                         </div>
-                        <h4 className="font-bold text-gray-900 text-sm">Step 1: Land Contract</h4>
+                        <h4 className="font-bold text-gray-900 text-sm">{t('clients.step1Label')}</h4>
                       </div>
 
                       <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100 space-y-3">
@@ -229,11 +271,11 @@ export default function ClientProfileDetail({ clientId }) {
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                           <div className="bg-white p-2 rounded-xl border border-gray-100">
-                            <div className="text-[10px] font-bold text-gray-400">Total Price</div>
+                            <div className="text-[10px] font-bold text-gray-400">{t('clients.totalPrice')}</div>
                             <div className="text-md font-black text-emerald-600">${formatCurrency(c.salePrice)}</div>
                           </div>
                           <div className="bg-white p-2 rounded-xl border border-gray-100">
-                            <div className="text-[10px] font-bold text-gray-400">Property #</div>
+                            <div className="text-[10px] font-bold text-gray-400">{t('clients.propertyHash')}</div>
                             <div className="text-md font-black text-blue-600">#{c.houseNumber || c.parcelNumber || 'N/A'}</div>
                           </div>
                         </div>
@@ -246,26 +288,26 @@ export default function ClientProfileDetail({ clientId }) {
                         <div className="p-1.5 bg-emerald-50 rounded-lg text-emerald-600 font-bold">
                           <DollarSign size={16} />
                         </div>
-                        <h4 className="font-bold text-gray-900 text-sm">Step 2: Finance Contract</h4>
+                        <h4 className="font-bold text-gray-900 text-sm">{t('clients.step2Label')}</h4>
                       </div>
 
                       {c.financeContract ? (
                         <div className="bg-blue-50/50 rounded-2xl p-4 border border-blue-100 space-y-3">
                           <div className="text-[11px] font-black text-blue-800 uppercase tracking-wider flex items-center justify-between">
-                            <span>Financial Receipt Details</span>
+                            <span>{t('clients.financialReceiptDetails')}</span>
                             <span className="text-blue-500 font-mono text-[9px]">DATE: {formatDate(c.financeContract.receiptDate)}</span>
                           </div>
                           <div className="grid grid-cols-3 gap-2">
                             <div className="bg-white/80 p-2 rounded-xl text-center">
-                              <div className="text-[9px] font-bold text-blue-400 uppercase">Paid</div>
+                              <div className="text-[9px] font-bold text-blue-400 uppercase">{t('contracts.paid')}</div>
                               <div className="text-xs font-black text-green-600">${formatCurrency(c.financeContract.cashAmount)}</div>
                             </div>
                             <div className="bg-white/80 p-2 rounded-xl text-center">
-                              <div className="text-[9px] font-bold text-blue-400 uppercase">Remain</div>
+                              <div className="text-[9px] font-bold text-blue-400 uppercase">{t('contracts.remain')}</div>
                               <div className="text-xs font-black text-red-600">${formatCurrency(c.financeContract.remainingAmount)}</div>
                             </div>
                             <div className="bg-white/80 p-2 rounded-xl text-center">
-                              <div className="text-[9px] font-bold text-blue-400 uppercase">Total</div>
+                              <div className="text-[9px] font-bold text-blue-400 uppercase">{t('contracts.total')}</div>
                               <div className="text-xs font-black text-gray-900">${formatCurrency(c.financeContract.totalAmount)}</div>
                             </div>
                           </div>
@@ -273,8 +315,8 @@ export default function ClientProfileDetail({ clientId }) {
                       ) : (
                         <div className="bg-amber-50/50 rounded-2xl p-4 border border-amber-100 flex flex-col items-center justify-center min-h-[70pt] text-center border-dashed">
                           <Clock className="w-8 h-8 text-amber-400 mb-2 opacity-50" />
-                          <div className="text-xs font-bold text-amber-700">Payment Details Pending</div>
-                          <p className="text-[10px] text-amber-500 mt-1 max-w-[120pt]">Completion receipt has not been generated for this group.</p>
+                          <div className="text-xs font-bold text-amber-700">{t('contracts.financePending')}</div>
+                          <p className="text-[10px] text-amber-500 mt-1 max-w-[120pt]">{t('contracts.financePendingDesc')}</p>
                         </div>
                       )}
                     </div>
@@ -287,14 +329,14 @@ export default function ClientProfileDetail({ clientId }) {
                       className="px-6 py-2 bg-blue-600 text-white rounded-xl font-black text-xs shadow-lg shadow-blue-500/20 hover:bg-blue-700 transition-all flex items-center gap-2 group"
                     >
                       <Eye size={14} className="group-hover:scale-110 transition-transform" />
-                      QUICK VIEW DETAILS
+                      {t('listings.viewDetails').toUpperCase()}
                     </button>
 
                     <button
                       onClick={() => router.push(`/contracts-archive?contract=${c.id}`)}
                       className="text-xs font-bold text-gray-400 hover:text-blue-600 transition-colors flex items-center gap-1 group"
                     >
-                      View in Archive
+                      {t('archive.title')}
                     </button>
 
                     <div className="flex items-center gap-2">
@@ -316,7 +358,7 @@ export default function ClientProfileDetail({ clientId }) {
             {/* Modal Header */}
             <div className="bg-gradient-to-r from-blue-600 to-indigo-700 px-8 py-6 text-white flex items-center justify-between sticky top-0 z-10">
               <div>
-                <h3 className="text-xl font-black tracking-tight">Contract Details</h3>
+                <h3 className="text-xl font-black tracking-tight">{t('contracts.details')}</h3>
                 <p className="text-blue-100 text-sm font-bold opacity-80">#{selectedContract.contractNumber || selectedContract.id}</p>
               </div>
               <button
@@ -333,20 +375,20 @@ export default function ClientProfileDetail({ clientId }) {
               <div className="flex gap-3">
                 <div className="flex-1 bg-blue-50 rounded-2xl p-4 border border-blue-100">
                   <div className="flex items-center gap-2 text-blue-600 font-black text-[10px] uppercase mb-1">
-                    <Building2 size={12} /> Step 1: Land
+                    <Building2 size={12} /> {t('clients.step1Label').split(':')[0]}
                   </div>
                   <div className="text-sm font-bold text-gray-900">{selectedContract.propertyTitle || "Main Contract"}</div>
-                  <div className="text-xs text-gray-500 mt-1">Price: ${formatCurrency(selectedContract.salePrice)}</div>
+                  <div className="text-xs text-gray-500 mt-1">{t('contracts.salePrice')}: ${formatCurrency(selectedContract.salePrice)}</div>
                 </div>
                 <div className={`flex-1 rounded-2xl p-4 border ${selectedContract.financeContract ? 'bg-emerald-50 border-emerald-100' : 'bg-gray-50 border-gray-100'}`}>
                   <div className={`flex items-center gap-2 font-black text-[10px] uppercase mb-1 ${selectedContract.financeContract ? 'text-emerald-600' : 'text-gray-400'}`}>
-                    <DollarSign size={12} /> Step 2: Finance
+                    <DollarSign size={12} /> {t('clients.step2Label').split(':')[0]}
                   </div>
                   <div className={`text-sm font-bold ${selectedContract.financeContract ? 'text-gray-900' : 'text-gray-400'}`}>
-                    {selectedContract.financeContract ? `Total: $${formatCurrency(selectedContract.financeContract.totalAmount)}` : "Pending Completion"}
+                    {selectedContract.financeContract ? `${t('contracts.total')}: $${formatCurrency(selectedContract.financeContract.totalAmount)}` : t('contracts.pending')}
                   </div>
                   <div className={`text-xs mt-1 ${selectedContract.financeContract ? 'text-emerald-600 font-bold' : 'text-gray-300'}`}>
-                    {selectedContract.financeContract ? `Paid: $${formatCurrency(selectedContract.financeContract.cashAmount)}` : "Waiting for receipt..."}
+                    {selectedContract.financeContract ? `${t('contracts.paid')}: $${formatCurrency(selectedContract.financeContract.cashAmount)}` : t('contracts.pending') + '...'}
                   </div>
                 </div>
               </div>
@@ -354,12 +396,12 @@ export default function ClientProfileDetail({ clientId }) {
               {/* Parties Section */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="bg-gray-50 rounded-[2rem] p-5 border border-gray-100">
-                  <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Seller (فروشیار)</h4>
+                  <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">{t('contracts.seller')} (فروشیار)</h4>
                   <p className="font-bold text-gray-900">{selectedContract.sellerName || '-'}</p>
                   <p className="text-xs text-blue-600 font-mono mt-1 pt-1 border-t border-gray-200/50">{selectedContract.sellerPhone || '-'}</p>
                 </div>
                 <div className="bg-gray-50 rounded-[2rem] p-5 border border-gray-100">
-                  <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">Buyer (بکر)</h4>
+                  <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">{t('contracts.buyer')} (بکر)</h4>
                   <p className="font-bold text-gray-900">{selectedContract.buyerName || '-'}</p>
                   <p className="text-xs text-blue-600 font-mono mt-1 pt-1 border-t border-gray-200/50">{selectedContract.buyerPhone || '-'}</p>
                 </div>
@@ -376,7 +418,7 @@ export default function ClientProfileDetail({ clientId }) {
                   className="flex-1 py-4 bg-emerald-600 text-white rounded-2xl font-black shadow-xl hover:bg-emerald-700 transition-all flex items-center justify-center gap-2"
                 >
                   <Printer size={18} />
-                  GENERATE OFFICIAL DOCUMENT
+                  {t('contracts.print').toUpperCase()}
                 </button>
                 <button
                   onClick={() => {
@@ -386,7 +428,7 @@ export default function ClientProfileDetail({ clientId }) {
                   className="flex-1 py-4 bg-gray-900 text-white rounded-2xl font-black shadow-xl hover:bg-black transition-all flex items-center justify-center gap-2"
                 >
                   <Eye size={18} />
-                  Go to Archive
+                  {t('navigation.contracts-archive') || t('archive.title')}
                 </button>
               </div>
             </div>
@@ -403,9 +445,9 @@ export default function ClientProfileDetail({ clientId }) {
               <div>
                 <h3 className="text-xl font-black tracking-tight flex items-center gap-2">
                   <FileText className="w-5 h-5" />
-                  {showFullPreview.financeContract ? "Document Group" : "Document"} #{showFullPreview.contractNumber || showFullPreview.id}
+                  {showFullPreview.financeContract ? t('contracts.groupTitle') : t('contracts.details')} #{showFullPreview.contractNumber || showFullPreview.id}
                 </h3>
-                <p className="text-emerald-100 text-xs font-bold opacity-80 uppercase tracking-widest mt-1">Official Print/Download Format</p>
+                <p className="text-emerald-100 text-xs font-bold opacity-80 uppercase tracking-widest mt-1">{t('contracts.officialView')}</p>
               </div>
 
               {/* Tab toggles */}
@@ -415,13 +457,13 @@ export default function ClientProfileDetail({ clientId }) {
                     onClick={() => setPreviewTab('land')}
                     className={`px-6 py-2 text-xs font-black rounded-xl transition-all ${previewTab === 'land' ? 'bg-white text-emerald-700 shadow-lg' : 'text-emerald-50 hover:bg-white/10'}`}
                   >
-                    STEP 1: LAND
+                    {t('contracts.step1').toUpperCase()}
                   </button>
                   <button
                     onClick={() => setPreviewTab('finance')}
                     className={`px-6 py-2 text-xs font-black rounded-xl transition-all ${previewTab === 'finance' ? 'bg-white text-emerald-700 shadow-lg' : 'text-emerald-50 hover:bg-white/10'}`}
                   >
-                    STEP 2: FINANCE
+                    {t('contracts.step2').toUpperCase()}
                   </button>
                 </div>
               )}
@@ -545,14 +587,14 @@ export default function ClientProfileDetail({ clientId }) {
 
                           <div className="grid grid-cols-2 gap-8 mt-8">
                             <div className="bg-gray-50 p-4 rounded-xl border border-gray-200">
-                              <h5 className="font-black text-xs uppercase text-gray-400 mb-2">Property Info</h5>
+                              <h5 className="font-black text-xs uppercase text-gray-400 mb-2">{t('contracts.propertyInfo')}</h5>
                               <p className="text-lg font-bold text-gray-900">{showFullPreview.propertyTitle || showFullPreview.propertyType}</p>
-                              <p className="text-sm mt-1">Total Price: <span className="text-emerald-600 font-black">${formatCurrency(showFullPreview.salePrice)}</span></p>
+                              <p className="text-sm mt-1">{t('clients.totalPrice')}: <span className="text-emerald-600 font-black">${formatCurrency(showFullPreview.salePrice)}</span></p>
                             </div>
                             <div className="bg-gray-50 p-4 rounded-xl border border-gray-200">
-                              <h5 className="font-black text-xs uppercase text-gray-400 mb-2">Dates & Notes</h5>
-                              <p className="font-bold">Date: {formatDate(showFullPreview.contractDate)}</p>
-                              <p className="text-xs text-gray-500 mt-1 italic">Notes: {showFullPreview.notes || "None"}</p>
+                              <h5 className="font-black text-xs uppercase text-gray-400 mb-2">{t('contracts.date')} & {t('contracts.notes')}</h5>
+                              <p className="font-bold">{t('contracts.date')}: {formatDate(showFullPreview.contractDate)}</p>
+                              <p className="text-xs text-gray-500 mt-1 italic">{t('contracts.notes')}: {showFullPreview.notes || '-'}</p>
                             </div>
                           </div>
 

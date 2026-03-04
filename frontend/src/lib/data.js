@@ -334,8 +334,8 @@ export const usePropertyStore = create((set, get) => ({
       ? properties
       : properties.filter(property => property.addedBy === user.id)
 
-    // Only return available/active properties (exclude archived)
-    return base.filter(p => p.listingStatus !== 'archived')
+    // Exclude archived AND rented properties (both leave the listings page/map)
+    return base.filter(p => p.listingStatus !== 'archived' && p.listingStatus !== 'rented')
   },
 
   // Get land count by city
@@ -345,7 +345,7 @@ export const usePropertyStore = create((set, get) => ({
       ? properties
       : properties.filter(p => p.addedBy === user.id)
 
-    const landProperties = userProperties.filter(p => p.type === 'Land' && p.listingStatus !== 'archived')
+    const landProperties = userProperties.filter(p => p.type === 'Land' && p.listingStatus !== 'archived' && p.listingStatus !== 'rented')
     const countByCity = {}
 
     landProperties.forEach(property => {
@@ -363,7 +363,7 @@ export const usePropertyStore = create((set, get) => ({
       ? properties
       : properties.filter(p => p.addedBy === user.id)
 
-    return userProperties.filter(p => p.type === 'Land' && p.city === cityName && p.listingStatus !== 'archived')
+    return userProperties.filter(p => p.type === 'Land' && p.city === cityName && p.listingStatus !== 'archived' && p.listingStatus !== 'rented')
   },
 
   // Get city data with land counts
@@ -384,7 +384,7 @@ export const usePropertyStore = create((set, get) => ({
 
     const countByCity = {}
 
-    userProperties.filter(p => p.listingStatus !== 'archived').forEach(property => {
+    userProperties.filter(p => p.listingStatus !== 'archived' && p.listingStatus !== 'rented').forEach(property => {
       const city = property.city || 'Unknown'
       countByCity[city] = (countByCity[city] || 0) + 1
     })
@@ -399,7 +399,7 @@ export const usePropertyStore = create((set, get) => ({
       ? properties
       : properties.filter(p => p.addedBy === user.id)
 
-    return userProperties.filter(p => p.city === cityName && p.type === type && p.listingStatus !== 'archived').length
+    return userProperties.filter(p => p.city === cityName && p.type === type && p.listingStatus !== 'archived' && p.listingStatus !== 'rented').length
   },
 
   // Get city data with total property counts
@@ -421,7 +421,7 @@ export const usePropertyStore = create((set, get) => ({
     const statsMap = {}
 
     cities.forEach(city => {
-      const cityProperties = userProperties.filter(p => p.city === city.name && p.listingStatus !== 'archived')
+      const cityProperties = userProperties.filter(p => p.city === city.name && p.listingStatus !== 'archived' && p.listingStatus !== 'rented')
       if (cityProperties.length > 0) {
         statsMap[city.name] = {
           ...city,
@@ -444,7 +444,7 @@ export const usePropertyStore = create((set, get) => ({
       ? properties
       : properties.filter(p => p.addedBy === user.id)
 
-    return userProperties.filter(p => p.city === cityName && p.listingStatus !== 'archived')
+    return userProperties.filter(p => p.city === cityName && p.listingStatus !== 'archived' && p.listingStatus !== 'rented')
   },
 
   // Get sold properties based on user role
@@ -509,6 +509,23 @@ export const usePropertyStore = create((set, get) => ({
     }
   },
 
+  // Mark property as RENTED — used specifically for rent contracts
+  // Sets listing_status = 'rented' so it is clearly distinguishable from sold (archived) listings
+  rentProperty: async (propertyId, landlordName, tenantName, monthlyRent) => {
+    try {
+      await apiClient.put(`/listings/${propertyId}`, {
+        listing_status: 'rented',
+        owner_name: landlordName,
+        owner_phone: tenantName,
+        price: parseFloat(monthlyRent) || 0
+      })
+      // Refresh from server so listings page/map update immediately
+      await get().fetchProperties()
+    } catch (e) {
+      console.error('Failed to mark property as rented:', e)
+    }
+  },
+
   // Restore archived property back to available in DB
   restoreProperty: async (propertyId, newPrice, newOwnerName, newOwnerPhone) => {
     try {
@@ -531,7 +548,8 @@ export const usePropertyStore = create((set, get) => ({
     const base = user.role === 'super_admin'
       ? properties
       : properties.filter(p => p.addedBy === user.id)
-    return base.filter(p => p.listingStatus === 'archived').map(p => ({
+    // Include both 'archived' (sold) and 'rented' listings in the archive view
+    return base.filter(p => p.listingStatus === 'archived' || p.listingStatus === 'rented').map(p => ({
       propertyId: p.id,
       propertyData: p,
       ownerHistory: (p.salesHistory || []).map(sale => ({
@@ -727,11 +745,18 @@ export const useContractStore = create((set, get) => ({
   deleteContract: async (id) => {
     set({ isLoading: true });
     try {
-      await apiClient.delete(`/contracts/${id}`);
+      const response = await apiClient.delete(`/contracts/${id}`);
       set(state => ({
         contracts: state.contracts.filter(c => c.id !== id),
         isLoading: false
       }));
+      // Trigger a property refresh so any restored listing reappears on the map/listings page
+      // We dispatch a custom event that the property store (or any component) can listen to
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('contract-deleted', {
+          detail: { listing_restored: response?.listing_restored ?? false }
+        }))
+      }
     } catch (error) {
       set({ error: error.message, isLoading: false });
       throw error;
