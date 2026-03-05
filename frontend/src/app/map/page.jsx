@@ -168,6 +168,294 @@ function MapEventHandler({ isAddMode, onMapClick, mapRef }) {
 }
 
 // City Badge Marker Component
+// Apartment Pagination Grid Component
+function ApartmentPaginationGrid({ buildingId, buildingTitle, initialCount, onSelectApartment, userRole, userId }) {
+  const { fetchApartmentsPaginated } = usePropertyStore()
+  const [apartments, setApartments] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [perPage, setPerPage] = useState(16)
+  const [total, setTotal] = useState(initialCount || 0)
+
+  useEffect(() => {
+    let isMounted = true
+    const loadData = async () => {
+      setLoading(true)
+      try {
+        const res = await fetchApartmentsPaginated(buildingId, currentPage, perPage)
+        if (isMounted) {
+          setApartments(res.data)
+          setTotal(res.total)
+        }
+      } catch (err) {
+        console.error('Failed to load apartments:', err)
+      } finally {
+        if (isMounted) setLoading(false)
+      }
+    }
+    loadData()
+    return () => { isMounted = false }
+  }, [buildingId, currentPage, perPage, fetchApartmentsPaginated])
+
+  const handlePageChange = (newPage) => {
+    setCurrentPage(newPage)
+  }
+
+  if (loading && apartments.length === 0) {
+    return (
+      <div className="flex items-center justify-center py-6">
+        <div className="w-5 h-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin"></div>
+      </div>
+    )
+  }
+
+  if (total === 0) {
+    return <p className="text-xs text-gray-400 italic">No apartments added yet</p>
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        {apartments.map((apt, index) => {
+          const isArchived = apt.listingStatus === 'archived'
+          const realIndex = perPage === 10000 ? index + 1 : (currentPage - 1) * perPage + index + 1
+          const statusColors = {
+            'Sale': 'bg-orange-500 ring-orange-300',
+            'Rent': 'bg-blue-500 ring-blue-300',
+          }
+          const colorClass = isArchived ? 'bg-red-500 ring-red-300' : (statusColors[apt.status] || 'bg-green-500 ring-green-300')
+
+          return (
+            <button
+              key={apt.id}
+              onClick={(e) => {
+                e.stopPropagation()
+                onSelectApartment({ ...apt, buildingId, buildingTitle, aptIndex: realIndex })
+              }}
+              className={`w-8 h-8 rounded-full flex items-center justify-center text-white font-bold transition-all hover:scale-110 cursor-pointer shadow-none border border-white/40 ${colorClass} ${loading ? 'opacity-50' : ''}`}
+              title={`Unit ${apt.unit_number || realIndex} — ${isArchived ? 'Sold' : apt.status}\nFloor: ${apt.floors || '-'} | $${(apt.price || 0).toLocaleString()}`}
+            >
+              <span className="text-xs leading-none">{realIndex}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Pagination Controls */}
+      {(total > 16 || perPage === 10000) && (
+        <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-100">
+          <div className="text-[10px] text-gray-500 font-medium">
+            {perPage === 10000 ? (
+              <span>Showing all {total}</span>
+            ) : (
+              <span>{Math.min(total, (currentPage - 1) * perPage + 1)}-{Math.min(total, currentPage * perPage)} of {total}</span>
+            )}
+          </div>
+          <div className="flex items-center gap-1">
+            {perPage !== 10000 && (
+              <>
+                <button
+                  disabled={currentPage === 1 || loading}
+                  onClick={(e) => { e.stopPropagation(); handlePageChange(currentPage - 1) }}
+                  className="p-1 rounded bg-gray-50 hover:bg-gray-100 disabled:opacity-30 transition-colors"
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                <button
+                  disabled={currentPage * perPage >= total || loading}
+                  onClick={(e) => { e.stopPropagation(); handlePageChange(currentPage + 1) }}
+                  className="p-1 rounded bg-gray-50 hover:bg-gray-100 disabled:opacity-30 transition-colors"
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </>
+            )}
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                setPerPage(perPage === 10000 ? 16 : 10000)
+                setCurrentPage(1)
+              }}
+              className="text-[10px] font-bold text-primary hover:bg-primary/5 px-2 py-1 rounded transition-colors"
+            >
+              {perPage === 10000 ? 'Show Pagination' : 'No Limit'}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// Building Listings Paginated List Component
+function BuildingListingsPaginated({ building, expandedBuildingListing, setExpandedBuildingListing, handleArchiveClick, user }) {
+  const { fetchApartmentsPaginated } = usePropertyStore()
+  const [listings, setListings] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [perPage, setPerPage] = useState(16)
+  const [total, setTotal] = useState(building.listings_count || 0)
+
+  useEffect(() => {
+    let isMounted = true
+    const loadData = async () => {
+      setLoading(true)
+      try {
+        const res = await fetchApartmentsPaginated(building.id, currentPage, perPage, true)
+        if (isMounted) {
+          setListings(res.data)
+          setTotal(res.total)
+        }
+      } catch (err) {
+        console.error('Failed to load building listings:', err)
+      } finally {
+        if (isMounted) setLoading(false)
+      }
+    }
+    loadData()
+    return () => { isMounted = false }
+  }, [building.id, currentPage, perPage, fetchApartmentsPaginated])
+
+  const handlePageChange = (newPage) => {
+    setCurrentPage(newPage)
+  }
+
+  if (loading && listings.length === 0) {
+    return (
+      <div className="flex items-center justify-center py-6">
+        <div className="w-5 h-5 border-2 border-primary/30 border-t-primary rounded-full animate-spin"></div>
+      </div>
+    )
+  }
+
+  if (total === 0) {
+    return <p className="text-xs text-gray-400 italic py-2">No listings in this building yet</p>
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between mb-1">
+        <p className="text-xs font-semibold text-gray-600">Listings / Apartments:</p>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              setPerPage(perPage === 10000 ? 16 : 10000)
+              setCurrentPage(1)
+            }}
+            className="text-[10px] font-bold text-primary hover:bg-primary/5 px-2 py-0.5 rounded transition-colors"
+          >
+            {perPage === 10000 ? 'Show Pagination' : 'No Limit'}
+          </button>
+        </div>
+      </div>
+
+      <div className={`space-y-1.5 max-h-60 overflow-y-auto ${loading ? 'opacity-50' : ''}`}>
+        {listings.map(listing => {
+          const isExpanded = expandedBuildingListing === listing.id
+          const statusColor = {
+            'Sale': 'bg-green-100 text-green-700',
+            'Rent': 'bg-blue-100 text-blue-700',
+            'Sold': 'bg-red-100 text-red-700',
+            'Rented': 'bg-purple-100 text-purple-700',
+          }[listing.status] || 'bg-gray-100 text-gray-700'
+
+          return (
+            <div key={listing.id} className="border border-gray-200 rounded-lg overflow-hidden">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setExpandedBuildingListing(isExpanded ? null : listing.id)
+                }}
+                className="w-full flex items-center justify-between p-2 hover:bg-gray-50 transition-colors text-left"
+              >
+                <div className="flex items-center gap-2 flex-1 min-w-0">
+                  {listing.images && listing.images[0] && (
+                    <img src={listing.images[0]} alt="" className="w-8 h-8 rounded object-cover flex-shrink-0" />
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-text truncate">
+                      {listing.unit_number ? `Unit ${listing.unit_number}` : listing.title}
+                    </p>
+                    <p className="text-[10px] text-gray-500">{listing.type} · {listing.rooms || 0}R · {listing.area}m²</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 flex-shrink-0">
+                  <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${statusColor}`}>{listing.status}</span>
+                  <span className="text-xs font-bold text-primary">${(listing.price || 0).toLocaleString()}</span>
+                  <ChevronRight size={12} className={`text-gray-400 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
+                </div>
+              </button>
+
+              {isExpanded && (
+                <div className="p-2 pt-0 border-t bg-gray-50 space-y-1.5">
+                  <div className="grid grid-cols-4 gap-1 text-[10px]">
+                    <div className="text-center p-1 bg-white rounded"><p className="text-gray-400">Rooms</p><p className="font-bold">{listing.rooms}</p></div>
+                    <div className="text-center p-1 bg-white rounded"><p className="text-gray-400">Beds</p><p className="font-bold">{listing.bedrooms}</p></div>
+                    <div className="text-center p-1 bg-white rounded"><p className="text-gray-400">Baths</p><p className="font-bold">{listing.bathrooms}</p></div>
+                    <div className="text-center p-1 bg-white rounded"><p className="text-gray-400">Floors</p><p className="font-bold">{listing.floors}</p></div>
+                  </div>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {listing.balcony && <span className="text-[9px] bg-indigo-50 text-indigo-600 px-1 py-0.5 rounded">Balcony</span>}
+                    {listing.furnished && <span className="text-[9px] bg-purple-50 text-purple-600 px-1 py-0.5 rounded">Furnished</span>}
+                  </div>
+                  <div className="flex items-center gap-1 text-xs mt-1">
+                    <Phone size={10} className="text-gray-400" />
+                    <span className="font-medium text-text truncate max-w-[80px]">
+                      {listing.ownerName || listing.owner_name || building.owner_name || building.ownerName || 'Unknown Owner'}
+                    </span>
+                    <span className="text-primary text-[10px]">
+                      {listing.ownerPhone || listing.owner_phone || building.owner_phone || building.ownerPhone}
+                    </span>
+                  </div>
+                  {listing.facing && <p className="text-[10px] text-gray-500">Facing: {listing.facing}</p>}
+                  <div className="flex gap-1.5 pt-1">
+                    {listing.addedBy === user?.id && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleArchiveClick(listing.id)
+                        }}
+                        className="flex items-center gap-0.5 text-[10px] bg-purple-500 hover:bg-purple-600 text-white px-2 py-0.5 rounded transition-colors"
+                      >
+                        <FileText size={8} /> Archive
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+
+      {total > 16 && perPage !== 10000 && (
+        <div className="flex items-center justify-between mt-1 pt-1 border-t border-gray-100">
+          <div className="text-[10px] text-gray-500 font-medium">
+            {Math.min(total, (currentPage - 1) * perPage + 1)}-{Math.min(total, currentPage * perPage)} of {total}
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              disabled={currentPage === 1 || loading}
+              onClick={(e) => { e.stopPropagation(); handlePageChange(currentPage - 1) }}
+              className="p-0.5 rounded bg-gray-50 hover:bg-gray-100 disabled:opacity-30 transition-colors"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              disabled={currentPage * perPage >= total || loading}
+              onClick={(e) => { e.stopPropagation(); handlePageChange(currentPage + 1) }}
+              className="p-0.5 rounded bg-gray-50 hover:bg-gray-100 disabled:opacity-30 transition-colors"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function CityBadge({ city, landCount, onCityClick }) {
   return (
     <div
@@ -228,8 +516,8 @@ export default function MapPage() {
   const [apartmentBuildingId, setApartmentBuildingId] = useState(null)
   const [selectedApartment, setSelectedApartment] = useState(null)
   const [apartmentFormData, setApartmentFormData] = useState({
-    name: '', floor: '', price: '', area: '', areaNumber: '', rooms: '', bedrooms: '', bathrooms: '',
-    status: 'Sale', facing: 'North', yearBuilt: '', ownerName: '', ownerPhone: '', description: ''
+    name: '', unitNumber: '', floor: '', price: '', area: '', rooms: '', bedrooms: '', bathrooms: '',
+    status: 'Sale', facing: 'North', yearBuilt: '', description: '', balcony: false, furnished: false
   })
 
   // Building states
@@ -239,12 +527,12 @@ export default function MapPage() {
   const [expandedBuildingListing, setExpandedBuildingListing] = useState(null) // listing ID inside building popup
   const [buildingFormData, setBuildingFormData] = useState({
     name: '', city: '', country: '', district: '', fullAddress: '', areaNumber: '',
-    totalFloors: '', yearBuilt: '', description: ''
+    totalFloors: '', yearBuilt: '', ownerName: '', ownerPhone: '', description: ''
   })
   const [buildingListingFormData, setBuildingListingFormData] = useState({
-    title: '', type: 'Apartment', status: 'Sale', price: '', area: '',
+    title: '', unitNumber: '', type: 'Apartment', status: 'Sale', price: '', area: '',
     rooms: '', bedrooms: '', bathrooms: '', floors: '', yearBuilt: '', facing: 'North',
-    ownerName: '', ownerPhone: '', description: ''
+    description: '', balcony: false, furnished: false
   })
   const [buildingImages, setBuildingImages] = useState([])
   const [buildingListingImages, setBuildingListingImages] = useState([])
@@ -677,19 +965,27 @@ export default function MapPage() {
     try {
       await addApartment(apartmentBuildingId, {
         ...apartmentFormData,
+        name: apartmentFormData.name || `Unit ${apartmentFormData.unitNumber || '-'}`,
         price: parseFloat(apartmentFormData.price) || 0,
         area: parseFloat(apartmentFormData.area) || 0,
         rooms: parseInt(apartmentFormData.rooms) || 0,
         bedrooms: parseInt(apartmentFormData.bedrooms) || 0,
         bathrooms: parseInt(apartmentFormData.bathrooms) || 0,
         floor: parseInt(apartmentFormData.floor) || 0,
+        balcony: apartmentFormData.balcony,
+        furnished: apartmentFormData.furnished,
+        unit_number: apartmentFormData.unitNumber,
         images: apartmentImages.map(img => img.url)
       })
       setShowApartmentModal(false)
       setApartmentBuildingId(null)
-      setApartmentFormData({ name: '', floor: '', price: '', area: '', areaNumber: '', rooms: '', bedrooms: '', bathrooms: '', status: 'Sale', facing: 'North', yearBuilt: '', ownerName: '', ownerPhone: '', description: '' })
+      setApartmentFormData({
+        name: '', unitNumber: '', floor: '', price: '', area: '', rooms: '', bedrooms: '', bathrooms: '',
+        status: 'Sale', facing: 'North', yearBuilt: '', description: '', balcony: false, furnished: false
+      })
       setApartmentImages([])
-      setProperties(getProperties(user))
+      await fetchProperties()
+      await fetchBuildings()
     } catch (error) {
       alert('Failed to add apartment: ' + error.message)
     }
@@ -717,30 +1013,21 @@ export default function MapPage() {
   // ── Building Handlers ──────────────────────
   const handleCreateBuilding = async (e) => {
     e.preventDefault()
-    if (!newMarkerPosition) return
-    if (buildingImages.length === 0) {
-      setImageError('At least 1 image is required for the building')
-      return
-    }
+    if (!detectedLocation) return alert('Please wait for location to be detected or click on map.')
     try {
-      const imageUrls = await Promise.all(
-        buildingImages.map(img =>
-          img.file ? apiClient.uploadImage(img.file) : Promise.resolve(img.url)
-        )
-      )
       await addBuilding({
         ...buildingFormData,
-        totalFloors: parseInt(buildingFormData.totalFloors) || 1,
-        yearBuilt: parseInt(buildingFormData.yearBuilt) || null,
-        lat: newMarkerPosition[0],
-        lng: newMarkerPosition[1],
-        images: imageUrls,
+        lat: detectedLocation.lat,
+        lng: detectedLocation.lng,
+        images: buildingImages.map(img => img.url)
       })
       setShowBuildingModal(false)
-      setNewMarkerPosition(null)
       setBuildingImages([])
-      setImageError('')
-      setBuildingFormData({ name: '', city: '', country: '', district: '', fullAddress: '', areaNumber: '', totalFloors: '', yearBuilt: '', description: '' })
+      setBuildingFormData({
+        name: '', city: '', country: '', district: '', fullAddress: '', areaNumber: '',
+        totalFloors: '', yearBuilt: '', ownerName: '', ownerPhone: '', description: ''
+      })
+      await fetchBuildings()
     } catch (error) {
       alert('Failed to create building: ' + error.message)
     }
@@ -757,21 +1044,29 @@ export default function MapPage() {
       )
       await addListingToBuilding(selectedBuildingId, {
         ...buildingListingFormData,
-        price: parseInt(buildingListingFormData.price) || 0,
-        area: parseInt(buildingListingFormData.area) || 0,
+        price: parseFloat(buildingListingFormData.price) || 0,
+        area: parseFloat(buildingListingFormData.area) || 0,
         rooms: parseInt(buildingListingFormData.rooms) || 0,
         bedrooms: parseInt(buildingListingFormData.bedrooms) || 0,
         bathrooms: parseInt(buildingListingFormData.bathrooms) || 0,
         floors: parseInt(buildingListingFormData.floors) || 0,
-        yearBuilt: parseInt(buildingListingFormData.yearBuilt) || null,
-        images: imageUrls,
+        unit_number: buildingListingFormData.unitNumber,
+        balcony: buildingListingFormData.balcony,
+        furnished: buildingListingFormData.furnished,
+        images: buildingListingImages.map(img => img.url)
       })
       // Also refresh standalone listings since a new listing was created
       await fetchProperties()
       setShowAddListingToBuildingModal(false)
       setSelectedBuildingId(null)
       setBuildingListingImages([])
-      setBuildingListingFormData({ title: '', type: 'Apartment', status: 'Sale', price: '', area: '', rooms: '', bedrooms: '', bathrooms: '', floors: '', yearBuilt: '', facing: 'North', ownerName: '', ownerPhone: '', description: '' })
+      setBuildingListingFormData({
+        title: '', unitNumber: '', type: 'Apartment', status: 'Sale', price: '', area: '',
+        rooms: '', bedrooms: '', bathrooms: '', floors: '', yearBuilt: '', facing: 'North',
+        description: '', balcony: false, furnished: false
+      })
+      await fetchProperties()
+      await fetchBuildings()
     } catch (error) {
       alert('Failed to add listing to building: ' + error.message)
     }
@@ -807,13 +1102,13 @@ export default function MapPage() {
 
     const propertyData = {
       ...formData,
-      price: parseInt(formData.price),
-      area: parseInt(formData.area),
-      rooms: parseInt(formData.rooms),
-      bedrooms: parseInt(formData.bedrooms),
-      bathrooms: parseInt(formData.bathrooms),
-      floors: parseInt(formData.floors),
-      yearBuilt: parseInt(formData.yearBuilt),
+      price: parseInt(formData.price) || 0,
+      area: parseInt(formData.area) || 0,
+      rooms: parseInt(formData.rooms) || 0,
+      bedrooms: parseInt(formData.bedrooms) || 0,
+      bathrooms: parseInt(formData.bathrooms) || 0,
+      floors: parseInt(formData.floors) || 0,
+      yearBuilt: parseInt(formData.yearBuilt) || null,
       lat: newMarkerPosition[0],
       lng: newMarkerPosition[1],
     }
@@ -859,6 +1154,8 @@ export default function MapPage() {
         ownerName: '',
         ownerPhone: ''
       })
+      await fetchProperties()
+      await fetchBuildings()
     } catch (error) {
       alert('Failed to save listing: ' + error.message)
     }
@@ -1010,76 +1307,66 @@ export default function MapPage() {
               disableClusteringAtZoom={13}
               iconCreateFunction={(cluster) => {
                 const count = cluster.getChildCount()
-                let size = 'small'
-                let bgColor = '#3B82F6' // Blue
-                
-                if (count < 10) {
-                  size = 'small'
-                  bgColor = '#3B82F6'
-                } else if (count < 50) {
-                  size = 'medium'
-                  bgColor = '#2563EB'
-                } else {
-                  size = 'large'
-                  bgColor = '#1E40AF'
-                }
-                
-                const sizeMap = { small: 40, medium: 50, large: 60 }
-                const iconSize = sizeMap[size]
-                
+                const iconSize = 32
+
                 if (typeof window !== 'undefined') {
                   const L = require('leaflet')
                   return L.divIcon({
-                    html: `<div style="background-color: ${bgColor}; width: ${iconSize}px; height: ${iconSize}px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: ${size === 'small' ? '14px' : size === 'medium' ? '16px' : '18px'}; box-shadow: 0 4px 8px rgba(0,0,0,0.2); border: 3px solid white;">${count}</div>`,
+                    html: `
+                      <div class="flex items-center justify-center bg-primary text-white font-bold text-xs rounded-full border border-white" 
+                           style="width: ${iconSize}px; height: ${iconSize}px;">
+                        ${count}
+                      </div>`,
                     className: 'custom-cluster-icon',
+                    iconAnchor: [iconSize / 2, iconSize / 2],
                     iconSize: [iconSize, iconSize]
                   })
                 }
               }}
             >
-            {/* ── Standalone Listing Markers (no building) ── */}
-            {standaloneProperties.map((property, index) => {
-              let L
-              if (typeof window !== 'undefined') {
-                L = require('leaflet')
-              }
-
-              const isHighlighted = highlightedPropertyId === property.id
-              const highlightStyle = isHighlighted
-                ? 'transform: scale(1.15) translateY(-5px); filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.9));'
-                : 'filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.3));'
-
-              const getMarkerColor = (status, isHighlighted) => {
-                if (isHighlighted) return '#3B82F6' // Bright Blue for active/highlighted
-                const s = (status || '').toLowerCase()
-                if (s.includes('sold') || s.includes('rented')) return '#B91C1C' // Dark Red for Sold
-                if (s.includes('pending') || s.includes('hold') || s.includes('offer')) return '#D97706' // Dark Orange for Pending
-                return '#1A2A4C' // Dark Navy Blue (System Primary) for Available / Sale / Rent
-              }
-
-              const getIconPath = (type) => {
-                const t = (type || '').toLowerCase()
-                if (t.includes('house') || t.includes('villa') || t.includes('home')) {
-                  return '<path d="M24 16L18 11.5L12 16V23H16V19H20V23H24V16Z" fill="white" />'
+              {/* ── Standalone Listing Markers (no building) ── */}
+              {standaloneProperties.map((property, index) => {
+                let L
+                if (typeof window !== 'undefined') {
+                  L = require('leaflet')
                 }
-                if (t.includes('building') || t.includes('office') || t.includes('commercial')) {
-                  return '<path d="M12 10V24H24V10H12ZM14 13H16V15H14V13ZM14 17H16V19H14V17ZM18 13H20V15H18V13ZM18 17H20V19H18V17Z" fill="white" />'
-                }
-                if (t.includes('apartment') || t.includes('flat')) {
-                  return '<path d="M14 8V24H22V8H14ZM16 11H20V13H16V11ZM16 15H20V17H16V15ZM16 19H20V21H16V19Z" fill="white" />'
-                }
-                if (t.includes('land') || t.includes('lot') || t.includes('farm')) {
-                  return '<path d="M18 10L13 16H16L14 21H22L20 16H23L18 10ZM17 21V24H19V21H17Z" fill="white" />'
-                }
-                // Default pin dot if type is missing or unknown
-                return '<circle cx="18" cy="16" r="4" fill="white" />'
-              }
 
-              const baseColor = getMarkerColor(property.status, isHighlighted)
-              const iconPath = getIconPath(property.type)
+                const isHighlighted = highlightedPropertyId === property.id
+                const highlightStyle = isHighlighted
+                  ? 'transform: scale(1.15) translateY(-5px); filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.9));'
+                  : 'filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.3));'
 
-              // Custom Map Marker HTML (Modern Rounded Teardrop shape)
-              const customMarkerHtml = `
+                const getMarkerColor = (status, isHighlighted) => {
+                  if (isHighlighted) return '#3B82F6' // Bright Blue for active/highlighted
+                  const s = (status || '').toLowerCase()
+                  if (s.includes('sold') || s.includes('rented')) return '#B91C1C' // Dark Red for Sold
+                  if (s.includes('pending') || s.includes('hold') || s.includes('offer')) return '#D97706' // Dark Orange for Pending
+                  return '#1A2A4C' // Dark Navy Blue (System Primary) for Available / Sale / Rent
+                }
+
+                const getIconPath = (type) => {
+                  const t = (type || '').toLowerCase()
+                  if (t.includes('house') || t.includes('villa') || t.includes('home')) {
+                    return '<path d="M24 16L18 11.5L12 16V23H16V19H20V23H24V16Z" fill="white" />'
+                  }
+                  if (t.includes('building') || t.includes('office') || t.includes('commercial')) {
+                    return '<path d="M12 10V24H24V10H12ZM14 13H16V15H14V13ZM14 17H16V19H14V17ZM18 13H20V15H18V13ZM18 17H20V19H18V17Z" fill="white" />'
+                  }
+                  if (t.includes('apartment') || t.includes('flat')) {
+                    return '<path d="M14 8V24H22V8H14ZM16 11H20V13H16V11ZM16 15H20V17H16V15ZM16 19H20V21H16V19Z" fill="white" />'
+                  }
+                  if (t.includes('land') || t.includes('lot') || t.includes('farm')) {
+                    return '<path d="M18 10L13 16H16L14 21H22L20 16H23L18 10ZM17 21V24H19V21H17Z" fill="white" />'
+                  }
+                  // Default pin dot if type is missing or unknown
+                  return '<circle cx="18" cy="16" r="4" fill="white" />'
+                }
+
+                const baseColor = getMarkerColor(property.status, isHighlighted)
+                const iconPath = getIconPath(property.type)
+
+                // Custom Map Marker HTML (Modern Rounded Teardrop shape)
+                const customMarkerHtml = `
                 <div style="transition: all 0.3s ease; transform-origin: bottom center; ${highlightStyle}">
                   <svg width="36" height="42" viewBox="0 0 36 42" fill="none" xmlns="http://www.w3.org/2000/svg" class="hover:scale-110 transition-transform cursor-pointer origin-bottom">
                     <!-- Drop Shadow -->
@@ -1098,282 +1385,263 @@ export default function MapPage() {
                 </div>
               `
 
-              const customIcon = L?.divIcon({
-                className: 'bg-transparent border-0',
-                html: customMarkerHtml,
-                iconSize: [36, 42],
-                iconAnchor: [18, 42], // Anchor at the very bottom tip
-                popupAnchor: [0, -42]
-              })
+                const customIcon = L?.divIcon({
+                  className: 'bg-transparent border-0',
+                  html: customMarkerHtml,
+                  iconSize: [36, 42],
+                  iconAnchor: [18, 42], // Anchor at the very bottom tip
+                  popupAnchor: [0, -42]
+                })
 
-              return (
-                <Marker
-                  key={property.id}
-                  position={[property.lat, property.lng]}
-                  icon={customIcon}
-                  eventHandlers={{
-                    click: () => flyToProperty(property),
-                    add: (event) => {
-                      // Store reference to the leaflet marker for programmatic popup opening
-                      markerRefsObj.current[property.id] = event.target
-                    }
-                  }}
-                >
-                  <Popup 
-                    className="custom-popup" 
-                    maxWidth={320} 
-                    minWidth={280}
-                    closeOnClick={false}
-                    autoClose={true}
-                    closeButton={true}
+                return (
+                  <Marker
+                    key={property.id}
+                    position={[property.lat, property.lng]}
+                    icon={customIcon}
+                    eventHandlers={{
+                      click: () => flyToProperty(property),
+                      add: (event) => {
+                        // Store reference to the leaflet marker for programmatic popup opening
+                        markerRefsObj.current[property.id] = event.target
+                      }
+                    }}
                   >
-                    <div className="p-0 max-w-xs">
-                      {/* Property Image Carousel */}
-                      <div className="relative group">
-                        {(() => {
-                          const images = property.images || [property.image]
-                          const currentIndex = getPopupImageIndex(property.id)
-                          const currentImage = images[currentIndex]
+                    <Popup
+                      className="custom-popup"
+                      maxWidth={320}
+                      minWidth={280}
+                      closeOnClick={false}
+                      autoClose={true}
+                      closeButton={true}
+                    >
+                      <div className="p-0 max-w-xs">
+                        {/* Property Image Carousel */}
+                        <div className="relative group">
+                          {(() => {
+                            const images = property.images || [property.image]
+                            const currentIndex = getPopupImageIndex(property.id)
+                            const currentImage = images[currentIndex]
 
-                          return (
-                            <>
-                              <img
-                                src={currentImage}
-                                alt={property.title}
-                                className="w-full h-36 object-cover rounded-t-lg cursor-pointer"
-                                onClick={() => handleOpenImageGallery(property.id, currentIndex)}
-                              />
+                            return (
+                              <>
+                                <img
+                                  src={currentImage}
+                                  alt={property.title}
+                                  className="w-full h-36 object-cover rounded-t-lg cursor-pointer"
+                                  onClick={() => handleOpenImageGallery(property.id, currentIndex)}
+                                />
 
-                              {/* Navigation Arrows */}
-                              {images.length > 1 && (
-                                <>
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      prevPopupImage(property.id, images.length)
-                                    }}
-                                    className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors touch-manipulation"
-                                  >
-                                    <ChevronLeft size={16} />
-                                  </button>
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      nextPopupImage(property.id, images.length)
-                                    }}
-                                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors touch-manipulation"
-                                  >
-                                    <ChevronRight size={16} />
-                                  </button>
+                                {/* Navigation Arrows */}
+                                {images.length > 1 && (
+                                  <>
+                                    <button
+                                      onClick={(e) => {
+                                        e.stopPropagation()
+                                        prevPopupImage(property.id, images.length)
+                                      }}
+                                      className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors touch-manipulation"
+                                    >
+                                      <ChevronLeft size={16} />
+                                    </button>
+                                    <button
+                                      onClick={(e) => {
+                                        e.stopPropagation()
+                                        nextPopupImage(property.id, images.length)
+                                      }}
+                                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors touch-manipulation"
+                                    >
+                                      <ChevronRight size={16} />
+                                    </button>
 
-                                  {/* Image Counter */}
-                                  <div className="absolute top-2 left-2 px-2 py-0.5 bg-black/60 text-white text-xs rounded-full">
-                                    {currentIndex + 1}/{images.length}
-                                  </div>
-                                </>
-                              )}
+                                    {/* Image Counter */}
+                                    <div className="absolute top-2 left-2 px-2 py-0.5 bg-black/60 text-white text-xs rounded-full">
+                                      {currentIndex + 1}/{images.length}
+                                    </div>
+                                  </>
+                                )}
 
-                              <button
-                                onClick={() => handleOpenImageGallery(property.id, currentIndex)}
-                                className="absolute top-2 right-2 p-2 bg-black/50 hover:bg-black/70 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity touch-manipulation"
-                              >
-                                <Maximize size={16} />
-                              </button>
-                            </>
-                          )
-                        })()}
-                        <div className="absolute bottom-2 left-2 flex space-x-1">
-                          <span className={`px-2 py-1 rounded-full text-xs font-bold ${property.status === 'Sale'
-                            ? 'bg-green-500 text-white'
-                            : 'bg-blue-500 text-white'
-                            }`}>
-                            {property.status}
-                          </span>
-                          <span className="px-2 py-1 rounded-full text-xs font-bold bg-primary text-white">
-                            {property.type}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Property Details */}
-                      <div className="p-3 space-y-2">
-                        <div className="flex items-start justify-between">
-                          <div className="flex-1">
-                            <h3 className="font-bold text-base text-text leading-tight">{property.title}</h3>
-                            {user?.role === 'super_admin' && adminMap[property.addedBy] && (
-                              <p className="text-xs text-blue-600 font-medium mt-1">👤 {adminMap[property.addedBy]}</p>
-                            )}
-                          </div>
-                          <div className="flex items-center space-x-2 ml-2">
-                            {/* Archive Button - Only for property owners */}
-                            {property.addedBy === user?.id && (
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  handleArchiveClick(property.id)
-                                }}
-                                className="p-1.5 bg-purple-600 text-white rounded-full transition-all duration-300 touch-manipulation hover:bg-purple-700"
-                                title="هەڤبەستا فروتنێ"
-                              >
-                                <FileText size={16} />
-                              </button>
-                            )}
-                            {/* Favorite Heart Button */}
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                if (user?.role === 'super_admin') return
-                                toggleFavorite(property.id, user?.id)
-                              }}
-                              title={user?.role === 'super_admin' ? 'Read-only' : 'Toggle favorite'}
-                              className={`p-1.5 rounded-full transition-all duration-300 touch-manipulation ${isFavorite(property.id, user?.id) && user?.role !== 'super_admin'
-                                ? 'bg-red-50 text-red-500 scale-110'
-                                : user?.role === 'super_admin'
-                                  ? 'text-gray-300 opacity-70 cursor-not-allowed'
-                                  : 'text-gray-400 hover:text-red-500 hover:bg-red-50 hover:scale-110'
-                                }`}
-                            >
-                              <Heart size={16} className={isFavorite(property.id, user?.id) && user?.role !== 'super_admin' ? 'fill-current' : ''} />
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <div className="flex flex-col">
-                            <span className="font-bold text-lg text-primary">
-                              ${property.price.toLocaleString()}
-                              {property.status === 'Rent' && <span className="text-xs">/mo</span>}
+                                <button
+                                  onClick={() => handleOpenImageGallery(property.id, currentIndex)}
+                                  className="absolute top-2 right-2 p-2 bg-black/50 hover:bg-black/70 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity touch-manipulation"
+                                >
+                                  <Maximize size={16} />
+                                </button>
+                              </>
+                            )
+                          })()}
+                          <div className="absolute bottom-2 left-2 flex space-x-1">
+                            <span className={`px-2 py-1 rounded-full text-xs font-bold ${property.status === 'Sale'
+                              ? 'bg-green-500 text-white'
+                              : 'bg-blue-500 text-white'
+                              }`}>
+                              {property.status}
+                            </span>
+                            <span className="px-2 py-1 rounded-full text-xs font-bold bg-primary text-white">
+                              {property.type}
                             </span>
                           </div>
-                          <span className="text-sm text-gray-600 bg-gray-100 px-2 py-1 rounded">{property.area}m²</span>
                         </div>
 
-                        <div className="grid grid-cols-4 gap-1 text-xs">
-                          <div className="text-center p-1.5 bg-gray-50 rounded">
-                            <p className="text-gray-500">Rooms</p>
-                            <p className="font-bold text-text">{property.rooms}</p>
-                          </div>
-                          <div className="text-center p-1.5 bg-gray-50 rounded">
-                            <p className="text-gray-500">Beds</p>
-                            <p className="font-bold text-text">{property.bedrooms}</p>
-                          </div>
-                          <div className="text-center p-1.5 bg-gray-50 rounded">
-                            <p className="text-gray-500">Baths</p>
-                            <p className="font-bold text-text">{property.bathrooms}</p>
-                          </div>
-                          <div className="text-center p-1.5 bg-gray-50 rounded">
-                            <p className="text-gray-500">Floors</p>
-                            <p className="font-bold text-text">{property.floors}</p>
-                          </div>
-                        </div>
-
-                        {/* ── Apartment Circles (Building type only) ── */}
-                        {property.type === 'Building' && (
-                          <div className="border-t pt-2">
-                            <div className="flex items-center justify-between mb-2">
-                              <h4 className="text-xs font-bold text-gray-700 flex items-center gap-1">
-                                <Building size={12} className="text-blue-600" />
-                                Apartments ({(property.apartmentListings || []).length})
-                              </h4>
+                        {/* Property Details */}
+                        <div className="p-3 space-y-2">
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <h3 className="font-bold text-base text-text leading-tight">{property.title}</h3>
+                              {user?.role === 'super_admin' && adminMap[property.addedBy] && (
+                                <p className="text-xs text-blue-600 font-medium mt-1">👤 {adminMap[property.addedBy]}</p>
+                              )}
+                            </div>
+                            <div className="flex items-center space-x-2 ml-2">
+                              {/* Archive Button - Only for property owners */}
                               {property.addedBy === user?.id && (
                                 <button
                                   onClick={(e) => {
                                     e.stopPropagation()
-                                    setApartmentBuildingId(property.id)
-                                    // Pre-fill owner info from building listing
-                                    setApartmentFormData(prev => ({
-                                      ...prev,
-                                      ownerName: property.ownerName || property.owner_name || '',
-                                      ownerPhone: property.ownerPhone || property.owner_phone || ''
-                                    }))
-                                    setShowApartmentModal(true)
+                                    handleArchiveClick(property.id)
                                   }}
-                                  className="flex items-center gap-0.5 text-xs bg-emerald-500 hover:bg-emerald-600 text-white px-2 py-0.5 rounded-full transition-colors touch-manipulation"
+                                  className="p-1.5 bg-purple-600 text-white rounded-full transition-all duration-300 touch-manipulation hover:bg-purple-700"
+                                  title="هەڤبەستا فروتنێ"
                                 >
-                                  <Plus size={10} /> Add
+                                  <FileText size={16} />
                                 </button>
                               )}
+                              {/* Favorite Heart Button */}
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  if (user?.role === 'super_admin') return
+                                  toggleFavorite(property.id, user?.id)
+                                }}
+                                title={user?.role === 'super_admin' ? 'Read-only' : 'Toggle favorite'}
+                                className={`p-1.5 rounded-full transition-all duration-300 touch-manipulation ${isFavorite(property.id, user?.id) && user?.role !== 'super_admin'
+                                  ? 'bg-red-50 text-red-500 scale-110'
+                                  : user?.role === 'super_admin'
+                                    ? 'text-gray-300 opacity-70 cursor-not-allowed'
+                                    : 'text-gray-400 hover:text-red-500 hover:bg-red-50 hover:scale-110'
+                                  }`}
+                              >
+                                <Heart size={16} className={isFavorite(property.id, user?.id) && user?.role !== 'super_admin' ? 'fill-current' : ''} />
+                              </button>
                             </div>
-                            <div className="flex flex-wrap gap-2">
-                              {(property.apartmentListings || []).length === 0 ? (
-                                <p className="text-xs text-gray-400 italic">No apartments added yet</p>
-                              ) : (
-                                (property.apartmentListings || []).map((apt, index) => {
-                                  const isArchived = apt.listingStatus === 'archived'
-                                  const statusColors = {
-                                    'Sale': 'bg-orange-500 ring-orange-300',
-                                    'Rent': 'bg-blue-500 ring-blue-300',
-                                  }
-                                  const colorClass = isArchived ? 'bg-red-500 ring-red-300' : (statusColors[apt.status] || 'bg-green-500 ring-green-300')
-                                  return (
-                                    <button
-                                      key={apt.id}
-                                      onClick={(e) => {
-                                        e.stopPropagation()
-                                        setSelectedApartment({ ...apt, buildingId: property.id, buildingTitle: property.title, aptIndex: index + 1 })
-                                      }}
-                                      className={`w-11 h-11 rounded-full flex flex-col items-center justify-center text-white font-bold shadow-lg ring-2 transition-all hover:scale-110 hover:shadow-xl cursor-pointer ${colorClass}`}
-                                      title={`Apartment ${index + 1} — ${isArchived ? 'Sold' : apt.status}\nFloor: ${apt.floors || '-'} | $${(apt.price || 0).toLocaleString()}`}
-                                    >
-                                      <span className="text-base leading-none font-black">{index + 1}</span>
-                                      <span className="text-[7px] leading-none opacity-80 mt-0.5">{isArchived ? 'Sold' : apt.status}</span>
-                                    </button>
-                                  )
-                                })
+                          </div>
+
+                          <div className="flex items-center justify-between">
+                            <div className="flex flex-col">
+                              <span className="font-bold text-lg text-primary">
+                                ${property.price.toLocaleString()}
+                                {property.status === 'Rent' && <span className="text-xs">/mo</span>}
+                              </span>
+                            </div>
+                            <span className="text-sm text-gray-600 bg-gray-100 px-2 py-1 rounded">{property.area}m²</span>
+                          </div>
+
+                          <div className="grid grid-cols-4 gap-1 text-xs">
+                            <div className="text-center p-1.5 bg-gray-50 rounded">
+                              <p className="text-gray-500">Rooms</p>
+                              <p className="font-bold text-text">{property.rooms}</p>
+                            </div>
+                            <div className="text-center p-1.5 bg-gray-50 rounded">
+                              <p className="text-gray-500">Beds</p>
+                              <p className="font-bold text-text">{property.bedrooms}</p>
+                            </div>
+                            <div className="text-center p-1.5 bg-gray-50 rounded">
+                              <p className="text-gray-500">Baths</p>
+                              <p className="font-bold text-text">{property.bathrooms}</p>
+                            </div>
+                            <div className="text-center p-1.5 bg-gray-50 rounded">
+                              <p className="text-gray-500">Floors</p>
+                              <p className="font-bold text-text">{property.floors}</p>
+                            </div>
+                          </div>
+
+                          {/* ── Apartment Circles (Building type only) ── */}
+                          {property.type === 'Building' && (
+                            <div className="border-t pt-2">
+                              <div className="flex items-center justify-between mb-2">
+                                <h4 className="text-xs font-bold text-gray-700 flex items-center gap-1">
+                                  <Building size={12} className="text-blue-600" />
+                                  Apartments ({property.apartment_listings_count || (property.apartmentListings || []).length})
+                                </h4>
+                                {property.addedBy === user?.id && (
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      setApartmentBuildingId(property.id)
+                                      setApartmentFormData(prev => ({
+                                        ...prev,
+                                        unitNumber: '',
+                                        floor: '',
+                                        balcony: false,
+                                        furnished: false
+                                      }))
+                                      setShowApartmentModal(true)
+                                    }}
+                                    className="flex items-center gap-0.5 text-xs bg-emerald-500 hover:bg-emerald-600 text-white px-2 py-0.5 rounded-full transition-colors touch-manipulation"
+                                  >
+                                    <Plus size={10} /> Add
+                                  </button>
+                                )}
+                              </div>
+                              <ApartmentPaginationGrid
+                                buildingId={property.id}
+                                buildingTitle={property.title}
+                                initialCount={property.apartment_listings_count}
+                                onSelectApartment={setSelectedApartment}
+                                userRole={user?.role}
+                                userId={user?.id}
+                              />
+                              {/* Legend */}
+                              {(property.apartment_listings_count > 0) && (
+                                <div className="flex flex-wrap gap-2 mt-2 text-[9px] text-gray-500">
+                                  <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-green-500 inline-block"></span>Active</span>
+                                  <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-orange-500 inline-block"></span>Sale</span>
+                                  <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-blue-500 inline-block"></span>Rent</span>
+                                  <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-red-500 inline-block"></span>Sold</span>
+                                </div>
                               )}
                             </div>
-                            {/* Legend */}
-                            {(property.apartmentListings || []).length > 0 && (
-                              <div className="flex flex-wrap gap-2 mt-2 text-[9px] text-gray-500">
-                                <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-green-500 inline-block"></span>Active</span>
-                                <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-orange-500 inline-block"></span>Sale</span>
-                                <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-blue-500 inline-block"></span>Rent</span>
-                                <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-red-500 inline-block"></span>Sold</span>
-                              </div>
-                            )}
-                          </div>
-                        )}
-
-                        <div className="border-t pt-2 space-y-1">
-                          <div className="flex items-center justify-between text-sm">
-                            <div className="flex items-center space-x-1">
-                              <Phone size={12} className="text-gray-400" />
-                              <span className="font-medium text-text">{property.ownerName}</span>
-                            </div>
-                          </div>
-                          <p className="text-xs text-primary font-medium">{property.ownerPhone}</p>
-                          {property.city && (
-                            <p className="text-xs text-gray-600 font-medium">📍 {property.city}</p>
                           )}
-                          <div className="flex flex-wrap gap-1 text-xs text-gray-500">
-                            {property.areaNumber && (
-                              <span className="bg-gray-100 px-1.5 py-0.5 rounded">Area: {property.areaNumber}</span>
+
+                          <div className="border-t pt-2 space-y-1">
+                            <div className="flex items-center justify-between text-sm">
+                              <div className="flex items-center space-x-1">
+                                <Phone size={12} className="text-gray-400" />
+                                <span className="font-medium text-text">{property.ownerName}</span>
+                              </div>
+                            </div>
+                            <p className="text-xs text-primary font-medium">{property.ownerPhone}</p>
+                            {property.city && (
+                              <p className="text-xs text-gray-600 font-medium">📍 {property.city}</p>
                             )}
-                            <span className="bg-gray-100 px-1.5 py-0.5 rounded">Built: {property.yearBuilt}</span>
-                            <span className="bg-gray-100 px-1.5 py-0.5 rounded">{property.facing}</span>
-                          </div>
-                          <div className="flex items-center space-x-1 text-xs text-gray-400 pt-1">
-                            <MapPin size={10} />
-                            <span>{property.lat.toFixed(4)}, {property.lng.toFixed(4)}</span>
+                            <div className="flex flex-wrap gap-1 text-xs text-gray-500">
+                              {property.areaNumber && (
+                                <span className="bg-gray-100 px-1.5 py-0.5 rounded">Area: {property.areaNumber}</span>
+                              )}
+                              <span className="bg-gray-100 px-1.5 py-0.5 rounded">Built: {property.yearBuilt}</span>
+                              <span className="bg-gray-100 px-1.5 py-0.5 rounded">{property.facing}</span>
+                            </div>
+                            <div className="flex items-center space-x-1 text-xs text-gray-400 pt-1">
+                              <MapPin size={10} />
+                              <span>{property.lat.toFixed(4)}, {property.lng.toFixed(4)}</span>
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
-                  </Popup>
-                </Marker>
-              )
-            })}
+                    </Popup>
+                  </Marker>
+                )
+              })}
 
-            {/* ── Building Markers (one marker per building, shows all listings inside) ── */}
-            {buildings.map((building) => {
-              let L
-              if (typeof window !== 'undefined') {
-                L = require('leaflet')
-              }
+              {/* ── Building Markers (one marker per building, shows all listings inside) ── */}
+              {buildings.map((building) => {
+                let L
+                if (typeof window !== 'undefined') {
+                  L = require('leaflet')
+                }
 
-              const listingsCount = (building.listings || []).length
+                const listingsCount = (building.listings || []).length
 
-              const buildingMarkerHtml = `
+                const buildingMarkerHtml = `
                 <div style="position: relative; width: 50px; height: 70px; transition: all 0.3s ease; transform-origin: bottom center;" class="hover:scale-110">
                   <svg width="50" height="70" viewBox="0 0 50 70" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.25));">
                     <defs>
@@ -1427,419 +1695,1065 @@ export default function MapPage() {
                 </div>
               `
 
-              const buildingIcon = L?.divIcon({
-                className: 'bg-transparent border-0',
-                html: buildingMarkerHtml,
-                iconSize: [50, 70],
-                iconAnchor: [25, 49],
-                popupAnchor: [0, -49],
-              })
+                const buildingIcon = L?.divIcon({
+                  className: 'bg-transparent border-0',
+                  html: buildingMarkerHtml,
+                  iconSize: [50, 70],
+                  iconAnchor: [25, 49],
+                  popupAnchor: [0, -49],
+                })
 
-              return (
-                <Marker
-                  key={`building-${building.id}`}
-                  position={[building.lat, building.lng]}
-                  icon={buildingIcon}
-                >
-                  <Popup
-                    className="custom-popup"
-                    maxWidth={360}
-                    minWidth={300}
-                    closeOnClick={false}
-                    autoClose={true}
-                    closeButton={true}
+                return (
+                  <Marker
+                    key={`building-${building.id}`}
+                    position={[building.lat, building.lng]}
+                    icon={buildingIcon}
                   >
-                    <div className="p-0" style={{ maxWidth: '340px' }}>
-                      {/* Building Header Image */}
-                      {building.images && building.images.length > 0 && (
-                        <img
-                          src={building.images[0]}
-                          alt={building.name}
-                          className="w-full h-32 object-cover rounded-t-lg"
-                        />
-                      )}
-                      <div className="p-3 space-y-2">
-                        {/* Building Title */}
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <h3 className="font-bold text-base text-text flex items-center gap-1.5">
-                              <Building size={16} className="text-blue-600" />
-                              {building.name}
-                            </h3>
-                            {building.city && (
-                              <p className="text-xs text-gray-500 mt-0.5">📍 {building.city}{building.district ? `, ${building.district}` : ''}</p>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Building Info */}
-                        <div className="flex flex-wrap gap-2 text-xs">
-                          {building.totalFloors && (
-                            <span className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded font-medium">{building.totalFloors} Floors</span>
-                          )}
-                          {building.yearBuilt && (
-                            <span className="bg-gray-100 text-gray-600 px-2 py-0.5 rounded">Built: {building.yearBuilt}</span>
-                          )}
-                          <span className="bg-purple-50 text-purple-700 px-2 py-0.5 rounded font-medium">{listingsCount} Listings</span>
-                        </div>
-
-                        {/* Listings inside this building */}
-                        {listingsCount === 0 ? (
-                          <p className="text-xs text-gray-400 italic py-2">No listings in this building yet</p>
-                        ) : (
-                          <div className="border-t pt-2 space-y-1.5 max-h-60 overflow-y-auto">
-                            <p className="text-xs font-semibold text-gray-600 mb-1">Listings / Apartments:</p>
-                            {building.listings.map(listing => {
-                              const isExpanded = expandedBuildingListing === listing.id
-                              const statusColor = {
-                                'Sale': 'bg-green-100 text-green-700',
-                                'Rent': 'bg-blue-100 text-blue-700',
-                                'Sold': 'bg-red-100 text-red-700',
-                                'Rented': 'bg-purple-100 text-purple-700',
-                              }[listing.status] || 'bg-gray-100 text-gray-700'
-
-                              return (
-                                <div key={listing.id} className="border border-gray-200 rounded-lg overflow-hidden">
-                                  {/* Listing Summary Row */}
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      setExpandedBuildingListing(isExpanded ? null : listing.id)
-                                    }}
-                                    className="w-full flex items-center justify-between p-2 hover:bg-gray-50 transition-colors text-left"
-                                  >
-                                    <div className="flex items-center gap-2 flex-1 min-w-0">
-                                      {listing.images && listing.images[0] && (
-                                        <img src={listing.images[0]} alt="" className="w-8 h-8 rounded object-cover flex-shrink-0" />
-                                      )}
-                                      <div className="min-w-0">
-                                        <p className="text-xs font-semibold text-text truncate">{listing.title}</p>
-                                        <p className="text-[10px] text-gray-500">{listing.type} · {listing.rooms || 0}R · {listing.area}m²</p>
-                                      </div>
-                                    </div>
-                                    <div className="flex items-center gap-1.5 flex-shrink-0">
-                                      <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${statusColor}`}>{listing.status}</span>
-                                      <span className="text-xs font-bold text-primary">${(listing.price || 0).toLocaleString()}</span>
-                                      <ChevronRight size={12} className={`text-gray-400 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
-                                    </div>
-                                  </button>
-                                  {/* Expanded Details */}
-                                  {isExpanded && (
-                                    <div className="p-2 pt-0 border-t bg-gray-50 space-y-1.5">
-                                      <div className="grid grid-cols-4 gap-1 text-[10px]">
-                                        <div className="text-center p-1 bg-white rounded"><p className="text-gray-400">Rooms</p><p className="font-bold">{listing.rooms}</p></div>
-                                        <div className="text-center p-1 bg-white rounded"><p className="text-gray-400">Beds</p><p className="font-bold">{listing.bedrooms}</p></div>
-                                        <div className="text-center p-1 bg-white rounded"><p className="text-gray-400">Baths</p><p className="font-bold">{listing.bathrooms}</p></div>
-                                        <div className="text-center p-1 bg-white rounded"><p className="text-gray-400">Floors</p><p className="font-bold">{listing.floors}</p></div>
-                                      </div>
-                                      <div className="flex items-center gap-1 text-xs">
-                                        <Phone size={10} className="text-gray-400" />
-                                        <span className="font-medium text-text">{listing.ownerName}</span>
-                                        <span className="text-primary">{listing.ownerPhone}</span>
-                                      </div>
-                                      {listing.facing && <p className="text-[10px] text-gray-500">Facing: {listing.facing}</p>}
-                                      <div className="flex gap-1.5 pt-1">
-                                        {listing.addedBy === user?.id && (
-                                          <button
-                                            onClick={(e) => {
-                                              e.stopPropagation()
-                                              handleArchiveClick(listing.id)
-                                            }}
-                                            className="flex items-center gap-0.5 text-[10px] bg-purple-500 hover:bg-purple-600 text-white px-2 py-0.5 rounded transition-colors"
-                                          >
-                                            <FileText size={8} /> Archive
-                                          </button>
-                                        )}
-                                        <button
-                                          onClick={(e) => {
-                                            e.stopPropagation()
-                                            if (user?.role !== 'super_admin') toggleFavorite(listing.id, user?.id)
-                                          }}
-                                          className={`flex items-center gap-0.5 text-[10px] px-2 py-0.5 rounded transition-colors ${
-                                            isFavorite(listing.id, user?.id) ? 'bg-red-50 text-red-500' : 'bg-gray-200 text-gray-600 hover:bg-red-50 hover:text-red-500'
-                                          }`}
-                                        >
-                                          <Heart size={8} className={isFavorite(listing.id, user?.id) ? 'fill-current' : ''} /> Fav
-                                        </button>
-                                      </div>
-                                    </div>
-                                  )}
-                                </div>
-                              )
-                            })}
-                          </div>
+                    <Popup
+                      className="custom-popup"
+                      maxWidth={360}
+                      minWidth={300}
+                      closeOnClick={false}
+                      autoClose={true}
+                      closeButton={true}
+                    >
+                      <div className="p-0" style={{ maxWidth: '340px' }}>
+                        {/* Building Header Image */}
+                        {building.images && building.images.length > 0 && (
+                          <img
+                            src={building.images[0]}
+                            alt={building.name}
+                            className="w-full h-32 object-cover rounded-t-lg"
+                          />
                         )}
-                      </div>
-                    </div>
-                  </Popup>
-                </Marker>
-              )
-            })}
+                        <div className="p-3 space-y-2">
+                          {/* Building Title */}
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <h3 className="font-bold text-base text-text flex items-center gap-1.5">
+                                <Building size={16} className="text-blue-600" />
+                                {building.name}
+                              </h3>
+                              {building.city && (
+                                <p className="text-xs text-gray-500 mt-0.5">📍 {building.city}{building.district ? `, ${building.district}` : ''}</p>
+                              )}
+                            </div>
+                          </div>
 
-            </MarkerClusterGroup>
+                          {/* Building Info */}
+                          <div className="flex flex-wrap gap-2 text-xs">
+                            {building.totalFloors && (
+                              <span className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded font-medium">{building.totalFloors} Floors</span>
+                            )}
+                            {building.yearBuilt && (
+                              <span className="bg-gray-100 text-gray-600 px-2 py-0.5 rounded">Built: {building.yearBuilt}</span>
+                            )}
+                            <span className="bg-purple-50 text-purple-700 px-2 py-0.5 rounded font-medium">{listingsCount} Listings</span>
+                          </div>
+
+                          <BuildingListingsPaginated
+                            building={building}
+                            expandedBuildingListing={expandedBuildingListing}
+                            setExpandedBuildingListing={setExpandedBuildingListing}
+                            handleArchiveClick={handleArchiveClick}
+                            user={user}
+                          />
+                        </div>
+                      </div>
+                    </Popup>
+                  </Marker>
+                )
+              })}
+            </MarkerClusterGroup >
 
             {/* New Marker Preview */}
-            {newMarkerPosition && (() => {
-              let L
-              if (typeof window !== 'undefined') {
-                L = require('leaflet')
-              }
+            {
+              newMarkerPosition && (() => {
+                let L
+                if (typeof window !== 'undefined') {
+                  L = require('leaflet')
+                }
 
-              const previewIcon = L?.divIcon({
-                className: 'custom-marker-preview',
-                html: `<div class="w-8 h-8 rounded-full border-3 border-white flex items-center justify-center cursor-pointer hover:scale-110 transition-all duration-300 opacity-70" style="background:#EF4444; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.3);">
+                const previewIcon = L?.divIcon({
+                  className: 'custom-marker-preview',
+                  html: `<div class="w-8 h-8 rounded-full border-3 border-white flex items-center justify-center cursor-pointer hover:scale-110 transition-all duration-300 opacity-70" style="background:#EF4444; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.3);">
                        <svg class="w-4 h-4 text-white fill-current" viewBox="0 0 24 24">
                          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
                        </svg>
                      </div>`,
-                iconSize: [32, 32],
-                iconAnchor: [16, 32]
-              })
+                  iconSize: [32, 32],
+                  iconAnchor: [16, 32]
+                })
 
-              return (
-                <Marker position={newMarkerPosition} icon={previewIcon}>
-                  <Popup closeOnClick={false} autoClose={false}>
-                    <div className="text-center p-3 space-y-2">
-                      <MapPin className="mx-auto text-primary" size={20} />
-                      <p className="text-sm font-semibold">New Location</p>
-                      <p className="text-xs text-gray-500">
-                        {newMarkerPosition[0].toFixed(4)}, {newMarkerPosition[1].toFixed(4)}
-                      </p>
-                      <div className="flex flex-col gap-2 pt-1">
-                        <button
-                          onClick={() => setShowAddModal(true)}
-                          className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-primary hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition-colors"
-                        >
-                          <Home size={14} /> Add Standalone Listing
-                        </button>
-                        <button
-                          onClick={() => {
-                            if (detectedLocation) {
-                              setBuildingFormData(prev => ({
-                                ...prev,
-                                city: detectedLocation.city || '',
-                                country: detectedLocation.country || '',
-                                district: detectedLocation.district || '',
-                                fullAddress: detectedLocation.fullAddress || '',
-                              }))
-                            }
-                            setShowBuildingModal(true)
-                          }}
-                          className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg transition-colors"
-                        >
-                          <Building size={14} /> Add Building
-                        </button>
+                return (
+                  <Marker position={newMarkerPosition} icon={previewIcon}>
+                    <Popup closeOnClick={false} autoClose={false}>
+                      <div className="text-center p-3 space-y-2">
+                        <MapPin className="mx-auto text-primary" size={20} />
+                        <p className="text-sm font-semibold">New Location</p>
+                        <p className="text-xs text-gray-500">
+                          {newMarkerPosition[0].toFixed(4)}, {newMarkerPosition[1].toFixed(4)}
+                        </p>
+                        <div className="flex flex-col gap-2 pt-1">
+                          <button
+                            onClick={() => setShowAddModal(true)}
+                            className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-primary hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition-colors"
+                          >
+                            <Home size={14} /> Add Standalone Listing
+                          </button>
+                          <button
+                            onClick={() => {
+                              if (detectedLocation) {
+                                setBuildingFormData(prev => ({
+                                  ...prev,
+                                  city: detectedLocation.city || '',
+                                  country: detectedLocation.country || '',
+                                  district: detectedLocation.district || '',
+                                  fullAddress: detectedLocation.fullAddress || '',
+                                }))
+                              }
+                              setShowBuildingModal(true)
+                            }}
+                            className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg transition-colors"
+                          >
+                            <Building size={14} /> Add Building
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  </Popup>
-                </Marker>
-              )
-            })()}
-          </MapContainer>
-        </div>
+                    </Popup>
+                  </Marker>
+                )
+              })()
+            }
+          </MapContainer >
+        </div >
 
         {/* Marker List Sidebar (Super Admin Only) */}
-        {user?.role === 'super_admin' && showMarkerList && (
-          <div className="bg-white rounded-2xl shadow-lg p-4 flex flex-col" style={{ width: '350px', height: 'calc(100vh - 200px)', minHeight: '400px' }}>
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center space-x-2">
-                <ListIcon size={18} className="text-primary" />
-                <h3 className="font-semibold text-text">{t('map.allMarkers')}</h3>
-              </div>
-              <span className="bg-primary text-white text-xs font-bold px-2 py-1 rounded-full">
-                {properties.length}
-              </span>
-            </div>
-
-            <div className="flex-1 overflow-y-auto space-y-2">
-              {properties.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full text-center py-8">
-                  <MapPin size={32} className="text-gray-300 mb-2" />
-                  <p className="text-sm text-gray-500">{t('map.noMarkersFound')}</p>
+        {
+          user?.role === 'super_admin' && showMarkerList && (
+            <div className="bg-white rounded-2xl shadow-lg p-4 flex flex-col" style={{ width: '350px', height: 'calc(100vh - 200px)', minHeight: '400px' }}>
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center space-x-2">
+                  <ListIcon size={18} className="text-primary" />
+                  <h3 className="font-semibold text-text">{t('map.allMarkers')}</h3>
                 </div>
-              ) : (
-                properties.map((property) => (
-                  <div
-                    key={property.id}
-                    onClick={() => {
-                      if (mapRef.current) {
-                        mapRef.current.setView([property.lat, property.lng], 15)
-                        setHighlightedPropertyId(property.id)
-                      }
-                    }}
-                    className={`p-3 rounded-lg cursor-pointer transition-all border-2 hover:shadow-md ${highlightedPropertyId === property.id
-                      ? 'border-primary bg-blue-50'
-                      : 'border-gray-200 bg-gray-50 hover:bg-white'
-                      }`}
-                  >
-                    <div className="flex items-start justify-between mb-1">
-                      <p className="text-xs font-medium text-gray-500">ID: {property.id}</p>
-                      <span className="text-xs px-2 py-0.5 bg-gray-200 rounded text-gray-700">
-                        {property.type}
-                      </span>
-                    </div>
-                    <p className="text-sm font-semibold text-text truncate">{property.title}</p>
-                    <div className="mt-1 space-y-1">
-                      <p className="text-xs text-gray-600">
-                        💰 ${property.price.toLocaleString()}
-                      </p>
-                      {adminMap[property.addedBy] && (
-                        <p className="text-xs text-blue-600 font-medium">
-                          👤 {adminMap[property.addedBy]}
-                        </p>
-                      )}
-                      <p className="text-xs text-gray-500 flex items-center space-x-1">
-                        <Calendar size={10} />
-                        <span>{property.dateAdded || 'N/A'}</span>
-                      </p>
-                    </div>
+                <span className="bg-primary text-white text-xs font-bold px-2 py-1 rounded-full">
+                  {properties.length}
+                </span>
+              </div>
+
+              <div className="flex-1 overflow-y-auto space-y-2">
+                {properties.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center h-full text-center py-8">
+                    <MapPin size={32} className="text-gray-300 mb-2" />
+                    <p className="text-sm text-gray-500">{t('map.noMarkersFound')}</p>
                   </div>
-                ))
-              )}
+                ) : (
+                  properties.map((property) => (
+                    <div
+                      key={property.id}
+                      onClick={() => {
+                        if (mapRef.current) {
+                          mapRef.current.setView([property.lat, property.lng], 15)
+                          setHighlightedPropertyId(property.id)
+                        }
+                      }}
+                      className={`p-3 rounded-lg cursor-pointer transition-all border-2 hover:shadow-md ${highlightedPropertyId === property.id
+                        ? 'border-primary bg-blue-50'
+                        : 'border-gray-200 bg-gray-50 hover:bg-white'
+                        }`}
+                    >
+                      <div className="flex items-start justify-between mb-1">
+                        <p className="text-xs font-medium text-gray-500">ID: {property.id}</p>
+                        <span className="text-xs px-2 py-0.5 bg-gray-200 rounded text-gray-700">
+                          {property.type}
+                        </span>
+                      </div>
+                      <p className="text-sm font-semibold text-text truncate">{property.title}</p>
+                      <div className="mt-1 space-y-1">
+                        <p className="text-xs text-gray-600">
+                          💰 ${property.price.toLocaleString()}
+                        </p>
+                        {adminMap[property.addedBy] && (
+                          <p className="text-xs text-blue-600 font-medium">
+                            👤 {adminMap[property.addedBy]}
+                          </p>
+                        )}
+                        <p className="text-xs text-gray-500 flex items-center space-x-1">
+                          <Calendar size={10} />
+                          <span>{property.dateAdded || 'N/A'}</span>
+                        </p>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
-          </div>
-        )}
-      </div>
+          )
+        }
+      </div >
 
       {/* Add Property Modal */}
-      {showAddModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-2 sm:p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[95vh] overflow-y-auto">
-            <div className="p-4 sm:p-6">
-              {/* Header */}
-              <div className="flex items-center justify-between mb-4 sm:mb-6">
-                <div>
-                  <h2 className="text-lg sm:text-xl font-bold text-text">{t('forms.addNewProperty')}</h2>
-                  {newMarkerPosition && (
-                    <p className="text-xs text-gray-500 flex items-center mt-1">
-                      <MapPin size={12} className="mr-1" />
-                      {newMarkerPosition[0].toFixed(6)}, {newMarkerPosition[1].toFixed(6)}
+      {
+        showAddModal && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-2 sm:p-4">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[95vh] overflow-y-auto">
+              <div className="p-4 sm:p-6">
+                {/* Header */}
+                <div className="flex items-center justify-between mb-4 sm:mb-6">
+                  <div>
+                    <h2 className="text-lg sm:text-xl font-bold text-text">{t('forms.addNewProperty')}</h2>
+                    {newMarkerPosition && (
+                      <p className="text-xs text-gray-500 flex items-center mt-1">
+                        <MapPin size={12} className="mr-1" />
+                        {newMarkerPosition[0].toFixed(6)}, {newMarkerPosition[1].toFixed(6)}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    onClick={closeModal}
+                    className="p-2 hover:bg-gray-100 rounded-xl transition-colors touch-manipulation"
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+
+                {/* Detected Location Banner */}
+                {geocodingLoading && (
+                  <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-center space-x-2">
+                    <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                    <span className="text-sm text-blue-700">Detecting location...</span>
+                  </div>
+                )}
+                {!geocodingLoading && detectedLocation && (
+                  <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
+                    <div className="flex items-start space-x-2">
+                      <MapPin size={16} className="text-emerald-600 mt-0.5 flex-shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-emerald-800">📍 Location Detected</p>
+                        <p className="text-xs text-emerald-700 mt-0.5 break-words">{detectedLocation.displayName}</p>
+                        <div className="flex flex-wrap gap-1.5 mt-1.5">
+                          {detectedLocation.city && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
+                              🏙️ {detectedLocation.city}
+                            </span>
+                          )}
+                          {detectedLocation.district && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                              📌 {detectedLocation.district}
+                            </span>
+                          )}
+                          {detectedLocation.country && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
+                              🌍 {detectedLocation.country}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Form */}
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                    {/* Type */}
+                    <div className="sm:col-span-2">
+                      <label className="block text-sm font-medium text-text mb-1">Type *</label>
+                      <select
+                        className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation font-medium bg-gray-50 text-gray-800"
+                        value={formData.type}
+                        onChange={(e) => setFormData({ ...formData, type: e.target.value })}
+                      >
+                        <option value="House">House</option>
+                        <option value="Villa">Villa</option>
+                        <option value="Building">Building</option>
+                        <option value="Land">Land</option>
+                      </select>
+                    </div>
+
+                    {/* Title */}
+                    <div className="sm:col-span-2">
+                      <label className="block text-sm font-medium text-text mb-1">
+                        {t('forms.propertyTitle')} *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
+                        value={formData.title}
+                        onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                        placeholder={t('forms.titlePlaceholder')}
+                      />
+                    </div>
+
+                    {/* Image Upload Section */}
+                    <div className="sm:col-span-2">
+                      <label className="block text-sm font-medium text-text mb-2">
+                        Property Images * <span className="text-gray-400 font-normal">(1-25 images)</span>
+                      </label>
+
+                      {/* Hidden File Input */}
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        className="hidden"
+                        onChange={handleImageSelect}
+                      />
+
+                      {/* Upload Button */}
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="w-full flex items-center justify-center space-x-2 py-4 px-4 border-2 border-dashed border-gray-300 rounded-xl hover:border-primary hover:bg-primary/5 transition-colors touch-manipulation"
+                      >
+                        <Upload size={20} className="text-gray-400" />
+                        <span className="text-gray-600">
+                          {selectedImages.length === 0
+                            ? 'Select images from gallery'
+                            : 'Add more images'}
+                        </span>
+                      </button>
+
+                      {/* Image Error */}
+                      {imageError && (
+                        <p className="text-red-500 text-sm mt-2">{imageError}</p>
+                      )}
+
+                      {/* Image Counter */}
+                      <p className="text-sm text-gray-500 mt-2">
+                        {selectedImages.length}/10 images selected
+                      </p>
+
+                      {/* Image Thumbnails Preview */}
+                      {selectedImages.length > 0 && (
+                        <div className="mt-3 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 max-h-48 overflow-y-auto p-1">
+                          {selectedImages.map((img, index) => (
+                            <div key={img.id} className="relative group aspect-square">
+                              <img
+                                src={img.url}
+                                alt={`Selected ${index + 1}`}
+                                className="w-full h-full object-cover rounded-lg"
+                              />
+                              {index === 0 && (
+                                <span className="absolute top-1 left-1 px-1.5 py-0.5 bg-primary text-white text-xs rounded">
+                                  Cover
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => removeImage(img.id)}
+                                className="absolute top-1 right-1 p-1 bg-red-500 hover:bg-red-600 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity touch-manipulation"
+                              >
+                                <X size={12} />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* City (auto-filled from map click) */}
+                    <div>
+                      <label className="block text-sm font-medium text-text mb-1">
+                        City * {formData.city && <span className="text-emerald-600 text-xs">(auto-detected)</span>}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                        value={formData.city}
+                        onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                        placeholder="Auto-detected from map click"
+                      />
+                    </div>
+
+                    {/* Country (auto-filled) */}
+                    <div>
+                      <label className="block text-sm font-medium text-text mb-1">
+                        Country {formData.country && <span className="text-emerald-600 text-xs">(auto-detected)</span>}
+                      </label>
+                      <input
+                        type="text"
+                        className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                        value={formData.country}
+                        onChange={(e) => setFormData({ ...formData, country: e.target.value })}
+                        placeholder="Auto-detected from map click"
+                      />
+                    </div>
+
+                    {/* District / Area (auto-filled) */}
+                    <div>
+                      <label className="block text-sm font-medium text-text mb-1">
+                        District / Area {formData.district && <span className="text-emerald-600 text-xs">(auto-detected)</span>}
+                      </label>
+                      <input
+                        type="text"
+                        className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                        value={formData.district}
+                        onChange={(e) => setFormData({ ...formData, district: e.target.value })}
+                        placeholder="Auto-detected from map click"
+                      />
+                    </div>
+
+                    {/* Full Address (auto-filled, spanning full width) */}
+                    <div className="sm:col-span-2">
+                      <label className="block text-sm font-medium text-text mb-1">
+                        Full Address {formData.fullAddress && <span className="text-emerald-600 text-xs">(auto-detected)</span>}
+                      </label>
+                      <input
+                        type="text"
+                        className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                        value={formData.fullAddress}
+                        onChange={(e) => setFormData({ ...formData, fullAddress: e.target.value })}
+                        placeholder="Auto-detected from map click"
+                      />
+                    </div>
+
+                    {/* Status */}
+                    {formData.type !== 'Building' && (
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-1">Status</label>
+                        <select
+                          className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                          value={formData.status}
+                          onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                        >
+                          <option value="Sale">For Sale</option>
+                          <option value="Rent">For Rent</option>
+                        </select>
+                      </div>
+                    )}
+
+                    {/* Price */}
+                    {formData.type !== 'Building' && (
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-1">
+                          Price (${formData.status === 'Rent' ? '/month' : ''}) *
+                        </label>
+                        <input
+                          type="number"
+                          required={formData.type !== 'Building'}
+                          className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                          value={formData.price}
+                          onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                          placeholder="250000"
+                        />
+                      </div>
+                    )}
+
+                    {/* Area */}
+                    <div>
+                      <label className="block text-sm font-medium text-text mb-1">Area (m²) *</label>
+                      <input
+                        type="number"
+                        required
+                        className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                        value={formData.area}
+                        onChange={(e) => setFormData({ ...formData, area: e.target.value })}
+                        placeholder="300"
+                      />
+                    </div>
+
+                    {/* Area Number */}
+                    <div>
+                      <label className="block text-sm font-medium text-text mb-1">Area Number</label>
+                      <input
+                        type="text"
+                        className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                        value={formData.areaNumber}
+                        onChange={(e) => setFormData({ ...formData, areaNumber: e.target.value })}
+                        placeholder="e.g., A-1, Zone 5"
+                      />
+                    </div>
+
+                    {/* Rooms */}
+                    {formData.type !== 'Building' && (
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-1">Total Rooms</label>
+                        <input
+                          type="number"
+                          className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                          value={formData.rooms}
+                          onChange={(e) => setFormData({ ...formData, rooms: e.target.value })}
+                          placeholder="5"
+                        />
+                      </div>
+                    )}
+
+                    {/* Bedrooms */}
+                    {formData.type !== 'Building' && (
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-1">Bedrooms</label>
+                        <input
+                          type="number"
+                          className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                          value={formData.bedrooms}
+                          onChange={(e) => setFormData({ ...formData, bedrooms: e.target.value })}
+                          placeholder="3"
+                        />
+                      </div>
+                    )}
+
+                    {/* Bathrooms */}
+                    {formData.type !== 'Building' && (
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-1">Bathrooms</label>
+                        <input
+                          type="number"
+                          className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                          value={formData.bathrooms}
+                          onChange={(e) => setFormData({ ...formData, bathrooms: e.target.value })}
+                          placeholder="2"
+                        />
+                      </div>
+                    )}
+
+                    {/* Floors */}
+                    <div>
+                      <label className="block text-sm font-medium text-text mb-1">Floors</label>
+                      <input
+                        type="number"
+                        className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                        value={formData.floors}
+                        onChange={(e) => setFormData({ ...formData, floors: e.target.value })}
+                        placeholder="2"
+                      />
+                    </div>
+
+                    {/* Year Built */}
+                    {formData.type !== 'Building' && (
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-1">Year Built</label>
+                        <input
+                          type="number"
+                          className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                          value={formData.yearBuilt}
+                          onChange={(e) => setFormData({ ...formData, yearBuilt: e.target.value })}
+                          placeholder="2020"
+                        />
+                      </div>
+                    )}
+
+                    {/* Facing */}
+                    {formData.type !== 'Building' && (
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-1">Facing Direction</label>
+                        <select
+                          className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                          value={formData.facing}
+                          onChange={(e) => setFormData({ ...formData, facing: e.target.value })}
+                        >
+                          <option value="North">North</option>
+                          <option value="South">South</option>
+                          <option value="East">East</option>
+                          <option value="West">West</option>
+                          <option value="Northeast">Northeast</option>
+                          <option value="Northwest">Northwest</option>
+                          <option value="Southeast">Southeast</option>
+                          <option value="Southwest">Southwest</option>
+                        </select>
+                      </div>
+                    )}
+
+                    {/* Owner Name */}
+                    <div>
+                      <label className="block text-sm font-medium text-text mb-1">Owner Name *</label>
+                      <input
+                        type="text"
+                        required
+                        className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                        value={formData.ownerName}
+                        onChange={(e) => setFormData({ ...formData, ownerName: e.target.value })}
+                        placeholder="Ahmad Hassan"
+                      />
+                    </div>
+
+                    {/* Owner Phone */}
+                    <div>
+                      <label className="block text-sm font-medium text-text mb-1">Owner Phone *</label>
+                      <input
+                        type="tel"
+                        required
+                        className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                        value={formData.ownerPhone}
+                        onChange={(e) => setFormData({ ...formData, ownerPhone: e.target.value })}
+                        placeholder="+964 750 123 4567"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Buttons */}
+                  <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-4 pt-6 border-t">
+                    <button
+                      type="button"
+                      onClick={closeModal}
+                      className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors touch-manipulation"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="flex-1 px-4 py-3 bg-primary text-white rounded-xl hover:bg-primary-700 transition-colors flex items-center justify-center space-x-2 touch-manipulation"
+                    >
+                      <Save size={16} />
+                      <span>Save Property</span>
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        )
+      }
+
+      {/* Archive Property Modal */}
+      {
+        showArchiveModal && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4">
+            <div className="bg-white rounded-2xl max-w-md w-full mx-4 overflow-hidden">
+              <div className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-xl font-bold text-text">هەڤبەستا فروتنێ</h2>
+                  <button
+                    onClick={closeArchiveModal}
+                    className="p-2 hover:bg-gray-100 rounded-xl transition-colors"
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+
+                <p className="text-gray-600 mb-4">
+                  Enter the new owner information for this sold property:
+                </p>
+
+                <div className="space-y-4 mb-6">
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-2">
+                      New Owner Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={archiveData.ownerName}
+                      onChange={(e) => setArchiveData({ ...archiveData, ownerName: e.target.value })}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
+                      placeholder="Owner name"
+                      autoFocus
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-2">
+                      New Owner Phone *
+                    </label>
+                    <input
+                      type="tel"
+                      value={archiveData.ownerPhone}
+                      onChange={(e) => setArchiveData({ ...archiveData, ownerPhone: e.target.value })}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
+                      placeholder="+964 750 000 0000"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-2">
+                      Final Sold Price ($) *
+                    </label>
+                    <input
+                      type="number"
+                      value={archiveData.soldPrice}
+                      onChange={(e) => setArchiveData({ ...archiveData, soldPrice: e.target.value })}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
+                      placeholder="250000"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex space-x-3">
+                  <button
+                    onClick={closeArchiveModal}
+                    className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors touch-manipulation"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleArchiveSubmit}
+                    disabled={!archiveData.ownerName || !archiveData.ownerPhone || !archiveData.soldPrice}
+                    className="flex-1 px-4 py-3 bg-purple-600 text-white rounded-xl hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2 touch-manipulation"
+                  >
+                    <Building size={16} />
+                    <span>هەڤبەستا فروتنێ</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      }
+
+      {
+        galleryView && (() => {
+          let images = []
+          if (galleryView.propertyId) {
+            const property = properties.find(p => p.id === galleryView.propertyId)
+            images = property?.images || [property?.image]
+          } else if (galleryView.apartmentId) {
+            const apartment = properties
+              .flatMap(p => (p.apartmentListings || []).map(apt => ({ ...apt, buildingId: p.id })))
+              .find(apt => apt.id === galleryView.apartmentId)
+            images = apartment?.images || []
+          }
+          const currentImage = images[galleryView.imageIndex]
+
+          return (
+            <div
+              className="fixed inset-0 bg-black/95 flex items-center justify-center z-[9999] p-4"
+              onClick={closeGallery}
+            >
+              {/* Close Button */}
+              <button
+                onClick={closeGallery}
+                className="absolute top-4 right-4 p-3 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors touch-manipulation z-50"
+              >
+                <X size={24} />
+              </button>
+
+              {/* Image Container */}
+              <div className="flex items-center justify-center relative max-w-6xl max-h-[90vh]">
+                {/* Previous Button */}
+                {images.length > 1 && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handlePreviousImage()
+                    }}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40"
+                  >
+                    <ChevronLeft size={28} />
+                  </button>
+                )}
+
+                {/* Image */}
+                <div className="flex items-center justify-center overflow-auto max-w-full max-h-full">
+                  <img
+                    src={currentImage}
+                    alt="Gallery"
+                    className="max-w-full max-h-[80vh] object-contain"
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                </div>
+
+                {/* Next Button */}
+                {images.length > 1 && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleNextImageGallery()
+                    }}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40"
+                  >
+                    <ChevronRight size={28} />
+                  </button>
+                )}
+
+                {/* Bottom Controls */}
+                <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center space-x-4 bg-black/50 px-6 py-3 rounded-full z-40">
+                  {/* Image Counter */}
+                  <div className="text-white/80 text-sm font-medium">
+                    {galleryView.imageIndex + 1}/{images.length}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )
+        })()
+      }
+
+      {/* City Land Properties Modal */}
+      {
+        showCityModal && selectedCity && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-2 sm:p-4">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+              <div className="p-4 sm:p-6">
+                {/* Header */}
+                <div className="flex items-center justify-between mb-4 sm:mb-6">
+                  <div>
+                    <h2 className="text-2xl font-bold text-text">{selectedCity.name}</h2>
+                    <p className="text-gray-600 text-sm mt-1">
+                      {cityLands.length} land {cityLands.length === 1 ? 'property' : 'properties'} available
                     </p>
+                  </div>
+                  <button
+                    onClick={() => setShowCityModal(false)}
+                    className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+                  >
+                    <X size={24} className="text-gray-500" />
+                  </button>
+                </div>
+
+                {/* Land Properties List */}
+                <div className="space-y-3">
+                  {cityLands.length === 0 ? (
+                    <div className="text-center py-8">
+                      <MapPin className="h-12 w-12 text-gray-300 mx-auto mb-3" />
+                      <p className="text-gray-500">No land properties found in this city</p>
+                    </div>
+                  ) : (
+                    cityLands.map(land => (
+                      <div
+                        key={land.id}
+                        onClick={() => {
+                          flyToProperty(land)
+                          setShowCityModal(false)
+                        }}
+                        className="p-4 border border-gray-200 rounded-xl hover:bg-gray-50 transition-all cursor-pointer hover:border-primary"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex-1">
+                            <h3 className="font-bold text-text mb-1">{land.title}</h3>
+                            <div className="grid grid-cols-2 gap-2 text-sm">
+                              <div className="flex items-center text-gray-600">
+                                <DollarSign size={14} className="mr-1" />
+                                <span className="font-medium">{land.price.toLocaleString()}</span>
+                              </div>
+                              <div className="flex items-center text-gray-600">
+                                <Building size={14} className="mr-1" />
+                                <span>{land.area.toLocaleString()} m²</span>
+                              </div>
+                              <div className="flex items-center text-gray-600">
+                                <span className={`inline-block px-2 py-1 rounded text-xs font-semibold ${land.status === 'Sale'
+                                  ? 'bg-green-100 text-green-700'
+                                  : 'bg-blue-100 text-blue-700'
+                                  }`}>
+                                  {land.status}
+                                </span>
+                              </div>
+                              <div className="flex items-center text-gray-600">
+                                <Phone size={14} className="mr-1" />
+                                <span className="text-xs">{land.ownerPhone}</span>
+                              </div>
+                            </div>
+                          </div>
+                          {land.images && land.images[0] && (
+                            <div className="flex-shrink-0">
+                              <img
+                                src={land.images[0]}
+                                alt={land.title}
+                                className="w-20 h-20 rounded-lg object-cover"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))
                   )}
                 </div>
-                <button
-                  onClick={closeModal}
-                  className="p-2 hover:bg-gray-100 rounded-xl transition-colors touch-manipulation"
-                >
+
+                {/* Footer Buttons */}
+                <div className="flex gap-3 mt-6 pt-6 border-t">
+                  <button
+                    onClick={() => setShowCityModal(false)}
+                    className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors touch-manipulation"
+                  >
+                    Close
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (mapRef.current) {
+                        mapRef.current.flyTo([selectedCity.lat, selectedCity.lng], 14, {
+                          animate: true,
+                          duration: 1
+                        })
+                      }
+                    }}
+                    className="flex-1 px-4 py-3 bg-primary text-white rounded-xl hover:bg-primary-700 transition-colors flex items-center justify-center space-x-2 touch-manipulation"
+                  >
+                    <Navigation size={16} />
+                    <span>Zoom to City</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+      }
+
+      {/* ── Add Apartment Modal ── */}
+      {
+        showApartmentModal && (
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-[2000] p-0 sm:p-4" onClick={() => { setShowApartmentModal(false); setApartmentImages([]) }}>
+            <div className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full sm:max-w-2xl max-h-[95vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+
+              {/* Header */}
+              <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-gray-100 flex-shrink-0">
+                <div>
+                  <h2 className="text-xl font-black text-text flex items-center gap-2">
+                    <span className="w-8 h-8 rounded-xl bg-blue-100 flex items-center justify-center">
+                      <Building size={18} className="text-blue-600" />
+                    </span>
+                    Add Apartment
+                  </h2>
+                  <p className="text-xs text-gray-400 mt-0.5">Fill in all the details below</p>
+                </div>
+                <button onClick={() => { setShowApartmentModal(false); setApartmentImages([]) }} className="p-2 hover:bg-gray-100 rounded-xl transition-colors">
                   <X size={20} />
                 </button>
               </div>
 
-              {/* Detected Location Banner */}
-              {geocodingLoading && (
-                <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-center space-x-2">
-                  <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-                  <span className="text-sm text-blue-700">Detecting location...</span>
-                </div>
-              )}
-              {!geocodingLoading && detectedLocation && (
-                <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
-                  <div className="flex items-start space-x-2">
-                    <MapPin size={16} className="text-emerald-600 mt-0.5 flex-shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-emerald-800">📍 Location Detected</p>
-                      <p className="text-xs text-emerald-700 mt-0.5 break-words">{detectedLocation.displayName}</p>
-                      <div className="flex flex-wrap gap-1.5 mt-1.5">
-                        {detectedLocation.city && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
-                            🏙️ {detectedLocation.city}
-                          </span>
-                        )}
-                        {detectedLocation.district && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                            📌 {detectedLocation.district}
-                          </span>
-                        )}
-                        {detectedLocation.country && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
-                            🌍 {detectedLocation.country}
-                          </span>
-                        )}
+              {/* Scrollable body */}
+              <div className="overflow-y-auto flex-1 px-5 py-4">
+                <form onSubmit={handleAddApartment} className="space-y-5" id="apartment-form">
+
+                  <div>
+                    <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">Unit Details</p>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-xs font-semibold text-gray-600 mb-1 block">Apartment Number *</label>
+                        <input type="text" placeholder="101, A2, etc." value={apartmentFormData.unitNumber}
+                          onChange={(e) => setApartmentFormData(prev => ({ ...prev, unitNumber: e.target.value }))}
+                          className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
+                      </div>
+                      <div>
+                        <label className="text-xs font-semibold text-gray-600 mb-1 block">Floor Number</label>
+                        <input type="number" placeholder="1" value={apartmentFormData.floor}
+                          onChange={(e) => setApartmentFormData(prev => ({ ...prev, floor: e.target.value }))}
+                          className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
                       </div>
                     </div>
                   </div>
-                </div>
-              )}
 
-              {/* Form */}
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                  {/* Title */}
-                  <div className="sm:col-span-2">
-                    <label className="block text-sm font-medium text-text mb-1">
-                      {t('forms.propertyTitle')} *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
-                      value={formData.title}
-                      onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                      placeholder={t('forms.titlePlaceholder')}
-                    />
+                  {/* ── Section: Price & Area ── */}
+                  <div>
+                    <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">Price & Area</p>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-xs font-semibold text-gray-600 mb-1 block">Status</label>
+                        <select value={apartmentFormData.status}
+                          onChange={(e) => setApartmentFormData(prev => ({ ...prev, status: e.target.value }))}
+                          className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none bg-white">
+                          <option value="Sale">For Sale</option>
+                          <option value="Rent">For Rent</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="text-xs font-semibold text-gray-600 mb-1 block">Unit Area (m²) *</label>
+                        <input type="number" placeholder="0" value={apartmentFormData.area}
+                          onChange={(e) => setApartmentFormData(prev => ({ ...prev, area: e.target.value }))}
+                          className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
+                      </div>
+                      <div>
+                        <label className="text-xs font-semibold text-gray-600 mb-1 block">{apartmentFormData.status === 'Rent' ? 'Rent Price ($)/month' : 'Sale Price ($)'} *</label>
+                        <input type="number" placeholder="0" value={apartmentFormData.price}
+                          onChange={(e) => setApartmentFormData(prev => ({ ...prev, price: e.target.value }))}
+                          className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
+                      </div>
+                      <div>
+                        <label className="text-xs font-semibold text-gray-600 mb-1 block">Facing</label>
+                        <select value={apartmentFormData.facing}
+                          onChange={(e) => setApartmentFormData(prev => ({ ...prev, facing: e.target.value }))}
+                          className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none bg-white">
+                          <option value="North">North</option>
+                          <option value="South">South</option>
+                          <option value="East">East</option>
+                          <option value="West">West</option>
+                        </select>
+                      </div>
+                    </div>
                   </div>
 
-                  {/* Image Upload Section */}
-                  <div className="sm:col-span-2">
-                    <label className="block text-sm font-medium text-text mb-2">
-                      Property Images * <span className="text-gray-400 font-normal">(1-25 images)</span>
+                  {/* ── Section: Features ── */}
+                  <div className="flex gap-6 py-2">
+                    <label className="flex items-center gap-2 cursor-pointer group">
+                      <input type="checkbox" checked={apartmentFormData.balcony}
+                        onChange={(e) => setApartmentFormData(prev => ({ ...prev, balcony: e.target.checked }))}
+                        className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                      <span className="text-sm font-semibold text-gray-700 group-hover:text-blue-600 transition-colors">Has Balcony</span>
                     </label>
+                    <label className="flex items-center gap-2 cursor-pointer group">
+                      <input type="checkbox" checked={apartmentFormData.furnished}
+                        onChange={(e) => setApartmentFormData(prev => ({ ...prev, furnished: e.target.checked }))}
+                        className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                      <span className="text-sm font-semibold text-gray-700 group-hover:text-blue-600 transition-colors">Furnished</span>
+                    </label>
+                  </div>
 
-                    {/* Hidden File Input */}
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      className="hidden"
-                      onChange={handleImageSelect}
-                    />
+                  {/* ── Section: Room Details ── */}
+                  <div>
+                    <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">Rooms</p>
+                    <div className="grid grid-cols-3 gap-3">
+                      <div>
+                        <label className="text-xs font-semibold text-gray-600 mb-1 block">Total Rooms</label>
+                        <input type="number" placeholder="0" value={apartmentFormData.rooms}
+                          onChange={(e) => setApartmentFormData(prev => ({ ...prev, rooms: e.target.value }))}
+                          className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
+                      </div>
+                      <div>
+                        <label className="text-xs font-semibold text-gray-600 mb-1 block">Bedrooms</label>
+                        <input type="number" placeholder="0" value={apartmentFormData.bedrooms}
+                          onChange={(e) => setApartmentFormData(prev => ({ ...prev, bedrooms: e.target.value }))}
+                          className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
+                      </div>
+                      <div>
+                        <label className="text-xs font-semibold text-gray-600 mb-1 block">Bathrooms</label>
+                        <input type="number" placeholder="0" value={apartmentFormData.bathrooms}
+                          onChange={(e) => setApartmentFormData(prev => ({ ...prev, bathrooms: e.target.value }))}
+                          className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
+                      </div>
+                    </div>
+                  </div>
 
-                    {/* Upload Button */}
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="w-full flex items-center justify-center space-x-2 py-4 px-4 border-2 border-dashed border-gray-300 rounded-xl hover:border-primary hover:bg-primary/5 transition-colors touch-manipulation"
-                    >
-                      <Upload size={20} className="text-gray-400" />
-                      <span className="text-gray-600">
-                        {selectedImages.length === 0
-                          ? 'Select images from gallery'
-                          : 'Add more images'}
-                      </span>
-                    </button>
+                  {/* ── Section: Description ── */}
+                  <div>
+                    <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">Description</p>
+                    <textarea placeholder="Add notes, features, or any extra info about this apartment..." value={apartmentFormData.description}
+                      onChange={(e) => setApartmentFormData(prev => ({ ...prev, description: e.target.value }))}
+                      rows={3}
+                      className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none resize-none" />
+                  </div>
 
-                    {/* Image Error */}
-                    {imageError && (
-                      <p className="text-red-500 text-sm mt-2">{imageError}</p>
-                    )}
-
-                    {/* Image Counter */}
-                    <p className="text-sm text-gray-500 mt-2">
-                      {selectedImages.length}/10 images selected
+                  {/* ── Section: Images ── */}
+                  <div>
+                    <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">
+                      Images <span className="normal-case font-normal text-gray-400">({apartmentImages.length}/25)</span>
                     </p>
-
-                    {/* Image Thumbnails Preview */}
-                    {selectedImages.length > 0 && (
-                      <div className="mt-3 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 max-h-48 overflow-y-auto p-1">
-                        {selectedImages.map((img, index) => (
+                    {apartmentImages.length < 25 && (
+                      <label className="flex flex-col items-center justify-center gap-2 w-full py-5 border-2 border-dashed border-blue-200 rounded-2xl hover:border-blue-400 hover:bg-blue-50 cursor-pointer transition-all">
+                        <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
+                          <Upload size={18} className="text-blue-500" />
+                        </div>
+                        <div className="text-center">
+                          <p className="text-sm font-semibold text-blue-600">Click to upload photos</p>
+                          <p className="text-xs text-gray-400 mt-0.5">Up to 25 images · JPG, PNG, WEBP</p>
+                        </div>
+                        <input type="file" multiple accept="image/*" className="hidden"
+                          onChange={(e) => {
+                            const files = Array.from(e.target.files)
+                            const remaining = 25 - apartmentImages.length
+                            files.slice(0, remaining).forEach(file => {
+                              const reader = new FileReader()
+                              reader.onload = (ev) => {
+                                setApartmentImages(prev => [...prev, { id: Date.now() + Math.random(), url: ev.target.result, file }])
+                              }
+                              reader.readAsDataURL(file)
+                            })
+                          }}
+                        />
+                      </label>
+                    )}
+                    {apartmentImages.length > 0 && (
+                      <div className="mt-3 grid grid-cols-4 sm:grid-cols-5 gap-2">
+                        {apartmentImages.map((img, idx) => (
                           <div key={img.id} className="relative group aspect-square">
-                            <img
-                              src={img.url}
-                              alt={`Selected ${index + 1}`}
-                              className="w-full h-full object-cover rounded-lg"
-                            />
-                            {index === 0 && (
-                              <span className="absolute top-1 left-1 px-1.5 py-0.5 bg-primary text-white text-xs rounded">
-                                Cover
-                              </span>
+                            <img src={img.url} alt="" className="w-full h-full object-cover rounded-xl" />
+                            {idx === 0 && (
+                              <span className="absolute top-1 left-1 bg-blue-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md">Cover</span>
                             )}
-                            <button
-                              type="button"
-                              onClick={() => removeImage(img.id)}
-                              className="absolute top-1 right-1 p-1 bg-red-500 hover:bg-red-600 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity touch-manipulation"
-                            >
-                              <X size={12} />
+                            <button type="button"
+                              onClick={() => setApartmentImages(prev => prev.filter(i => i.id !== img.id))}
+                              className="absolute top-1 right-1 w-5 h-5 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow">
+                              <X size={10} />
                             </button>
                           </div>
                         ))}
@@ -1847,1081 +2761,390 @@ export default function MapPage() {
                     )}
                   </div>
 
-                  {/* City (auto-filled from map click) */}
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">
-                      City * {formData.city && <span className="text-emerald-600 text-xs">(auto-detected)</span>}
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
-                      value={formData.city}
-                      onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                      placeholder="Auto-detected from map click"
-                    />
-                  </div>
-
-                  {/* Country (auto-filled) */}
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">
-                      Country {formData.country && <span className="text-emerald-600 text-xs">(auto-detected)</span>}
-                    </label>
-                    <input
-                      type="text"
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
-                      value={formData.country}
-                      onChange={(e) => setFormData({ ...formData, country: e.target.value })}
-                      placeholder="Auto-detected from map click"
-                    />
-                  </div>
-
-                  {/* District / Area (auto-filled) */}
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">
-                      District / Area {formData.district && <span className="text-emerald-600 text-xs">(auto-detected)</span>}
-                    </label>
-                    <input
-                      type="text"
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
-                      value={formData.district}
-                      onChange={(e) => setFormData({ ...formData, district: e.target.value })}
-                      placeholder="Auto-detected from map click"
-                    />
-                  </div>
-
-                  {/* Full Address (auto-filled, spanning full width) */}
-                  <div className="sm:col-span-2">
-                    <label className="block text-sm font-medium text-text mb-1">
-                      Full Address {formData.fullAddress && <span className="text-emerald-600 text-xs">(auto-detected)</span>}
-                    </label>
-                    <input
-                      type="text"
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
-                      value={formData.fullAddress}
-                      onChange={(e) => setFormData({ ...formData, fullAddress: e.target.value })}
-                      placeholder="Auto-detected from map click"
-                    />
-                  </div>
-
-                  {/* Type */}
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">Type</label>
-                    <select
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
-                      value={formData.type}
-                      onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                    >
-                      <option value="House">House</option>
-                      <option value="Villa">Villa</option>
-                      <option value="Building">Building</option>
-                      <option value="Land">Land</option>
-                    </select>
-                  </div>
-
-                  {/* Status */}
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">Status</label>
-                    <select
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
-                      value={formData.status}
-                      onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                    >
-                      <option value="Sale">For Sale</option>
-                      <option value="Rent">For Rent</option>
-                    </select>
-                  </div>
-
-                  {/* Price */}
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">
-                      Price (${formData.status === 'Rent' ? '/month' : ''}) *
-                    </label>
-                    <input
-                      type="number"
-                      required
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
-                      value={formData.price}
-                      onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                      placeholder="250000"
-                    />
-                  </div>
-
-                  {/* Area */}
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">Area (m²) *</label>
-                    <input
-                      type="number"
-                      required
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
-                      value={formData.area}
-                      onChange={(e) => setFormData({ ...formData, area: e.target.value })}
-                      placeholder="300"
-                    />
-                  </div>
-
-                  {/* Area Number */}
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">Area Number</label>
-                    <input
-                      type="text"
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
-                      value={formData.areaNumber}
-                      onChange={(e) => setFormData({ ...formData, areaNumber: e.target.value })}
-                      placeholder="e.g., A-1, Zone 5"
-                    />
-                  </div>
-
-                  {/* Rooms */}
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">Total Rooms</label>
-                    <input
-                      type="number"
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
-                      value={formData.rooms}
-                      onChange={(e) => setFormData({ ...formData, rooms: e.target.value })}
-                      placeholder="5"
-                    />
-                  </div>
-
-                  {/* Bedrooms */}
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">Bedrooms</label>
-                    <input
-                      type="number"
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
-                      value={formData.bedrooms}
-                      onChange={(e) => setFormData({ ...formData, bedrooms: e.target.value })}
-                      placeholder="3"
-                    />
-                  </div>
-
-                  {/* Bathrooms */}
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">Bathrooms</label>
-                    <input
-                      type="number"
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
-                      value={formData.bathrooms}
-                      onChange={(e) => setFormData({ ...formData, bathrooms: e.target.value })}
-                      placeholder="2"
-                    />
-                  </div>
-
-                  {/* Floors */}
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">Floors</label>
-                    <input
-                      type="number"
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
-                      value={formData.floors}
-                      onChange={(e) => setFormData({ ...formData, floors: e.target.value })}
-                      placeholder="2"
-                    />
-                  </div>
-
-                  {/* Year Built */}
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">Year Built</label>
-                    <input
-                      type="number"
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
-                      value={formData.yearBuilt}
-                      onChange={(e) => setFormData({ ...formData, yearBuilt: e.target.value })}
-                      placeholder="2020"
-                    />
-                  </div>
-
-                  {/* Facing */}
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">Facing Direction</label>
-                    <select
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
-                      value={formData.facing}
-                      onChange={(e) => setFormData({ ...formData, facing: e.target.value })}
-                    >
-                      <option value="North">North</option>
-                      <option value="South">South</option>
-                      <option value="East">East</option>
-                      <option value="West">West</option>
-                      <option value="Northeast">Northeast</option>
-                      <option value="Northwest">Northwest</option>
-                      <option value="Southeast">Southeast</option>
-                      <option value="Southwest">Southwest</option>
-                    </select>
-                  </div>
-
-                  {/* Owner Name */}
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">Owner Name *</label>
-                    <input
-                      type="text"
-                      required
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
-                      value={formData.ownerName}
-                      onChange={(e) => setFormData({ ...formData, ownerName: e.target.value })}
-                      placeholder="Ahmad Hassan"
-                    />
-                  </div>
-
-                  {/* Owner Phone */}
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">Owner Phone *</label>
-                    <input
-                      type="tel"
-                      required
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
-                      value={formData.ownerPhone}
-                      onChange={(e) => setFormData({ ...formData, ownerPhone: e.target.value })}
-                      placeholder="+964 750 123 4567"
-                    />
-                  </div>
-                </div>
-
-                {/* Buttons */}
-                <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-4 pt-6 border-t">
-                  <button
-                    type="button"
-                    onClick={closeModal}
-                    className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors touch-manipulation"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="flex-1 px-4 py-3 bg-primary text-white rounded-xl hover:bg-primary-700 transition-colors flex items-center justify-center space-x-2 touch-manipulation"
-                  >
-                    <Save size={16} />
-                    <span>Save Property</span>
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Archive Property Modal */}
-      {showArchiveModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full mx-4 overflow-hidden">
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold text-text">هەڤبەستا فروتنێ</h2>
-                <button
-                  onClick={closeArchiveModal}
-                  className="p-2 hover:bg-gray-100 rounded-xl transition-colors"
-                >
-                  <X size={20} />
-                </button>
+                </form>
               </div>
 
-              <p className="text-gray-600 mb-4">
-                Enter the new owner information for this sold property:
-              </p>
-
-              <div className="space-y-4 mb-6">
-                <div>
-                  <label className="block text-sm font-medium text-text mb-2">
-                    New Owner Name *
-                  </label>
-                  <input
-                    type="text"
-                    value={archiveData.ownerName}
-                    onChange={(e) => setArchiveData({ ...archiveData, ownerName: e.target.value })}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
-                    placeholder="Owner name"
-                    autoFocus
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-text mb-2">
-                    New Owner Phone *
-                  </label>
-                  <input
-                    type="tel"
-                    value={archiveData.ownerPhone}
-                    onChange={(e) => setArchiveData({ ...archiveData, ownerPhone: e.target.value })}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
-                    placeholder="+964 750 000 0000"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-text mb-2">
-                    Final Sold Price ($) *
-                  </label>
-                  <input
-                    type="number"
-                    value={archiveData.soldPrice}
-                    onChange={(e) => setArchiveData({ ...archiveData, soldPrice: e.target.value })}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
-                    placeholder="250000"
-                  />
-                </div>
-              </div>
-
-              <div className="flex space-x-3">
-                <button
-                  onClick={closeArchiveModal}
-                  className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors touch-manipulation"
-                >
+              {/* Sticky footer */}
+              <div className="flex gap-3 px-5 py-4 border-t border-gray-100 flex-shrink-0">
+                <button type="button" onClick={() => { setShowApartmentModal(false); setApartmentImages([]) }}
+                  className="flex-1 px-4 py-3 border border-gray-200 text-gray-600 rounded-2xl text-sm font-semibold hover:bg-gray-50 transition-colors">
                   Cancel
                 </button>
-                <button
-                  onClick={handleArchiveSubmit}
-                  disabled={!archiveData.ownerName || !archiveData.ownerPhone || !archiveData.soldPrice}
-                  className="flex-1 px-4 py-3 bg-purple-600 text-white rounded-xl hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2 touch-manipulation"
-                >
-                  <Building size={16} />
-                  <span>هەڤبەستا فروتنێ</span>
+                <button type="submit" form="apartment-form"
+                  className="flex-1 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-sm font-bold transition-all active:scale-95 flex items-center justify-center gap-2 shadow-lg shadow-blue-100">
+                  <Plus size={16} />
+                  Add Apartment
                 </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-      
-      {galleryView && (() => {
-        let images = []
-        if (galleryView.propertyId) {
-          const property = properties.find(p => p.id === galleryView.propertyId)
-          images = property?.images || [property?.image]
-        } else if (galleryView.apartmentId) {
-          const apartment = properties
-            .flatMap(p => (p.apartmentListings || []).map(apt => ({ ...apt, buildingId: p.id })))
-            .find(apt => apt.id === galleryView.apartmentId)
-          images = apartment?.images || []
-        }
-        const currentImage = images[galleryView.imageIndex]
-
-        return (
-          <div
-            className="fixed inset-0 bg-black/95 flex items-center justify-center z-[9999] p-4"
-            onClick={closeGallery}
-          >
-            {/* Close Button */}
-            <button
-              onClick={closeGallery}
-              className="absolute top-4 right-4 p-3 bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors touch-manipulation z-50"
-            >
-              <X size={24} />
-            </button>
-
-            {/* Image Container */}
-            <div className="flex items-center justify-center relative max-w-6xl max-h-[90vh]">
-              {/* Previous Button */}
-              {images.length > 1 && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    handlePreviousImage()
-                  }}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40"
-                >
-                  <ChevronLeft size={28} />
-                </button>
-              )}
-
-              {/* Image */}
-              <div className="flex items-center justify-center overflow-auto max-w-full max-h-full">
-                <img
-                  src={currentImage}
-                  alt="Gallery"
-                  className="max-w-full max-h-[80vh] object-contain"
-                  onClick={(e) => e.stopPropagation()}
-                />
-              </div>
-
-              {/* Next Button */}
-              {images.length > 1 && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    handleNextImageGallery()
-                  }}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40"
-                >
-                  <ChevronRight size={28} />
-                </button>
-              )}
-
-              {/* Bottom Controls */}
-              <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex items-center space-x-4 bg-black/50 px-6 py-3 rounded-full z-40">
-                {/* Image Counter */}
-                <div className="text-white/80 text-sm font-medium">
-                  {galleryView.imageIndex + 1}/{images.length}
-                </div>
               </div>
             </div>
           </div>
         )
-      })()}
-
-      {/* City Land Properties Modal */}
-      {showCityModal && selectedCity && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-2 sm:p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <div className="p-4 sm:p-6">
-              {/* Header */}
-              <div className="flex items-center justify-between mb-4 sm:mb-6">
-                <div>
-                  <h2 className="text-2xl font-bold text-text">{selectedCity.name}</h2>
-                  <p className="text-gray-600 text-sm mt-1">
-                    {cityLands.length} land {cityLands.length === 1 ? 'property' : 'properties'} available
-                  </p>
-                </div>
-                <button
-                  onClick={() => setShowCityModal(false)}
-                  className="p-2 hover:bg-gray-100 rounded-full transition-colors"
-                >
-                  <X size={24} className="text-gray-500" />
-                </button>
-              </div>
-
-              {/* Land Properties List */}
-              <div className="space-y-3">
-                {cityLands.length === 0 ? (
-                  <div className="text-center py-8">
-                    <MapPin className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                    <p className="text-gray-500">No land properties found in this city</p>
-                  </div>
-                ) : (
-                  cityLands.map(land => (
-                    <div
-                      key={land.id}
-                      onClick={() => {
-                        flyToProperty(land)
-                        setShowCityModal(false)
-                      }}
-                      className="p-4 border border-gray-200 rounded-xl hover:bg-gray-50 transition-all cursor-pointer hover:border-primary"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1">
-                          <h3 className="font-bold text-text mb-1">{land.title}</h3>
-                          <div className="grid grid-cols-2 gap-2 text-sm">
-                            <div className="flex items-center text-gray-600">
-                              <DollarSign size={14} className="mr-1" />
-                              <span className="font-medium">{land.price.toLocaleString()}</span>
-                            </div>
-                            <div className="flex items-center text-gray-600">
-                              <Building size={14} className="mr-1" />
-                              <span>{land.area.toLocaleString()} m²</span>
-                            </div>
-                            <div className="flex items-center text-gray-600">
-                              <span className={`inline-block px-2 py-1 rounded text-xs font-semibold ${land.status === 'Sale'
-                                ? 'bg-green-100 text-green-700'
-                                : 'bg-blue-100 text-blue-700'
-                                }`}>
-                                {land.status}
-                              </span>
-                            </div>
-                            <div className="flex items-center text-gray-600">
-                              <Phone size={14} className="mr-1" />
-                              <span className="text-xs">{land.ownerPhone}</span>
-                            </div>
-                          </div>
-                        </div>
-                        {land.images && land.images[0] && (
-                          <div className="flex-shrink-0">
-                            <img
-                              src={land.images[0]}
-                              alt={land.title}
-                              className="w-20 h-20 rounded-lg object-cover"
-                            />
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              {/* Footer Buttons */}
-              <div className="flex gap-3 mt-6 pt-6 border-t">
-                <button
-                  onClick={() => setShowCityModal(false)}
-                  className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors touch-manipulation"
-                >
-                  Close
-                </button>
-                <button
-                  onClick={() => {
-                    if (mapRef.current) {
-                      mapRef.current.flyTo([selectedCity.lat, selectedCity.lng], 14, {
-                        animate: true,
-                        duration: 1
-                      })
-                    }
-                  }}
-                  className="flex-1 px-4 py-3 bg-primary text-white rounded-xl hover:bg-primary-700 transition-colors flex items-center justify-center space-x-2 touch-manipulation"
-                >
-                  <Navigation size={16} />
-                  <span>Zoom to City</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── Add Apartment Modal ── */}
-      {showApartmentModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-[2000] p-0 sm:p-4" onClick={() => { setShowApartmentModal(false); setApartmentImages([]) }}>
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full sm:max-w-2xl max-h-[95vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
-
-            {/* Header */}
-            <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-gray-100 flex-shrink-0">
-              <div>
-                <h2 className="text-xl font-black text-text flex items-center gap-2">
-                  <span className="w-8 h-8 rounded-xl bg-blue-100 flex items-center justify-center">
-                    <Building size={18} className="text-blue-600" />
-                  </span>
-                  Add Apartment
-                </h2>
-                <p className="text-xs text-gray-400 mt-0.5">Fill in all the details below</p>
-              </div>
-              <button onClick={() => { setShowApartmentModal(false); setApartmentImages([]) }} className="p-2 hover:bg-gray-100 rounded-xl transition-colors">
-                <X size={20} />
-              </button>
-            </div>
-
-            {/* Scrollable body */}
-            <div className="overflow-y-auto flex-1 px-5 py-4">
-              <form onSubmit={handleAddApartment} className="space-y-5" id="apartment-form">
-
-                {/* ── Section: Basic Info ── */}
-                <div>
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">Basic Info</p>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="col-span-2">
-                      <label className="text-xs font-semibold text-gray-600 mb-1 block">Apartment Name *</label>
-                      <input type="text" required placeholder="e.g. Apt A1" value={apartmentFormData.name}
-                        onChange={(e) => setApartmentFormData(prev => ({ ...prev, name: e.target.value }))}
-                        className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-gray-600 mb-1 block">Floor Number</label>
-                      <input type="number" placeholder="1" value={apartmentFormData.floor}
-                        onChange={(e) => setApartmentFormData(prev => ({ ...prev, floor: e.target.value }))}
-                        className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-gray-600 mb-1 block">Year Built</label>
-                      <input type="number" placeholder="2020" value={apartmentFormData.yearBuilt}
-                        onChange={(e) => setApartmentFormData(prev => ({ ...prev, yearBuilt: e.target.value }))}
-                        className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* ── Section: Price & Area ── */}
-                <div>
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">Price & Area</p>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-xs font-semibold text-gray-600 mb-1 block">Status</label>
-                      <select value={apartmentFormData.status}
-                        onChange={(e) => setApartmentFormData(prev => ({ ...prev, status: e.target.value }))}
-                        className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none bg-white">
-                        <option value="Sale">For Sale</option>
-                        <option value="Rent">For Rent</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-gray-600 mb-1 block">Facing</label>
-                      <select value={apartmentFormData.facing}
-                        onChange={(e) => setApartmentFormData(prev => ({ ...prev, facing: e.target.value }))}
-                        className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none bg-white">
-                        <option value="North">North</option>
-                        <option value="South">South</option>
-                        <option value="East">East</option>
-                        <option value="West">West</option>
-                        <option value="North-East">North-East</option>
-                        <option value="North-West">North-West</option>
-                        <option value="South-East">South-East</option>
-                        <option value="South-West">South-West</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-gray-600 mb-1 block">Price ($) {apartmentFormData.status === 'Rent' ? '/month' : ''}</label>
-                      <input type="number" placeholder="0" value={apartmentFormData.price}
-                        onChange={(e) => setApartmentFormData(prev => ({ ...prev, price: e.target.value }))}
-                        className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-gray-600 mb-1 block">Area (m²)</label>
-                      <input type="number" placeholder="0" value={apartmentFormData.area}
-                        onChange={(e) => setApartmentFormData(prev => ({ ...prev, area: e.target.value }))}
-                        className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
-                    </div>
-                    <div className="col-span-2">
-                      <label className="text-xs font-semibold text-gray-600 mb-1 block">Area Number / Zone</label>
-                      <input type="text" placeholder="e.g. A-1, Zone 5" value={apartmentFormData.areaNumber}
-                        onChange={(e) => setApartmentFormData(prev => ({ ...prev, areaNumber: e.target.value }))}
-                        className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* ── Section: Room Details ── */}
-                <div>
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">Rooms</p>
-                  <div className="grid grid-cols-3 gap-3">
-                    <div>
-                      <label className="text-xs font-semibold text-gray-600 mb-1 block">Total Rooms</label>
-                      <input type="number" placeholder="0" value={apartmentFormData.rooms}
-                        onChange={(e) => setApartmentFormData(prev => ({ ...prev, rooms: e.target.value }))}
-                        className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-gray-600 mb-1 block">Bedrooms</label>
-                      <input type="number" placeholder="0" value={apartmentFormData.bedrooms}
-                        onChange={(e) => setApartmentFormData(prev => ({ ...prev, bedrooms: e.target.value }))}
-                        className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-gray-600 mb-1 block">Bathrooms</label>
-                      <input type="number" placeholder="0" value={apartmentFormData.bathrooms}
-                        onChange={(e) => setApartmentFormData(prev => ({ ...prev, bathrooms: e.target.value }))}
-                        className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* ── Section: Owner ── */}
-                <div>
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">Owner Contact</p>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-xs font-semibold text-gray-600 mb-1 block">Owner Name</label>
-                      <input type="text" placeholder="Full name" value={apartmentFormData.ownerName}
-                        onChange={(e) => setApartmentFormData(prev => ({ ...prev, ownerName: e.target.value }))}
-                        className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-gray-600 mb-1 block">Owner Phone</label>
-                      <input type="text" placeholder="Phone number" value={apartmentFormData.ownerPhone}
-                        onChange={(e) => setApartmentFormData(prev => ({ ...prev, ownerPhone: e.target.value }))}
-                        className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* ── Section: Description ── */}
-                <div>
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">Description</p>
-                  <textarea placeholder="Add notes, features, or any extra info about this apartment..." value={apartmentFormData.description}
-                    onChange={(e) => setApartmentFormData(prev => ({ ...prev, description: e.target.value }))}
-                    rows={3}
-                    className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none resize-none" />
-                </div>
-
-                {/* ── Section: Images ── */}
-                <div>
-                  <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">
-                    Images <span className="normal-case font-normal text-gray-400">({apartmentImages.length}/25)</span>
-                  </p>
-                  {apartmentImages.length < 25 && (
-                    <label className="flex flex-col items-center justify-center gap-2 w-full py-5 border-2 border-dashed border-blue-200 rounded-2xl hover:border-blue-400 hover:bg-blue-50 cursor-pointer transition-all">
-                      <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
-                        <Upload size={18} className="text-blue-500" />
-                      </div>
-                      <div className="text-center">
-                        <p className="text-sm font-semibold text-blue-600">Click to upload photos</p>
-                        <p className="text-xs text-gray-400 mt-0.5">Up to 25 images · JPG, PNG, WEBP</p>
-                      </div>
-                      <input type="file" multiple accept="image/*" className="hidden"
-                        onChange={(e) => {
-                          const files = Array.from(e.target.files)
-                          const remaining = 25 - apartmentImages.length
-                          files.slice(0, remaining).forEach(file => {
-                            const reader = new FileReader()
-                            reader.onload = (ev) => {
-                              setApartmentImages(prev => [...prev, { id: Date.now() + Math.random(), url: ev.target.result, file }])
-                            }
-                            reader.readAsDataURL(file)
-                          })
-                        }}
-                      />
-                    </label>
-                  )}
-                  {apartmentImages.length > 0 && (
-                    <div className="mt-3 grid grid-cols-4 sm:grid-cols-5 gap-2">
-                      {apartmentImages.map((img, idx) => (
-                        <div key={img.id} className="relative group aspect-square">
-                          <img src={img.url} alt="" className="w-full h-full object-cover rounded-xl" />
-                          {idx === 0 && (
-                            <span className="absolute top-1 left-1 bg-blue-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md">Cover</span>
-                          )}
-                          <button type="button"
-                            onClick={() => setApartmentImages(prev => prev.filter(i => i.id !== img.id))}
-                            className="absolute top-1 right-1 w-5 h-5 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow">
-                            <X size={10} />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-              </form>
-            </div>
-
-            {/* Sticky footer */}
-            <div className="flex gap-3 px-5 py-4 border-t border-gray-100 flex-shrink-0">
-              <button type="button" onClick={() => { setShowApartmentModal(false); setApartmentImages([]) }}
-                className="flex-1 px-4 py-3 border border-gray-200 text-gray-600 rounded-2xl text-sm font-semibold hover:bg-gray-50 transition-colors">
-                Cancel
-              </button>
-              <button type="submit" form="apartment-form"
-                className="flex-1 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-sm font-bold transition-all active:scale-95 flex items-center justify-center gap-2 shadow-lg shadow-blue-100">
-                <Plus size={16} />
-                Add Apartment
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      }
 
       {/* ── Apartment Detail Modal ── */}
-      {selectedApartment && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[2000] p-4" onClick={() => setSelectedApartment(null)}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="p-4">
-              {/* Header */}
-              <div className="flex items-center justify-between mb-3">
-                <div>
-                  <h2 className="text-base font-bold text-text flex items-center gap-2">
-                    <span className={`w-3 h-3 rounded-full inline-block ${
-                      selectedApartment.listingStatus === 'archived' ? 'bg-red-500' :
-                      selectedApartment.status === 'Sale' ? 'bg-orange-500' :
-                      selectedApartment.status === 'Rent' ? 'bg-blue-500' : 'bg-green-500'
-                    }`}></span>
-                    Apartment {selectedApartment.aptIndex || selectedApartment.id}
-                    {selectedApartment.title ? <span className="text-xs font-normal text-gray-400">— {selectedApartment.title}</span> : null}
-                  </h2>
-                  <p className="text-[10px] text-gray-500 mt-0.5">
-                    in {selectedApartment.buildingTitle}
-                  </p>
+      {
+        selectedApartment && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[2000] p-4" onClick={() => setSelectedApartment(null)}>
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+              <div className="p-4">
+                {/* Header */}
+                <div className="flex items-center justify-between mb-3">
+                  <div>
+                    <h2 className="text-base font-bold text-text flex items-center gap-2">
+                      <span className={`w-3 h-3 rounded-full inline-block ${selectedApartment.listingStatus === 'archived' ? 'bg-red-500' :
+                        selectedApartment.status === 'Sale' ? 'bg-orange-500' :
+                          selectedApartment.status === 'Rent' ? 'bg-blue-500' : 'bg-green-500'
+                        }`}></span>
+                      Unit {selectedApartment.unit_number || selectedApartment.aptIndex || selectedApartment.id}
+                      {selectedApartment.title ? <span className="text-xs font-normal text-gray-400">— {selectedApartment.title}</span> : null}
+                    </h2>
+                    <p className="text-[10px] text-gray-500 mt-0.5">
+                      in {selectedApartment.buildingTitle || (selectedApartment.parentListing?.title)}
+                    </p>
+                  </div>
+                  <button onClick={() => setSelectedApartment(null)} className="p-1 hover:bg-gray-100 rounded-full transition-colors">
+                    <X size={16} />
+                  </button>
                 </div>
-                <button onClick={() => setSelectedApartment(null)} className="p-1 hover:bg-gray-100 rounded-full transition-colors">
-                  <X size={16} />
-                </button>
-              </div>
 
-              {/* Status Badge */}
-              <div className="mb-3 flex gap-2">
-                <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${
-                  selectedApartment.status === 'Sale' ? 'bg-orange-100 text-orange-700' :
-                  selectedApartment.status === 'Rent' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'
-                }`}>
-                  {selectedApartment.status}
-                </span>
-                {selectedApartment.listingStatus === 'archived' && (
-                  <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">
-                    Sold
+                {/* Status Badge */}
+                <div className="mb-3 flex gap-2">
+                  <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${selectedApartment.status === 'Sale' ? 'bg-orange-100 text-orange-700' :
+                    selectedApartment.status === 'Rent' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'
+                    }`}>
+                    {selectedApartment.status}
                   </span>
-                )}
-              </div>
-
-              {/* Apartment Images */}
-              {selectedApartment.images && selectedApartment.images.length > 0 && (
-                <div className="mb-3 rounded-lg overflow-hidden bg-gray-100 cursor-pointer" onClick={() => handleOpenApartmentImageGallery(selectedApartment.id, 0)}>
-                  <img src={selectedApartment.images[0]} alt={selectedApartment.title} className="w-full h-36 object-cover" />
-                  {selectedApartment.images.length > 1 && (
-                    <span className="text-xs text-gray-500 px-2 py-1">+{selectedApartment.images.length - 1} more</span>
+                  {selectedApartment.balcony && (
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700">
+                      Balcony
+                    </span>
+                  )}
+                  {selectedApartment.furnished && (
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-700">
+                      Furnished
+                    </span>
+                  )}
+                  {selectedApartment.listingStatus === 'archived' && (
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">
+                      Sold
+                    </span>
                   )}
                 </div>
-              )}
 
-              {/* Details Grid */}
-              <div className="grid grid-cols-3 gap-2 mb-3">
-                {selectedApartment.floors > 0 && (
-                  <div className="text-center p-1.5 bg-gray-50 rounded-lg">
-                    <p className="text-[9px] text-gray-500 uppercase">Floor</p>
-                    <p className="text-xs font-bold text-text">{selectedApartment.floors}</p>
+                {/* Apartment Images */}
+                {selectedApartment.images && selectedApartment.images.length > 0 && (
+                  <div className="mb-3 rounded-lg overflow-hidden bg-gray-100 cursor-pointer" onClick={() => handleOpenApartmentImageGallery(selectedApartment.id, 0)}>
+                    <img src={selectedApartment.images[0]} alt={selectedApartment.title} className="w-full h-36 object-cover" />
+                    {selectedApartment.images.length > 1 && (
+                      <span className="text-xs text-gray-500 px-2 py-1">+{selectedApartment.images.length - 1} more</span>
+                    )}
                   </div>
                 )}
-                <div className="text-center p-1.5 bg-gray-50 rounded-lg">
-                  <p className="text-[9px] text-gray-500 uppercase">Price</p>
-                  <p className="text-xs font-bold text-primary">${(selectedApartment.price || 0).toLocaleString()}</p>
-                </div>
-                <div className="text-center p-1.5 bg-gray-50 rounded-lg">
-                  <p className="text-[9px] text-gray-500 uppercase">Area</p>
-                  <p className="text-xs font-bold text-text">{selectedApartment.area || 0}m²</p>
-                </div>
-                <div className="text-center p-1.5 bg-gray-50 rounded-lg">
-                  <p className="text-[9px] text-gray-500 uppercase">Rooms</p>
-                  <p className="text-xs font-bold text-text">{selectedApartment.rooms || 0}</p>
-                </div>
-                <div className="text-center p-1.5 bg-gray-50 rounded-lg">
-                  <p className="text-[9px] text-gray-500 uppercase">Beds</p>
-                  <p className="text-xs font-bold text-text">{selectedApartment.bedrooms || 0}</p>
-                </div>
-                <div className="text-center p-1.5 bg-gray-50 rounded-lg">
-                  <p className="text-[9px] text-gray-500 uppercase">Baths</p>
-                  <p className="text-xs font-bold text-text">{selectedApartment.bathrooms || 0}</p>
-                </div>
-              </div>
 
-              {/* Owner Info */}
-              {(selectedApartment.ownerName || selectedApartment.ownerPhone) && (
-                <div className="border-t pt-2 mb-3 space-y-1">
-                  {selectedApartment.ownerName && (
-                    <div className="flex items-center gap-2 text-xs">
-                      <Phone size={10} className="text-gray-400" />
-                      <span className="font-medium text-text">{selectedApartment.ownerName}</span>
+                {/* Details Grid */}
+                <div className="grid grid-cols-3 gap-2 mb-3">
+                  {selectedApartment.floors > 0 && (
+                    <div className="text-center p-1.5 bg-gray-50 rounded-lg">
+                      <p className="text-[9px] text-gray-500 uppercase">Floor</p>
+                      <p className="text-xs font-bold text-text">{selectedApartment.floors}</p>
                     </div>
                   )}
-                  {selectedApartment.ownerPhone && (
-                    <p className="text-[11px] text-primary font-medium ml-4">{selectedApartment.ownerPhone}</p>
-                  )}
+                  <div className="text-center p-1.5 bg-gray-50 rounded-lg">
+                    <p className="text-[9px] text-gray-500 uppercase">Price</p>
+                    <p className="text-xs font-bold text-primary">${(selectedApartment.price || 0).toLocaleString()}</p>
+                  </div>
+                  <div className="text-center p-1.5 bg-gray-50 rounded-lg">
+                    <p className="text-[9px] text-gray-500 uppercase">Area</p>
+                    <p className="text-xs font-bold text-text">{selectedApartment.area || 0}m²</p>
+                  </div>
+                  <div className="text-center p-1.5 bg-gray-50 rounded-lg">
+                    <p className="text-[9px] text-gray-500 uppercase">Rooms</p>
+                    <p className="text-xs font-bold text-text">{selectedApartment.rooms || 0}</p>
+                  </div>
+                  <div className="text-center p-1.5 bg-gray-50 rounded-lg">
+                    <p className="text-[9px] text-gray-500 uppercase">Beds</p>
+                    <p className="text-xs font-bold text-text">{selectedApartment.bedrooms || 0}</p>
+                  </div>
+                  <div className="text-center p-1.5 bg-gray-50 rounded-lg">
+                    <p className="text-[9px] text-gray-500 uppercase">Baths</p>
+                    <p className="text-xs font-bold text-text">{selectedApartment.bathrooms || 0}</p>
+                  </div>
                 </div>
-              )}
 
-              {/* Description */}
-              {selectedApartment.description && (
-                <div className="border-t pt-2 mb-3">
-                  <p className="text-[11px] text-gray-600">{selectedApartment.description}</p>
-                </div>
-              )}
+                {/* Owner Info */}
+                {(selectedApartment.ownerName || selectedApartment.ownerPhone) && (
+                  <div className="border-t pt-2 mb-3 space-y-1">
+                    {selectedApartment.ownerName && (
+                      <div className="flex items-center gap-2 text-xs">
+                        <Phone size={10} className="text-gray-400" />
+                        <span className="font-medium text-text">{selectedApartment.ownerName}</span>
+                      </div>
+                    )}
+                    {selectedApartment.ownerPhone && (
+                      <p className="text-[11px] text-primary font-medium ml-4">{selectedApartment.ownerPhone}</p>
+                    )}
+                  </div>
+                )}
 
-              {/* Actions (for admin or property owner) */}
-              {(user?.role === 'admin' || selectedApartment.addedBy === user?.id) && (
-                <div className="border-t pt-3 space-y-2">
-                  {/* Mark as Sold/Rented — redirects to appropriate contract page */}
-                  {selectedApartment.listingStatus !== 'archived' && (
-                    <button
-                      onClick={() => handleArchiveApartment(selectedApartment)}
-                      className={`w-full px-4 py-2.5 ${
-                        selectedApartment.status === 'Rent' 
-                          ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-100' 
+                {/* Description */}
+                {selectedApartment.description && (
+                  <div className="border-t pt-2 mb-3">
+                    <p className="text-[11px] text-gray-600">{selectedApartment.description}</p>
+                  </div>
+                )}
+
+                {/* Actions (for admin or property owner) */}
+                {(user?.role === 'admin' || selectedApartment.addedBy === user?.id) && (
+                  <div className="border-t pt-3 space-y-2">
+                    {/* Mark as Sold/Rented — redirects to appropriate contract page */}
+                    {selectedApartment.listingStatus !== 'archived' && (
+                      <button
+                        onClick={() => handleArchiveApartment(selectedApartment)}
+                        className={`w-full px-4 py-2.5 ${selectedApartment.status === 'Rent'
+                          ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-100'
                           : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-100'
-                      } text-white rounded-xl text-sm font-bold transition-all active:scale-95 flex items-center justify-center gap-2 shadow-md`}
-                    >
-                      {selectedApartment.status === 'Rent' ? <Home size={14} /> : <ShoppingBag size={14} />}
-                      {selectedApartment.status === 'Rent' ? 'Mark as Rented / Create Rent Contract' : 'Mark as Sold / Create Contract'}
-                    </button>
-                  )}
+                          } text-white rounded-xl text-sm font-bold transition-all active:scale-95 flex items-center justify-center gap-2 shadow-md`}
+                      >
+                        {selectedApartment.status === 'Rent' ? <Home size={14} /> : <ShoppingBag size={14} />}
+                        {selectedApartment.status === 'Rent' ? 'Mark as Rented / Create Rent Contract' : 'Mark as Sold / Create Contract'}
+                      </button>
+                    )}
 
-                </div>
-              )}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )
+      }
 
       {/* ── Create Building Modal ── */}
-      {showBuildingModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[1000] p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-bold text-text flex items-center gap-2">
-                  <Building size={20} className="text-indigo-600" />
-                  Create New Building
-                </h2>
-                <button onClick={() => { setShowBuildingModal(false); setBuildingImages([]); setImageError('') }} className="p-2 hover:bg-gray-100 rounded-full"><X size={18} /></button>
-              </div>
-              <form onSubmit={handleCreateBuilding} className="space-y-3">
-                <div>
-                  <label className="text-xs font-semibold text-gray-600">Building Name *</label>
-                  <input type="text" required value={buildingFormData.name} onChange={e => setBuildingFormData(p => ({ ...p, name: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent" placeholder="e.g. Sunrise Tower" />
+      {
+        showBuildingModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[1000] p-4">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+              <div className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-lg font-bold text-text flex items-center gap-2">
+                    <Building size={20} className="text-indigo-600" />
+                    Create New Building
+                  </h2>
+                  <button onClick={() => { setShowBuildingModal(false); setBuildingImages([]); setImageError('') }} className="p-2 hover:bg-gray-100 rounded-full"><X size={18} /></button>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
+                <form onSubmit={handleCreateBuilding} className="space-y-3">
                   <div>
-                    <label className="text-xs font-semibold text-gray-600">City *</label>
-                    <input type="text" required value={buildingFormData.city} onChange={e => setBuildingFormData(p => ({ ...p, city: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
+                    <label className="text-xs font-semibold text-gray-600">Building Name *</label>
+                    <input type="text" required value={buildingFormData.name} onChange={e => setBuildingFormData(p => ({ ...p, name: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent" placeholder="e.g. Sunrise Tower" />
                   </div>
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600">Country</label>
-                    <input type="text" value={buildingFormData.country} onChange={e => setBuildingFormData(p => ({ ...p, country: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600">District</label>
-                    <input type="text" value={buildingFormData.district} onChange={e => setBuildingFormData(p => ({ ...p, district: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600">Area Number</label>
-                    <input type="text" value={buildingFormData.areaNumber} onChange={e => setBuildingFormData(p => ({ ...p, areaNumber: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
-                  </div>
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-gray-600">Full Address</label>
-                  <input type="text" value={buildingFormData.fullAddress} onChange={e => setBuildingFormData(p => ({ ...p, fullAddress: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600">Total Floors</label>
-                    <input type="number" min="1" value={buildingFormData.totalFloors} onChange={e => setBuildingFormData(p => ({ ...p, totalFloors: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600">Year Built</label>
-                    <input type="number" value={buildingFormData.yearBuilt} onChange={e => setBuildingFormData(p => ({ ...p, yearBuilt: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
-                  </div>
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-gray-600">Description</label>
-                  <textarea value={buildingFormData.description} onChange={e => setBuildingFormData(p => ({ ...p, description: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" rows={2} />
-                </div>
-                {/* Building Images */}
-                <div>
-                  <label className="text-xs font-semibold text-gray-600">Building Images *</label>
-                  <input type="file" multiple accept="image/*" onChange={e => handleBuildingImageSelect(e, setBuildingImages)} className="w-full mt-1 text-sm" />
-                  {imageError && <p className="text-xs text-red-500 mt-1">{imageError}</p>}
-                  {buildingImages.length > 0 && (
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      {buildingImages.map(img => (
-                        <div key={img.id} className="relative">
-                          <img src={img.url} alt="" className="w-14 h-14 rounded-lg object-cover" />
-                          <button type="button" onClick={() => setBuildingImages(prev => prev.filter(i => i.id !== img.id))} className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-[10px]">×</button>
-                        </div>
-                      ))}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-semibold text-gray-600">City *</label>
+                      <input type="text" required value={buildingFormData.city} onChange={e => setBuildingFormData(p => ({ ...p, city: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
                     </div>
-                  )}
-                </div>
-                <div className="flex gap-3 pt-2">
-                  <button type="button" onClick={() => { setShowBuildingModal(false); setBuildingImages([]); setImageError('') }} className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors text-sm">Cancel</button>
-                  <button type="submit" className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors text-sm font-semibold flex items-center justify-center gap-1">
-                    <Building size={14} /> Create Building
-                  </button>
-                </div>
-              </form>
+                    <div>
+                      <label className="text-xs font-semibold text-gray-600">Country</label>
+                      <input type="text" value={buildingFormData.country} onChange={e => setBuildingFormData(p => ({ ...p, country: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-semibold text-gray-600">District</label>
+                      <input type="text" value={buildingFormData.district} onChange={e => setBuildingFormData(p => ({ ...p, district: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-gray-600">Area Number</label>
+                      <input type="text" value={buildingFormData.areaNumber} onChange={e => setBuildingFormData(p => ({ ...p, areaNumber: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-gray-600">Full Address</label>
+                    <input type="text" value={buildingFormData.fullAddress} onChange={e => setBuildingFormData(p => ({ ...p, fullAddress: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-semibold text-gray-600">Owner Name</label>
+                      <input type="text" value={buildingFormData.ownerName} onChange={e => setBuildingFormData(p => ({ ...p, ownerName: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" placeholder="Building Owner" />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-gray-600">Owner Phone</label>
+                      <input type="text" value={buildingFormData.ownerPhone} onChange={e => setBuildingFormData(p => ({ ...p, ownerPhone: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" placeholder="+964..." />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-semibold text-gray-600">Total Floors</label>
+                      <input type="number" min="1" value={buildingFormData.totalFloors} onChange={e => setBuildingFormData(p => ({ ...p, totalFloors: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-gray-600">Year Built</label>
+                      <input type="number" value={buildingFormData.yearBuilt} onChange={e => setBuildingFormData(p => ({ ...p, yearBuilt: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-gray-600">Description</label>
+                    <textarea value={buildingFormData.description} onChange={e => setBuildingFormData(p => ({ ...p, description: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" rows={2} />
+                  </div>
+                  {/* Building Images */}
+                  <div>
+                    <label className="text-xs font-semibold text-gray-600">Building Images *</label>
+                    <input type="file" multiple accept="image/*" onChange={e => handleBuildingImageSelect(e, setBuildingImages)} className="w-full mt-1 text-sm" />
+                    {imageError && <p className="text-xs text-red-500 mt-1">{imageError}</p>}
+                    {buildingImages.length > 0 && (
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        {buildingImages.map(img => (
+                          <div key={img.id} className="relative">
+                            <img src={img.url} alt="" className="w-14 h-14 rounded-lg object-cover" />
+                            <button type="button" onClick={() => setBuildingImages(prev => prev.filter(i => i.id !== img.id))} className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-[10px]">×</button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex gap-3 pt-2">
+                    <button type="button" onClick={() => { setShowBuildingModal(false); setBuildingImages([]); setImageError('') }} className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors text-sm">Cancel</button>
+                    <button type="submit" className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors text-sm font-semibold flex items-center justify-center gap-1">
+                      <Building size={14} /> Create Building
+                    </button>
+                  </div>
+                </form>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )
+      }
 
       {/* ── Add Listing to Building Modal ── */}
-      {showAddListingToBuildingModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[1000] p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
-            <div className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-bold text-text flex items-center gap-2">
-                  <Plus size={20} className="text-emerald-600" />
-                  Add Listing to Building
-                </h2>
-                <button onClick={() => { setShowAddListingToBuildingModal(false); setBuildingListingImages([]) }} className="p-2 hover:bg-gray-100 rounded-full"><X size={18} /></button>
-              </div>
-              {selectedBuildingId && (() => {
-                const bld = buildings.find(b => b.id === selectedBuildingId)
-                return bld ? (
-                  <div className="flex items-center gap-2 mb-4 p-2 bg-indigo-50 rounded-lg">
-                    <Building size={16} className="text-indigo-600" />
-                    <span className="text-sm font-semibold text-indigo-800">{bld.name}</span>
-                    <span className="text-xs text-indigo-600">({(bld.listings || []).length} listings)</span>
-                  </div>
-                ) : null
-              })()}
-              <form onSubmit={handleAddListingToBuilding} className="space-y-3">
-                <div>
-                  <label className="text-xs font-semibold text-gray-600">Title *</label>
-                  <input type="text" required value={buildingListingFormData.title} onChange={e => setBuildingListingFormData(p => ({ ...p, title: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" placeholder="e.g. Apartment 101" />
+      {
+        showAddListingToBuildingModal && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[1000] p-4">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+              <div className="p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-lg font-bold text-text flex items-center gap-2">
+                    <Plus size={20} className="text-emerald-600" />
+                    Add Listing to Building
+                  </h2>
+                  <button onClick={() => { setShowAddListingToBuildingModal(false); setBuildingListingImages([]) }} className="p-2 hover:bg-gray-100 rounded-full"><X size={18} /></button>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600">Type *</label>
-                    <select required value={buildingListingFormData.type} onChange={e => setBuildingListingFormData(p => ({ ...p, type: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500">
-                      <option value="Apartment">Apartment</option>
-                      <option value="Office">Office</option>
-                      <option value="Shop">Shop</option>
-                      <option value="Studio">Studio</option>
-                      <option value="Penthouse">Penthouse</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600">Status *</label>
-                    <select required value={buildingListingFormData.status} onChange={e => setBuildingListingFormData(p => ({ ...p, status: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500">
-                      <option value="Sale">Sale</option>
-                      <option value="Rent">Rent</option>
-                    </select>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600">Price ($) *</label>
-                    <input type="number" required value={buildingListingFormData.price} onChange={e => setBuildingListingFormData(p => ({ ...p, price: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600">Area (m²) *</label>
-                    <input type="number" required value={buildingListingFormData.area} onChange={e => setBuildingListingFormData(p => ({ ...p, area: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
-                  </div>
-                </div>
-                <div className="grid grid-cols-4 gap-2">
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600">Rooms</label>
-                    <input type="number" value={buildingListingFormData.rooms} onChange={e => setBuildingListingFormData(p => ({ ...p, rooms: e.target.value }))} className="w-full mt-1 px-2 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600">Beds</label>
-                    <input type="number" value={buildingListingFormData.bedrooms} onChange={e => setBuildingListingFormData(p => ({ ...p, bedrooms: e.target.value }))} className="w-full mt-1 px-2 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600">Baths</label>
-                    <input type="number" value={buildingListingFormData.bathrooms} onChange={e => setBuildingListingFormData(p => ({ ...p, bathrooms: e.target.value }))} className="w-full mt-1 px-2 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600">Floor</label>
-                    <input type="number" value={buildingListingFormData.floors} onChange={e => setBuildingListingFormData(p => ({ ...p, floors: e.target.value }))} className="w-full mt-1 px-2 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600">Facing</label>
-                    <select value={buildingListingFormData.facing} onChange={e => setBuildingListingFormData(p => ({ ...p, facing: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500">
-                      <option value="North">North</option><option value="South">South</option><option value="East">East</option><option value="West">West</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600">Year Built</label>
-                    <input type="number" value={buildingListingFormData.yearBuilt} onChange={e => setBuildingListingFormData(p => ({ ...p, yearBuilt: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600">Owner Name *</label>
-                    <input type="text" required value={buildingListingFormData.ownerName} onChange={e => setBuildingListingFormData(p => ({ ...p, ownerName: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600">Owner Phone *</label>
-                    <input type="text" required value={buildingListingFormData.ownerPhone} onChange={e => setBuildingListingFormData(p => ({ ...p, ownerPhone: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
-                  </div>
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-gray-600">Description</label>
-                  <textarea value={buildingListingFormData.description} onChange={e => setBuildingListingFormData(p => ({ ...p, description: e.target.value }))} rows={2} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
-                </div>
-                {/* Listing Images */}
-                <div>
-                  <label className="text-xs font-semibold text-gray-600">Images</label>
-                  <input type="file" multiple accept="image/*" onChange={e => handleBuildingImageSelect(e, setBuildingListingImages)} className="w-full mt-1 text-sm" />
-                  {buildingListingImages.length > 0 && (
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      {buildingListingImages.map(img => (
-                        <div key={img.id} className="relative">
-                          <img src={img.url} alt="" className="w-14 h-14 rounded-lg object-cover" />
-                          <button type="button" onClick={() => setBuildingListingImages(prev => prev.filter(i => i.id !== img.id))} className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-[10px]">×</button>
-                        </div>
-                      ))}
+                {selectedBuildingId && (() => {
+                  const bld = buildings.find(b => b.id === selectedBuildingId)
+                  return bld ? (
+                    <div className="flex items-center gap-2 mb-4 p-2 bg-indigo-50 rounded-lg">
+                      <Building size={16} className="text-indigo-600" />
+                      <span className="text-sm font-semibold text-indigo-800">{bld.name}</span>
+                      <span className="text-xs text-indigo-600">({(bld.listings || []).length} listings)</span>
                     </div>
-                  )}
-                </div>
-                <div className="flex gap-3 pt-2">
-                  <button type="button" onClick={() => { setShowAddListingToBuildingModal(false); setBuildingListingImages([]) }} className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors text-sm">Cancel</button>
-                  <button type="submit" className="flex-1 px-4 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-colors text-sm font-semibold flex items-center justify-center gap-1">
-                    <Save size={14} /> Add Listing
-                  </button>
-                </div>
-              </form>
+                  ) : null
+                })()}
+                <form onSubmit={handleAddListingToBuilding} className="space-y-3">
+                  <div>
+                    <label className="text-xs font-semibold text-gray-600">Title *</label>
+                    <input type="text" required value={buildingListingFormData.title} onChange={e => setBuildingListingFormData(p => ({ ...p, title: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" placeholder="e.g. Apartment 101" />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-semibold text-gray-600">Unit Number *</label>
+                      <input type="text" required value={buildingListingFormData.unitNumber} onChange={e => setBuildingListingFormData(p => ({ ...p, unitNumber: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" placeholder="e.g. 101, A5" />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-gray-600">Type *</label>
+                      <select required value={buildingListingFormData.type} onChange={e => setBuildingListingFormData(p => ({ ...p, type: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500">
+                        <option value="Apartment">Apartment</option>
+                        <option value="Office">Office</option>
+                        <option value="Shop">Shop</option>
+                        <option value="Studio">Studio</option>
+                        <option value="Penthouse">Penthouse</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-semibold text-gray-600">Status *</label>
+                      <select required value={buildingListingFormData.status} onChange={e => setBuildingListingFormData(p => ({ ...p, status: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500">
+                        <option value="Sale">Sale</option>
+                        <option value="Rent">Rent</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-gray-600">Price ($) *</label>
+                      <input type="number" required value={buildingListingFormData.price} onChange={e => setBuildingListingFormData(p => ({ ...p, price: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-semibold text-gray-600">Area (m²) *</label>
+                      <input type="number" required value={buildingListingFormData.area} onChange={e => setBuildingListingFormData(p => ({ ...p, area: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-gray-600">Facing</label>
+                      <select value={buildingListingFormData.facing} onChange={e => setBuildingListingFormData(p => ({ ...p, facing: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500">
+                        <option value="North">North</option><option value="South">South</option><option value="East">East</option><option value="West">West</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-4 gap-2">
+                    <div>
+                      <label className="text-xs font-semibold text-gray-600">Rooms</label>
+                      <input type="number" value={buildingListingFormData.rooms} onChange={e => setBuildingListingFormData(p => ({ ...p, rooms: e.target.value }))} className="w-full mt-1 px-2 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-gray-600">Beds</label>
+                      <input type="number" value={buildingListingFormData.bedrooms} onChange={e => setBuildingListingFormData(p => ({ ...p, bedrooms: e.target.value }))} className="w-full mt-1 px-2 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-gray-600">Baths</label>
+                      <input type="number" value={buildingListingFormData.bathrooms} onChange={e => setBuildingListingFormData(p => ({ ...p, bathrooms: e.target.value }))} className="w-full mt-1 px-2 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-gray-600">Floor</label>
+                      <input type="number" value={buildingListingFormData.floors} onChange={e => setBuildingListingFormData(p => ({ ...p, floors: e.target.value }))} className="w-full mt-1 px-2 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
+                    </div>
+                  </div>
+                  <div className="flex gap-6 py-2">
+                    <label className="flex items-center gap-2 cursor-pointer group">
+                      <input type="checkbox" checked={buildingListingFormData.balcony}
+                        onChange={(e) => setBuildingListingFormData(prev => ({ ...prev, balcony: e.target.checked }))}
+                        className="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500" />
+                      <span className="text-sm font-semibold text-gray-700 group-hover:text-emerald-600 transition-colors">Has Balcony</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer group">
+                      <input type="checkbox" checked={buildingListingFormData.furnished}
+                        onChange={(e) => setBuildingListingFormData(prev => ({ ...prev, furnished: e.target.checked }))}
+                        className="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500" />
+                      <span className="text-sm font-semibold text-gray-700 group-hover:text-emerald-600 transition-colors">Furnished</span>
+                    </label>
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-gray-600">Description</label>
+                    <textarea value={buildingListingFormData.description} onChange={e => setBuildingListingFormData(p => ({ ...p, description: e.target.value }))} rows={2} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
+                  </div>
+                  {/* Listing Images */}
+                  <div>
+                    <label className="text-xs font-semibold text-gray-600">Images</label>
+                    <input type="file" multiple accept="image/*" onChange={e => handleBuildingImageSelect(e, setBuildingListingImages)} className="w-full mt-1 text-sm" />
+                    {buildingListingImages.length > 0 && (
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        {buildingListingImages.map(img => (
+                          <div key={img.id} className="relative">
+                            <img src={img.url} alt="" className="w-14 h-14 rounded-lg object-cover" />
+                            <button type="button" onClick={() => setBuildingListingImages(prev => prev.filter(i => i.id !== img.id))} className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-[10px]">×</button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex gap-3 pt-2">
+                    <button type="button" onClick={() => { setShowAddListingToBuildingModal(false); setBuildingListingImages([]) }} className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors text-sm">Cancel</button>
+                    <button type="submit" className="flex-1 px-4 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-colors text-sm font-semibold flex items-center justify-center gap-1">
+                      <Save size={14} /> Add Listing
+                    </button>
+                  </div>
+                </form>
+              </div>
             </div>
           </div>
-        </div>
-      )}
-    </div>
+        )
+      }
+    </div >
   )
 }

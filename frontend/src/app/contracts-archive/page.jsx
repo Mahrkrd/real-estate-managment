@@ -1209,96 +1209,81 @@ export default function ContractsArchivePage() {
                 showContractPreview && (
                     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
                         <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full my-4">
-                            {/* Modal Header with Actions */}
+                            {/* Modal Header with Actions - Compact */}
                             <div
-                                className={`${showContractPreview.type === 'rent' ? 'bg-gradient-to-r from-blue-600 to-indigo-700' : 'bg-gradient-to-r from-emerald-600 to-emerald-700'} px-6 py-4 text-white flex items-center justify-between sticky top-0 z-10 rounded-t-2xl`}>
-                                <div>
-                                    <h3 className="text-lg font-bold flex items-center gap-2">
-                                        <FileText className="w-5 h-5" />
-                                        {showContractPreview.type === 'rent'
-                                            ? `Rent Contract #${showContractPreview.contractNumber || showContractPreview.id}`
-                                            : showContractPreview.financeContract
-                                                ? `Contract Group #${showContractPreview.contractNumber || showContractPreview.id}`
-                                                : `Contract #${showContractPreview.contractNumber || showContractPreview.id}`}
-                                    </h3>
-                                    <p className={`text-sm ${showContractPreview.type === 'rent' ? 'text-blue-100' : 'text-emerald-100'}`}>{t('contracts.officialView')}</p>
+                                className={`${showContractPreview.type === 'rent' ? 'bg-gradient-to-r from-blue-600 to-indigo-700' : 'bg-gradient-to-r from-emerald-600 to-emerald-700'} px-4 py-2 text-white flex items-center justify-between gap-2 sticky top-0 z-10 rounded-t-2xl flex-wrap`}
+                            >
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                    <FileText className="w-4 h-4 flex-shrink-0" />
+                                    <span className="text-xs font-bold truncate max-w-[140px]" title={`#${showContractPreview.contractNumber || showContractPreview.id}`}>
+                                        #{showContractPreview.contractNumber || showContractPreview.id}
+                                    </span>
+                                </div>
+
+                                {/* Language Selector - Compact */}
+                                <div className={`flex items-center gap-1 p-0.5 rounded-lg border ${showContractPreview.type === 'rent' ? 'bg-blue-800/50 border-blue-500/30' : 'bg-emerald-800/50 border-emerald-500/30'}`}>
+                                    <Globe className={`w-3 h-3 ml-1 ${showContractPreview.type === 'rent' ? 'text-blue-200' : 'text-emerald-200'}`} />
+                                    {[
+                                        { code: 'badini', name: 'Ba' },
+                                        { code: 'sorani', name: 'So' },
+                                        { code: 'en', name: 'En' },
+                                        { code: 'ar', name: 'Ar' },
+                                        { code: 'tr', name: 'Tr' }
+                                    ].filter(lang => canUseContractLanguage(lang.code)).map((lang) => (
+                                        <button
+                                            key={lang.code}
+                                            onClick={() => setContractLang(lang.code)}
+                                            className={`px-2 py-0.5 text-[10px] font-bold rounded transition-all ${contractLang === lang.code
+                                                ? `bg-white shadow-sm ${showContractPreview.type === 'rent' ? 'text-blue-700' : 'text-emerald-700'}`
+                                                : `hover:bg-white/10 ${showContractPreview.type === 'rent' ? 'text-blue-100' : 'text-emerald-100'}`
+                                                }`}
+                                        >
+                                            {lang.name}
+                                        </button>
+                                    ))}
                                 </div>
 
                                 {/* Tab toggles if grouped contract */}
                                 {showContractPreview.financeContract && (
-                                    <div className="flex bg-emerald-800/50 p-1 rounded-lg">
+                                    <div className="flex bg-emerald-800/50 p-0.5 rounded-lg">
                                         <button
                                             onClick={() => setPreviewTab('land')}
-                                            className={`px-4 py-1.5 text-sm font-medium rounded transition-colors ${previewTab === 'land' ? 'bg-white text-emerald-700 shadow' : 'text-emerald-50 hover:bg-emerald-700'}`}
+                                            className={`px-2 py-1 text-[10px] font-bold rounded transition-colors ${previewTab === 'land' ? 'bg-white text-emerald-700 shadow' : 'text-emerald-50 hover:bg-emerald-700'}`}
                                         >
-                                            {t('contracts.step1')}
+                                            {t('contracts.step1').split(':')[0]}
                                         </button>
                                         <button
                                             onClick={() => setPreviewTab('finance')}
-                                            className={`px-4 py-1.5 text-sm font-medium rounded transition-colors ${previewTab === 'finance' ? 'bg-white text-emerald-700 shadow' : 'text-emerald-50 hover:bg-emerald-700'}`}
+                                            className={`px-2 py-1 text-[10px] font-bold rounded transition-colors ${previewTab === 'finance' ? 'bg-white text-emerald-700 shadow' : 'text-emerald-50 hover:bg-emerald-700'}`}
                                         >
-                                            {t('contracts.step2')}
+                                            {t('contracts.step2').split(':')[0]}
                                         </button>
                                     </div>
                                 )}
-                                <div className="flex items-center gap-2">
 
+                                <div className="flex items-center gap-1">
                                     {showContractPreview.contractPdf ? (
                                         <>
-                                            <button onClick={() => handleDownloadRawPdf(showContractPreview)}
-                                                className="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg transition-colors flex items-center gap-2"
-                                                title="Download PDF">
+                                            <button onClick={() => handleDownloadRawPdf(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title="Download PDF">
                                                 <Download className="w-4 h-4" />
-                                                <span className="hidden sm:inline">{t('contracts.downloadPDF')}</span>
                                             </button>
-                                            <button onClick={() => handlePrintRawPdf(showContractPreview)}
-                                                className="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg transition-colors flex items-center gap-2"
-                                                title="Print PDF">
+                                            <button onClick={() => handlePrintRawPdf(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title="Print PDF">
                                                 <Printer className="w-4 h-4" />
-                                                <span className="hidden sm:inline">{t('contracts.print')}</span>
                                             </button>
                                         </>
                                     ) : (
                                         <>
-                                            <button onClick={() => handleDownloadPDF(showContractPreview)}
-                                                className="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg transition-colors flex items-center gap-2"
-                                                title="Download PDF">
+                                            <button onClick={() => handleDownloadPDF(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title="Download PDF">
                                                 <Download className="w-4 h-4" />
-                                                <span className="hidden sm:inline">PDF</span>
                                             </button>
-                                            <button onClick={() => handlePrintContract(showContractPreview)}
-                                                className="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg transition-colors flex items-center gap-2"
-                                                title="Print Contract">
+                                            <button onClick={() => handlePrintContract(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title="Print Contract">
                                                 <Printer className="w-4 h-4" />
-                                                <span className="hidden sm:inline">Print</span>
                                             </button>
                                         </>
                                     )}
-                                    <div className="flex items-center gap-3">
-                                        <div className="flex items-center gap-1.5 bg-white/20 border border-white/30 rounded-lg px-2 py-1 shadow-sm">
-                                            <span className="text-[10px] font-bold text-white/70 uppercase tracking-wider">{t('contracts.paperLanguage')}:</span>
-                                            <select
-                                                value={contractLang}
-                                                onChange={(e) => setContractLang(e.target.value)}
-                                                className="text-xs font-bold text-white focus:outline-none bg-transparent cursor-pointer"
-                                            >
-                                                {[
-                                                    { code: 'badini', name: 'Badini' },
-                                                    { code: 'sorani', name: 'Sorani' },
-                                                    { code: 'en', name: 'English' },
-                                                    { code: 'ar', name: 'Arabic' },
-                                                    { code: 'tr', name: 'Turkish' }
-                                                ].filter(l => canUseContractLanguage(l.code)).map(lang => (
-                                                    <option key={lang.code} value={lang.code} className="text-black">{lang.name}</option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                        <button onClick={() => setShowContractPreview(null)}
-                                            className="p-2 hover:bg-white/20 rounded-lg transition-colors"
-                                        >
-                                            <X className="w-5 h-5" />
-                                        </button>
-                                    </div>
+                                    <button onClick={() => setShowContractPreview(null)} className="p-1.5 hover:bg-white/20 rounded-lg transition-colors ml-1">
+                                        <X className="w-4 h-4" />
+                                    </button>
                                 </div>
                             </div>
 
@@ -1480,21 +1465,21 @@ export default function ContractsArchivePage() {
 
                                                     {/* Rent Terms */}
                                                     <div className="text-[9.5pt] leading-[1.6] space-y-1 mb-2">
-                                                        <p>2. The monthly rent is agreed upon as {showContractPreview.monthlyRent ? Number(showContractPreview.monthlyRent).toLocaleString() : '................'} {showContractPreview.rentCurrency === 'Dinar' ? tForLang(contractLang, 'contracts.dinar') : tForLang(contractLang, 'contracts.dollar')}, to be paid at the beginning of each month.</p>
-                                                        <p>3. The tenant has paid a security deposit of {showContractPreview.depositAmount ? Number(showContractPreview.depositAmount).toLocaleString() : '................'} which will be returned at the end of the contract period provided the property is in good condition.</p>
-                                                        <p>4. The rental period starts from {showContractPreview.rentStartDate ? formatDate(showContractPreview.rentStartDate) : '../../....'} and ends on {showContractPreview.rentEndDate ? formatDate(showContractPreview.rentEndDate) : '../../....'}.</p>
-                                                        {showContractPreview.term1Details && <p>5. Special conditions: {showContractPreview.term1Details}</p>}
-                                                        {showContractPreview.term2Utilities && <p>6. Utilities responsibility: {showContractPreview.term2Utilities}</p>}
-                                                        {showContractPreview.term3Maintenance && <p>7. Maintenance terms: {showContractPreview.term3Maintenance}</p>}
-                                                        {showContractPreview.term4Penalty && <p>8. Early termination: {showContractPreview.term4Penalty}</p>}
-                                                        {showContractPreview.term5Renewal && <p>9. Renewal conditions: {showContractPreview.term5Renewal}</p>}
+                                                        <p>{tForLang(contractLang, 'rentContract.term2', { amount: showContractPreview.monthlyRent ? Number(showContractPreview.monthlyRent).toLocaleString() : '................', currency: showContractPreview.rentCurrency === 'Dinar' ? tForLang(contractLang, 'contracts.dinar') : tForLang(contractLang, 'contracts.dollar') })}</p>
+                                                        <p>{tForLang(contractLang, 'rentContract.term3', { deposit: showContractPreview.depositAmount ? Number(showContractPreview.depositAmount).toLocaleString() : '................' })}</p>
+                                                        <p>{tForLang(contractLang, 'rentContract.term4', { start: showContractPreview.rentStartDate ? formatDate(showContractPreview.rentStartDate) : '../../....', end: showContractPreview.rentEndDate ? formatDate(showContractPreview.rentEndDate) : '../../....' })}</p>
+                                                        {showContractPreview.term1Details && <p>{tForLang(contractLang, 'rentContract.term5_special', { details: showContractPreview.term1Details })}</p>}
+                                                        {showContractPreview.term2Utilities && <p>{tForLang(contractLang, 'rentContract.term6_utilities', { details: showContractPreview.term2Utilities })}</p>}
+                                                        {showContractPreview.term3Maintenance && <p>{tForLang(contractLang, 'rentContract.term7_maintenance', { details: showContractPreview.term3Maintenance })}</p>}
+                                                        {showContractPreview.term4Penalty && <p>{tForLang(contractLang, 'rentContract.term8_penalty', { details: showContractPreview.term4Penalty })}</p>}
+                                                        {showContractPreview.term5Renewal && <p>{tForLang(contractLang, 'rentContract.term9_renewal', { details: showContractPreview.term5Renewal })}</p>}
                                                     </div>
 
                                                     {/* Notice */}
                                                     <div className="text-[9.5pt] mb-1 p-1 pb-2 bg-gray-50 border border-gray-300 rounded flex justify-center flex-col">
                                                         <div className="flex gap-1 -mt-2">
                                                             <span className="font-bold text-black">{tForLang(contractLang, 'contracts.template.noteLabel')}</span>
-                                                            <span className="text-gray-700">This contract is valid for the specified rental period. Any extension must be agreed upon by both parties in writing.</span>
+                                                            <span className="text-gray-700">{tForLang(contractLang, 'rentContract.validityNote')}</span>
                                                         </div>
                                                     </div>
 

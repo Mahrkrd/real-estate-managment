@@ -32,6 +32,9 @@ class Listing extends Model
         'area_number',
         'owner_name',
         'owner_phone',
+        'unit_number',
+        'balcony',
+        'furnished',
         'lat',
         'lng',
         'images',
@@ -43,7 +46,9 @@ class Listing extends Model
         'price' => 'decimal:2',
         'area' => 'decimal:2',
         'lat' => 'double',
-        'lng' => 'double'
+        'lng' => 'double',
+        'balcony' => 'boolean',
+        'furnished' => 'boolean',
     ];
 
     public function admin()

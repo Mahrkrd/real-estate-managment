@@ -129,6 +129,7 @@ const normalizeProperty = (item) => {
     updatedAt: item.updated_at ? item.updated_at.split('T')[0] : null,
     image: item.images && item.images.length > 0 ? item.images[0] : null,
     salesHistory: item.sales_history || [],
+    apartment_listings_count: item.apartment_listings_count || (item.apartment_listings ? item.apartment_listings.length : 0),
     // Apartments are now real listings — normalize each one recursively
     apartmentListings: (item.apartment_listings || []).map(apt => normalizeProperty(apt)),
     // Parent building info for apartments
@@ -149,35 +150,76 @@ export const usePropertyStore = create((set, get) => ({
   selectedProperty: null,
   favorites: getInitialFavorites(),
   soldProperties: [],
-  // archivedProperties is now tracked via listing_status='archived' in DB — no localStorage
 
   // Internal helper: fetch all pages from a paginated endpoint
   _fetchAllPages: async (endpoint, params = {}) => {
-    let page = 1
-    let allItems = []
-    let lastPage = 1
+    let page = 1;
+    let allItems = [];
+    let lastPage = 1;
     do {
-      const response = await apiClient.get(endpoint, { params: { ...params, page, per_page: 500 } })
-      const data = response.data || response
-      if (Array.isArray(data)) {
-        // Non-paginated response fallback
-        return data
-      }
-      allItems = [...allItems, ...(data.data || [])]
-      lastPage = data.last_page || 1
-      page++
-    } while (page <= lastPage)
-    return allItems
+      // apiClient.get() returns parsed JSON directly: { data: [...], last_page: N, ... }
+      const body = await apiClient.get(endpoint, { params: { ...params, page, per_page: 500 } });
+      if (Array.isArray(body)) return body; // handle plain-array responses gracefully
+      allItems = [...allItems, ...(body.data || [])];
+      lastPage = body.last_page || 1;
+      page++;
+    } while (page <= lastPage);
+    return allItems;
+  },
+
+  fetchPaginatedProperties: async (params = {}) => {
+    set({ isLoading: true });
+    try {
+      // apiClient.get() returns the parsed JSON body directly.
+      // Backend returns: { data: [...], total: N, per_page: N, current_page: N, last_page: N }
+      const body = await apiClient.get('/listings', { params });
+      const normalizedData = (body.data || []).map(normalizeProperty);
+      set({ properties: normalizedData, isLoading: false });
+      return {
+        total: body.total || 0,
+        perPage: body.per_page || params.per_page,
+        currentPage: body.current_page || 1,
+        lastPage: body.last_page || 1
+      };
+    } catch (error) {
+      set({ error: error.message, isLoading: false });
+      throw error;
+    }
   },
 
   fetchProperties: async (params = {}) => {
     set({ isLoading: true });
     try {
-      const rawItems = await get()._fetchAllPages('/listings', params)
-      const normalizedData = rawItems.map(normalizeProperty)
+      const rawItems = await get()._fetchAllPages('/listings', params);
+      const normalizedData = rawItems.map(normalizeProperty);
       set({ properties: normalizedData, isLoading: false });
     } catch (error) {
       set({ error: error.message, isLoading: false });
+    }
+  },
+
+  fetchApartmentsPaginated: async (id, page = 1, perPage = 16, isPhysicalBuilding = false) => {
+    try {
+      const params = { page, per_page: perPage };
+      if (isPhysicalBuilding) params.building_id = id;
+      else params.parent_listing_id = id;
+
+      // apiClient.get() returns the parsed JSON body directly.
+      // Backend returns: { data: [...], total: N, per_page: N, current_page: N, last_page: N }
+      const body = await apiClient.get('/listings', { params });
+
+      // body.data is the array of apartments
+      const normalizedData = (body.data || []).map(normalizeProperty);
+
+      return {
+        data: normalizedData,
+        total: body.total || 0,
+        currentPage: body.current_page || page,
+        lastPage: body.last_page || 1
+      };
+    } catch (error) {
+      console.error('Failed to fetch paginated apartments:', error);
+      throw error;
     }
   },
 
@@ -227,10 +269,8 @@ export const usePropertyStore = create((set, get) => ({
     }
   },
 
-  // ── Building Apartments (Real Listings) ──────────────────────────
   addApartment: async (listingId, apartmentData) => {
     const response = await apiClient.post(`/listings/${listingId}/apartments`, apartmentData);
-    // Response is the parent building with apartment_listings loaded
     const normalized = normalizeProperty(response);
     set(state => ({
       properties: state.properties.map(p => p.id === listingId ? normalized : p)
@@ -240,7 +280,6 @@ export const usePropertyStore = create((set, get) => ({
 
   removeApartment: async (listingId, aptId) => {
     const response = await apiClient.delete(`/listings/${listingId}/apartments/${aptId}`);
-    // Response is the parent building with apartment_listings loaded
     const normalized = normalizeProperty(response);
     set(state => ({
       properties: state.properties.map(p => p.id === listingId ? normalized : p)
@@ -248,180 +287,120 @@ export const usePropertyStore = create((set, get) => ({
     return normalized;
   },
 
-  // Toggle favorite status for current user
   toggleFavorite: (propertyId, userId) => {
     set(state => {
-      const adminId = userId || 'guest'
-      const adminFavorites = state.favorites[adminId] || []
-      const isFavorited = adminFavorites.includes(propertyId)
+      const adminId = userId || 'guest';
+      const adminFavorites = state.favorites[adminId] || [];
+      const isFavorited = adminFavorites.includes(propertyId);
       const newFavorites = {
         ...state.favorites,
         [adminId]: isFavorited
           ? adminFavorites.filter(id => id !== propertyId)
           : [...adminFavorites, propertyId]
-      }
-      // Save to localStorage
-      saveToLocalStorage('propertyStore_favorites', newFavorites)
-      return { favorites: newFavorites }
-    })
+      };
+      saveToLocalStorage('propertyStore_favorites', newFavorites);
+      return { favorites: newFavorites };
+    });
   },
 
-  // Check if property is favorited by a specific user
   isFavorite: (propertyId, userId) => {
-    const state = get()
-    const adminId = userId || 'guest'
-    const adminFavorites = state.favorites[adminId] || []
-    return adminFavorites.includes(propertyId)
+    const adminId = userId || 'guest';
+    const adminFavorites = get().favorites[adminId] || [];
+    return adminFavorites.includes(propertyId);
   },
 
-  // Get favorite properties for a specific admin
   getFavoriteProperties: (userId, allProperties) => {
-    const state = get()
-    const adminId = userId || 'guest'
-    const adminFavorites = state.favorites[adminId] || []
-    return allProperties.filter(p => adminFavorites.includes(p.id))
+    const adminId = userId || 'guest';
+    const adminFavorites = get().favorites[adminId] || [];
+    return allProperties.filter(p => adminFavorites.includes(p.id));
   },
 
-  // Mark property as sold with last price
   markAsSold: (propertyId, lastPrice) => {
     set(state => {
-      const existingIndex = state.soldProperties.findIndex(item => item.propertyId === propertyId)
-      if (existingIndex >= 0) {
-        // Update existing sold record
-        const updatedSold = [...state.soldProperties]
-        updatedSold[existingIndex] = {
-          propertyId,
-          lastPrice: parseFloat(lastPrice),
-          soldDate: new Date().toISOString().split('T')[0]
-        }
-        return { soldProperties: updatedSold }
-      } else {
-        // Add new sold record
-        return {
-          soldProperties: [...state.soldProperties, {
-            propertyId,
-            lastPrice: parseFloat(lastPrice),
-            soldDate: new Date().toISOString().split('T')[0]
-          }]
-        }
-      }
-    })
+      const existingIndex = state.soldProperties.findIndex(item => item.propertyId === propertyId);
+      const updatedSold = [...state.soldProperties];
+      const record = {
+        propertyId,
+        lastPrice: parseFloat(lastPrice),
+        soldDate: new Date().toISOString().split('T')[0]
+      };
+      if (existingIndex >= 0) updatedSold[existingIndex] = record;
+      else updatedSold.push(record);
+      return { soldProperties: updatedSold };
+    });
   },
 
-  // Unmark property as sold
   unmarkSold: (propertyId) => {
     set(state => ({
       soldProperties: state.soldProperties.filter(item => item.propertyId !== propertyId)
-    }))
+    }));
   },
 
-  // Check if property is sold
   isSold: (propertyId) => {
-    return get().soldProperties.some(item => item.propertyId === propertyId)
+    return get().soldProperties.some(item => item.propertyId === propertyId);
   },
 
-  // Get sold data for property
   getSoldData: (propertyId) => {
-    return get().soldProperties.find(item => item.propertyId === propertyId) || null
+    return get().soldProperties.find(item => item.propertyId === propertyId) || null;
   },
 
-  // Get properties based on user role
   getProperties: (user) => {
-    const { properties } = get()
-    if (!user) return []
-
-    const base = user.role === 'super_admin'
-      ? properties
-      : properties.filter(property => property.addedBy === user.id)
-
-    // Exclude archived AND rented properties (both leave the listings page/map)
-    return base.filter(p => p.listingStatus !== 'archived' && p.listingStatus !== 'rented')
+    const { properties } = get();
+    if (!user) return [];
+    const base = user.role === 'super_admin' ? properties : properties.filter(p => p.addedBy === user.id);
+    return base.filter(p => p.listingStatus !== 'archived' && p.listingStatus !== 'rented');
   },
 
-  // Get land count by city
   getLandCountByCity: (user) => {
-    const { properties } = get()
-    const userProperties = user.role === 'super_admin'
-      ? properties
-      : properties.filter(p => p.addedBy === user.id)
-
-    const landProperties = userProperties.filter(p => p.type === 'Land' && p.listingStatus !== 'archived' && p.listingStatus !== 'rented')
-    const countByCity = {}
-
-    landProperties.forEach(property => {
-      const city = property.city || 'Unknown'
-      countByCity[city] = (countByCity[city] || 0) + 1
-    })
-
-    return countByCity
+    const { properties } = get();
+    const userProperties = user.role === 'super_admin' ? properties : properties.filter(p => p.addedBy === user.id);
+    const countByCity = {};
+    userProperties.filter(p => p.type === 'Land' && p.listingStatus !== 'archived' && p.listingStatus !== 'rented').forEach(p => {
+      const city = p.city || 'Unknown';
+      countByCity[city] = (countByCity[city] || 0) + 1;
+    });
+    return countByCity;
   },
 
-  // Get all land properties for a city
   getLandsByCity: (cityName, user) => {
-    const { properties } = get()
-    const userProperties = user.role === 'super_admin'
-      ? properties
-      : properties.filter(p => p.addedBy === user.id)
-
-    return userProperties.filter(p => p.type === 'Land' && p.city === cityName && p.listingStatus !== 'archived' && p.listingStatus !== 'rented')
+    const { properties } = get();
+    const userProperties = user.role === 'super_admin' ? properties : properties.filter(p => p.addedBy === user.id);
+    return userProperties.filter(p => p.type === 'Land' && p.city === cityName && p.listingStatus !== 'archived' && p.listingStatus !== 'rented');
   },
 
-  // Get city data with land counts
   getCityLandStats: (user) => {
-    const counts = get().getLandCountByCity(user)
-    return cities.map(city => ({
-      ...city,
-      landCount: counts[city.name] || 0
-    })).filter(city => city.landCount > 0)
+    const counts = get().getLandCountByCity(user);
+    return cities.map(city => ({ ...city, landCount: counts[city.name] || 0 })).filter(c => c.landCount > 0);
   },
 
-  // Get total property count by city (all types)
   getPropertyCountByCity: (user) => {
-    const { properties } = get()
-    const userProperties = user.role === 'super_admin'
-      ? properties
-      : properties.filter(p => p.addedBy === user.id)
-
-    const countByCity = {}
-
-    userProperties.filter(p => p.listingStatus !== 'archived' && p.listingStatus !== 'rented').forEach(property => {
-      const city = property.city || 'Unknown'
-      countByCity[city] = (countByCity[city] || 0) + 1
-    })
-
-    return countByCity
+    const { properties } = get();
+    const userProperties = user.role === 'super_admin' ? properties : properties.filter(p => p.addedBy === user.id);
+    const countByCity = {};
+    userProperties.filter(p => p.listingStatus !== 'archived' && p.listingStatus !== 'rented').forEach(p => {
+      const city = p.city || 'Unknown';
+      countByCity[city] = (countByCity[city] || 0) + 1;
+    });
+    return countByCity;
   },
 
-  // Get property count by city and type
   getPropertyCountByCityAndType: (cityName, type, user) => {
-    const { properties } = get()
-    const userProperties = user.role === 'super_admin'
-      ? properties
-      : properties.filter(p => p.addedBy === user.id)
-
-    return userProperties.filter(p => p.city === cityName && p.type === type && p.listingStatus !== 'archived' && p.listingStatus !== 'rented').length
+    const { properties } = get();
+    const userProperties = user.role === 'super_admin' ? properties : properties.filter(p => p.addedBy === user.id);
+    return userProperties.filter(p => p.city === cityName && p.type === type && p.listingStatus !== 'archived' && p.listingStatus !== 'rented').length;
   },
 
-  // Get city data with total property counts
   getCityPropertyStats: (user) => {
-    const counts = get().getPropertyCountByCity(user)
-    return cities.map(city => ({
-      ...city,
-      totalCount: counts[city.name] || 0
-    })).filter(city => city.totalCount > 0)
+    const counts = get().getPropertyCountByCity(user);
+    return cities.map(city => ({ ...city, totalCount: counts[city.name] || 0 })).filter(c => c.totalCount > 0);
   },
 
-  // Get detailed city stats with breakdown by property type
   getCityDetailedStats: (user) => {
-    const { properties } = get()
-    const userProperties = user.role === 'super_admin'
-      ? properties
-      : properties.filter(p => p.addedBy === user.id)
-
-    const statsMap = {}
-
+    const { properties } = get();
+    const userProperties = user.role === 'super_admin' ? properties : properties.filter(p => p.addedBy === user.id);
+    const statsMap = {};
     cities.forEach(city => {
-      const cityProperties = userProperties.filter(p => p.city === city.name && p.listingStatus !== 'archived' && p.listingStatus !== 'rented')
+      const cityProperties = userProperties.filter(p => p.city === city.name && p.listingStatus !== 'archived' && p.listingStatus !== 'rented');
       if (cityProperties.length > 0) {
         statsMap[city.name] = {
           ...city,
@@ -430,70 +409,43 @@ export const usePropertyStore = create((set, get) => ({
           villas: cityProperties.filter(p => p.type === 'Villa').length,
           lands: cityProperties.filter(p => p.type === 'Land').length,
           buildings: cityProperties.filter(p => p.type === 'Building').length
-        }
+        };
       }
-    })
-
-    return Object.values(statsMap)
+    });
+    return Object.values(statsMap);
   },
 
-  // Get all properties for a city (all types)
   getPropertiesByCity: (cityName, user) => {
-    const { properties } = get()
-    const userProperties = user.role === 'super_admin'
-      ? properties
-      : properties.filter(p => p.addedBy === user.id)
-
-    return userProperties.filter(p => p.city === cityName && p.listingStatus !== 'archived' && p.listingStatus !== 'rented')
+    const { properties } = get();
+    const userProperties = user.role === 'super_admin' ? properties : properties.filter(p => p.addedBy === user.id);
+    return userProperties.filter(p => p.city === cityName && p.listingStatus !== 'archived' && p.listingStatus !== 'rented');
   },
 
-  // Get sold properties based on user role
   getSoldProperties: (user) => {
-    const { properties, soldProperties } = get()
-    if (!user) return []
-
-    const userProperties = user.role === 'super_admin'
-      ? properties
-      : properties.filter(p => p.addedBy === user.id)
-
-    return userProperties.filter(p =>
-      soldProperties.some(sold => sold.propertyId === p.id)
-    )
+    const { properties, soldProperties } = get();
+    if (!user) return [];
+    const userProperties = user.role === 'super_admin' ? properties : properties.filter(p => p.addedBy === user.id);
+    return userProperties.filter(p => soldProperties.some(sold => sold.propertyId === p.id));
   },
 
-  // Get count of sold properties for user
   getSoldCount: (user) => {
-    if (!user) return 0
-    return get().getSoldProperties(user).length
+    if (!user) return 0;
+    return get().getSoldProperties(user).length;
   },
 
-  // NOTE: addProperty, updateProperty, deleteProperty are defined above as async API functions.
-  // Do NOT re-define them here as local-only functions â€” that would override the API versions.
-
-  // Set selected property
   setSelectedProperty: (property) => {
-    set({ selectedProperty: property })
+    set({ selectedProperty: property });
   },
 
-  // Clear selected property
   clearSelectedProperty: () => {
-    set({ selectedProperty: null })
+    set({ selectedProperty: null });
   },
 
-  // Get property by ID
   getPropertyById: (id) => {
-    const { properties } = get()
-    const numId = typeof id === 'string' ? parseInt(id, 10) : id
-    return properties.find(property => property.id === numId || property.id === id)
+    const numId = typeof id === 'string' ? parseInt(id, 10) : id;
+    return get().properties.find(p => p.id === numId || p.id === id);
   },
 
-  // Archive property by updating listing_status in DB
-  // SALES HISTORY TRACKING:
-  // - When archiving, backend automatically saves buyer info to listing_sales_history table
-  // - Each sale is permanently stored: owner_name, owner_phone, sold_price, sold_date
-  // - When you restore and sell again, the previous sale remains in history
-  // - Archive page shows all sales for listings sold multiple times
-  // - Example flow: Archive (sale 1) → Restore → Archive (sale 2) → Both sales saved forever
   archiveProperty: async (propertyId, ownerName, ownerPhone, soldPrice) => {
     try {
       await apiClient.put(`/listings/${propertyId}`, {
@@ -501,16 +453,13 @@ export const usePropertyStore = create((set, get) => ({
         owner_name: ownerName,
         owner_phone: ownerPhone,
         price: parseFloat(soldPrice)
-      })
-      // Refresh from server
-      await get().fetchProperties()
+      });
+      await get().fetchProperties();
     } catch (e) {
-      console.error('Failed to archive property:', e)
+      console.error('Failed to archive property:', e);
     }
   },
 
-  // Mark property as RENTED — used specifically for rent contracts
-  // Sets listing_status = 'rented' so it is clearly distinguishable from sold (archived) listings
   rentProperty: async (propertyId, landlordName, tenantName, monthlyRent) => {
     try {
       await apiClient.put(`/listings/${propertyId}`, {
@@ -518,15 +467,13 @@ export const usePropertyStore = create((set, get) => ({
         owner_name: landlordName,
         owner_phone: tenantName,
         price: parseFloat(monthlyRent) || 0
-      })
-      // Refresh from server so listings page/map update immediately
-      await get().fetchProperties()
+      });
+      await get().fetchProperties();
     } catch (e) {
-      console.error('Failed to mark property as rented:', e)
+      console.error('Failed to mark property as rented:', e);
     }
   },
 
-  // Restore archived property back to available in DB
   restoreProperty: async (propertyId, newPrice, newOwnerName, newOwnerPhone) => {
     try {
       await apiClient.put(`/listings/${propertyId}`, {
@@ -534,21 +481,17 @@ export const usePropertyStore = create((set, get) => ({
         price: parseFloat(newPrice),
         owner_name: newOwnerName,
         owner_phone: newOwnerPhone
-      })
-      await get().fetchProperties()
+      });
+      await get().fetchProperties();
     } catch (e) {
-      console.error('Failed to restore property:', e)
+      console.error('Failed to restore property:', e);
     }
   },
 
-  // Get archived properties for user — from store (listing_status === 'archived')
   getArchivedProperties: (user) => {
-    const { properties } = get()
-    if (!user) return []
-    const base = user.role === 'super_admin'
-      ? properties
-      : properties.filter(p => p.addedBy === user.id)
-    // Include both 'archived' (sold) and 'rented' listings in the archive view
+    const { properties } = get();
+    if (!user) return [];
+    const base = user.role === 'super_admin' ? properties : properties.filter(p => p.addedBy === user.id);
     return base.filter(p => p.listingStatus === 'archived' || p.listingStatus === 'rented').map(p => ({
       propertyId: p.id,
       propertyData: p,

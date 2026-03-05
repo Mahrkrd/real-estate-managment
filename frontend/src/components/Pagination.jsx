@@ -2,15 +2,15 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 export default function Pagination({ currentPage, totalItems, itemsPerPage, onPageChange }) {
   const totalPages = Math.ceil(totalItems / itemsPerPage)
-  
+
   if (totalPages <= 1) return null
 
   const pages = []
   const maxVisiblePages = 5
-  
+
   let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2))
   let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1)
-  
+
   if (endPage - startPage < maxVisiblePages - 1) {
     startPage = Math.max(1, endPage - maxVisiblePages + 1)
   }
@@ -37,7 +37,7 @@ export default function Pagination({ currentPage, totalItems, itemsPerPage, onPa
           Next
         </button>
       </div>
-      
+
       <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
         <div>
           <p className="text-sm text-gray-700">
@@ -46,7 +46,7 @@ export default function Pagination({ currentPage, totalItems, itemsPerPage, onPa
             <span className="font-medium">{totalItems}</span> results
           </p>
         </div>
-        
+
         <div>
           <nav className="inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
             <button
@@ -55,9 +55,9 @@ export default function Pagination({ currentPage, totalItems, itemsPerPage, onPa
               className="relative inline-flex items-center px-2 py-2 text-gray-400 bg-white border border-gray-300 rounded-l-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span className="sr-only">Previous</span>
-              <ChevronRight className="w-5 h-5" />
+              <ChevronLeft className="w-5 h-5" />
             </button>
-            
+
             {startPage > 1 && (
               <>
                 <button
@@ -73,21 +73,20 @@ export default function Pagination({ currentPage, totalItems, itemsPerPage, onPa
                 )}
               </>
             )}
-            
+
             {pages.map((page) => (
               <button
                 key={page}
                 onClick={() => onPageChange(page)}
-                className={`relative inline-flex items-center px-4 py-2 text-sm font-medium border ${
-                  page === currentPage
+                className={`relative inline-flex items-center px-4 py-2 text-sm font-medium border ${page === currentPage
                     ? 'z-10 bg-emerald-50 border-emerald-500 text-emerald-600'
                     : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
-                }`}
+                  }`}
               >
                 {page}
               </button>
             ))}
-            
+
             {endPage < totalPages && (
               <>
                 {endPage < totalPages - 1 && (
@@ -103,14 +102,14 @@ export default function Pagination({ currentPage, totalItems, itemsPerPage, onPa
                 </button>
               </>
             )}
-            
+
             <button
               onClick={() => onPageChange(currentPage + 1)}
               disabled={currentPage === totalPages}
               className="relative inline-flex items-center px-2 py-2 text-gray-400 bg-white border border-gray-300 rounded-r-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span className="sr-only">Next</span>
-              <ChevronLeft className="w-5 h-5" />
+              <ChevronRight className="w-5 h-5" />
             </button>
           </nav>
         </div>

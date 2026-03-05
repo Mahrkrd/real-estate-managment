@@ -50,7 +50,7 @@ a {
 }
 
 .leaflet-popup-tip {
-  box-shadow: 0 3px 14px rgba(0,0,0,0.15);
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.15);
 }
 
 /* Custom marker styles */
@@ -68,10 +68,10 @@ a {
 .leaflet-touch .leaflet-control-layers,
 .leaflet-touch .leaflet-bar {
   border: none;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.1);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
 }
 
-/* Marker cluster styles - Blue theme to match map */
+/* Marker cluster styles - Minimal design */
 .custom-cluster-icon {
   background: transparent !important;
   border: none !important;
@@ -83,63 +83,6 @@ a {
 
 .custom-cluster-icon:hover div {
   transform: scale(1.1);
-  box-shadow: 0 6px 12px rgba(0,0,0,0.3) !important;
-}
-
-.marker-cluster {
-  background-color: rgba(59, 130, 246, 0.3);
-  border-radius: 50%;
-}
-
-.marker-cluster div {
-  background-color: #3B82F6;
-  color: white;
-  font-weight: 700;
-  font-size: 14px;
-  border-radius: 50%;
-  border: 3px solid white;
-  box-shadow: 0 4px 8px rgba(0,0,0,0.2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.3s ease;
-}
-
-.marker-cluster-small {
-  background-color: rgba(59, 130, 246, 0.3);
-}
-
-.marker-cluster-small div {
-  width: 40px;
-  height: 40px;
-  background-color: #3B82F6;
-}
-
-.marker-cluster-medium {
-  background-color: rgba(37, 99, 235, 0.35);
-}
-
-.marker-cluster-medium div {
-  width: 50px;
-  height: 50px;
-  background-color: #2563EB;
-  font-size: 16px;
-}
-
-.marker-cluster-large {
-  background-color: rgba(30, 64, 175, 0.4);
-}
-
-.marker-cluster-large div {
-  width: 60px;
-  height: 60px;
-  background-color: #1E40AF;
-  font-size: 18px;
-}
-
-.marker-cluster:hover div {
-  transform: scale(1.1);
-  box-shadow: 0 6px 12px rgba(0,0,0,0.3);
 }
 
 /* Custom scrollbar */

@@ -12,6 +12,8 @@ class Building extends Model
     protected $fillable = [
         'admin_id',
         'name',
+        'owner_name',
+        'owner_phone',
         'description',
         'city',
         'country',

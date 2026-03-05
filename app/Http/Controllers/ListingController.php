@@ -22,21 +22,36 @@ class ListingController extends Controller
         \Illuminate\Support\Facades\DB::statement('SET SESSION sort_buffer_size = 67108864'); // 64MB
 
         $user  = $request->user();
-        // Use orderByDesc('id') — uses PRIMARY KEY index, no sort buffer needed
+        // Default search: only top-level buildings/houses
+        // EXCEPT if they are archived/rented (so they show in archive)
+        // OR if the user is explicitly searching for children of a listing/building
         $query = Listing::with(['admin', 'salesHistory' => function($q) {
             $q->orderBy('sold_date', 'desc');
-        }, 'apartmentListings.contracts', 'apartmentListings.salesHistory', 'parentListing'])
-            ->where(function($q) {
-                // Include parent buildings (no parent_listing_id)
-                // OR include archived/rented listings so they appear in the archive page
-                $q->whereNull('parent_listing_id')
-                  ->orWhereIn('listing_status', ['archived', 'rented']);
-            })
-            ->orderByDesc('id');
+        }, 'parentListing'])->withCount('apartmentListings');
 
-        // Regular admins only see their own listings
+        if ($request->filled('parent_listing_id')) {
+            $query->where('parent_listing_id', $request->parent_listing_id);
+        } elseif ($request->filled('building_id')) {
+            $query->where('building_id', $request->building_id);
+        } else {
+            // Default: show top-level or contracting/archived stuff in main list
+            $hasSpecificFilters = $request->filled('type') || $request->filled('search') || $request->filled('min_price') || $request->filled('max_price') || $request->filled('status');
+            
+            if (!$hasSpecificFilters) {
+                $query->where(function($q) {
+                    $q->whereNull('parent_listing_id')
+                      ->orWhereIn('listing_status', ['archived', 'rented']);
+                });
+            }
+        }
+
+        $query->orderByDesc('id');
+
+        // Regular admins only see their own listings (unless searching for sub-listings)
         if ($user && $user->role !== 'super_admin') {
-            $query->where('admin_id', $user->id);
+            if (!$request->filled('parent_listing_id') && !$request->filled('building_id')) {
+                $query->where('admin_id', $user->id);
+            }
         }
 
         // Optional server-side filters
@@ -67,8 +82,9 @@ class ListingController extends Controller
             });
         }
 
-        // Paginate — default 100 per page, max 500 per request
-        $perPage = min((int) $request->get('per_page', 100), 500);
+        // Paginate — default 100 per page, max 500 per request (unless -1)
+        $requestPerPage = (int) $request->get('per_page', 100);
+        $perPage = $requestPerPage === -1 ? 10000 : min($requestPerPage, 10000);
         $page    = max(1, (int) $request->get('page', 1));
 
         $total = $query->count();
@@ -279,12 +295,15 @@ class ListingController extends Controller
 
         $data = $request->validate([
             'name'        => 'required|string|max:255',
+            'unit_number' => 'nullable|string|max:50',
             'floor'       => 'nullable|integer',
             'price'       => 'required|numeric',
             'area'        => 'required|numeric',
             'rooms'       => 'nullable|integer',
             'bedrooms'    => 'nullable|integer',
             'bathrooms'   => 'nullable|integer',
+            'balcony'     => 'nullable|boolean',
+            'furnished'   => 'nullable|boolean',
             'status'      => 'required|string|in:Sale,Rent',
             'ownerName'   => 'nullable|string',
             'ownerPhone'  => 'nullable|string',
@@ -297,6 +316,7 @@ class ListingController extends Controller
             'admin_id'          => $user->id,
             'parent_listing_id' => $listing->id,
             'title'             => $data['name'],
+            'unit_number'       => $data['unit_number'] ?? null,
             'description'       => $data['description'] ?? '',
             'price'             => (float) $data['price'],
             'area'              => (float) $data['area'],
@@ -309,6 +329,8 @@ class ListingController extends Controller
             'rooms'             => $data['rooms'] ?? 0,
             'bedrooms'          => $data['bedrooms'] ?? 0,
             'bathrooms'         => $data['bathrooms'] ?? 0,
+            'balcony'           => $data['balcony'] ?? false,
+            'furnished'         => $data['furnished'] ?? false,
             'floors'            => $data['floor'] ?? 0,
             'year_built'        => $listing->year_built,
             'facing'            => $listing->facing,

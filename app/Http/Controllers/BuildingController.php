@@ -17,11 +17,7 @@ class BuildingController extends Controller
     public function index(Request $request)
     {
         $user  = $request->user();
-        $query = Building::with(['listings' => function ($q) {
-            $q->with(['admin', 'salesHistory' => function ($sq) {
-                $sq->orderBy('sold_date', 'desc');
-            }]);
-        }, 'admin'])->orderByDesc('id');
+        $query = Building::with(['admin'])->withCount('listings')->orderByDesc('id');
 
         if ($user && $user->role !== 'super_admin') {
             // Show buildings the admin created OR buildings that contain their listings
@@ -51,6 +47,8 @@ class BuildingController extends Controller
             'areaNumber'   => 'area_number',
             'totalFloors'  => 'total_floors',
             'yearBuilt'    => 'year_built',
+            'ownerName'    => 'owner_name',
+            'ownerPhone'   => 'owner_phone',
         ] as $camel => $snake) {
             if (isset($data[$camel]) && !isset($data[$snake])) {
                 $data[$snake] = $data[$camel];
@@ -61,6 +59,8 @@ class BuildingController extends Controller
 
         $validator = Validator::make($data, [
             'name'         => 'required|string|max:255',
+            'owner_name'   => 'nullable|string|max:255',
+            'owner_phone'  => 'nullable|string|max:255',
             'description'  => 'nullable|string',
             'city'         => 'required|string',
             'country'      => 'nullable|string',
@@ -123,6 +123,8 @@ class BuildingController extends Controller
             'areaNumber'   => 'area_number',
             'totalFloors'  => 'total_floors',
             'yearBuilt'    => 'year_built',
+            'ownerName'    => 'owner_name',
+            'ownerPhone'   => 'owner_phone',
         ] as $camel => $snake) {
             if (isset($data[$camel]) && !isset($data[$snake])) {
                 $data[$snake] = $data[$camel];
@@ -131,6 +133,8 @@ class BuildingController extends Controller
 
         $validator = Validator::make($data, [
             'name'         => 'sometimes|required|string|max:255',
+            'owner_name'   => 'sometimes|nullable|string|max:255',
+            'owner_phone'  => 'sometimes|nullable|string|max:255',
             'description'  => 'sometimes|nullable|string',
             'city'         => 'sometimes|required|string',
             'country'      => 'sometimes|nullable|string',
@@ -205,14 +209,13 @@ class BuildingController extends Controller
         // Inherit location from building
         $data['lat'] = $building->lat;
         $data['lng'] = $building->lng;
-        // Inherit address data from building if not explicitly provided
-        $data['city']         = $data['city'] ?? $building->city;
-        $data['country']      = $data['country'] ?? $building->country;
-        $data['district']     = $data['district'] ?? $building->district;
-        $data['full_address'] = $data['full_address'] ?? $building->full_address;
+        $data['owner_name']  = $data['owner_name'] ?? $building->owner_name;
+        $data['owner_phone'] = $data['owner_phone'] ?? $building->owner_phone;
+        $data['area_number'] = $data['area_number'] ?? $building->area_number;
 
         $validator = Validator::make($data, [
             'title'          => 'required|string|max:255',
+            'unit_number'    => 'nullable|string|max:50',
             'description'    => 'nullable|string',
             'price'          => 'required|numeric',
             'area'           => 'required|numeric',
@@ -221,12 +224,14 @@ class BuildingController extends Controller
             'rooms'          => 'nullable|integer',
             'bedrooms'       => 'nullable|integer',
             'bathrooms'      => 'nullable|integer',
+            'balcony'        => 'nullable|boolean',
+            'furnished'      => 'nullable|boolean',
             'floors'         => 'nullable|integer',
             'year_built'     => 'nullable|integer',
             'facing'         => 'nullable|string',
             'area_number'    => 'nullable|string',
-            'owner_name'     => 'required|string',
-            'owner_phone'    => 'required|string',
+            'owner_name'     => 'nullable|string',
+            'owner_phone'    => 'nullable|string',
             'images'         => 'nullable|array',
             'listing_status' => 'sometimes|string',
         ]);
