@@ -19,7 +19,7 @@ export default function Page() {
   const allContracts = useContractStore(s => s.contracts)
   const fetchContracts = useContractStore(s => s.fetchContracts)
   const activeContracts = useMemo(() => allContracts.filter(c => c.status !== 'hidden'), [allContracts])
-  const { canUseContractLanguage } = useAuthStore()
+  const { canUseContractLanguage, can } = useAuthStore()
 
   const [form, setForm] = useState({ name: '', phone: '' })
   const [query, setQuery] = useState('')
@@ -1040,16 +1040,18 @@ export default function Page() {
               ))}
             </div>
 
-            {/* Add client form */}
-            <form onSubmit={handleAdd} className="flex items-center gap-2">
-              <input value={form.phone} onChange={e => handleChange('phone', e.target.value)}
-                placeholder="Phone (unique)" className="px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm w-40" />
-              <input value={form.name} onChange={e => handleChange('name', e.target.value)}
-                placeholder="Full name" className="px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm w-40" />
-              <button type="submit" className="px-5 py-3 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-xl hover:from-blue-600 hover:to-indigo-700 transition-colors text-sm font-medium whitespace-nowrap">
-                {t('clients.addClient')}
-              </button>
-            </form>
+            {/* Add client form — only shown to admins with create_contracts permission */}
+            {can('create_contracts') && (
+              <form onSubmit={handleAdd} className="flex items-center gap-2">
+                <input value={form.phone} onChange={e => handleChange('phone', e.target.value)}
+                  placeholder="Phone (unique)" className="px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm w-40" />
+                <input value={form.name} onChange={e => handleChange('name', e.target.value)}
+                  placeholder="Full name" className="px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm w-40" />
+                <button type="submit" className="px-5 py-3 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-xl hover:from-blue-600 hover:to-indigo-700 transition-colors text-sm font-medium whitespace-nowrap">
+                  {t('clients.addClient')}
+                </button>
+              </form>
+            )}
           </div>
         </div>
 

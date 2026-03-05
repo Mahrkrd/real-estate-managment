@@ -33,7 +33,7 @@ import {
 
 export default function SalesArchivePage() {
   const router = useRouter()
-  const { user } = useAuthStore()
+  const { user, can } = useAuthStore()
   const { t } = useLanguageStore()
   const { getArchivedProperties, restoreProperty, fetchArchivedProperties } = usePropertyStore()
 
@@ -388,7 +388,7 @@ export default function SalesArchivePage() {
             )}
 
             {/* Actions */}
-            {propData.addedBy === user?.id && user?.role !== 'super_admin' && (
+            {propData.addedBy === user?.id && user?.role !== 'super_admin' && can('restore_listings') && (
               <button
                 onClick={() => handleRestoreClick(propData.id)}
                 className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-primary text-white rounded-xl hover:bg-primary-700 transition-colors font-medium text-sm"
@@ -491,7 +491,7 @@ export default function SalesArchivePage() {
         </div>
 
         {/* Actions */}
-        {propData.addedBy === user?.id && user?.role !== 'super_admin' && (
+        {propData.addedBy === user?.id && user?.role !== 'super_admin' && can('restore_listings') && (
           <button
             onClick={() => handleRestoreClick(propData.id)}
             className="self-center px-4 py-2 bg-primary/10 text-primary rounded-lg hover:bg-primary/20 transition-colors text-sm font-medium flex items-center gap-1.5"

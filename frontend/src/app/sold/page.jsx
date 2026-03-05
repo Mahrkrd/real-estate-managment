@@ -25,7 +25,7 @@ import {
 
 export default function SoldPage() {
   const router = useRouter()
-  const { user } = useAuthStore()
+  const { user, can } = useAuthStore()
   const { t } = useLanguageStore()
   const { getProperties, getSoldData, isSold, archiveProperty, fetchProperties } = usePropertyStore()
   const [soldProperties, setSoldProperties] = useState([])
@@ -275,7 +275,7 @@ export default function SoldPage() {
             </div>
 
             {/* Archive Button */}
-            {(user?.role === 'super_admin' || property.addedBy === user?.id) && (
+            {(user?.role === 'super_admin' || property.addedBy === user?.id) && can('create_contracts') && (
               <button
                 onClick={() => handleArchiveClick(property.id)}
                 className="w-full px-4 py-2 bg-purple-600 text-white rounded-xl hover:bg-purple-700 transition-colors flex items-center justify-center space-x-2 touch-manipulation"
@@ -353,7 +353,7 @@ export default function SoldPage() {
             )}
 
             {/* Archive Button */}
-            {(user?.role === 'super_admin' || property.addedBy === user?.id) && (
+            {(user?.role === 'super_admin' || property.addedBy === user?.id) && can('create_contracts') && (
               <button
                 onClick={() => handleArchiveClick(property.id)}
                 className="mt-3 w-full px-4 py-2 bg-purple-600 text-white rounded-xl hover:bg-purple-700 transition-colors flex items-center justify-center space-x-2 touch-manipulation"

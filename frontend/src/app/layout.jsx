@@ -71,7 +71,19 @@ export default function RootLayout({ children }) {
       '/archive': 'archive',
       '/contracts-archive': 'contracts',
       '/contracts': 'contracts',
-      '/favorites': 'favorites'
+      '/favorites': 'favorites',
+      '/sold': 'archive', // sold page is under archive permission
+      '/trash': 'trash',  // trash page is its own permission
+    }
+
+    // Super-admin-only routes — redirect non-super_admin users
+    if (pathname.startsWith('/super-admin') || pathname.startsWith('/admins')) {
+      if (user.role !== 'super_admin') {
+        router.push('/dashboard')
+        return
+      }
+      // Super-admin has access, allow through
+      return
     }
 
     const permissionKey = Object.keys(pathMap).find(p => pathname.startsWith(p))

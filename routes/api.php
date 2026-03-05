@@ -37,19 +37,23 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('clients/{id}', [ClientController::class, 'update'])->middleware('permission:actions,edit_contracts');
     Route::delete('clients/{id}', [ClientController::class, 'destroy'])->middleware('permission:actions,delete_contracts');
 
-    // Listings — read always allowed; destructive actions gated
+    // Listings — read always allowed; write actions gated by permission
     Route::get('listings', [ListingController::class, 'index']);
     Route::get('listings/{id}', [ListingController::class, 'show']);
-    Route::post('listings', [ListingController::class, 'store']);
-    Route::put('listings/{id}', [ListingController::class, 'update']);
+    Route::post('listings', [ListingController::class, 'store'])->middleware('permission:actions,create_listings');
+    Route::put('listings/{id}', [ListingController::class, 'update'])->middleware('permission:actions,edit_listings');
     Route::delete('listings/{id}', [ListingController::class, 'destroy'])->middleware('permission:actions,delete_listings');
     Route::get('listings/{id}/apartments', [ListingController::class, 'getApartments']);
-    Route::post('listings/{id}/apartments', [ListingController::class, 'addApartment']);
+    Route::post('listings/{id}/apartments', [ListingController::class, 'addApartment'])->middleware('permission:actions,create_listings');
     Route::delete('listings/{id}/apartments/{aptId}', [ListingController::class, 'removeApartment'])->middleware('permission:actions,delete_listings');
 
-    // Buildings
-    Route::apiResource('buildings', BuildingController::class);
-    Route::post('buildings/{id}/listings', [BuildingController::class, 'addListing']);
+    // Buildings — read always allowed; write actions gated by listing permissions
+    Route::get('buildings', [BuildingController::class, 'index']);
+    Route::get('buildings/{id}', [BuildingController::class, 'show']);
+    Route::post('buildings', [BuildingController::class, 'store'])->middleware('permission:actions,create_listings');
+    Route::put('buildings/{id}', [BuildingController::class, 'update'])->middleware('permission:actions,edit_listings');
+    Route::delete('buildings/{id}', [BuildingController::class, 'destroy'])->middleware('permission:actions,delete_listings');
+    Route::post('buildings/{id}/listings', [BuildingController::class, 'addListing'])->middleware('permission:actions,create_listings');
 
     // Contracts — granular permission gates on all write actions
     Route::get('contracts/summary', [ContractController::class, 'summary']);
@@ -60,10 +64,22 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('contracts/{id}/hide', [ContractController::class, 'hide'])->middleware('permission:actions,hide_contracts');
     Route::delete('contracts/{id}', [ContractController::class, 'destroy'])->middleware('permission:actions,delete_contracts');
 
-    Route::apiResource('land-contracts', LandContractController::class);
-    Route::apiResource('finance-contracts', FinanceContractController::class);
+    // Land Contracts — read allowed; write actions tied to contract permissions
+    Route::get('land-contracts', [LandContractController::class, 'index']);
+    Route::get('land-contracts/{id}', [LandContractController::class, 'show']);
+    Route::post('land-contracts', [LandContractController::class, 'store'])->middleware('permission:actions,create_contracts');
+    Route::put('land-contracts/{id}', [LandContractController::class, 'update'])->middleware('permission:actions,edit_contracts');
+    Route::delete('land-contracts/{id}', [LandContractController::class, 'destroy'])->middleware('permission:actions,delete_contracts');
+
+    // Finance Contracts — read allowed; write actions tied to contract permissions
+    Route::get('finance-contracts', [FinanceContractController::class, 'index']);
+    Route::get('finance-contracts/{id}', [FinanceContractController::class, 'show']);
+    Route::post('finance-contracts', [FinanceContractController::class, 'store'])->middleware('permission:actions,create_contracts');
+    Route::put('finance-contracts/{id}', [FinanceContractController::class, 'update'])->middleware('permission:actions,edit_contracts');
+    Route::delete('finance-contracts/{id}', [FinanceContractController::class, 'destroy'])->middleware('permission:actions,delete_contracts');
+
     Route::apiResource('languages', LanguageController::class);
-    Route::apiResource('permissions', PermissionController::class);
+    Route::apiResource('permissions', PermissionController::class)->middleware('role:super_admin');
 
     Route::get('map/listings', [MapController::class, 'index']);
 

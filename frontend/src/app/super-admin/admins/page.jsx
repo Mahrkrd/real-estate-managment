@@ -46,7 +46,7 @@ export default function SuperAdminAdminsPage() {
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '', systemLanguage: 'en', contractLanguage: 'en', accountPlan: 'yearly' })
   const [permissions, setPermissions] = useState({
     pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true, favorites: true },
-    actions: { create_contracts: true, edit_contracts: true, hide_contracts: true, delete_listings: false, view_only: false },
+    actions: { create_listings: true, edit_listings: true, delete_listings: false, create_contracts: true, edit_contracts: true, hide_contracts: true, delete_contracts: true, restore_listings: true, view_only: false },
     systemLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true },
     contractLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true }
   })

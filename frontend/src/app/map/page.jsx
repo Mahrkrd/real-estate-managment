@@ -478,7 +478,7 @@ function CityBadge({ city, landCount, onCityClick }) {
 export default function MapPage() {
   const searchParams = useSearchParams()
   const router = useRouter()
-  const { user } = useAuthStore()
+  const { user, can } = useAuthStore()
   const { t } = useLanguageStore()
   const { fetchProperties, properties: storeProperties, getProperties, addProperty, setSelectedProperty, selectedProperty, toggleFavorite, isFavorite, archiveProperty, getArchiveHistory, getCityLandStats, getLandsByCity, addApartment, removeApartment, updateProperty } = usePropertyStore()
   const { getAdminById } = useAdminStore()
@@ -1265,7 +1265,7 @@ export default function MapPage() {
             onLocate={handleLocate}
             onAddMarker={handleToggleAddMode}
             isAddMode={isAddMode}
-            canAdd={user?.role === 'admin'}
+            canAdd={can('create_listings') && !can('view_only')}
           />
 
           {/* Marker List Toggle Button (Super Admin Only) */}
