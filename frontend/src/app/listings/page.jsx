@@ -74,6 +74,7 @@ export default function ListingsPage() {
       search: searchTerm,
       type: filters.type === 'all' ? undefined : filters.type,
       status: filters.status === 'all' ? undefined : filters.status,
+      listing_status: 'available',
     }
 
     // Price range logic
@@ -90,7 +91,7 @@ export default function ListingsPage() {
     try {
       const result = await usePropertyStore.getState().fetchPaginatedProperties(params)
       setTotalItems(result.total)
-      setFilteredProperties(storeProperties) // Properties are updated in store by fetchPaginatedProperties
+      setFilteredProperties(result.data) // Use returned data directly, not stale hook state
     } catch (error) {
       console.error('Failed to fetch properties:', error)
     }
@@ -100,10 +101,9 @@ export default function ListingsPage() {
     fetchData()
   }, [user, currentPage, itemsPerPage, searchTerm, filters])
 
-  // Sync with store when it updates internally (e.g. after edit/delete)
-  useEffect(() => {
-    setFilteredProperties(storeProperties)
-  }, [storeProperties])
+  // NOTE: We intentionally do NOT sync with storeProperties here because storeProperties
+  // may contain ALL properties (including archived/rented) from other fetch operations.
+  // The filteredProperties are managed exclusively by fetchData() above.
 
   // Map admin names for Super Admin view
   useEffect(() => {
@@ -918,35 +918,15 @@ export default function ListingsPage() {
           </div>
         )}
 
-        {/* Pagination & Limit Selector */}
+        {/* Pagination */}
         {totalItems > 0 && (
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
-            <div className="flex items-center gap-3">
-              <span className="text-sm text-gray-500 font-medium">Results per page:</span>
-              <select
-                value={itemsPerPage === 10000 ? -1 : itemsPerPage}
-                onChange={(e) => {
-                  const val = parseInt(e.target.value)
-                  setItemsPerPage(val === -1 ? 10000 : val)
-                  setCurrentPage(1)
-                }}
-                className="bg-gray-50 border border-gray-200 text-gray-900 text-sm rounded-lg focus:ring-primary focus:border-primary block p-2 transition-all outline-none"
-              >
-                <option value={16}>16</option>
-                <option value={32}>32</option>
-                <option value={64}>64</option>
-                <option value={-1}>No Limit</option>
-              </select>
-            </div>
-
-            <div className="flex-1 w-full sm:w-auto">
-              <Pagination
-                currentPage={currentPage}
-                totalItems={totalItems}
-                itemsPerPage={itemsPerPage}
-                onPageChange={setCurrentPage}
-              />
-            </div>
+          <div className="mt-8">
+            <Pagination
+              currentPage={currentPage}
+              totalItems={totalItems}
+              itemsPerPage={itemsPerPage}
+              onPageChange={setCurrentPage}
+            />
           </div>
         )}
       </div>

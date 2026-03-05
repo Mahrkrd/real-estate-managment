@@ -145,6 +145,7 @@ const normalizeProperty = (item) => {
 
 export const usePropertyStore = create((set, get) => ({
   properties: [],
+  archivedProperties: [],
   isLoading: false,
   error: null,
   selectedProperty: null,
@@ -176,6 +177,7 @@ export const usePropertyStore = create((set, get) => ({
       const normalizedData = (body.data || []).map(normalizeProperty);
       set({ properties: normalizedData, isLoading: false });
       return {
+        data: normalizedData,
         total: body.total || 0,
         perPage: body.per_page || params.per_page,
         currentPage: body.current_page || 1,
@@ -184,6 +186,26 @@ export const usePropertyStore = create((set, get) => ({
     } catch (error) {
       set({ error: error.message, isLoading: false });
       throw error;
+    }
+  },
+
+  fetchArchivedProperties: async (params = {}) => {
+    // Fetches only archived and rented listings for the archive page.
+    // We make two separate calls and merge them.
+    set({ isLoading: true });
+    try {
+      const [archivedItems, rentedItems] = await Promise.all([
+        get()._fetchAllPages('/listings', { ...params, listing_status: 'archived' }),
+        get()._fetchAllPages('/listings', { ...params, listing_status: 'rented' }),
+      ]);
+      const allArchived = [...archivedItems, ...rentedItems];
+      const normalizedData = allArchived.map(normalizeProperty);
+      // Store archived separately so it doesn't pollute the main properties list
+      set({ archivedProperties: normalizedData, isLoading: false });
+      return normalizedData;
+    } catch (error) {
+      set({ error: error.message, isLoading: false });
+      return [];
     }
   },
 

@@ -6,44 +6,42 @@ import dynamic from 'next/dynamic'
 import { useAuthStore } from '../../../../lib/auth'
 import { useAdminStore, usePropertyStore, useLanguageStore, useContractStore } from '../../../../lib/data'
 import {
-  ArrowLeft,
-  User,
-  Map,
-  Building,
-  Heart,
-  Archive,
+  Layers,
   AlertCircle,
-  MapPin,
-  DollarSign,
-  ChevronDown,
-  ChevronUp,
-  Grid,
-  List,
-  Calendar,
-  ZoomIn,
-  ZoomOut,
-  Navigation,
-  Phone,
-  FileText,
-  Building2,
-  Eye,
-  Maximize2,
   ChevronLeft,
   ChevronRight,
+  Maximize2,
+  MapPin,
   Bed,
   Bath,
   Square,
+  Map,
+  User,
   ShoppingBag,
   TrendingUp,
-  RotateCcw,
+  Phone,
   Clock,
-  X,
+  ChevronDown,
+  ChevronUp,
+  Building,
+  ArrowLeft,
   Edit2,
+  Archive,
+  Heart,
+  FileText,
+  X,
+  Layout,
   Shield,
   Globe,
-  Layout,
-  Layers
+  Building2,
+  Eye,
+  DollarSign,
+  ArrowRight,
+  Calendar,
+  Grid,
+  List
 } from 'lucide-react'
+import Pagination from '../../../../components/Pagination'
 
 // Dynamically import map components to avoid SSR issues
 const MapContainer = dynamic(
@@ -81,6 +79,10 @@ export default function AdminProfilePage() {
   const [favorites, setFavorites] = useState([])
   const [adminContracts, setAdminContracts] = useState([])
   const [mapMarkers, setMapMarkers] = useState([])
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 9
   const [expandedArchive, setExpandedArchive] = useState(null)
   const [loading, setLoading] = useState(true)
   const [dataReady, setDataReady] = useState(false)
@@ -236,6 +238,11 @@ export default function AdminProfilePage() {
       setActiveTab(tab)
     }
   }, [])
+
+  // Reset page when tab changes
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [activeTab])
 
   // Fetch all data on mount to ensure stores are populated
   useEffect(() => {
@@ -844,19 +851,30 @@ export default function AdminProfilePage() {
                     </div>
                   </div>
 
+
                   {viewMode === 'grid' ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                      {listings.map(property => (
+                      {listings.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map(property => (
                         <PropertyCard key={property.id} property={property} />
                       ))}
                     </div>
                   ) : (
                     <div className="space-y-4">
-                      {listings.map(property => (
+                      {listings.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map(property => (
                         <PropertyListItem key={property.id} property={property} />
                       ))}
                     </div>
                   )}
+
+                  {/* Bottom Pagination */}
+                  <div className="mt-8">
+                    <Pagination
+                      currentPage={currentPage}
+                      totalItems={listings.length}
+                      itemsPerPage={itemsPerPage}
+                      onPageChange={setCurrentPage}
+                    />
+                  </div>
                 </>
               )}
             </div>
@@ -875,10 +893,22 @@ export default function AdminProfilePage() {
                   <p className="text-sm text-gray-600 mb-4">
                     {favorites.length} favorite listing{favorites.length !== 1 ? 's' : ''}
                   </p>
+
+
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {favorites.map(property => (
+                    {favorites.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map(property => (
                       <PropertyCard key={property.id} property={property} />
                     ))}
+                  </div>
+
+                  {/* Bottom Pagination */}
+                  <div className="mt-8">
+                    <Pagination
+                      currentPage={currentPage}
+                      totalItems={favorites.length}
+                      itemsPerPage={itemsPerPage}
+                      onPageChange={setCurrentPage}
+                    />
                   </div>
                 </>
               )}
@@ -898,8 +928,10 @@ export default function AdminProfilePage() {
                   <p className="text-sm text-gray-600 mb-4">
                     {adminContracts.length} contract{adminContracts.length !== 1 ? 's' : ''} issued
                   </p>
+
+
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {adminContracts.map(contract => (
+                    {adminContracts.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map(contract => (
                       <div key={contract.id}
                         className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow">
                         {/* Card Header */}
@@ -984,6 +1016,16 @@ export default function AdminProfilePage() {
                       </div>
                     ))}
                   </div>
+
+                  {/* Bottom Pagination */}
+                  <div className="mt-8">
+                    <Pagination
+                      currentPage={currentPage}
+                      totalItems={adminContracts.length}
+                      itemsPerPage={itemsPerPage}
+                      onPageChange={setCurrentPage}
+                    />
+                  </div>
                 </>
               )}
             </div>
@@ -1002,10 +1044,22 @@ export default function AdminProfilePage() {
                   <p className="text-sm text-gray-600 mb-4">
                     {archived.length} archived listing{archived.length !== 1 ? 's' : ''}
                   </p>
+
+
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {archived.map(item => (
+                    {archived.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map(item => (
                       <ArchivedPropertyCard key={item.propertyId} item={item} />
                     ))}
+                  </div>
+
+                  {/* Bottom Pagination */}
+                  <div className="mt-8">
+                    <Pagination
+                      currentPage={currentPage}
+                      totalItems={archived.length}
+                      itemsPerPage={itemsPerPage}
+                      onPageChange={setCurrentPage}
+                    />
                   </div>
                 </>
               )}

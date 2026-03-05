@@ -35,7 +35,7 @@ export default function SalesArchivePage() {
   const router = useRouter()
   const { user } = useAuthStore()
   const { t } = useLanguageStore()
-  const { getArchivedProperties, restoreProperty, fetchProperties } = usePropertyStore()
+  const { getArchivedProperties, restoreProperty, fetchArchivedProperties } = usePropertyStore()
 
   // ... state ...
   const [archivedProperties, setArchivedProperties] = useState([])
@@ -65,9 +65,19 @@ export default function SalesArchivePage() {
 
   useEffect(() => {
     if (user) {
-      // Fetch fresh properties from database first
-      fetchProperties().then(() => {
-        const archived = getArchivedProperties(user)
+      // Fetch only archived+rented listings directly from backend
+      fetchArchivedProperties().then((data) => {
+        const archived = (data || []).map(p => ({
+          propertyId: p.id,
+          propertyData: p,
+          ownerHistory: (p.salesHistory || []).map(sale => ({
+            ownerName: sale.owner_name,
+            ownerPhone: sale.owner_phone,
+            soldPrice: sale.sold_price,
+            soldDate: sale.sold_date
+          })),
+          restored: false
+        }))
         setArchivedProperties(archived)
         setFilteredProperties(archived)
 
@@ -86,7 +96,7 @@ export default function SalesArchivePage() {
         })
       })
     }
-  }, [user, fetchProperties, getArchivedProperties])
+  }, [user, fetchArchivedProperties])
 
   // Search filter
   useEffect(() => {
@@ -145,11 +155,11 @@ export default function SalesArchivePage() {
     setShowRestoreModal(true)
   }
 
-  const handleRestoreSubmit = () => {
+  const handleRestoreSubmit = async () => {
     if (user?.role === 'super_admin') return
 
     if (restorePropertyId && restoreData.price && restoreData.ownerName && restoreData.ownerPhone) {
-      restoreProperty(
+      await restoreProperty(
         restorePropertyId,
         restoreData.price,
         restoreData.ownerName,
@@ -158,7 +168,19 @@ export default function SalesArchivePage() {
       setShowRestoreModal(false)
       setRestorePropertyId(null)
       setRestoreData({ price: '', ownerName: '', ownerPhone: '' })
-      const archived = getArchivedProperties(user)
+      // Re-fetch archived from backend
+      const data = await fetchArchivedProperties()
+      const archived = (data || []).map(p => ({
+        propertyId: p.id,
+        propertyData: p,
+        ownerHistory: (p.salesHistory || []).map(sale => ({
+          ownerName: sale.owner_name,
+          ownerPhone: sale.owner_phone,
+          soldPrice: sale.sold_price,
+          soldDate: sale.sold_date
+        })),
+        restored: false
+      }))
       setArchivedProperties(archived)
       setFilteredProperties(archived)
     }
@@ -604,38 +626,43 @@ export default function SalesArchivePage() {
               {t('archive.noSalesDesc')}
             </p>
           </div>
-        ) : viewMode === 'grid' ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {(() => {
-              const indexOfLastItem = currentPage * itemsPerPage
-              const indexOfFirstItem = indexOfLastItem - itemsPerPage
-              const paginatedProperties = filteredProperties.slice(indexOfFirstItem, indexOfLastItem)
-              return paginatedProperties.map(item => (
-                <PropertyCard key={item.propertyId} item={item} />
-              ))
-            })()}
-          </div>
         ) : (
-          <div className="space-y-4">
-            {(() => {
-              const indexOfLastItem = currentPage * itemsPerPage
-              const indexOfFirstItem = indexOfLastItem - itemsPerPage
-              const paginatedProperties = filteredProperties.slice(indexOfFirstItem, indexOfLastItem)
-              return paginatedProperties.map(item => (
-                <PropertyListItem key={item.propertyId} item={item} />
-              ))
-            })()}
-          </div>
-        )}
+          <>
 
-        {/* Pagination */}
-        {filteredProperties.length > 0 && (
-          <Pagination
-            currentPage={currentPage}
-            totalItems={filteredProperties.length}
-            itemsPerPage={itemsPerPage}
-            onPageChange={setCurrentPage}
-          />
+            {viewMode === 'grid' ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {(() => {
+                  const indexOfLastItem = currentPage * itemsPerPage
+                  const indexOfFirstItem = indexOfLastItem - itemsPerPage
+                  const paginatedProperties = filteredProperties.slice(indexOfFirstItem, indexOfLastItem)
+                  return paginatedProperties.map(item => (
+                    <PropertyCard key={item.propertyId} item={item} />
+                  ))
+                })()}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {(() => {
+                  const indexOfLastItem = currentPage * itemsPerPage
+                  const indexOfFirstItem = indexOfLastItem - itemsPerPage
+                  const paginatedProperties = filteredProperties.slice(indexOfFirstItem, indexOfLastItem)
+                  return paginatedProperties.map(item => (
+                    <PropertyListItem key={item.propertyId} item={item} />
+                  ))
+                })()}
+              </div>
+            )}
+
+            {/* Pagination */}
+            {filteredProperties.length > 0 && (
+              <Pagination
+                currentPage={currentPage}
+                totalItems={filteredProperties.length}
+                itemsPerPage={itemsPerPage}
+                onPageChange={setCurrentPage}
+              />
+            )}
+          </>
         )}
       </div>
 

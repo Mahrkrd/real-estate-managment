@@ -6,6 +6,7 @@ import {
   X, Eye, Download, Printer, FileText, User, Calendar,
   DollarSign, Building2
 } from 'lucide-react'
+import Pagination from './Pagination'
 
 export default function ClientContractsList({ clientId }) {
   const router = useRouter()
@@ -20,6 +21,10 @@ export default function ClientContractsList({ clientId }) {
   const [selectedContract, setSelectedContract] = useState(null)
   const [showContractPreview, setShowContractPreview] = useState(null)
   const contractPreviewRef = useRef(null)
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 8
 
   // Ensure data is loaded when navigating directly to this page
   useEffect(() => {
@@ -115,6 +120,16 @@ export default function ClientContractsList({ clientId }) {
       ? contracts.filter(c => c.type !== 'rent')
       : contracts
 
+  // Reset page when filter changes
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [typeTab])
+
+  const paginatedContracts = visibleContracts.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  )
+
   return (
     <div className="p-6 max-w-6xl mx-auto">
       <div className="bg-white rounded-2xl shadow p-6 mb-6">
@@ -145,6 +160,7 @@ export default function ClientContractsList({ clientId }) {
         </div>
       </div>
 
+
       <div className="bg-white rounded-2xl shadow overflow-auto">
         <table className="w-full text-left table-auto">
           <thead>
@@ -159,7 +175,7 @@ export default function ClientContractsList({ clientId }) {
             </tr>
           </thead>
           <tbody>
-            {visibleContracts.map(ct => (
+            {paginatedContracts.map(ct => (
               <tr key={ct.id} className={`border-b transition-colors ${ct.type === 'rent' ? 'hover:bg-blue-50/40' : 'hover:bg-emerald-50/30'}`}>
                 <td className="p-3 align-top">
                   <span className={`font-mono text-sm px-2 py-0.5 rounded ${ct.type === 'rent' ? 'bg-blue-50 text-blue-800' : 'bg-emerald-50 text-emerald-800'}`}>
@@ -207,6 +223,15 @@ export default function ClientContractsList({ clientId }) {
             )}
           </tbody>
         </table>
+      </div>
+
+      <div className="mt-8">
+        <Pagination
+          currentPage={currentPage}
+          totalItems={visibleContracts.length}
+          itemsPerPage={itemsPerPage}
+          onPageChange={setCurrentPage}
+        />
       </div>
 
       {/* ─── Contract Details Modal (matches Contract Archive page exactly) ─── */}

@@ -504,10 +504,6 @@ export default function FavoritesPage() {
           </div>
         ) : (
           <div className="space-y-6">
-            {/* Results count */}
-            <div className="text-sm text-gray-600">
-              Showing {filteredProperties.length} of {favoriteProperties.length} properties
-            </div>
 
             {/* Grid View */}
             {viewMode === 'grid' && (
@@ -536,7 +532,7 @@ export default function FavoritesPage() {
                 })()}
               </div>
             )}
-            
+
             {/* Pagination */}
             {filteredProperties.length > 0 && (
               <Pagination
@@ -736,11 +732,10 @@ export default function FavoritesPage() {
                           <div className="flex items-center justify-between mb-2">
                             <h3 className="font-bold text-lg text-gray-900">{apt.title}</h3>
                             <div className="flex gap-1">
-                              <span className={`text-xs font-medium px-2 py-1 rounded-full ${
-                                apt.status === 'Sale' ? 'bg-orange-100 text-orange-700' :
+                              <span className={`text-xs font-medium px-2 py-1 rounded-full ${apt.status === 'Sale' ? 'bg-orange-100 text-orange-700' :
                                 apt.status === 'Rent' ? 'bg-blue-100 text-blue-700' :
-                                'bg-green-100 text-green-700'
-                              }`}>
+                                  'bg-green-100 text-green-700'
+                                }`}>
                                 {apt.status}
                               </span>
                               {isArchived && (

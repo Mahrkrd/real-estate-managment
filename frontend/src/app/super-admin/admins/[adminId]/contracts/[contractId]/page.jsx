@@ -27,7 +27,7 @@ export default function AdminContractViewPage() {
     const { getAdminById, fetchAdmins } = useAdminStore()
     const { getContractById, fetchContracts } = useContractStore()
     const { fetchProperties } = usePropertyStore()
-    const { t } = useLanguageStore()
+    const { t, language } = useLanguageStore()
 
     const [admin, setAdmin] = useState(null)
     const [contract, setContract] = useState(null)

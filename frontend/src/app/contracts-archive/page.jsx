@@ -712,6 +712,7 @@ export default function ContractsArchivePage() {
                     )}
                 </div>
 
+
                 {/* Results */}
                 {filteredContracts.length === 0 ? (
                     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-12 text-center">

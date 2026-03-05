@@ -34,14 +34,13 @@ class ListingController extends Controller
         } elseif ($request->filled('building_id')) {
             $query->where('building_id', $request->building_id);
         } else {
-            // Default: show top-level or contracting/archived stuff in main list
-            $hasSpecificFilters = $request->filled('type') || $request->filled('search') || $request->filled('min_price') || $request->filled('max_price') || $request->filled('status');
-            
-            if (!$hasSpecificFilters) {
-                $query->where(function($q) {
-                    $q->whereNull('parent_listing_id')
-                      ->orWhereIn('listing_status', ['archived', 'rented']);
-                });
+            // Always show only top-level (non-child) listings in the main list
+            $query->whereNull('parent_listing_id');
+
+            // If listing_status is NOT explicitly provided, default to hiding archived/rented
+            // (they belong in the archive page, not the main listings/map)
+            if (!$request->filled('listing_status')) {
+                $query->whereNotIn('listing_status', ['archived', 'rented']);
             }
         }
 

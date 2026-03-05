@@ -13,22 +13,21 @@ import { useAuthStore } from '../../../lib/auth'
 import { useAdminStore, usePropertyStore } from '../../../lib/data'
 import {
   Users,
-  Mail,
-  Building,
-  ArrowRight,
+  AlertTriangle,
   AlertCircle,
+  PauseCircle,
+  Mail,
+  Clock,
+  Timer,
+  PlayCircle,
+  ArrowUpCircle,
+  ArrowRight,
+  Layout,
   Shield,
   Globe,
-  Layout,
-  Layers,
-  FileText,
-  Clock,
-  PlayCircle,
-  PauseCircle,
-  ArrowUpCircle,
-  Timer,
-  AlertTriangle
+  FileText
 } from 'lucide-react'
+import Pagination from '../../../components/Pagination'
 
 export default function SuperAdminAdminsPage() {
   const router = useRouter()
@@ -38,6 +37,10 @@ export default function SuperAdminAdminsPage() {
   const [admins, setAdmins] = useState([])
   const [adminStats, setAdminStats] = useState({})
   const [loading, setLoading] = useState(true)
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 9
 
   // Form state for creating admin
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '', systemLanguage: 'en', contractLanguage: 'en', accountPlan: 'yearly' })
@@ -111,6 +114,11 @@ export default function SuperAdminAdminsPage() {
       setLoading(false)
     }
   }, [user, storeAdmins, storeProperties, getAdmins, getProperties, getArchivedProperties, router])
+
+  const paginatedAdmins = admins.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  )
 
   const handleCreateAdmin = async (e) => {
     e.preventDefault()
@@ -192,164 +200,176 @@ export default function SuperAdminAdminsPage() {
           <p className="text-gray-600">There are no admin accounts in the system.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {admins.map((admin, idx) => {
-            const stats = adminStats[admin.id] || { listingsCount: 0, archivedCount: 0 }
-            const userNumber = getUserNumber(idx);
-            const daysLeft = admin.days_remaining != null ? Number(admin.days_remaining) : null
-            const isExpired = !!admin.is_expired
-            const isSuspended = !!admin.is_suspended || admin.status === 'suspended'
-            const isWarning = daysLeft !== null && daysLeft <= 30 && daysLeft > 0
-            const planLabel = admin.account_plan === 'trial' ? '10-Day Trial' : '1-Year Plan'
+        <>
 
-            return (
-              <div key={admin.id} className={`bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden group ${isExpired ? 'ring-2 ring-red-300' : isSuspended ? 'ring-2 ring-orange-300' : isWarning ? 'ring-2 ring-yellow-300' : ''}`}>
-                {/* Expiry / Warning Banner */}
-                {isExpired && !isSuspended && (
-                  <div className="bg-red-500 text-white text-xs font-bold px-4 py-2 flex items-center gap-2">
-                    <AlertCircle size={14} />
-                    Plan Expired — Account Inactive
-                  </div>
-                )}
-                {isSuspended && (
-                  <div className="bg-orange-500 text-white text-xs font-bold px-4 py-2 flex items-center gap-2">
-                    <PauseCircle size={14} />
-                    Account Suspended
-                  </div>
-                )}
-                {isWarning && !isExpired && !isSuspended && (
-                  <div className="bg-yellow-400 text-yellow-900 text-xs font-bold px-4 py-2 flex items-center gap-2">
-                    <AlertTriangle size={14} />
-                    {daysLeft} days remaining — Contact admin for renewal
-                  </div>
-                )}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {paginatedAdmins.map((admin, idx) => {
+              const stats = adminStats[admin.id] || { listingsCount: 0, archivedCount: 0 }
+              const userNumber = getUserNumber(idx + (currentPage - 1) * itemsPerPage);
+              const daysLeft = admin.days_remaining != null ? Number(admin.days_remaining) : null
+              const isExpired = !!admin.is_expired
+              const isSuspended = !!admin.is_suspended || admin.status === 'suspended'
+              const isWarning = daysLeft !== null && daysLeft <= 30 && daysLeft > 0
+              const planLabel = admin.account_plan === 'trial' ? '10-Day Trial' : '1-Year Plan'
 
-                <div className="p-6">
-                  {/* Admin Header */}
-                  <div className="flex items-start justify-between mb-4">
-                    <div>
-                      <h3 className="text-lg font-bold text-text mb-1">{admin.name}</h3>
-                      <div className="flex items-center space-x-2 text-sm text-gray-600 mb-2">
-                        <Mail size={14} />
-                        <span>{admin.email}</span>
-                        <span className="ml-2 px-2 py-0.5 bg-primary/10 text-primary font-bold rounded text-[10px]">{userNumber}</span>
-                      </div>
-                      <div className="flex flex-wrap gap-1 mt-2">
-                        {admin.permissions?.actions?.view_only && (
-                          <span className="px-2 py-0.5 bg-amber-100 text-amber-700 text-[10px] rounded-full font-bold uppercase">View Only</span>
-                        )}
-                        <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] rounded-full font-bold uppercase">{(admin.role || 'admin').replace('_', ' ')}</span>
-                        <span className={`px-2 py-0.5 text-[10px] rounded-full font-bold uppercase ${admin.account_plan === 'trial' ? 'bg-purple-100 text-purple-700' : 'bg-teal-100 text-teal-700'}`}>
-                          {planLabel}
-                        </span>
-                      </div>
+              return (
+                <div key={admin.id} className={`bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden group ${isExpired ? 'ring-2 ring-red-300' : isSuspended ? 'ring-2 ring-orange-300' : isWarning ? 'ring-2 ring-yellow-300' : ''}`}>
+                  {/* Expiry / Warning Banner */}
+                  {isExpired && !isSuspended && (
+                    <div className="bg-red-500 text-white text-xs font-bold px-4 py-2 flex items-center gap-2">
+                      <AlertCircle size={14} />
+                      Plan Expired — Account Inactive
                     </div>
-                    <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                      isSuspended ? 'bg-orange-100 text-orange-700' :
-                      isExpired ? 'bg-red-100 text-red-700' :
-                      admin.status === 'active' ? 'bg-green-100 text-green-700' :
-                      'bg-gray-100 text-gray-600'
-                    }`}>
-                      {isSuspended ? 'Suspended' : isExpired ? 'Expired' : admin.status === 'active' ? 'Active' : 'Inactive'}
-                    </span>
-                  </div>
+                  )}
+                  {isSuspended && (
+                    <div className="bg-orange-500 text-white text-xs font-bold px-4 py-2 flex items-center gap-2">
+                      <PauseCircle size={14} />
+                      Account Suspended
+                    </div>
+                  )}
+                  {isWarning && !isExpired && !isSuspended && (
+                    <div className="bg-yellow-400 text-yellow-900 text-xs font-bold px-4 py-2 flex items-center gap-2">
+                      <AlertTriangle size={14} />
+                      {daysLeft} days remaining — Contact admin for renewal
+                    </div>
+                  )}
 
-                  {/* Plan Info */}
-                  {admin.role !== 'super_admin' && (
-                    <div className="bg-gray-50 rounded-xl p-3 mb-4 space-y-1.5">
-                      <div className="flex justify-between items-center text-xs">
-                        <span className="text-gray-500 flex items-center gap-1"><Clock size={12} /> Plan Started</span>
-                        <span className="font-semibold text-gray-700">{admin.plan_started_at ? new Date(admin.plan_started_at).toLocaleDateString() : '—'}</span>
-                      </div>
-                      <div className="flex justify-between items-center text-xs">
-                        <span className="text-gray-500 flex items-center gap-1"><Timer size={12} /> Expires</span>
-                        <span className={`font-semibold ${isExpired ? 'text-red-600' : isWarning ? 'text-yellow-600' : 'text-gray-700'}`}>
-                          {admin.plan_expires_at ? new Date(admin.plan_expires_at).toLocaleDateString() : '—'}
-                        </span>
-                      </div>
-                      {daysLeft !== null && !isExpired && (
-                        <div className="flex justify-between items-center text-xs">
-                          <span className="text-gray-500">Days Left</span>
-                          <span className={`font-bold ${daysLeft <= 30 ? 'text-yellow-600' : 'text-green-600'}`}>{daysLeft} days</span>
+                  <div className="p-6">
+                    {/* Admin Header */}
+                    <div className="flex items-start justify-between mb-4">
+                      <div>
+                        <h3 className="text-lg font-bold text-text mb-1">{admin.name}</h3>
+                        <div className="flex items-center space-x-2 text-sm text-gray-600 mb-2">
+                          <Mail size={14} />
+                          <span>{admin.email}</span>
+                          <span className="ml-2 px-2 py-0.5 bg-primary/10 text-primary font-bold rounded text-[10px]">{userNumber}</span>
                         </div>
-                      )}
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {admin.permissions?.actions?.view_only && (
+                            <span className="px-2 py-0.5 bg-amber-100 text-amber-700 text-[10px] rounded-full font-bold uppercase">View Only</span>
+                          )}
+                          <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] rounded-full font-bold uppercase">{(admin.role || 'admin').replace('_', ' ')}</span>
+                          <span className={`px-2 py-0.5 text-[10px] rounded-full font-bold uppercase ${admin.account_plan === 'trial' ? 'bg-purple-100 text-purple-700' : 'bg-teal-100 text-teal-700'}`}>
+                            {planLabel}
+                          </span>
+                        </div>
+                      </div>
+                      <span className={`px-3 py-1 rounded-full text-xs font-semibold ${isSuspended ? 'bg-orange-100 text-orange-700' :
+                        isExpired ? 'bg-red-100 text-red-700' :
+                          admin.status === 'active' ? 'bg-green-100 text-green-700' :
+                            'bg-gray-100 text-gray-600'
+                        }`}>
+                        {isSuspended ? 'Suspended' : isExpired ? 'Expired' : admin.status === 'active' ? 'Active' : 'Inactive'}
+                      </span>
                     </div>
-                  )}
 
-                  {/* Stats */}
-                  <div className="space-y-2 mb-4 pb-4 border-b">
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-gray-600 text-xs">Active Listings</span>
-                      <span className="font-bold text-primary">{stats.listingsCount}</span>
+                    {/* Plan Info */}
+                    {admin.role !== 'super_admin' && (
+                      <div className="bg-gray-50 rounded-xl p-3 mb-4 space-y-1.5">
+                        <div className="flex justify-between items-center text-xs">
+                          <span className="text-gray-500 flex items-center gap-1"><Clock size={12} /> Plan Started</span>
+                          <span className="font-semibold text-gray-700">{admin.plan_started_at ? new Date(admin.plan_started_at).toLocaleDateString() : '—'}</span>
+                        </div>
+                        <div className="flex justify-between items-center text-xs">
+                          <span className="text-gray-500 flex items-center gap-1"><Timer size={12} /> Expires</span>
+                          <span className={`font-semibold ${isExpired ? 'text-red-600' : isWarning ? 'text-yellow-600' : 'text-gray-700'}`}>
+                            {admin.plan_expires_at ? new Date(admin.plan_expires_at).toLocaleDateString() : '—'}
+                          </span>
+                        </div>
+                        {daysLeft !== null && !isExpired && (
+                          <div className="flex justify-between items-center text-xs">
+                            <span className="text-gray-500">Days Left</span>
+                            <span className={`font-bold ${daysLeft <= 30 ? 'text-yellow-600' : 'text-green-600'}`}>{daysLeft} days</span>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Stats */}
+                    <div className="space-y-2 mb-4 pb-4 border-b">
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-gray-600 text-xs">Active Listings</span>
+                        <span className="font-bold text-primary">{stats.listingsCount}</span>
+                      </div>
+                      <div className="flex justify-between items-center text-sm">
+                        <span className="text-gray-600 text-xs">Archived</span>
+                        <span className="font-bold text-purple-600">{stats.archivedCount}</span>
+                      </div>
                     </div>
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-gray-600 text-xs">Archived</span>
-                      <span className="font-bold text-purple-600">{stats.archivedCount}</span>
-                    </div>
+
+                    {/* Action Buttons */}
+                    {admin.role !== 'super_admin' && (
+                      <div className="flex gap-2 mb-3">
+                        {/* Suspend / Activate */}
+                        {!isSuspended && !isExpired && (
+                          <button
+                            onClick={async () => {
+                              if (confirm(`Suspend ${admin.name}'s account? They won't be able to log in.`)) {
+                                await suspendAdmin(admin.id)
+                                fetchAdmins()
+                              }
+                            }}
+                            className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold bg-orange-50 text-orange-600 rounded-lg hover:bg-orange-100 transition-colors"
+                          >
+                            <PauseCircle size={14} />
+                            Suspend
+                          </button>
+                        )}
+                        {(isSuspended || isExpired) && (
+                          <button
+                            onClick={async () => {
+                              await activateAdmin(admin.id)
+                              fetchAdmins()
+                            }}
+                            className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold bg-green-50 text-green-600 rounded-lg hover:bg-green-100 transition-colors"
+                          >
+                            <PlayCircle size={14} />
+                            Activate
+                          </button>
+                        )}
+                        {/* Upgrade / Renew */}
+                        {(admin.account_plan === 'trial' || isExpired || daysLeft !== null && daysLeft <= 30) && (
+                          <button
+                            onClick={async () => {
+                              const label = admin.account_plan === 'trial' ? 'Upgrade to 1-Year Plan' : 'Renew for 1 Year'
+                              if (confirm(`${label} for ${admin.name}?`)) {
+                                await upgradeAdmin(admin.id)
+                                fetchAdmins()
+                              }
+                            }}
+                            className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors"
+                          >
+                            <ArrowUpCircle size={14} />
+                            {admin.account_plan === 'trial' ? 'Upgrade' : 'Renew'}
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {/* View Profile */}
+                    <button
+                      onClick={() => router.push(`/super-admin/admins/${admin.id}`)}
+                      className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-gray-50 text-primary font-semibold rounded-xl hover:bg-primary hover:text-white transition-all duration-300 border border-primary/20 group-hover:border-primary"
+                    >
+                      <span>View Profile Data</span>
+                      <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
+                    </button>
                   </div>
-
-                  {/* Action Buttons */}
-                  {admin.role !== 'super_admin' && (
-                    <div className="flex gap-2 mb-3">
-                      {/* Suspend / Activate */}
-                      {!isSuspended && !isExpired && (
-                        <button
-                          onClick={async () => {
-                            if (confirm(`Suspend ${admin.name}'s account? They won't be able to log in.`)) {
-                              await suspendAdmin(admin.id)
-                              fetchAdmins()
-                            }
-                          }}
-                          className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold bg-orange-50 text-orange-600 rounded-lg hover:bg-orange-100 transition-colors"
-                        >
-                          <PauseCircle size={14} />
-                          Suspend
-                        </button>
-                      )}
-                      {(isSuspended || isExpired) && (
-                        <button
-                          onClick={async () => {
-                            await activateAdmin(admin.id)
-                            fetchAdmins()
-                          }}
-                          className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold bg-green-50 text-green-600 rounded-lg hover:bg-green-100 transition-colors"
-                        >
-                          <PlayCircle size={14} />
-                          Activate
-                        </button>
-                      )}
-                      {/* Upgrade / Renew */}
-                      {(admin.account_plan === 'trial' || isExpired || daysLeft !== null && daysLeft <= 30) && (
-                        <button
-                          onClick={async () => {
-                            const label = admin.account_plan === 'trial' ? 'Upgrade to 1-Year Plan' : 'Renew for 1 Year'
-                            if (confirm(`${label} for ${admin.name}?`)) {
-                              await upgradeAdmin(admin.id)
-                              fetchAdmins()
-                            }
-                          }}
-                          className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors"
-                        >
-                          <ArrowUpCircle size={14} />
-                          {admin.account_plan === 'trial' ? 'Upgrade' : 'Renew'}
-                        </button>
-                      )}
-                    </div>
-                  )}
-
-                  {/* View Profile */}
-                  <button
-                    onClick={() => router.push(`/super-admin/admins/${admin.id}`)}
-                    className="w-full flex items-center justify-center space-x-2 px-4 py-3 bg-gray-50 text-primary font-semibold rounded-xl hover:bg-primary hover:text-white transition-all duration-300 border border-primary/20 group-hover:border-primary"
-                  >
-                    <span>View Profile Data</span>
-                    <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
-                  </button>
                 </div>
-              </div>
-            )
-          })}
-        </div>
+              )
+            })}
+          </div>
+
+          {/* Bottom Pagination */}
+          <div className="mt-8">
+            <Pagination
+              currentPage={currentPage}
+              totalItems={admins.length}
+              itemsPerPage={itemsPerPage}
+              onPageChange={setCurrentPage}
+            />
+          </div>
+        </>
       )}
 
       {/* Create Admin Form (Super Admin Only) */}
@@ -426,11 +446,10 @@ export default function SuperAdminAdminsPage() {
                   <div className="grid grid-cols-2 gap-4">
                     <div
                       onClick={() => setForm(f => ({ ...f, accountPlan: 'trial' }))}
-                      className={`flex flex-col items-center gap-2 p-4 rounded-2xl border-2 cursor-pointer transition-colors ${
-                        form.accountPlan === 'trial'
-                          ? 'border-purple-500 bg-purple-50 shadow-md'
-                          : 'border-gray-200 bg-gray-50 hover:border-purple-300'
-                      }`}
+                      className={`flex flex-col items-center gap-2 p-4 rounded-2xl border-2 cursor-pointer transition-colors ${form.accountPlan === 'trial'
+                        ? 'border-purple-500 bg-purple-50 shadow-md'
+                        : 'border-gray-200 bg-gray-50 hover:border-purple-300'
+                        }`}
                     >
                       <Timer size={28} className={form.accountPlan === 'trial' ? 'text-purple-600' : 'text-gray-400'} />
                       <span className={`text-sm font-bold ${form.accountPlan === 'trial' ? 'text-purple-700' : 'text-gray-600'}`}>10-Day Trial</span>
@@ -438,11 +457,10 @@ export default function SuperAdminAdminsPage() {
                     </div>
                     <div
                       onClick={() => setForm(f => ({ ...f, accountPlan: 'yearly' }))}
-                      className={`flex flex-col items-center gap-2 p-4 rounded-2xl border-2 cursor-pointer transition-colors ${
-                        form.accountPlan === 'yearly'
-                          ? 'border-teal-500 bg-teal-50 shadow-md'
-                          : 'border-gray-200 bg-gray-50 hover:border-teal-300'
-                      }`}
+                      className={`flex flex-col items-center gap-2 p-4 rounded-2xl border-2 cursor-pointer transition-colors ${form.accountPlan === 'yearly'
+                        ? 'border-teal-500 bg-teal-50 shadow-md'
+                        : 'border-gray-200 bg-gray-50 hover:border-teal-300'
+                        }`}
                     >
                       <Clock size={28} className={form.accountPlan === 'yearly' ? 'text-teal-600' : 'text-gray-400'} />
                       <span className={`text-sm font-bold ${form.accountPlan === 'yearly' ? 'text-teal-700' : 'text-gray-600'}`}>1-Year Plan</span>

@@ -179,6 +179,7 @@ export default function AdminsPage() {
           </h2>
         </div>
 
+
         {filteredAdmins.length === 0 ? (
           <div className="p-12 text-center">
             <Users className="mx-auto h-16 w-16 text-gray-400 mb-4" />
@@ -201,108 +202,108 @@ export default function AdminsPage() {
           </div>
         ) : (
           <>
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Admin
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Role
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Listings
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Joined
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {(() => {
-                  const indexOfLastItem = currentPage * itemsPerPage
-                  const indexOfFirstItem = indexOfLastItem - itemsPerPage
-                  const paginatedAdmins = filteredAdmins.slice(indexOfFirstItem, indexOfLastItem)
-                  return paginatedAdmins.map((admin) => (
-                  <tr key={admin.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center">
-                        <div className="flex-shrink-0 h-10 w-10">
-                          <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center">
-                            <span className="text-white font-semibold text-sm">
-                              {admin.name.charAt(0)}
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200">
+                <thead className="bg-gray-50">
+                  <tr>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Admin
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Role
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Listings
+                    </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Joined
+                    </th>
+                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y divide-gray-200">
+                  {(() => {
+                    const indexOfLastItem = currentPage * itemsPerPage
+                    const indexOfFirstItem = indexOfLastItem - itemsPerPage
+                    const paginatedAdmins = filteredAdmins.slice(indexOfFirstItem, indexOfLastItem)
+                    return paginatedAdmins.map((admin) => (
+                      <tr key={admin.id} className="hover:bg-gray-50 transition-colors">
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex items-center">
+                            <div className="flex-shrink-0 h-10 w-10">
+                              <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center">
+                                <span className="text-white font-semibold text-sm">
+                                  {admin.name.charAt(0)}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="ml-4">
+                              <div className="text-sm font-medium text-text">{admin.name}</div>
+                              <div className="text-sm text-gray-500 flex items-center">
+                                <Mail size={12} className="mr-1" />
+                                {admin.email}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${admin.role === 'super_admin'
+                            ? 'bg-purple-100 text-purple-700'
+                            : 'bg-blue-100 text-blue-700'
+                            }`}>
+                            {admin.role === 'super_admin' ? 'Super Admin' : 'Admin'}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex items-center space-x-1">
+                            <Building size={14} className="text-gray-400" />
+                            <span className="text-sm text-text">{admin.totalListings}</span>
+                          </div>
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <div className="flex items-center space-x-1">
+                            <Calendar size={14} className="text-gray-400" />
+                            <span className="text-sm text-gray-600">
+                              {new Date(admin.dateJoined).toLocaleDateString()}
                             </span>
                           </div>
-                        </div>
-                        <div className="ml-4">
-                          <div className="text-sm font-medium text-text">{admin.name}</div>
-                          <div className="text-sm text-gray-500 flex items-center">
-                            <Mail size={12} className="mr-1" />
-                            {admin.email}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                          <div className="flex items-center justify-end space-x-2">
+                            <button
+                              onClick={() => openEditModal(admin)}
+                              className="p-2 text-gray-500 hover:text-primary hover:bg-blue-50 rounded-lg transition-colors"
+                            >
+                              <Edit size={14} />
+                            </button>
+                            {admin.id !== user.id && (
+                              <button
+                                onClick={() => handleDeleteAdmin(admin.id)}
+                                className="p-2 text-gray-500 hover:text-accent hover:bg-red-50 rounded-lg transition-colors"
+                              >
+                                <Trash2 size={14} />
+                              </button>
+                            )}
                           </div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${admin.role === 'super_admin'
-                          ? 'bg-purple-100 text-purple-700'
-                          : 'bg-blue-100 text-blue-700'
-                        }`}>
-                        {admin.role === 'super_admin' ? 'Super Admin' : 'Admin'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center space-x-1">
-                        <Building size={14} className="text-gray-400" />
-                        <span className="text-sm text-text">{admin.totalListings}</span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center space-x-1">
-                        <Calendar size={14} className="text-gray-400" />
-                        <span className="text-sm text-gray-600">
-                          {new Date(admin.dateJoined).toLocaleDateString()}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <div className="flex items-center justify-end space-x-2">
-                        <button
-                          onClick={() => openEditModal(admin)}
-                          className="p-2 text-gray-500 hover:text-primary hover:bg-blue-50 rounded-lg transition-colors"
-                        >
-                          <Edit size={14} />
-                        </button>
-                        {admin.id !== user.id && (
-                          <button
-                            onClick={() => handleDeleteAdmin(admin.id)}
-                            className="p-2 text-gray-500 hover:text-accent hover:bg-red-50 rounded-lg transition-colors"
-                          >
-                            <Trash2 size={14} />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                  ))
-                })()}
-              </tbody>
-            </table>
-          </div>
-          
-          {/* Pagination */}
-          {filteredAdmins.length > 0 && (
-            <Pagination
-              currentPage={currentPage}
-              totalItems={filteredAdmins.length}
-              itemsPerPage={itemsPerPage}
-              onPageChange={setCurrentPage}
-            />
-          )}
+                        </td>
+                      </tr>
+                    ))
+                  })()}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination */}
+            {filteredAdmins.length > 0 && (
+              <Pagination
+                currentPage={currentPage}
+                totalItems={filteredAdmins.length}
+                itemsPerPage={itemsPerPage}
+                onPageChange={setCurrentPage}
+              />
+            )}
           </>
         )}
       </div>

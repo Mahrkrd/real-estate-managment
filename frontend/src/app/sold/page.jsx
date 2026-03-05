@@ -403,8 +403,8 @@ export default function SoldPage() {
             <button
               onClick={() => setViewMode('grid')}
               className={`p-3 rounded-xl transition-colors ${viewMode === 'grid'
-                  ? 'bg-primary text-white'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                ? 'bg-primary text-white'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                 }`}
               title="Grid view"
             >
@@ -413,8 +413,8 @@ export default function SoldPage() {
             <button
               onClick={() => setViewMode('list')}
               className={`p-3 rounded-xl transition-colors ${viewMode === 'list'
-                  ? 'bg-primary text-white'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                ? 'bg-primary text-white'
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                 }`}
               title="List view"
             >
@@ -443,10 +443,6 @@ export default function SoldPage() {
         </div>
       ) : (
         <>
-          {/* Results count */}
-          <div className="text-sm text-gray-600">
-            Showing {filteredProperties.length} of {soldProperties.length} sold properties
-          </div>
 
           {/* Grid View */}
           {viewMode === 'grid' && (
@@ -475,7 +471,7 @@ export default function SoldPage() {
               })()}
             </div>
           )}
-          
+
           {/* Pagination */}
           {filteredProperties.length > 0 && (
             <Pagination

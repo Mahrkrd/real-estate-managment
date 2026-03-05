@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic'
 import { useAuthStore } from '../../lib/auth'
 import { usePropertyStore, useLanguageStore, useAdminStore, useBuildingStore, cities } from '../../lib/data'
 import { apiClient } from '../../lib/api'
+import Pagination from '../../components/Pagination'
 import 'leaflet/dist/leaflet.css'
 import {
   MapPin,
@@ -242,34 +243,9 @@ function ApartmentPaginationGrid({ buildingId, buildingTitle, initialCount, onSe
       </div>
 
       {/* Pagination Controls */}
-      {(total > 16 || perPage === 10000) && (
-        <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-100">
-          <div className="text-[10px] text-gray-500 font-medium">
-            {perPage === 10000 ? (
-              <span>Showing all {total}</span>
-            ) : (
-              <span>{Math.min(total, (currentPage - 1) * perPage + 1)}-{Math.min(total, currentPage * perPage)} of {total}</span>
-            )}
-          </div>
-          <div className="flex items-center gap-1">
-            {perPage !== 10000 && (
-              <>
-                <button
-                  disabled={currentPage === 1 || loading}
-                  onClick={(e) => { e.stopPropagation(); handlePageChange(currentPage - 1) }}
-                  className="p-1 rounded bg-gray-50 hover:bg-gray-100 disabled:opacity-30 transition-colors"
-                >
-                  <ChevronLeft size={14} />
-                </button>
-                <button
-                  disabled={currentPage * perPage >= total || loading}
-                  onClick={(e) => { e.stopPropagation(); handlePageChange(currentPage + 1) }}
-                  className="p-1 rounded bg-gray-50 hover:bg-gray-100 disabled:opacity-30 transition-colors"
-                >
-                  <ChevronRight size={14} />
-                </button>
-              </>
-            )}
+      {total > 0 && (
+        <div className="mt-4 pt-3 border-t border-gray-100">
+          <div className="flex items-center justify-between mb-2">
             <button
               onClick={(e) => {
                 e.stopPropagation()
@@ -281,6 +257,21 @@ function ApartmentPaginationGrid({ buildingId, buildingTitle, initialCount, onSe
               {perPage === 10000 ? 'Show Pagination' : 'No Limit'}
             </button>
           </div>
+
+          {perPage !== 10000 && (
+            <Pagination
+              currentPage={currentPage}
+              totalItems={total}
+              itemsPerPage={perPage}
+              onPageChange={handlePageChange}
+            />
+          )}
+
+          {perPage === 10000 && (
+            <div className="text-[10px] text-gray-400 text-center italic py-2">
+              نیشاندان {total} / {total}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -400,15 +391,12 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
                     if (stats.length === 0) return null;
 
                     return (
-                      <div className={`grid gap-1 text-[10px] ${stats.length === 4 ? 'grid-cols-4' :
-                          stats.length === 3 ? 'grid-cols-3' :
-                            stats.length === 2 ? 'grid-cols-2' : 'grid-cols-1'
-                        }`}>
+                      <div className="flex flex-wrap gap-1">
                         {stats.map((stat, idx) => (
-                          <div key={idx} className="text-center p-1 bg-white rounded">
-                            <p className="text-gray-400">{stat.label}</p>
-                            <p className="font-bold">{stat.value}</p>
-                          </div>
+                          <span key={idx} className="inline-flex items-center gap-1 text-[10px] bg-white text-gray-600 px-1.5 py-0.5 rounded-full border border-gray-200">
+                            <span className="text-gray-400">{stat.label}</span>
+                            <span className="font-bold text-gray-800">{stat.value}</span>
+                          </span>
                         ))}
                       </div>
                     );
@@ -447,27 +435,22 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
         })}
       </div>
 
-      {total > 16 && perPage !== 10000 && (
-        <div className="flex items-center justify-between mt-1 pt-1 border-t border-gray-100">
-          <div className="text-[10px] text-gray-500 font-medium">
-            {Math.min(total, (currentPage - 1) * perPage + 1)}-{Math.min(total, currentPage * perPage)} of {total}
+      {total > 16 && (
+        <div className="mt-2 pt-2 border-t border-gray-100">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[10px] text-gray-500 font-medium italic">
+              {perPage === 10000 ? `Showing all ${total}` : `Showing ${Math.min(total, (currentPage - 1) * perPage + 1)}-${Math.min(total, currentPage * perPage)} of ${total}`}
+            </span>
           </div>
-          <div className="flex items-center gap-1">
-            <button
-              disabled={currentPage === 1 || loading}
-              onClick={(e) => { e.stopPropagation(); handlePageChange(currentPage - 1) }}
-              className="p-0.5 rounded bg-gray-50 hover:bg-gray-100 disabled:opacity-30 transition-colors"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <button
-              disabled={currentPage * perPage >= total || loading}
-              onClick={(e) => { e.stopPropagation(); handlePageChange(currentPage + 1) }}
-              className="p-0.5 rounded bg-gray-50 hover:bg-gray-100 disabled:opacity-30 transition-colors"
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
+
+          {perPage !== 10000 && (
+            <Pagination
+              currentPage={currentPage}
+              totalItems={total}
+              itemsPerPage={perPage}
+              onPageChange={handlePageChange}
+            />
+          )}
         </div>
       )}
     </div>
@@ -1428,7 +1411,7 @@ export default function MapPage() {
                       className="custom-popup"
                       maxWidth={320}
                       minWidth={280}
-                      closeOnClick={false}
+                      closeOnClick={true}
                       autoClose={true}
                       closeButton={true}
                     >
@@ -1564,15 +1547,12 @@ export default function MapPage() {
                             if (stats.length === 0) return null;
 
                             return (
-                              <div className={`grid gap-1 text-xs ${stats.length === 4 ? 'grid-cols-4' :
-                                  stats.length === 3 ? 'grid-cols-3' :
-                                    stats.length === 2 ? 'grid-cols-2' : 'grid-cols-1'
-                                }`}>
+                              <div className="flex flex-wrap gap-1">
                                 {stats.map((stat, idx) => (
-                                  <div key={idx} className="text-center p-1.5 bg-gray-50 rounded">
-                                    <p className="text-gray-500">{stat.label}</p>
-                                    <p className="font-bold text-text">{stat.value}</p>
-                                  </div>
+                                  <span key={idx} className="inline-flex items-center gap-1 text-[11px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
+                                    <span className="text-gray-400">{stat.label}</span>
+                                    <span className="font-bold text-gray-800">{stat.value}</span>
+                                  </span>
                                 ))}
                               </div>
                             );
@@ -1737,7 +1717,7 @@ export default function MapPage() {
                       className="custom-popup"
                       maxWidth={360}
                       minWidth={300}
-                      closeOnClick={false}
+                      closeOnClick={true}
                       autoClose={true}
                       closeButton={true}
                     >
@@ -2740,21 +2720,21 @@ export default function MapPage() {
                   {/* ── Section: Images ── */}
                   <div>
                     <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">
-                      Images <span className="normal-case font-normal text-gray-400">({apartmentImages.length}/25)</span>
+                      Images <span className="normal-case font-normal text-gray-400">({apartmentImages.length})</span>
                     </p>
-                    {apartmentImages.length < 25 && (
+                    {true && (
                       <label className="flex flex-col items-center justify-center gap-2 w-full py-5 border-2 border-dashed border-blue-200 rounded-2xl hover:border-blue-400 hover:bg-blue-50 cursor-pointer transition-all">
                         <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
                           <Upload size={18} className="text-blue-500" />
                         </div>
                         <div className="text-center">
                           <p className="text-sm font-semibold text-blue-600">Click to upload photos</p>
-                          <p className="text-xs text-gray-400 mt-0.5">Up to 25 images · JPG, PNG, WEBP</p>
+                          <p className="text-xs text-gray-400 mt-0.5">JPG, PNG, WEBP</p>
                         </div>
                         <input type="file" multiple accept="image/*" className="hidden"
                           onChange={(e) => {
                             const files = Array.from(e.target.files)
-                            const remaining = 25 - apartmentImages.length
+                            const remaining = 999 - apartmentImages.length
                             files.slice(0, remaining).forEach(file => {
                               const reader = new FileReader()
                               reader.onload = (ev) => {

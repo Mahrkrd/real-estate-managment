@@ -70,6 +70,17 @@ export default function Page() {
       })
     }
 
+    // Sort clients by their most recent contract date (newest first)
+    // If no contracts, sort by client creation date or fallback to ID
+    results.sort((a, b) => {
+      const getLatestDate = (client) => {
+        const cts = activeContracts.filter(ct => String(ct.clientId) === String(client.id))
+        if (cts.length === 0) return new Date(client.created_at || client.createdAt || 0).getTime()
+        return Math.max(...cts.map(ct => new Date(ct.contractDate || ct.createdAt || 0).getTime()))
+      }
+      return getLatestDate(b) - getLatestDate(a)
+    })
+
     return results
   }, [clients, query, clientTypeFilter, activeContracts])
 
@@ -113,10 +124,13 @@ export default function Page() {
   const indexOfFirstItem = indexOfLastItem - itemsPerPage
   const paginatedClientContracts = clientContracts.slice(indexOfFirstItem, indexOfLastItem)
 
+  // Calculate paginated clients
+  const paginatedClients = filtered.slice(indexOfFirstItem, indexOfLastItem)
+
   // Reset to page 1 when filters change
   useEffect(() => {
     setCurrentPage(1)
-  }, [selectedClient, contractSearch, sortBy, sortOrder])
+  }, [selectedClient, contractSearch, sortBy, sortOrder, query, clientTypeFilter])
 
   // ── Stats ──
   const clientStats = useMemo(() => {
@@ -1049,73 +1063,87 @@ export default function Page() {
             <p className="text-gray-500 text-sm">{query ? t('actions.noResults') : t('clients.noClients')}</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filtered.map(c => {
-              const clientContracts = activeContracts.filter(ct => String(ct.clientId) === String(c.id))
-              const contractCount = clientContracts.length
-              const totalValue = clientContracts.reduce((sum, ct) => sum + (parseFloat(ct.salePrice) || 0), 0)
-              const hasRent = clientContracts.some(ct => ct.type === 'rent')
-              const rentCount = clientContracts.filter(ct => ct.type === 'rent').length
-              const soldCount = clientContracts.filter(ct => ct.type !== 'rent').length
+          <div className="space-y-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {paginatedClients.map(c => {
+                const clientContracts = activeContracts.filter(ct => String(ct.clientId) === String(c.id))
+                const contractCount = clientContracts.length
+                const totalValue = clientContracts.reduce((sum, ct) => sum + (parseFloat(ct.salePrice) || 0), 0)
+                const hasRent = clientContracts.some(ct => ct.type === 'rent')
+                const rentCount = clientContracts.filter(ct => ct.type === 'rent').length
+                const soldCount = clientContracts.filter(ct => ct.type !== 'rent').length
 
-              return (
-                <div key={c.id} className={`bg-white rounded-2xl shadow-sm overflow-hidden hover:shadow-md transition-all group ${hasRent
-                  ? 'border-2 border-orange-400 shadow-orange-100'
-                  : 'border border-gray-200'
-                  }`}>
-                  {/* Card Header */}
-                  <div className="px-5 pt-5 pb-3">
-                    <div className="flex items-start gap-3">
-                      <div className={`w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-lg flex-shrink-0 bg-gradient-to-br ${hasRent ? 'from-orange-400 to-orange-600' : 'from-blue-400 to-indigo-600'
+                return (
+                  <div key={c.id} className={`bg-white rounded-2xl shadow-sm overflow-hidden hover:shadow-md transition-all group ${hasRent
+                    ? 'border-2 border-orange-400 shadow-orange-100'
+                    : 'border border-gray-200'
+                    }`}>
+                    {/* Card Header */}
+                    <div className="px-5 pt-5 pb-3">
+                      <div className="flex items-start gap-3">
+                        <div className={`w-11 h-11 rounded-full flex items-center justify-center text-white font-bold text-lg flex-shrink-0 bg-gradient-to-br ${hasRent ? 'from-orange-400 to-orange-600' : 'from-blue-400 to-indigo-600'
+                          }`}>
+                          {(c.name || c.phone || 'U')[0].toUpperCase()}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <h3 className="font-semibold text-gray-900 text-base truncate">{c.name || '—'}</h3>
+                            {hasRent && (
+                              <span className="flex-shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-orange-100 text-orange-700 text-[10px] font-bold rounded-full border border-orange-200">
+                                🏠 کرێ
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-sm text-gray-500 font-mono flex items-center gap-1.5 mt-0.5">
+                            <Phone className="w-3.5 h-3.5" /> {c.phone}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Stats Row */}
+                    <div className="px-5 py-3 flex items-center gap-3">
+                      <div className={`flex-1 rounded-lg px-3 py-2 text-center border ${hasRent ? 'bg-orange-50 border-orange-100' : 'bg-blue-50 border-blue-100'
                         }`}>
-                        {(c.name || c.phone || 'U')[0].toUpperCase()}
+                        <div className={`text-xs font-medium ${hasRent ? 'text-orange-600' : 'text-blue-600'}`}>{t('clients.totalContracts')}</div>
+                        <div className={`text-lg font-bold ${hasRent ? 'text-orange-700' : 'text-blue-700'}`}>{contractCount}</div>
+                        {contractCount > 0 && (
+                          <div className="flex justify-center gap-1 mt-0.5">
+                            {rentCount > 0 && <span className="text-[9px] font-bold text-orange-600">{rentCount} کرێ</span>}
+                            {rentCount > 0 && soldCount > 0 && <span className="text-[9px] text-gray-400">•</span>}
+                            {soldCount > 0 && <span className="text-[9px] font-bold text-emerald-600">{soldCount} فروتن</span>}
+                          </div>
+                        )}
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-semibold text-gray-900 text-base truncate">{c.name || '—'}</h3>
-                          {hasRent && (
-                            <span className="flex-shrink-0 inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-orange-100 text-orange-700 text-[10px] font-bold rounded-full border border-orange-200">
-                              🏠 کرێ
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-sm text-gray-500 font-mono flex items-center gap-1.5 mt-0.5">
-                          <Phone className="w-3.5 h-3.5" /> {c.phone}
-                        </p>
+                      <div className="flex-1 bg-emerald-50 rounded-lg px-3 py-2 text-center border border-emerald-100">
+                        <div className="text-xs text-emerald-600 font-medium">{t('clients.totalValue')}</div>
+                        <div className="text-lg font-bold text-emerald-700">${formatCurrency(totalValue)}</div>
                       </div>
                     </div>
-                  </div>
 
-                  {/* Stats Row */}
-                  <div className="px-5 py-3 flex items-center gap-3">
-                    <div className={`flex-1 rounded-lg px-3 py-2 text-center border ${hasRent ? 'bg-orange-50 border-orange-100' : 'bg-blue-50 border-blue-100'
-                      }`}>
-                      <div className={`text-xs font-medium ${hasRent ? 'text-orange-600' : 'text-blue-600'}`}>{t('clients.totalContracts')}</div>
-                      <div className={`text-lg font-bold ${hasRent ? 'text-orange-700' : 'text-blue-700'}`}>{contractCount}</div>
-                      {contractCount > 0 && (
-                        <div className="flex justify-center gap-1 mt-0.5">
-                          {rentCount > 0 && <span className="text-[9px] font-bold text-orange-600">{rentCount} کرێ</span>}
-                          {rentCount > 0 && soldCount > 0 && <span className="text-[9px] text-gray-400">•</span>}
-                          {soldCount > 0 && <span className="text-[9px] font-bold text-emerald-600">{soldCount} فروتن</span>}
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex-1 bg-emerald-50 rounded-lg px-3 py-2 text-center border border-emerald-100">
-                      <div className="text-xs text-emerald-600 font-medium">{t('clients.totalValue')}</div>
-                      <div className="text-lg font-bold text-emerald-700">${formatCurrency(totalValue)}</div>
+                    {/* Actions */}
+                    <div className="px-5 py-3 border-t border-gray-100 flex items-center justify-end">
+                      <button onClick={() => setSelectedClient(c)}
+                        className="px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg hover:from-blue-600 hover:to-indigo-700 transition-colors text-sm font-medium flex items-center gap-1.5">
+                        <FileText className="w-3.5 h-3.5" /> {t('actions.view')}
+                      </button>
                     </div>
                   </div>
+                )
+              })}
+            </div>
 
-                  {/* Actions */}
-                  <div className="px-5 py-3 border-t border-gray-100 flex items-center justify-end">
-                    <button onClick={() => setSelectedClient(c)}
-                      className="px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg hover:from-blue-600 hover:to-indigo-700 transition-colors text-sm font-medium flex items-center gap-1.5">
-                      <FileText className="w-3.5 h-3.5" /> {t('actions.view')}
-                    </button>
-                  </div>
-                </div>
-              )
-            })}
+            {/* Pagination Controls */}
+            {filtered.length > 0 && (
+              <div className="mt-6">
+                <Pagination
+                  currentPage={currentPage}
+                  totalItems={filtered.length}
+                  itemsPerPage={itemsPerPage}
+                  onPageChange={setCurrentPage}
+                />
+              </div>
+            )}
           </div>
         )}
       </div>
