@@ -21,17 +21,25 @@ class PermissionMiddleware
             return response()->json(['message' => 'Unauthenticated.'], 401);
         }
 
-        // Super Admin has full access
+        // Super Admin has full access to everything
         if ($user->role === 'super_admin') {
             return $next($request);
         }
 
-        // Check granular permission
-        $permissions = $user->permissions;
+        $permissions = $user->permissions ?? [];
+
+        // If the admin is set to view_only, block ALL write/mutating actions regardless of other permissions
+        if (!empty($permissions['actions']['view_only'])) {
+            return response()->json([
+                'message' => 'Access denied. Your account is in view-only mode.'
+            ], 403);
+        }
+
+        // Check the specific granular permission
         if (isset($permissions[$category][$permission]) && $permissions[$category][$permission] === true) {
             return $next($request);
         }
 
-        return response()->json(['message' => 'You do not have permission to access this section.'], 403);
+        return response()->json(['message' => 'You do not have permission to perform this action.'], 403);
     }
 }
