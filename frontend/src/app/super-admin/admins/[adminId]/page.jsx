@@ -68,7 +68,7 @@ export default function AdminProfilePage() {
 
   const { user } = useAuthStore()
   const { getAdminById, fetchAdmins, updateAdminPermissions } = useAdminStore()
-  const { getProperties, getArchivedProperties, getArchiveHistory, isFavorite, getFavoriteProperties, fetchProperties } = usePropertyStore()
+  const { getProperties, getArchivedProperties, getArchiveHistory, isFavorite, getFavoriteProperties, fetchProperties, fetchArchivedProperties } = usePropertyStore()
   const { fetchContracts } = useContractStore()
   const { t } = useLanguageStore()
 
@@ -250,10 +250,11 @@ export default function AdminProfilePage() {
       Promise.all([
         fetchAdmins(),
         fetchProperties(),
+        fetchArchivedProperties(),
         fetchContracts()
       ]).then(() => setDataReady(true))
     }
-  }, [user, fetchAdmins, fetchProperties, fetchContracts])
+  }, [user, fetchAdmins, fetchProperties, fetchArchivedProperties, fetchContracts])
 
   useEffect(() => {
     // Check if super admin
@@ -279,9 +280,20 @@ export default function AdminProfilePage() {
 
     const state = usePropertyStore.getState()
     const allSystemProperties = state.properties || []
+    const allArchivedProperties = state.archivedProperties || []
 
-    // Get ALL archived properties (not just this admin's) by passing super_admin context
-    const allSystemArchived = getArchivedProperties({ role: 'super_admin', id: user?.id })
+    // Convert archived properties to the same format as getArchivedProperties
+    const allSystemArchived = allArchivedProperties.map(p => ({
+      propertyId: p.id,
+      propertyData: p,
+      ownerHistory: (p.salesHistory || []).map(sale => ({
+        ownerName: sale.owner_name,
+        ownerPhone: sale.owner_phone,
+        soldPrice: sale.sold_price,
+        soldDate: sale.sold_date
+      })),
+      restored: false
+    }))
 
     // 1. Strictly isolate properties added by this specific admin
     //    Exclude archived/rented items and child apartments (they are nested inside buildings)
@@ -317,8 +329,9 @@ export default function AdminProfilePage() {
     }))
     setMapMarkers(markers)
 
-    // 4. Favorites (An admin can favorite ANY property in the system, so check against allSystemProperties)
-    const favsList = getFavoriteProperties(adminData.id, allSystemProperties)
+    // 4. Favorites (An admin can favorite ANY property in the system, so check against allSystemProperties + archived)
+    const allPropertiesIncludingArchived = [...allSystemProperties, ...allArchivedProperties]
+    const favsList = getFavoriteProperties(adminData.id, allPropertiesIncludingArchived)
     setFavorites(favsList)
 
     // 5. Contracts isolated to this specific admin

@@ -30,23 +30,41 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('admins/{id}/activate', [AdminController::class, 'activate'])->middleware('role:super_admin');
     Route::post('admins/{id}/upgrade', [AdminController::class, 'upgrade'])->middleware('role:super_admin');
     
-    Route::apiResource('clients', ClientController::class);
-    Route::apiResource('listings', ListingController::class);
-    Route::post('listings/{id}/apartments', [ListingController::class, 'addApartment']);
-    Route::get('listings/{id}/apartments', [ListingController::class, 'getApartments']);
-    Route::delete('listings/{id}/apartments/{aptId}', [ListingController::class, 'removeApartment']);
+    // Clients — view always allowed; create/update/delete blocked for view_only admins
+    Route::get('clients', [ClientController::class, 'index']);
+    Route::get('clients/{id}', [ClientController::class, 'show']);
+    Route::post('clients', [ClientController::class, 'store'])->middleware('permission:actions,create_contracts');
+    Route::put('clients/{id}', [ClientController::class, 'update'])->middleware('permission:actions,edit_contracts');
+    Route::delete('clients/{id}', [ClientController::class, 'destroy'])->middleware('permission:actions,delete_contracts');
 
-    // Buildings (one marker per building, many listings inside)
+    // Listings — read always allowed; destructive actions gated
+    Route::get('listings', [ListingController::class, 'index']);
+    Route::get('listings/{id}', [ListingController::class, 'show']);
+    Route::post('listings', [ListingController::class, 'store']);
+    Route::put('listings/{id}', [ListingController::class, 'update']);
+    Route::delete('listings/{id}', [ListingController::class, 'destroy'])->middleware('permission:actions,delete_listings');
+    Route::get('listings/{id}/apartments', [ListingController::class, 'getApartments']);
+    Route::post('listings/{id}/apartments', [ListingController::class, 'addApartment']);
+    Route::delete('listings/{id}/apartments/{aptId}', [ListingController::class, 'removeApartment'])->middleware('permission:actions,delete_listings');
+
+    // Buildings
     Route::apiResource('buildings', BuildingController::class);
     Route::post('buildings/{id}/listings', [BuildingController::class, 'addListing']);
+
+    // Contracts — granular permission gates on all write actions
     Route::get('contracts/summary', [ContractController::class, 'summary']);
-    Route::post('contracts/{id}/hide', [ContractController::class, 'hide']);
-    Route::apiResource('contracts', ContractController::class);
+    Route::get('contracts', [ContractController::class, 'index']);
+    Route::get('contracts/{id}', [ContractController::class, 'show']);
+    Route::post('contracts', [ContractController::class, 'store'])->middleware('permission:actions,create_contracts');
+    Route::put('contracts/{id}', [ContractController::class, 'update'])->middleware('permission:actions,edit_contracts');
+    Route::post('contracts/{id}/hide', [ContractController::class, 'hide'])->middleware('permission:actions,hide_contracts');
+    Route::delete('contracts/{id}', [ContractController::class, 'destroy'])->middleware('permission:actions,delete_contracts');
+
     Route::apiResource('land-contracts', LandContractController::class);
     Route::apiResource('finance-contracts', FinanceContractController::class);
     Route::apiResource('languages', LanguageController::class);
     Route::apiResource('permissions', PermissionController::class);
-    
+
     Route::get('map/listings', [MapController::class, 'index']);
 
     // Image upload (multipart/form-data — avoids JSON body size limits)
