@@ -533,18 +533,24 @@ export default function ListingsPage() {
 
           {/* Quick Stats */}
           <div className="flex items-center gap-4 text-sm text-gray-600 mb-4 pb-4 border-b border-gray-100">
-            <div className="flex items-center gap-1">
-              <Bed size={14} className="text-gray-400" />
-              <span>{property.bedrooms}</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <Bath size={14} className="text-gray-400" />
-              <span>{property.bathrooms}</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <Square size={14} className="text-gray-400" />
-              <span>{property.area}m²</span>
-            </div>
+            {property.bedrooms > 0 && (
+              <div className="flex items-center gap-1">
+                <Bed size={14} className="text-gray-400" />
+                <span>{property.bedrooms}</span>
+              </div>
+            )}
+            {property.bathrooms > 0 && (
+              <div className="flex items-center gap-1">
+                <Bath size={14} className="text-gray-400" />
+                <span>{property.bathrooms}</span>
+              </div>
+            )}
+            {property.area > 0 && (
+              <div className="flex items-center gap-1">
+                <Square size={14} className="text-gray-400" />
+                <span>{property.area}m²</span>
+              </div>
+            )}
           </div>
 
           {/* Owner & Actions */}
@@ -680,9 +686,9 @@ export default function ListingsPage() {
           <h3 className="font-semibold text-gray-900 mb-1 line-clamp-1">{property.title}</h3>
 
           <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500 mb-2">
-            <span className="flex items-center gap-1"><Bed size={14} /> {property.bedrooms} bed</span>
-            <span className="flex items-center gap-1"><Bath size={14} /> {property.bathrooms} bath</span>
-            <span className="flex items-center gap-1"><Square size={14} /> {property.area}m²</span>
+            {property.bedrooms > 0 && <span className="flex items-center gap-1"><Bed size={14} /> {property.bedrooms} bed</span>}
+            {property.bathrooms > 0 && <span className="flex items-center gap-1"><Bath size={14} /> {property.bathrooms} bath</span>}
+            {property.area > 0 && <span className="flex items-center gap-1"><Square size={14} /> {property.area}m²</span>}
             {property.yearBuilt && <span className="flex items-center gap-1"><Calendar size={14} /> {property.yearBuilt}</span>}
           </div>
 

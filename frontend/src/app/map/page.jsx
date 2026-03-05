@@ -389,12 +389,30 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
 
               {isExpanded && (
                 <div className="p-2 pt-0 border-t bg-gray-50 space-y-1.5">
-                  <div className="grid grid-cols-4 gap-1 text-[10px]">
-                    <div className="text-center p-1 bg-white rounded"><p className="text-gray-400">Rooms</p><p className="font-bold">{listing.rooms}</p></div>
-                    <div className="text-center p-1 bg-white rounded"><p className="text-gray-400">Beds</p><p className="font-bold">{listing.bedrooms}</p></div>
-                    <div className="text-center p-1 bg-white rounded"><p className="text-gray-400">Baths</p><p className="font-bold">{listing.bathrooms}</p></div>
-                    <div className="text-center p-1 bg-white rounded"><p className="text-gray-400">Floors</p><p className="font-bold">{listing.floors}</p></div>
-                  </div>
+                  {(() => {
+                    const stats = [
+                      { label: 'Rooms', value: listing.rooms },
+                      { label: 'Beds', value: listing.bedrooms },
+                      { label: 'Baths', value: listing.bathrooms },
+                      { label: 'Floors', value: listing.floors }
+                    ].filter(s => s.value > 0);
+
+                    if (stats.length === 0) return null;
+
+                    return (
+                      <div className={`grid gap-1 text-[10px] ${stats.length === 4 ? 'grid-cols-4' :
+                          stats.length === 3 ? 'grid-cols-3' :
+                            stats.length === 2 ? 'grid-cols-2' : 'grid-cols-1'
+                        }`}>
+                        {stats.map((stat, idx) => (
+                          <div key={idx} className="text-center p-1 bg-white rounded">
+                            <p className="text-gray-400">{stat.label}</p>
+                            <p className="font-bold">{stat.value}</p>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
                   <div className="flex flex-wrap gap-1 mt-1">
                     {listing.balcony && <span className="text-[9px] bg-indigo-50 text-indigo-600 px-1 py-0.5 rounded">Balcony</span>}
                     {listing.furnished && <span className="text-[9px] bg-purple-50 text-purple-600 px-1 py-0.5 rounded">Furnished</span>}
@@ -1535,24 +1553,30 @@ export default function MapPage() {
                             <span className="text-sm text-gray-600 bg-gray-100 px-2 py-1 rounded">{property.area}m²</span>
                           </div>
 
-                          <div className="grid grid-cols-4 gap-1 text-xs">
-                            <div className="text-center p-1.5 bg-gray-50 rounded">
-                              <p className="text-gray-500">Rooms</p>
-                              <p className="font-bold text-text">{property.rooms}</p>
-                            </div>
-                            <div className="text-center p-1.5 bg-gray-50 rounded">
-                              <p className="text-gray-500">Beds</p>
-                              <p className="font-bold text-text">{property.bedrooms}</p>
-                            </div>
-                            <div className="text-center p-1.5 bg-gray-50 rounded">
-                              <p className="text-gray-500">Baths</p>
-                              <p className="font-bold text-text">{property.bathrooms}</p>
-                            </div>
-                            <div className="text-center p-1.5 bg-gray-50 rounded">
-                              <p className="text-gray-500">Floors</p>
-                              <p className="font-bold text-text">{property.floors}</p>
-                            </div>
-                          </div>
+                          {(() => {
+                            const stats = [
+                              { label: 'Rooms', value: property.rooms },
+                              { label: 'Beds', value: property.bedrooms },
+                              { label: 'Baths', value: property.bathrooms },
+                              { label: 'Floors', value: property.floors }
+                            ].filter(s => s.value > 0);
+
+                            if (stats.length === 0) return null;
+
+                            return (
+                              <div className={`grid gap-1 text-xs ${stats.length === 4 ? 'grid-cols-4' :
+                                  stats.length === 3 ? 'grid-cols-3' :
+                                    stats.length === 2 ? 'grid-cols-2' : 'grid-cols-1'
+                                }`}>
+                                {stats.map((stat, idx) => (
+                                  <div key={idx} className="text-center p-1.5 bg-gray-50 rounded">
+                                    <p className="text-gray-500">{stat.label}</p>
+                                    <p className="font-bold text-text">{stat.value}</p>
+                                  </div>
+                                ))}
+                              </div>
+                            );
+                          })()}
 
                           {/* ── Apartment Circles (Building type only) ── */}
                           {property.type === 'Building' && (
