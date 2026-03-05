@@ -61,7 +61,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('contracts/{id}', [ContractController::class, 'show']);
     Route::post('contracts', [ContractController::class, 'store'])->middleware('permission:actions,create_contracts');
     Route::put('contracts/{id}', [ContractController::class, 'update'])->middleware('permission:actions,edit_contracts');
-    Route::post('contracts/{id}/hide', [ContractController::class, 'hide'])->middleware('permission:actions,hide_contracts');
+    Route::post('contracts/{id}/hide', [ContractController::class, 'hide']);
     Route::delete('contracts/{id}', [ContractController::class, 'destroy'])->middleware('permission:actions,delete_contracts');
 
     // Land Contracts — read allowed; write actions tied to contract permissions

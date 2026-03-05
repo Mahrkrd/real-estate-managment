@@ -171,7 +171,7 @@ export default function AdminProfilePage() {
   const handleEditPermissions = () => {
     setEditPermissions(admin.permissions || {
       pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true, favorites: true },
-      actions: { create_listings: true, edit_listings: true, delete_listings: false, create_contracts: true, edit_contracts: true, hide_contracts: true, delete_contracts: true, restore_listings: true, view_only: false },
+      actions: { create_listings: true, edit_listings: true, delete_listings: false, create_contracts: true, edit_contracts: true, delete_contracts: true, restore_listings: true, view_only: false },
       systemLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true },
       contractLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true }
     })
@@ -1413,18 +1413,15 @@ export default function AdminProfilePage() {
       {showEditPermissions && editPermissions && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4">
           <div className="bg-white rounded-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto shadow-xl">
-            <div className="sticky top-0 bg-gradient-to-r from-primary to-blue-700 p-6 text-white z-10">
+            <div className="sticky top-0 bg-white border-b border-gray-200 p-6 z-10">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-xl font-bold flex items-center gap-2">
-                    <Shield size={24} />
-                    Edit Permissions for {admin.name}
-                  </h2>
-                  <p className="text-blue-100 text-sm mt-1 opacity-90">Modify access control and permissions</p>
+                  <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-2">Editing: {admin.name}</h3>
+                  <h2 className="text-xl font-bold text-gray-900">2. Access Control & Permissions</h2>
                 </div>
                 <button
                   onClick={() => setShowEditPermissions(false)}
-                  className="p-2 hover:bg-white/10 rounded-lg transition-colors"
+                  className="p-2 hover:bg-gray-100 rounded-lg transition-colors text-gray-500"
                   disabled={permissionsSaving}
                 >
                   <X size={20} />

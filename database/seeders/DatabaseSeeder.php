@@ -44,7 +44,7 @@ class DatabaseSeeder extends Seeder
                     'delete_listings'  => true,
                     'create_contracts' => true,
                     'edit_contracts'   => true,
-                    'hide_contracts'   => true,
+
                     'delete_contracts' => false,  // Super Admin cannot delete contracts by design
                     'restore_listings' => true,
                     'view_only'        => false,

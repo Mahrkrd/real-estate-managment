@@ -38,7 +38,7 @@ class CreateSuperAdmin extends Command
                 'delete'          => true,
                 'create_contracts'=> true,
                 'edit_contracts'  => true,
-                'hide_contracts'  => true,
+
                 'delete_listings' => true,
                 'view_only'       => false,
             ],

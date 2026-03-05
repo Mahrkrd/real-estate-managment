@@ -37,7 +37,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         
         Route::get('/contracts/{contract}', [ContractController::class, 'show'])->name('contracts.show');
         Route::delete('/contracts/{contract}', [ContractController::class, 'destroy'])->name('contracts.delete')
-            ->middleware('permission:actions,hide_contracts');
+            ;
     });
 
     // 4. Map & Listings - Requires 'listings' page permission

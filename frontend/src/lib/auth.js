@@ -26,7 +26,6 @@ export const useAuthStore = create(
           if (user.permissions?.actions) {
             const actions = user.permissions.actions
             if (!('delete_contracts' in actions)) actions.delete_contracts = (user.role !== 'super_admin')
-            if (!('hide_contracts' in actions)) actions.hide_contracts = true
             if (!('restore_listings' in actions)) actions.restore_listings = true
             if (!('create_listings' in actions)) actions.create_listings = true
             if (!('edit_listings' in actions)) actions.edit_listings = true
@@ -63,14 +62,14 @@ export const useAuthStore = create(
           if (user.role === 'super_admin') {
             user.permissions = {
               pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true, favorites: true, admins: true, trash: true },
-              actions: { create_listings: true, edit_listings: true, delete_listings: true, create_contracts: true, edit_contracts: true, hide_contracts: true, delete_contracts: false, restore_listings: true, view_only: false },
+              actions: { create_listings: true, edit_listings: true, delete_listings: true, create_contracts: true, edit_contracts: true, delete_contracts: false, restore_listings: true, view_only: false },
               systemLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true },
               contractLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true }
             }
           } else {
             user.permissions = {
               pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true, favorites: true },
-              actions: { create_listings: true, edit_listings: true, delete_listings: false, create_contracts: true, edit_contracts: true, hide_contracts: true, delete_contracts: true, restore_listings: true, view_only: false },
+              actions: { create_listings: true, edit_listings: true, delete_listings: false, create_contracts: true, edit_contracts: true, delete_contracts: true, restore_listings: true, view_only: false },
               systemLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true },
               contractLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true }
             }
@@ -79,7 +78,6 @@ export const useAuthStore = create(
           // Backfill missing action permissions in existing session
           if (user.permissions.actions) {
             const a = user.permissions.actions
-            if (!('hide_contracts' in a)) a.hide_contracts = true
             if (!('restore_listings' in a)) a.restore_listings = true
             if (!('create_listings' in a)) a.create_listings = true
             if (!('edit_listings' in a)) a.edit_listings = true
