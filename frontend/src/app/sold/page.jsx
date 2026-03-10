@@ -224,23 +224,25 @@ export default function SoldPage() {
             </div>
 
             {/* Price Information */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-gray-500">Original Price:</span>
-                <span className="text-sm text-gray-500 line-through">${property.price.toLocaleString()}</span>
-              </div>
-              {soldData && (
+            {property.type !== 'Building' && (
+              <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-gray-700">Sold Price:</span>
-                  <div className="flex items-center space-x-1">
-                    <DollarSign size={16} className="text-green-600" />
-                    <span className="font-bold text-lg text-green-600">
-                      ${soldData.lastPrice.toLocaleString()}
-                    </span>
-                  </div>
+                  <span className="text-sm text-gray-500">Original Price:</span>
+                  <span className="text-sm text-gray-500 line-through">${property.price.toLocaleString()}</span>
                 </div>
-              )}
-            </div>
+                {soldData && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold text-gray-700">Sold Price:</span>
+                    <div className="flex items-center space-x-1">
+                      <DollarSign size={16} className="text-green-600" />
+                      <span className="font-bold text-lg text-green-600">
+                        ${soldData.lastPrice.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Details Grid */}
             <div className="grid grid-cols-2 gap-2 text-sm">
@@ -275,7 +277,7 @@ export default function SoldPage() {
             </div>
 
             {/* Archive Button */}
-            {(user?.role === 'super_admin' || property.addedBy === user?.id) && can('create_contracts') && (
+            {(user?.role === 'super_admin' || property.addedBy === user?.id) && can('create_contracts') && property.type !== 'Building' && (
               <button
                 onClick={() => handleArchiveClick(property.id)}
                 className="w-full px-4 py-2 bg-purple-600 text-white rounded-xl hover:bg-purple-700 transition-colors flex items-center justify-center space-x-2 touch-manipulation"
@@ -327,22 +329,24 @@ export default function SoldPage() {
               </span>
             </div>
 
-            <div className="grid grid-cols-3 gap-4 mb-4 text-sm">
-              <div>
-                <p className="text-gray-500">Original Price</p>
-                <p className="font-bold text-text line-through text-sm">${property.price.toLocaleString()}</p>
+            {property.type !== 'Building' && (
+              <div className="grid grid-cols-3 gap-4 mb-4 text-sm">
+                <div>
+                  <p className="text-gray-500">Original Price</p>
+                  <p className="font-bold text-text line-through text-sm">${property.price.toLocaleString()}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">Sold Price</p>
+                  {soldData && (
+                    <p className="font-bold text-green-600 text-lg">${soldData.lastPrice.toLocaleString()}</p>
+                  )}
+                </div>
+                <div>
+                  <p className="text-gray-500">Owner</p>
+                  <p className="font-bold text-text">{property.ownerName}</p>
+                </div>
               </div>
-              <div>
-                <p className="text-gray-500">Sold Price</p>
-                {soldData && (
-                  <p className="font-bold text-green-600 text-lg">${soldData.lastPrice.toLocaleString()}</p>
-                )}
-              </div>
-              <div>
-                <p className="text-gray-500">Owner</p>
-                <p className="font-bold text-text">{property.ownerName}</p>
-              </div>
-            </div>
+            )}
 
             {/* Sold Date */}
             {soldData && (
@@ -353,7 +357,7 @@ export default function SoldPage() {
             )}
 
             {/* Archive Button */}
-            {(user?.role === 'super_admin' || property.addedBy === user?.id) && can('create_contracts') && (
+            {(user?.role === 'super_admin' || property.addedBy === user?.id) && can('create_contracts') && property.type !== 'Building' && (
               <button
                 onClick={() => handleArchiveClick(property.id)}
                 className="mt-3 w-full px-4 py-2 bg-purple-600 text-white rounded-xl hover:bg-purple-700 transition-colors flex items-center justify-center space-x-2 touch-manipulation"

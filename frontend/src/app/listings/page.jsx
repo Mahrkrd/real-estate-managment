@@ -471,10 +471,12 @@ export default function ListingsPage() {
           {/* Top Actions */}
           <div className="absolute top-3 left-3 right-3 flex justify-between items-start">
             <div className="flex flex-col gap-1">
-              <span className={`px-2.5 py-1 text-xs font-medium rounded-full ${property.status === 'Sale' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white'
-                }`}>
-                {property.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
-              </span>
+              {property.type !== 'Building' && (
+                <span className={`px-2.5 py-1 text-xs font-medium rounded-full ${property.status === 'Sale' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white'
+                  }`}>
+                  {property.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
+                </span>
+              )}
               {/* RENTED / SOLD status overlay — shown when listing has been contracted */}
               {property.listingStatus === 'rented' && (
                 <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-blue-700 text-white flex items-center gap-1 shadow">
@@ -516,8 +518,12 @@ export default function ListingsPage() {
           {/* Price & Type */}
           <div className="flex items-baseline justify-between mb-2">
             <div className="flex items-baseline gap-1">
-              <span className="text-xl font-bold text-gray-900">${property.price.toLocaleString()}</span>
-              {property.status === 'Rent' && <span className="text-sm text-gray-500">/{t('listings.monthAbbr') || 'mo'}</span>}
+              {property.type !== 'Building' && (
+                <>
+                  <span className="text-xl font-bold text-gray-900">${property.price.toLocaleString()}</span>
+                  {property.status === 'Rent' && <span className="text-sm text-gray-500">/{t('listings.monthAbbr') || 'mo'}</span>}
+                </>
+              )}
             </div>
             <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded">{t(`property.${property.type?.toLowerCase()}`)}</span>
           </div>
@@ -533,13 +539,13 @@ export default function ListingsPage() {
 
           {/* Quick Stats */}
           <div className="flex items-center gap-4 text-sm text-gray-600 mb-4 pb-4 border-b border-gray-100">
-            {property.bedrooms > 0 && (
+            {property.type !== 'Building' && property.bedrooms > 0 && (
               <div className="flex items-center gap-1">
                 <Bed size={14} className="text-gray-400" />
                 <span>{property.bedrooms}</span>
               </div>
             )}
-            {property.bathrooms > 0 && (
+            {property.type !== 'Building' && property.bathrooms > 0 && (
               <div className="flex items-center gap-1">
                 <Bath size={14} className="text-gray-400" />
                 <span>{property.bathrooms}</span>
@@ -596,7 +602,7 @@ export default function ListingsPage() {
                       <Edit size={18} />
                     </button>
                   )}
-                  {can('create_contracts') && (
+                  {can('create_contracts') && property.type !== 'Building' && (
                     <button
                       onClick={() => handleSaleClick(property)}
                       className={`p-2 text-gray-500 rounded-lg transition-colors ${property.status === 'Rent' ? 'hover:text-blue-600 hover:bg-blue-50' : 'hover:text-emerald-600 hover:bg-emerald-50'}`}
@@ -675,10 +681,12 @@ export default function ListingsPage() {
         {/* Content */}
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-1">
-            <span className={`px-2 py-0.5 text-xs font-medium rounded ${property.status === 'Sale' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'
-              }`}>
-              {property.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
-            </span>
+            {property.type !== 'Building' && (
+              <span className={`px-2 py-0.5 text-xs font-medium rounded ${property.status === 'Sale' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'
+                }`}>
+                {property.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
+              </span>
+            )}
             <span className="px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-600 rounded">{t(`property.${property.type?.toLowerCase()}`)}</span>
             {/* RENTED / SOLD badge for list view */}
             {property.listingStatus === 'rented' && (
@@ -692,16 +700,20 @@ export default function ListingsPage() {
           <h3 className="font-semibold text-gray-900 mb-1 line-clamp-1">{property.title}</h3>
 
           <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500 mb-2">
-            {property.bedrooms > 0 && <span className="flex items-center gap-1"><Bed size={14} /> {property.bedrooms} bed</span>}
-            {property.bathrooms > 0 && <span className="flex items-center gap-1"><Bath size={14} /> {property.bathrooms} bath</span>}
+            {property.type !== 'Building' && property.bedrooms > 0 && <span className="flex items-center gap-1"><Bed size={14} /> {property.bedrooms} bed</span>}
+            {property.type !== 'Building' && property.bathrooms > 0 && <span className="flex items-center gap-1"><Bath size={14} /> {property.bathrooms} bath</span>}
             {property.area > 0 && <span className="flex items-center gap-1"><Square size={14} /> {property.area}m²</span>}
             {property.yearBuilt && <span className="flex items-center gap-1"><Calendar size={14} /> {property.yearBuilt}</span>}
           </div>
 
           <div className="flex items-center justify-between">
             <span className="text-lg font-bold text-gray-900">
-              ${property.price.toLocaleString()}
-              {property.status === 'Rent' && <span className="text-sm font-normal text-gray-500">/mo</span>}
+              {property.type !== 'Building' ? (
+                <>
+                  ${property.price.toLocaleString()}
+                  {property.status === 'Rent' && <span className="text-sm font-normal text-gray-500">/mo</span>}
+                </>
+              ) : ''}
             </span>
 
             <div className="flex items-center gap-1">
@@ -721,7 +733,7 @@ export default function ListingsPage() {
                       <Edit size={16} />
                     </button>
                   )}
-                  {can('create_contracts') && (
+                  {can('create_contracts') && property.type !== 'Building' && (
                     <button onClick={() => handleSaleClick(property)} className={`p-2 text-gray-500 rounded-lg transition-colors ${property.status === 'Rent' ? 'hover:text-blue-600 hover:bg-blue-50' : 'hover:text-emerald-600 hover:bg-emerald-50'}`}>
                       {property.status === 'Rent' ? <Home size={16} /> : <ShoppingBag size={16} />}
                     </button>
@@ -849,9 +861,8 @@ export default function ListingsPage() {
                   <option value="all">{t('listings.allTypes')}</option>
                   <option value="House">{t('property.house')}</option>
                   <option value="Villa">{t('property.villa')}</option>
-                  <option value="Building">{t('property.building') || 'Building'}</option>
+                  <option value="Building">{t('property.building')}</option>
                   <option value="Land">{t('property.land')}</option>
-                  <option value="Apartment">{t('property.apartment')}</option>
                 </select>
               </div>
 
@@ -980,9 +991,8 @@ export default function ListingsPage() {
                   <select className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white" value={editProperty.type || 'House'} onChange={(e) => setEditProperty({ ...editProperty, type: e.target.value })}>
                     <option value="House">{t('property.house')}</option>
                     <option value="Villa">{t('property.villa')}</option>
-                    <option value="Building">{t('property.building') || 'Building'}</option>
+                    <option value="Building">{t('property.building')}</option>
                     <option value="Land">{t('property.land')}</option>
-                    <option value="Apartment">{t('property.apartment')}</option>
                   </select>
                 </div>
 

@@ -330,13 +330,13 @@ export default function SalesArchivePage() {
 
           {/* Quick Stats */}
           <div className="flex items-center gap-3 text-sm text-gray-600 mb-4 pb-4 border-b border-gray-100">
-            <span className="flex items-center gap-1"><Bed size={14} className="text-gray-400" /> {propData.bedrooms}</span>
-            <span className="flex items-center gap-1"><Bath size={14} className="text-gray-400" /> {propData.bathrooms}</span>
-            <span className="flex items-center gap-1"><Square size={14} className="text-gray-400" /> {propData.area}m²</span>
+            {propData.type !== 'Building' && <span className="flex items-center gap-1"><Bed size={14} className="text-gray-400" /> {propData.bedrooms}</span>}
+            {propData.type !== 'Building' && <span className="flex items-center gap-1"><Bath size={14} className="text-gray-400" /> {propData.bathrooms}</span>}
+            {propData.area > 0 && <span className="flex items-center gap-1"><Square size={14} className="text-gray-400" /> {propData.area}m²</span>}
           </div>
 
           {/* Sale / Rent Info */}
-          {latestSale && (
+          {latestSale && propData.type !== 'Building' && (
             <div className={`rounded-xl p-4 mb-4 border ${isRent
               ? 'bg-gradient-to-r from-blue-50 to-sky-50 border-blue-100'
               : 'bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-100'
@@ -430,14 +430,16 @@ export default function SalesArchivePage() {
             className="w-full h-full object-cover cursor-pointer"
             onClick={() => handleOpenImageGallery(propData.id, 0)}
           />
-          {propData.listingStatus === 'rented' ? (
-            <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
-              🏠 کرێ
-            </span>
-          ) : (
-            <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-600 text-white">
-              فروتن
-            </span>
+          {propData.type !== 'Building' && (
+            propData.listingStatus === 'rented' ? (
+              <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
+                🏠 کرێ
+              </span>
+            ) : (
+              <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-600 text-white">
+                فروتن
+              </span>
+            )
           )}
           {hasMutipleSales && (
             <span className="absolute top-1 right-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white">
@@ -462,7 +464,7 @@ export default function SalesArchivePage() {
                 </p>
               )}
             </div>
-            {latestSale && (
+            {latestSale && propData.type !== 'Building' && (
               <div className="text-right ml-3">
                 <p className="text-lg font-bold text-emerald-600">${parseFloat(latestSale.soldPrice).toLocaleString()}</p>
                 <p className="text-xs text-gray-400">{formatDate(latestSale.soldDate)}</p>
@@ -470,7 +472,7 @@ export default function SalesArchivePage() {
             )}
           </div>
 
-          {latestSale && (
+          {latestSale && propData.type !== 'Building' && (
             <div className="flex items-center gap-4 mt-2.5 text-sm">
               <span className="flex items-center gap-1.5 font-medium text-gray-800">
                 <User size={13} className="text-emerald-600" /> {latestSale.ownerName}
