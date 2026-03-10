@@ -112,6 +112,30 @@ export const useAuthStore = create(
       set({ user: null, error: null })
     },
 
+    updateSettings: async (settingsData) => {
+      set({ isLoading: true, error: null })
+      try {
+        const response = await apiClient.post('/me/settings', settingsData)
+        const updatedUser = response.user
+
+        // merge existing permissions correctly with the updated user info
+        const currentUser = get().user
+        if (currentUser && currentUser.permissions) {
+          updatedUser.permissions = currentUser.permissions
+        }
+
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('auth-user', JSON.stringify(updatedUser))
+        }
+
+        set({ user: updatedUser, isLoading: false })
+        return { success: true }
+      } catch (error) {
+        set({ error: error.message, isLoading: false })
+        return { error: error.message }
+      }
+    },
+
     checkAuth: () => {
       // In real app, verify token with backend
       const state = get()

@@ -24,7 +24,13 @@ class Admin extends Authenticatable
         'is_suspended',
         'system_language',
         'contract_language',
-        'permissions'
+        'permissions',
+        'office_name',
+        'phone_1',
+        'phone_2',
+        'manager_name',
+        'address',
+        'office_logo',
     ];
 
     protected $hidden = [

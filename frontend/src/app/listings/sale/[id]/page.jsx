@@ -57,6 +57,23 @@ export default function SaleContractPage() {
     }
   }, [language, user])
 
+  // Initialize form with user's office settings
+  useEffect(() => {
+    if (user && activeStep === 1) {
+      setContractData(prev => ({
+        ...prev,
+        companyName: user.office_name || prev.companyName,
+        companyPhone1: user.phone_1 || prev.companyPhone1,
+        companyPhone2: user.phone_2 || prev.companyPhone2,
+        companyManager: user.manager_name || prev.companyManager,
+        companyAddress: user.address || prev.companyAddress,
+      }))
+      if (user.office_logo) {
+        setCompanyLogo(user.office_logo)
+      }
+    }
+  }, [user, activeStep])
+
   const [financialData, setFinancialData] = useState({
     companyName: '',
     companySubtitle: '',

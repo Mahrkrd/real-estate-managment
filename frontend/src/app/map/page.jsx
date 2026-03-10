@@ -1471,12 +1471,14 @@ export default function MapPage() {
                             )
                           })()}
                           <div className="absolute bottom-2 left-2 flex space-x-1">
-                            <span className={`px-2 py-1 rounded-full text-xs font-bold ${property.status === 'Sale'
-                              ? 'bg-green-500 text-white'
-                              : 'bg-blue-500 text-white'
-                              }`}>
-                              {property.status}
-                            </span>
+                            {property.type !== 'Building' && (
+                              <span className={`px-2 py-1 rounded-full text-xs font-bold ${property.status === 'Sale'
+                                ? 'bg-green-500 text-white'
+                                : 'bg-blue-500 text-white'
+                                }`}>
+                                {property.status}
+                              </span>
+                            )}
                             <span className="px-2 py-1 rounded-full text-xs font-bold bg-primary text-white">
                               {property.type}
                             </span>
@@ -1493,8 +1495,8 @@ export default function MapPage() {
                               )}
                             </div>
                             <div className="flex items-center space-x-2 ml-2">
-                              {/* Archive Button - Only for property owners */}
-                              {property.addedBy === user?.id && (
+                              {/* Archive Button - Only for property owners, but NOT for main building containers */}
+                              {property.addedBy === user?.id && property.type !== 'Building' && (
                                 <button
                                   onClick={(e) => {
                                     e.stopPropagation()
@@ -1526,17 +1528,19 @@ export default function MapPage() {
                             </div>
                           </div>
 
-                          <div className="flex items-center justify-between">
-                            <div className="flex flex-col">
-                              <span className="font-bold text-lg text-primary">
-                                ${property.price.toLocaleString()}
-                                {property.status === 'Rent' && <span className="text-xs">/mo</span>}
-                              </span>
+                          {property.type !== 'Building' && (
+                            <div className="flex items-center justify-between">
+                              <div className="flex flex-col">
+                                <span className="font-bold text-lg text-primary">
+                                  ${(property.price || 0).toLocaleString()}
+                                  {property.status === 'Rent' && <span className="text-xs">/mo</span>}
+                                </span>
+                              </div>
+                              <span className="text-sm text-gray-600 bg-gray-100 px-2 py-1 rounded">{property.area}m²</span>
                             </div>
-                            <span className="text-sm text-gray-600 bg-gray-100 px-2 py-1 rounded">{property.area}m²</span>
-                          </div>
+                          )}
 
-                          {(() => {
+                          {property.type !== 'Building' && (() => {
                             const stats = [
                               { label: 'Rooms', value: property.rooms },
                               { label: 'Beds', value: property.bedrooms },
@@ -2059,48 +2063,7 @@ export default function MapPage() {
                       )}
                     </div>
 
-                    {/* City (auto-filled from map click) */}
-                    <div>
-                      <label className="block text-sm font-medium text-text mb-1">
-                        City * {formData.city && <span className="text-emerald-600 text-xs">(auto-detected)</span>}
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
-                        value={formData.city}
-                        onChange={(e) => setFormData({ ...formData, city: e.target.value })}
-                        placeholder="Auto-detected from map click"
-                      />
-                    </div>
-
-                    {/* Country (auto-filled) */}
-                    <div>
-                      <label className="block text-sm font-medium text-text mb-1">
-                        Country {formData.country && <span className="text-emerald-600 text-xs">(auto-detected)</span>}
-                      </label>
-                      <input
-                        type="text"
-                        className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
-                        value={formData.country}
-                        onChange={(e) => setFormData({ ...formData, country: e.target.value })}
-                        placeholder="Auto-detected from map click"
-                      />
-                    </div>
-
-                    {/* District / Area (auto-filled) */}
-                    <div>
-                      <label className="block text-sm font-medium text-text mb-1">
-                        District / Area {formData.district && <span className="text-emerald-600 text-xs">(auto-detected)</span>}
-                      </label>
-                      <input
-                        type="text"
-                        className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
-                        value={formData.district}
-                        onChange={(e) => setFormData({ ...formData, district: e.target.value })}
-                        placeholder="Auto-detected from map click"
-                      />
-                    </div>
+                    {/* Address details are auto-collected silently via map click (city, country, district). */}
 
                     {/* Full Address (auto-filled, spanning full width) */}
                     <div className="sm:col-span-2">

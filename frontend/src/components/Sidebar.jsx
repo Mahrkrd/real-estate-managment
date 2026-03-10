@@ -15,31 +15,37 @@ import {
   Heart,
   Archive,
   FileText,
-  Receipt
+  Receipt,
+  Settings,
+  LogOut
 } from 'lucide-react'
 
 const Sidebar = () => {
   const router = useRouter()
   const pathname = usePathname()
-  const { user, canSee } = useAuthStore()
+  const { user, canSee, logout } = useAuthStore()
   const { t } = useLanguageStore()
   const [isMobileOpen, setIsMobileOpen] = useState(false)
 
   const navigation = [
-    { name: t('navigation.dashboard'), id: 'dashboard', icon: LayoutDashboard, href: '/dashboard' },
-    { name: t('navigation.map'), id: 'map', icon: Map, href: '/map' },
-    { name: t('navigation.listings'), id: 'listings', icon: Building, href: '/listings' },
-    { name: t('navigation.clients'), id: 'clients', icon: Users, href: '/clients' },
-    { name: t('navigation.archive'), id: 'archive', icon: Archive, href: '/archive' },
-    { name: t('navigation.contracts-archive'), id: 'contracts', icon: FileText, href: '/contracts-archive' },
-    { name: t('navigation.favorites'), id: 'favorites', icon: Heart, href: '/favorites' },
-    ...(user?.role === 'super_admin' ? [{ name: t('navigation.admins'), id: 'admin-management', icon: Users, href: '/super-admin/admins' }] : []),
+    { name: t('navigation.dashboard') || 'Dashboard', id: 'dashboard', icon: LayoutDashboard, href: '/dashboard' },
+    { name: t('navigation.map') || 'Map', id: 'map', icon: Map, href: '/map' },
+    { name: t('navigation.listings') || 'Listings', id: 'listings', icon: Building, href: '/listings' },
+    { name: t('navigation.clients') || 'Clients', id: 'clients', icon: Users, href: '/clients' },
+    { name: t('navigation.archive') || 'Archive', id: 'archive', icon: Archive, href: '/archive' },
+    { name: t('navigation.contracts-archive') || 'Contracts', id: 'contracts', icon: FileText, href: '/contracts-archive' },
+    { name: t('navigation.favorites') || 'Favorites', id: 'favorites', icon: Heart, href: '/favorites' },
+    { name: 'پێزانینێن نڤیسینگەهێ', id: 'settings', icon: Settings, href: '/settings' },
+    ...(user?.role === 'super_admin' ? [{ name: t('navigation.admins') || 'Admins', id: 'admin-management', icon: Users, href: '/super-admin/admins' }] : []),
   ].filter(item => {
     // Super Admin sees everything
     if (user?.role === 'super_admin') return true
 
     // Admin management is handled specially
     if (item.id === 'admin-management') return false // only super admin
+
+    // Settings available to all logged in admins
+    if (item.id === 'settings') return true
 
     // Check page permission
     return canSee(item.id)
@@ -114,23 +120,26 @@ const Sidebar = () => {
             })}
           </nav>
 
-          {/* User info */}
-          <div className="p-4 border-t border-primary-700">
-            <div className="flex items-center space-x-3">
-              <div className="p-2 bg-white rounded-full">
-                <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
-                  <span className="text-white font-semibold text-sm">
-                    {user?.name?.charAt(0) || 'U'}
-                  </span>
-                </div>
+          {/* Office & User info */}
+          <div className="p-6 border-t border-primary-700 bg-primary-900/30">
+            <div className="flex items-center space-x-4">
+              <div className="w-12 h-12 rounded-xl bg-white p-1 shadow-inner overflow-hidden flex items-center justify-center">
+                {user?.office_logo ? (
+                  <img src={user.office_logo} alt="Office Logo" className="w-full h-full object-contain" />
+                ) : (
+                  <Building size={24} className="text-primary-500" />
+                )}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-white truncate">
-                  {user?.name}
+                <p className="text-sm font-black text-white truncate">
+                  {user?.manager_name || 'Office Manager'}
                 </p>
-                <p className="text-xs text-primary-200 capitalize">
-                  {user?.role?.replace('_', ' ')}
-                </p>
+                <div className="flex items-center gap-2">
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-400"></div>
+                  <p className="text-[10px] font-bold text-primary-200 uppercase tracking-widest leading-none">
+                    {user?.role?.replace('_', ' ') || 'Admin'}
+                  </p>
+                </div>
               </div>
             </div>
           </div>

@@ -38,9 +38,12 @@ import {
   DollarSign,
   ArrowRight,
   Calendar,
-  Grid,
-  List
+  List,
+  Trash2,
+  Upload,
+  Image as ImageIcon
 } from 'lucide-react'
+import { apiClient } from '../../../../lib/api'
 import Pagination from '../../../../components/Pagination'
 
 // Dynamically import map components to avoid SSR issues
@@ -67,7 +70,7 @@ export default function AdminProfilePage() {
   const adminId = parseInt(params.adminId)
 
   const { user } = useAuthStore()
-  const { getAdminById, fetchAdmins, updateAdminPermissions } = useAdminStore()
+  const { getAdminById, fetchAdmins, updateAdminPermissions, updateAdmin } = useAdminStore()
   const { getProperties, getArchivedProperties, getArchiveHistory, isFavorite, getFavoriteProperties, fetchProperties, fetchArchivedProperties } = usePropertyStore()
   const { fetchContracts } = useContractStore()
   const { t } = useLanguageStore()
@@ -93,6 +96,18 @@ export default function AdminProfilePage() {
   const [cardImageIndices, setCardImageIndices] = useState({})
   const [showEditPermissions, setShowEditPermissions] = useState(false)
   const [editPermissions, setEditPermissions] = useState(null)
+  const [editForm, setEditForm] = useState({
+    name: '',
+    email: '',
+    office_name: '',
+    phone_1: '',
+    phone_2: '',
+    manager_name: '',
+    address: '',
+    office_logo: ''
+  })
+  const [editLogoPreview, setEditLogoPreview] = useState('')
+  const [isUploadingEditLogo, setIsUploadingEditLogo] = useState(false)
   const [permissionsSaving, setPermissionsSaving] = useState(false)
   const mapRef = useRef(null)
   const markersRef = useRef({})
@@ -169,12 +184,23 @@ export default function AdminProfilePage() {
   }
 
   const handleEditPermissions = () => {
-    setEditPermissions(admin.permissions || {
+    setEditPermissions(JSON.parse(JSON.stringify(admin.permissions || {
       pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true, favorites: true },
       actions: { create_listings: true, edit_listings: true, delete_listings: false, create_contracts: true, edit_contracts: true, delete_contracts: true, restore_listings: true, view_only: false },
       systemLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true },
       contractLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true }
+    })))
+    setEditForm({
+      name: admin.name || '',
+      email: admin.email || '',
+      office_name: admin.office_name || '',
+      phone_1: admin.phone_1 || '',
+      phone_2: admin.phone_2 || '',
+      manager_name: admin.manager_name || '',
+      address: admin.address || '',
+      office_logo: admin.office_logo || ''
     })
+    setEditLogoPreview(admin.office_logo || '')
     setShowEditPermissions(true)
   }
 
@@ -191,15 +217,18 @@ export default function AdminProfilePage() {
   const handleSavePermissions = async () => {
     setPermissionsSaving(true)
     try {
-      await updateAdminPermissions(admin.id, editPermissions)
-      await fetchAdmins()
-      setShowEditPermissions(false)
-      // Refresh admin data
+      await updateAdmin(admin.id, {
+        ...editForm,
+        permissions: editPermissions
+      })
+      await fetchAdmins() // Refresh the store
       const updatedAdmin = getAdminById(adminId)
-      setAdmin(updatedAdmin)
-    } catch (error) {
-      console.error('Failed to update permissions:', error)
-      alert('Failed to update permissions: ' + (error.message || 'Unknown error'))
+      if (updatedAdmin) setAdmin(updatedAdmin)
+      setShowEditPermissions(false)
+      alert('Admin account updated successfully')
+    } catch (err) {
+      console.error('Failed to update admin:', err)
+      alert('Failed to update admin account. Please try again.')
     } finally {
       setPermissionsSaving(false)
     }
@@ -726,18 +755,52 @@ export default function AdminProfilePage() {
         </button>
 
         <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-text mb-2">{admin.name}</h1>
-            <p className="text-gray-600 mb-3">{admin.email}</p>
-            {admin.office && (
-              <p className="flex items-center space-x-2 text-gray-600 mb-3">
-                <Building size={16} />
-                <span>{admin.office}</span>
-              </p>
+          <div className="flex gap-6">
+            {admin.office_logo ? (
+              <div className="w-24 h-24 rounded-2xl overflow-hidden border border-gray-100 flex-shrink-0 bg-gray-50 flex items-center justify-center">
+                <img src={admin.office_logo} alt="Office Logo" className="max-w-full max-h-full object-contain" />
+              </div>
+            ) : (
+              <div className="w-24 h-24 rounded-2xl bg-gray-100 flex items-center justify-center flex-shrink-0">
+                <Building size={40} className="text-gray-300" />
+              </div>
             )}
-            <p className="text-sm text-gray-500">
-              Joined {new Date(admin.dateJoined).toLocaleDateString()}
-            </p>
+            <div>
+              <h1 className="text-3xl font-bold text-text mb-1">{admin.name}</h1>
+              <p className="text-gray-600 mb-3">{admin.email}</p>
+
+              <div className="flex flex-wrap gap-x-6 gap-y-2">
+                {admin.office_name && (
+                  <p className="flex items-center space-x-2 text-primary font-semibold">
+                    <Building size={16} />
+                    <span>{admin.office_name}</span>
+                  </p>
+                )}
+                {admin.phone_1 && (
+                  <p className="flex items-center space-x-2 text-gray-600 text-sm">
+                    <Phone size={14} />
+                    <span>{admin.phone_1}</span>
+                  </p>
+                )}
+                {admin.manager_name && (
+                  <p className="flex items-center space-x-2 text-gray-600 text-sm">
+                    <User size={14} />
+                    <span>{admin.manager_name}</span>
+                  </p>
+                )}
+              </div>
+
+              {admin.address && (
+                <p className="flex items-center space-x-2 text-gray-500 text-sm mt-3">
+                  <MapPin size={14} />
+                  <span>{admin.address}</span>
+                </p>
+              )}
+
+              <p className="text-xs text-gray-400 mt-3">
+                Joined {new Date(admin.dateJoined).toLocaleDateString()}
+              </p>
+            </div>
           </div>
           <div className="flex flex-col gap-3 items-end">
             <span className={`px-4 py-2 rounded-full text-sm font-semibold ${admin.status === 'active'
@@ -752,7 +815,7 @@ export default function AdminProfilePage() {
                 className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary-600 transition-colors"
               >
                 <Edit2 size={16} />
-                Edit Permissions
+                Edit Account & Permissions
               </button>
             )}
           </div>
@@ -1417,7 +1480,7 @@ export default function AdminProfilePage() {
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-2">Editing: {admin.name}</h3>
-                  <h2 className="text-xl font-bold text-gray-900">2. Access Control & Permissions</h2>
+                  <h2 className="text-xl font-bold text-gray-900">Edit Admin Account</h2>
                 </div>
                 <button
                   onClick={() => setShowEditPermissions(false)}
@@ -1429,157 +1492,286 @@ export default function AdminProfilePage() {
               </div>
             </div>
 
-            <div className="p-8">
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                {/* Page Access */}
-                <div className="bg-gray-50 p-6 rounded-2xl border border-gray-100">
-                  <div className="flex items-center gap-2 mb-4 text-primary">
-                    <Layout size={18} className="font-bold" />
-                    <h4 className="font-bold">Page Access</h4>
+            <div className="p-8 space-y-10">
+              {/* Identity Section */}
+              <div>
+                <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-6 pb-2 border-b border-gray-100">1. Identity & Credentials</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">Full Name</label>
+                    <input
+                      type="text"
+                      value={editForm.name}
+                      onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none font-medium"
+                    />
                   </div>
-                  <div className="space-y-3">
-                    {Object.keys(editPermissions.pages).map(page => (
-                      <label key={page} className="flex items-center group cursor-pointer">
-                        <div className="relative">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">Email Address</label>
+                    <input
+                      type="email"
+                      value={editForm.email}
+                      onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none font-medium"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Office Details Section */}
+              <div>
+                <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-6 pb-2 border-b border-gray-100">2. Office Information</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <div className="space-y-1 md:col-span-2 lg:col-span-1">
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">ناڤێ نڤیسینگەهێ (Office Name)</label>
+                    <input
+                      type="text"
+                      value={editForm.office_name}
+                      onChange={(e) => setEditForm({ ...editForm, office_name: e.target.value })}
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none font-medium text-right"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">تەلەفۆن 1</label>
+                    <input
+                      type="text"
+                      value={editForm.phone_1}
+                      onChange={(e) => setEditForm({ ...editForm, phone_1: e.target.value })}
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none font-medium"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">تەلەفۆن 2</label>
+                    <input
+                      type="text"
+                      value={editForm.phone_2}
+                      onChange={(e) => setEditForm({ ...editForm, phone_2: e.target.value })}
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none font-medium"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">رێڤەبەر / نوێنەر</label>
+                    <input
+                      type="text"
+                      value={editForm.manager_name}
+                      onChange={(e) => setEditForm({ ...editForm, manager_name: e.target.value })}
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none font-medium text-right"
+                    />
+                  </div>
+                  <div className="space-y-1 md:col-span-2">
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">ناڤونیشان (Address)</label>
+                    <input
+                      type="text"
+                      value={editForm.address}
+                      onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
+                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none font-medium text-right"
+                    />
+                  </div>
+
+                  {/* Logo Edit */}
+                  <div className="md:col-span-3 space-y-4">
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1 block">Office Logo</label>
+                    <div className="flex items-center gap-6 p-6 bg-gray-50 border border-dashed border-gray-300 rounded-2xl">
+                      <div className="w-24 h-24 bg-white border border-gray-200 rounded-2xl flex items-center justify-center overflow-hidden flex-shrink-0 relative group shadow-sm">
+                        {editLogoPreview ? (
+                          <img src={editLogoPreview} alt="Logo" className="w-full h-full object-contain p-2" />
+                        ) : (
+                          <ImageIcon size={32} className="text-gray-300" />
+                        )}
+                        {editLogoPreview && (
+                          <button
+                            type="button"
+                            onClick={() => { setEditLogoPreview(''); setEditForm({ ...editForm, office_logo: '' }) }}
+                            className="absolute inset-0 bg-red-500/80 text-white opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+                          >
+                            <Trash2 size={20} />
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex-1">
+                        <h4 className="font-bold text-gray-800 mb-1">Company Branding</h4>
+                        <p className="text-xs text-gray-500 mb-4">Upload a high-quality logo for contracts and reports.</p>
+                        <label className="inline-flex items-center gap-2 px-6 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-bold text-gray-700 cursor-pointer hover:bg-gray-100 transition-all shadow-sm">
+                          <Upload size={16} />
+                          {isUploadingEditLogo ? 'Uploading...' : 'Change Logo'}
                           <input
-                            type="checkbox"
-                            className="sr-only"
-                            checked={editPermissions.pages[page]}
-                            onChange={() => toggleEditPermission('pages', page)}
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files[0]
+                              if (!file) return
+                              setIsUploadingEditLogo(true)
+                              try {
+                                const url = await apiClient.uploadImage(file)
+                                setEditLogoPreview(url)
+                                setEditForm({ ...editForm, office_logo: url })
+                              } catch (err) {
+                                alert('Upload failed: ' + err.message)
+                              } finally {
+                                setIsUploadingEditLogo(false)
+                              }
+                            }}
                           />
-                          <div className={`w-10 h-5 rounded-full transition-colors ${editPermissions.pages[page] ? 'bg-primary' : 'bg-gray-300'}`} />
-                          <div className={`absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${editPermissions.pages[page] ? 'translate-x-5' : 'translate-x-0'}`} />
-                        </div>
-                        <span className="ml-3 text-sm font-medium text-gray-700 capitalize group-hover:text-primary transition-colors">{page}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Actions */}
-                <div className="bg-gray-50 p-6 rounded-2xl border border-gray-100">
-                  <div className="flex items-center gap-2 mb-4 text-emerald-600">
-                    <Shield size={18} />
-                    <h4 className="font-bold">Action Permissions</h4>
-                  </div>
-                  <div className="space-y-3">
-                    {Object.keys(editPermissions.actions).map(action => (
-                      <label key={action} className="flex items-center group cursor-pointer">
-                        <div className="relative">
-                          <input
-                            type="checkbox"
-                            className="sr-only"
-                            checked={editPermissions.actions[action]}
-                            onChange={() => toggleEditPermission('actions', action)}
-                          />
-                          <div className={`w-10 h-5 rounded-full transition-colors ${editPermissions.actions[action] ? 'bg-emerald-500' : 'bg-gray-300'}`} />
-                          <div className={`absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${editPermissions.actions[action] ? 'translate-x-5' : 'translate-x-0'}`} />
-                        </div>
-                        <span className="ml-3 text-sm font-medium text-gray-700 group-hover:text-emerald-600 transition-colors">
-                          {action.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                {/* System Language Settings */}
-                <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                  <div className="flex items-center gap-3 mb-1 text-purple-600">
-                    <div className="p-2 bg-purple-50 rounded-lg">
-                      <Globe size={20} />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-gray-900">System Interface</h4>
-                      <p className="text-[10px] text-gray-500 uppercase tracking-wider font-semibold">Dashboard languages</p>
-                    </div>
-                  </div>
-
-                  <div className="mt-6">
-                    <label className="block text-xs font-bold text-gray-400 mb-3 uppercase tracking-widest">Allowed Languages</label>
-                    <div className="grid grid-cols-2 gap-3">
-                      {Object.keys(editPermissions.systemLanguages).map(lang => (
-                        <label key={lang} className="flex items-center p-3 rounded-xl border border-gray-100 bg-gray-50/50 hover:bg-purple-50 hover:border-purple-100 cursor-pointer transition-all group">
-                          <div className="relative">
-                            <input
-                              type="checkbox"
-                              className="sr-only"
-                              checked={editPermissions.systemLanguages[lang]}
-                              onChange={() => toggleEditPermission('systemLanguages', lang)}
-                            />
-                            <div className={`w-10 h-5 rounded-full transition-colors ${editPermissions.systemLanguages[lang] ? 'bg-purple-500' : 'bg-gray-300'}`} />
-                            <div className={`absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${editPermissions.systemLanguages[lang] ? 'translate-x-5' : 'translate-x-0'}`} />
-                          </div>
-                          <span className="ml-3 text-sm font-bold text-gray-600 group-hover:text-purple-700 capitalize">{lang}</span>
                         </label>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Contract Language Settings */}
-                <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm lg:col-span-2">
-                  <div className="flex items-center gap-3 mb-1 text-emerald-600">
-                    <div className="p-2 bg-emerald-50 rounded-lg">
-                      <FileText size={20} />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-gray-900">Contract Papers</h4>
-                      <p className="text-[10px] text-gray-500 uppercase tracking-wider font-semibold">Contract print languages</p>
-                    </div>
-                  </div>
-
-                  <div className="mt-6">
-                    <label className="block text-xs font-bold text-gray-400 mb-3 uppercase tracking-widest">Allowed Languages</label>
-                    <div className="grid grid-cols-2 gap-3">
-                      {Object.keys(editPermissions.contractLanguages).map(lang => (
-                        <label key={lang} className="flex items-center p-3 rounded-xl border border-gray-100 bg-gray-50/50 hover:bg-emerald-50 hover:border-emerald-100 cursor-pointer transition-all group">
-                          <div className="relative">
-                            <input
-                              type="checkbox"
-                              className="sr-only"
-                              checked={editPermissions.contractLanguages[lang]}
-                              onChange={() => toggleEditPermission('contractLanguages', lang)}
-                            />
-                            <div className={`w-10 h-5 rounded-full transition-colors ${editPermissions.contractLanguages[lang] ? 'bg-emerald-500' : 'bg-gray-300'}`} />
-                            <div className={`absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${editPermissions.contractLanguages[lang] ? 'translate-x-5' : 'translate-x-0'}`} />
-                          </div>
-                          <span className="ml-3 text-sm font-bold text-gray-600 group-hover:text-emerald-700 capitalize">{lang}</span>
-                        </label>
-                      ))}
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="flex justify-end gap-3 pt-6 mt-6 border-t border-gray-200">
-                <button
-                  onClick={() => setShowEditPermissions(false)}
-                  className="px-6 py-3 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 transition-colors"
-                  disabled={permissionsSaving}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleSavePermissions}
-                  disabled={permissionsSaving}
-                  className="px-8 py-3 bg-primary text-white rounded-xl font-bold shadow-lg shadow-primary/30 hover:shadow-xl hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:translate-y-0"
-                >
-                  {permissionsSaving ? (
-                    <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      Saving...
+              <div>
+                <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-6 pb-2 border-b border-gray-100">3. Access Control & Permissions</h3>
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                  {/* Page Access */}
+                  <div className="bg-gray-50 p-6 rounded-2xl border border-gray-100">
+                    <div className="flex items-center gap-2 mb-4 text-primary">
+                      <Layout size={18} className="font-bold" />
+                      <h4 className="font-bold">Page Access</h4>
                     </div>
-                  ) : (
-                    'Save Permissions'
-                  )}
-                </button>
+                    <div className="space-y-3">
+                      {Object.keys(editPermissions.pages).map(page => (
+                        <label key={page} className="flex items-center group cursor-pointer">
+                          <div className="relative">
+                            <input
+                              type="checkbox"
+                              className="sr-only"
+                              checked={editPermissions.pages[page]}
+                              onChange={() => toggleEditPermission('pages', page)}
+                            />
+                            <div className={`w-10 h-5 rounded-full transition-colors ${editPermissions.pages[page] ? 'bg-primary' : 'bg-gray-300'}`} />
+                            <div className={`absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${editPermissions.pages[page] ? 'translate-x-5' : 'translate-x-0'}`} />
+                          </div>
+                          <span className="ml-3 text-sm font-medium text-gray-700 capitalize group-hover:text-primary transition-colors">{page}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="bg-gray-50 p-6 rounded-2xl border border-gray-100">
+                    <div className="flex items-center gap-2 mb-4 text-emerald-600">
+                      <Shield size={18} />
+                      <h4 className="font-bold">Action Permissions</h4>
+                    </div>
+                    <div className="space-y-3">
+                      {Object.keys(editPermissions.actions).map(action => (
+                        <label key={action} className="flex items-center group cursor-pointer">
+                          <div className="relative">
+                            <input
+                              type="checkbox"
+                              className="sr-only"
+                              checked={editPermissions.actions[action]}
+                              onChange={() => toggleEditPermission('actions', action)}
+                            />
+                            <div className={`w-10 h-5 rounded-full transition-colors ${editPermissions.actions[action] ? 'bg-emerald-500' : 'bg-gray-300'}`} />
+                            <div className={`absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${editPermissions.actions[action] ? 'translate-x-5' : 'translate-x-0'}`} />
+                          </div>
+                          <span className="ml-3 text-sm font-medium text-gray-700 group-hover:text-emerald-600 transition-colors">
+                            {action.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* System Language Settings */}
+                  <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                    <div className="flex items-center gap-3 mb-1 text-purple-600">
+                      <div className="p-2 bg-purple-50 rounded-lg">
+                        <Globe size={20} />
+                      </div>
+                      <div>
+                        <h4 className="font-bold text-gray-900">System Interface</h4>
+                        <p className="text-[10px] text-gray-500 uppercase tracking-wider font-semibold">Dashboard languages</p>
+                      </div>
+                    </div>
+
+                    <div className="mt-6">
+                      <label className="block text-xs font-bold text-gray-400 mb-3 uppercase tracking-widest">Allowed Languages</label>
+                      <div className="grid grid-cols-2 gap-3">
+                        {Object.keys(editPermissions.systemLanguages).map(lang => (
+                          <label key={lang} className="flex items-center p-3 rounded-xl border border-gray-100 bg-gray-50/50 hover:bg-purple-50 hover:border-purple-100 cursor-pointer transition-all group">
+                            <div className="relative">
+                              <input
+                                type="checkbox"
+                                className="sr-only"
+                                checked={editPermissions.systemLanguages[lang]}
+                                onChange={() => toggleEditPermission('systemLanguages', lang)}
+                              />
+                              <div className={`w-10 h-5 rounded-full transition-colors ${editPermissions.systemLanguages[lang] ? 'bg-purple-500' : 'bg-gray-300'}`} />
+                              <div className={`absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${editPermissions.systemLanguages[lang] ? 'translate-x-5' : 'translate-x-0'}`} />
+                            </div>
+                            <span className="ml-3 text-sm font-bold text-gray-600 group-hover:text-purple-700 capitalize">{lang}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Contract Language Settings */}
+                  <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm lg:col-span-2">
+                    <div className="flex items-center gap-3 mb-1 text-emerald-600">
+                      <div className="p-2 bg-emerald-50 rounded-lg">
+                        <FileText size={20} />
+                      </div>
+                      <div>
+                        <h4 className="font-bold text-gray-900">Contract Papers</h4>
+                        <p className="text-[10px] text-gray-500 uppercase tracking-wider font-semibold">Contract print languages</p>
+                      </div>
+                    </div>
+
+                    <div className="mt-6">
+                      <label className="block text-xs font-bold text-gray-400 mb-3 uppercase tracking-widest">Allowed Languages</label>
+                      <div className="grid grid-cols-2 gap-3">
+                        {Object.keys(editPermissions.contractLanguages).map(lang => (
+                          <label key={lang} className="flex items-center p-3 rounded-xl border border-gray-100 bg-gray-50/50 hover:bg-emerald-50 hover:border-emerald-100 cursor-pointer transition-all group">
+                            <div className="relative">
+                              <input
+                                type="checkbox"
+                                className="sr-only"
+                                checked={editPermissions.contractLanguages[lang]}
+                                onChange={() => toggleEditPermission('contractLanguages', lang)}
+                              />
+                              <div className={`w-10 h-5 rounded-full transition-colors ${editPermissions.contractLanguages[lang] ? 'bg-emerald-500' : 'bg-gray-300'}`} />
+                              <div className={`absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${editPermissions.contractLanguages[lang] ? 'translate-x-5' : 'translate-x-0'}`} />
+                            </div>
+                            <span className="ml-3 text-sm font-bold text-gray-600 group-hover:text-emerald-700 capitalize">{lang}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-3 pt-6 mt-6 border-t border-gray-200">
+                  <button
+                    onClick={() => setShowEditPermissions(false)}
+                    className="px-6 py-3 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 transition-colors"
+                    disabled={permissionsSaving}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleSavePermissions}
+                    disabled={permissionsSaving}
+                    className="px-8 py-3 bg-primary text-white rounded-xl font-bold shadow-lg shadow-primary/30 hover:shadow-xl hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:translate-y-0"
+                  >
+                    {permissionsSaving ? (
+                      <div className="flex items-center gap-2">
+                        <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        Saving...
+                      </div>
+                    ) : (
+                      'Save Changes'
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </div>
       )}
-
     </div>
   )
 }

@@ -106,7 +106,7 @@ export default function ContractsArchivePage() {
         setFinanceModalContract(contract)
         const currencyKey = getCurrencyKey(contract.term2Currency)
         setFinancialData({
-            companyName: contract.companyName || t('contracts.companyName'),
+            companyName: user.office_name || contract.companyName || t('contracts.companyName'),
             companySubtitle: contract.companySubtitle || t('contracts.subtitle'),
             receiptDate: new Date().toISOString().split('T')[0],
             paymentPurpose: '',
@@ -120,11 +120,11 @@ export default function ContractsArchivePage() {
             currencyType: t(`contracts.${currencyKey}`),
             receiverName: contract.sellerName || '',
             payerName: contract.buyerName || '',
-            companyPhone1: contract.companyPhone1 || '',
-            companyPhone2: contract.companyPhone2 || '',
-            companyManager: contract.companyManager || '',
-            companyCity: contract.companyAddress || '',
-            companyLogo: contract.companyLogo || '',
+            companyPhone1: user.phone_1 || contract.companyPhone1 || '',
+            companyPhone2: user.phone_2 || contract.companyPhone2 || '',
+            companyManager: user.manager_name || contract.companyManager || '',
+            companyCity: user.address || contract.companyAddress || '',
+            companyLogo: user.office_logo || contract.companyLogo || '',
         })
     }
 

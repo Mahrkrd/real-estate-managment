@@ -38,6 +38,7 @@ export default function FavoritesPage() {
   const [filteredProperties, setFilteredProperties] = useState([])
   const [favoriteProperties, setFavoriteProperties] = useState([])
   const [viewMode, setViewMode] = useState('grid')
+  const [typeFilter, setTypeFilter] = useState('all') // 'all', 'sold', 'rent'
   const [searchTerm, setSearchTerm] = useState('')
   const [galleryView, setGalleryView] = useState(null) // {propertyId, imageIndex}
   const [cardImageIndices, setCardImageIndices] = useState({})
@@ -64,9 +65,18 @@ export default function FavoritesPage() {
     }
   }, [user, fetchProperties, getProperties, isFavorite])
 
-  // Search filter for favorites
+  // Search and Type Filter for favorites
   useEffect(() => {
     let filtered = favoriteProperties
+
+    // Filter by type (sale vs rent)
+    if (typeFilter !== 'all') {
+      const typeMap = {
+        'sold': 'Sale',
+        'rent': 'Rent'
+      }
+      filtered = filtered.filter(p => p.status === typeMap[typeFilter])
+    }
 
     if (searchTerm) {
       filtered = filtered.filter(property =>
@@ -77,7 +87,8 @@ export default function FavoritesPage() {
     }
 
     setFilteredProperties(filtered)
-  }, [searchTerm, favoriteProperties])
+    setCurrentPage(1) // Reset pagination on filter
+  }, [searchTerm, typeFilter, favoriteProperties])
 
   const handleViewProperty = (property) => {
     router.push(`/map?propertyId=${property.id}`)
@@ -480,6 +491,23 @@ export default function FavoritesPage() {
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-colors"
               />
+            </div>
+            {/* Filter */}
+            <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl flex-shrink-0">
+              {[
+                { value: 'all', label: 'هەمی', cls: 'bg-white text-gray-700' },
+                { value: 'sold', label: '🏷️ فروتن', cls: 'bg-emerald-500 text-white' },
+                { value: 'rent', label: '🏠 کرێ', cls: 'bg-blue-500 text-white' },
+              ].map(opt => (
+                <button
+                  key={opt.value}
+                  onClick={() => setTypeFilter(opt.value)}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${typeFilter === opt.value ? opt.cls + ' shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                    }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
             </div>
           </div>
         </div>

@@ -39,16 +39,19 @@ class ListingController extends Controller
 
             // If listing_status is NOT explicitly provided, default to hiding archived/rented
             // (they belong in the archive page, not the main listings/map)
-            if (!$request->filled('listing_status')) {
+            // EXCEPT for sub-listings (apartments in a building), where we want to see the sold ones too.
+            if (!$request->filled('listing_status') && !$request->has('parent_listing_id') && !$request->has('building_id')) {
                 $query->whereNotIn('listing_status', ['archived', 'rented']);
             }
         }
 
         $query->orderByDesc('id');
 
-        // Regular admins only see their own listings (unless searching for sub-listings)
+        // Regular admins only see their own listings
+        // Use a more robust check: skip admin_id filter if we are specifically looking for children
+        // of a building or parent listing, as we already have the specific IDs.
         if ($user && $user->role !== 'super_admin') {
-            if (!$request->filled('parent_listing_id') && !$request->filled('building_id')) {
+            if (!$request->has('parent_listing_id') && !$request->has('building_id')) {
                 $query->where('admin_id', $user->id);
             }
         }
@@ -122,9 +125,9 @@ class ListingController extends Controller
         $validator = \Illuminate\Support\Facades\Validator::make($data, [
             'title'          => 'required|string|max:255',
             'description'    => 'nullable|string',
-            'price'          => 'required|numeric',
+            'price'          => (isset($data['type']) && $data['type'] === 'Building') ? 'nullable|numeric' : 'required|numeric',
             'area'           => 'required|numeric',
-            'city'           => 'required|string',
+            'city'           => 'nullable|string',
             'country'        => 'nullable|string',
             'district'       => 'nullable|string',
             'full_address'   => 'nullable|string',
@@ -200,7 +203,7 @@ class ListingController extends Controller
             'description'    => 'sometimes|nullable|string',
             'price'          => 'sometimes|required|numeric',
             'area'           => 'sometimes|required|numeric',
-            'city'           => 'sometimes|required|string',
+            'city'           => 'sometimes|nullable|string',
             'country'        => 'sometimes|nullable|string',
             'district'       => 'sometimes|nullable|string',
             'full_address'   => 'sometimes|nullable|string',
@@ -339,7 +342,7 @@ class ListingController extends Controller
             'lat'               => $listing->lat,
             'lng'               => $listing->lng,
             'images'            => $data['images'] ?? [],
-            'listing_status'    => 'active',
+            'listing_status'    => 'available',
         ]);
 
         // Return the building with all its apartment listings

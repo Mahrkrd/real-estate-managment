@@ -43,7 +43,23 @@ export default function SuperAdminAdminsPage() {
   const itemsPerPage = 9
 
   // Form state for creating admin
-  const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '', systemLanguage: 'en', contractLanguage: 'en', accountPlan: 'yearly' })
+  const [form, setForm] = useState({
+    name: '',
+    email: '',
+    password: '',
+    confirm: '',
+    systemLanguage: 'en',
+    contractLanguage: 'badini',
+    accountPlan: 'yearly',
+    office_name: '',
+    phone_1: '',
+    phone_2: '',
+    manager_name: '',
+    address: '',
+    office_logo: ''
+  })
+  const [logoPreview, setLogoPreview] = useState('')
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false)
   const [permissions, setPermissions] = useState({
     pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true, favorites: true },
     actions: { create_listings: true, edit_listings: true, delete_listings: false, create_contracts: true, edit_contracts: true, delete_contracts: true, restore_listings: true, view_only: false },
@@ -149,10 +165,31 @@ export default function SuperAdminAdminsPage() {
         system_language: form.systemLanguage,
         contract_language: form.contractLanguage,
         account_plan: form.accountPlan,
-        permissions: permissions
+        permissions: permissions,
+        office_name: form.office_name,
+        phone_1: form.phone_1,
+        phone_2: form.phone_2,
+        manager_name: form.manager_name,
+        address: form.address,
+        office_logo: form.office_logo
       })
 
-      setForm({ name: '', email: '', password: '', confirm: '', systemLanguage: 'en', contractLanguage: 'en', accountPlan: 'yearly' })
+      setForm({
+        name: '',
+        email: '',
+        password: '',
+        confirm: '',
+        systemLanguage: 'en',
+        contractLanguage: 'badini',
+        accountPlan: 'yearly',
+        office_name: '',
+        phone_1: '',
+        phone_2: '',
+        manager_name: '',
+        address: '',
+        office_logo: ''
+      })
+      setLogoPreview('')
       setFormLoading(false)
       // Note: useAdminStore already updates its state, so setAdmins(getAdmins()) will work via useEffect
     } catch (e) {
@@ -237,21 +274,29 @@ export default function SuperAdminAdminsPage() {
                   <div className="p-6">
                     {/* Admin Header */}
                     <div className="flex items-start justify-between mb-4">
-                      <div>
-                        <h3 className="text-lg font-bold text-text mb-1">{admin.name}</h3>
-                        <div className="flex items-center space-x-2 text-sm text-gray-600 mb-2">
-                          <Mail size={14} />
-                          <span>{admin.email}</span>
-                          <span className="ml-2 px-2 py-0.5 bg-primary/10 text-primary font-bold rounded text-[10px]">{userNumber}</span>
-                        </div>
-                        <div className="flex flex-wrap gap-1 mt-2">
-                          {admin.permissions?.actions?.view_only && (
-                            <span className="px-2 py-0.5 bg-amber-100 text-amber-700 text-[10px] rounded-full font-bold uppercase">View Only</span>
+                      <div className="flex gap-4">
+                        {admin.office_logo ? (
+                          <div className="w-12 h-12 rounded-xl overflow-hidden border border-gray-100 flex-shrink-0">
+                            <img src={admin.office_logo} alt="Office Logo" className="w-full h-full object-contain" />
+                          </div>
+                        ) : (
+                          <div className="w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center flex-shrink-0">
+                            <Building size={20} className="text-gray-400" />
+                          </div>
+                        )}
+                        <div>
+                          <h3 className="text-lg font-bold text-text mb-1">{admin.name}</h3>
+                          {admin.office_name && (
+                            <p className="text-sm font-semibold text-primary mb-1 flex items-center gap-1">
+                              <Building size={14} />
+                              {admin.office_name}
+                            </p>
                           )}
-                          <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] rounded-full font-bold uppercase">{(admin.role || 'admin').replace('_', ' ')}</span>
-                          <span className={`px-2 py-0.5 text-[10px] rounded-full font-bold uppercase ${admin.account_plan === 'trial' ? 'bg-purple-100 text-purple-700' : 'bg-teal-100 text-teal-700'}`}>
-                            {planLabel}
-                          </span>
+                          <div className="flex items-center space-x-2 text-sm text-gray-600 mb-2">
+                            <Mail size={14} />
+                            <span>{admin.email}</span>
+                            <span className="ml-2 px-2 py-0.5 bg-primary/10 text-primary font-bold rounded text-[10px]">{userNumber}</span>
+                          </div>
                         </div>
                       </div>
                       <span className={`px-3 py-1 rounded-full text-xs font-semibold ${isSuspended ? 'bg-orange-100 text-orange-700' :
@@ -473,9 +518,127 @@ export default function SuperAdminAdminsPage() {
 
             <hr className="border-gray-100" />
 
+            {/* Office Details Section */}
+            <div>
+              <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">2. Office Information (Kurdish Context)</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1 sm:col-span-2">
+                  <label className="text-sm font-semibold text-gray-700 ml-1 flex items-center gap-1">
+                    <Building size={14} className="text-gray-400" /> ناڤێ نڤیسینگەهێ (Office Name)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="ناڤێ نڤیسینگەهێ"
+                    value={form.office_name}
+                    onChange={(e) => setForm({ ...form, office_name: e.target.value })}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-sm font-semibold text-gray-700 ml-1 flex items-center gap-1">
+                    <Phone size={14} className="text-gray-400" /> تەلەفۆن 1
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="0751 744 7374"
+                    value={form.phone_1}
+                    onChange={(e) => setForm({ ...form, phone_1: e.target.value })}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-sm font-semibold text-gray-700 ml-1 flex items-center gap-1">
+                    <Phone size={14} className="text-gray-400" /> تەلەفۆن 2
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="0750 429 5601"
+                    value={form.phone_2}
+                    onChange={(e) => setForm({ ...form, phone_2: e.target.value })}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-sm font-semibold text-gray-700 ml-1 flex items-center gap-1">
+                    <User size={14} className="text-gray-400" /> رێڤەبەر / نوێنەر (Manager Name)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="رێڤەبەر / نوێنەر"
+                    value={form.manager_name}
+                    onChange={(e) => setForm({ ...form, manager_name: e.target.value })}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-sm font-semibold text-gray-700 ml-1 flex items-center gap-1">
+                    <MapPin size={14} className="text-gray-400" /> ناڤونیشان (Address)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="دەهوك - قەسارا"
+                    value={form.address}
+                    onChange={(e) => setForm({ ...form, address: e.target.value })}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
+                  />
+                </div>
+
+                {/* Logo Upload handling for New Admin */}
+                <div className="sm:col-span-2 space-y-2 mt-2">
+                  <label className="text-sm font-semibold text-gray-700 ml-1">لۆگۆی نڤیسینگەهێ (Office Logo)</label>
+                  <div className="flex items-center gap-4 p-4 bg-gray-50 border border-dashed border-gray-300 rounded-2xl">
+                    <div className="w-16 h-16 bg-white border border-gray-100 rounded-xl flex items-center justify-center overflow-hidden flex-shrink-0 relative group">
+                      {logoPreview ? (
+                        <img src={logoPreview} alt="Logo Preview" className="w-full h-full object-contain p-1" />
+                      ) : (
+                        <ImageIcon size={24} className="text-gray-300" />
+                      )}
+                      {logoPreview && (
+                        <button
+                          type="button"
+                          onClick={() => { setLogoPreview(''); setForm({ ...form, office_logo: '' }) }}
+                          className="absolute inset-0 bg-red-500/80 text-white opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-2">Upload logo for professional contracts</p>
+                      <label className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-lg text-xs font-bold text-gray-600 cursor-pointer hover:bg-gray-100 transition-colors">
+                        <Upload size={14} />
+                        {isUploadingLogo ? 'Uploading...' : 'Select Logo'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const file = e.target.files[0]
+                            if (!file) return
+                            setIsUploadingLogo(true)
+                            try {
+                              const url = await apiClient.uploadImage(file)
+                              setLogoPreview(url)
+                              setForm({ ...form, office_logo: url })
+                            } catch (err) {
+                              alert('Upload failed: ' + err.message)
+                            } finally {
+                              setIsUploadingLogo(false)
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <hr className="border-gray-100" />
+
             {/* Permissions Section */}
             <div>
-              <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-6">2. Access Control & Permissions</h3>
+              <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-6">3. Access Control & Permissions</h3>
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {/* Page Access */}

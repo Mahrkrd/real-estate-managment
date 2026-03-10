@@ -74,6 +74,12 @@ class AdminController extends Controller
             'system_language' => 'nullable|string|max:10',
             'contract_language' => 'nullable|string|max:10',
             'permissions' => 'nullable|array',
+            'office_name' => 'nullable|string|max:255',
+            'phone_1' => 'nullable|string|max:20',
+            'phone_2' => 'nullable|string|max:20',
+            'manager_name' => 'nullable|string|max:255',
+            'address' => 'nullable|string|max:500',
+            'office_logo' => 'nullable|string',
         ]);
 
         $data = $request->all();
@@ -124,6 +130,12 @@ class AdminController extends Controller
             'system_language' => 'sometimes|string|max:10',
             'contract_language' => 'sometimes|string|max:10',
             'permissions' => 'nullable|array',
+            'office_name' => 'nullable|string|max:255',
+            'phone_1' => 'nullable|string|max:20',
+            'phone_2' => 'nullable|string|max:20',
+            'manager_name' => 'nullable|string|max:255',
+            'address' => 'nullable|string|max:500',
+            'office_logo' => 'nullable|string',
         ]);
 
         if (isset($validated['password'])) {

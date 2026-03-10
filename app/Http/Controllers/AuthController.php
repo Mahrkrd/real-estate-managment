@@ -103,4 +103,27 @@ class AuthController extends Controller
         $user->days_remaining = $user->daysRemaining();
         return response()->json($user);
     }
+
+    public function updateSettings(Request $request)
+    {
+        $user = $request->user();
+        $validated = $request->validate([
+            'office_name' => 'nullable|string|max:255',
+            'phone_1' => 'nullable|string|max:255',
+            'phone_2' => 'nullable|string|max:255',
+            'manager_name' => 'nullable|string|max:255',
+            'address' => 'nullable|string|max:255',
+            'office_logo' => 'nullable|string', // URL from upload controller
+        ]);
+
+        $user->update($validated);
+
+        $user->is_expired = $user->isPlanExpired();
+        $user->days_remaining = $user->daysRemaining();
+
+        return response()->json([
+            'message' => 'Settings updated successfully',
+            'user' => $user
+        ]);
+    }
 }

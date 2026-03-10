@@ -101,23 +101,7 @@ const TopBar = () => {
             )}
           </div>
 
-          {/* User info & logout */}
-          <div className="flex items-center space-x-3">
-            <div className="hidden md:block text-right">
-              <p className="text-sm font-medium text-text">{user?.name}</p>
-              <p className="text-xs text-gray-500 capitalize">
-                {user?.role?.replace('_', ' ')}
-              </p>
-            </div>
-
-            <button
-              onClick={handleLogout}
-              className="flex items-center space-x-2 px-4 py-2 text-sm font-medium text-white bg-accent rounded-2xl shadow-md hover:bg-accent-600 hover:shadow-lg transition-all duration-200"
-            >
-              <LogOut size={16} />
-              <span className="hidden sm:block">{t('actions.logout')}</span>
-            </button>
-          </div>
+          {/* The user info and logout button was removed here as per user request */}
         </div>
       </div>
     </header>
