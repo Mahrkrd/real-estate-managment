@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
 import { usePropertyStore, useLanguageStore } from '../../lib/data'
@@ -28,7 +28,10 @@ import {
   ShoppingBag,
   Bed,
   Bath,
-  Square
+  Square,
+  Building2,
+  Home,
+  CheckCircle2
 } from 'lucide-react'
 
 export default function SalesArchivePage() {
@@ -62,6 +65,10 @@ export default function SalesArchivePage() {
     totalRevenue: 0,
     avgSalePrice: 0
   })
+
+  const [showApartmentsModal, setShowApartmentsModal] = useState(false)
+  const [selectedBuilding, setSelectedBuilding] = useState(null)
+  const [apartmentCount, setApartmentCount] = useState(null)
 
   useEffect(() => {
     if (user) {
@@ -122,6 +129,36 @@ export default function SalesArchivePage() {
     setCurrentPage(1)
     setFilteredProperties(filtered)
   }, [searchTerm, typeFilter, archivedProperties])
+
+  // Group properties by building for better archive organization
+  const groupedData = useMemo(() => {
+    const buildings = {}
+    const standalones = []
+
+    filteredProperties.forEach(item => {
+      const parent = item.propertyData.parentListing
+      if (parent) {
+        const pid = parent.id
+        if (!buildings[pid]) {
+          buildings[pid] = {
+            id: pid,
+            title: parent.title,
+            city: parent.city,
+            address: parent.fullAddress,
+            items: []
+          }
+        }
+        buildings[pid].items.push(item)
+      } else {
+        standalones.push(item)
+      }
+    })
+
+    return {
+      buildings: Object.values(buildings),
+      standalones
+    }
+  }, [filteredProperties])
 
   const getCardImageIndex = (propertyId) => cardImageIndices[propertyId] || 0
 
@@ -220,6 +257,95 @@ export default function SalesArchivePage() {
   const formatDate = (dateStr) => {
     const date = new Date(dateStr)
     return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+  }
+
+  const ApartmentsModalContent = ({ building, onCountUpdate }) => {
+    const { fetchApartmentsPaginated } = usePropertyStore()
+    const [apartments, setApartments] = useState([])
+    const [loading, setLoading] = useState(true)
+
+    useEffect(() => {
+      const load = async () => {
+        try {
+          const res = await fetchApartmentsPaginated(building.id, 1, 1000) // Load all for the modal
+          setApartments(res.data)
+          if (onCountUpdate) onCountUpdate(res.total || res.data.length)
+        } catch (err) {
+          console.error(err)
+        } finally {
+          setLoading(false)
+        }
+      }
+      load()
+    }, [building.id])
+
+    if (loading) return (
+      <div className="p-12 text-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+        <p className="text-gray-500">Loading apartments...</p>
+      </div>
+    )
+
+    if (apartments.length === 0) return (
+      <div className="p-12 text-center text-gray-500">
+        No apartments found for this building.
+      </div>
+    )
+
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {apartments.map((apt) => {
+          const isArchived = apt.listingStatus === 'archived' || apt.listingStatus === 'rented'
+          return (
+            <div key={apt.id} className={`bg-white border rounded-xl p-4 hover:shadow-md transition-shadow ${isArchived ? 'border-red-200 bg-red-50/30' : 'border-gray-200'}`}>
+              {/* Apartment Header */}
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="font-bold text-lg text-gray-900">{apt.title}</h3>
+                <div className="flex gap-1">
+                  <span className={`text-xs font-medium px-2 py-1 rounded-full ${apt.status === 'Sale' ? 'bg-orange-100 text-orange-700' :
+                    apt.status === 'Rent' ? 'bg-blue-100 text-blue-700' :
+                      'bg-green-100 text-green-700'
+                    }`}>
+                    {apt.status}
+                  </span>
+                  {isArchived && (
+                    <span className={`text-xs font-medium px-2 py-1 rounded-full ${apt.listingStatus === 'rented' ? 'bg-indigo-100 text-indigo-700' : 'bg-red-100 text-red-700'}`}>
+                      {apt.listingStatus === 'rented' ? 'Rented' : 'Sold'}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Apartment Details */}
+              <div className="space-y-2 mb-3">
+                {apt.price > 0 && <p className="text-lg font-bold text-gray-900">${apt.price.toLocaleString()}</p>}
+                <div className="flex items-center gap-4 text-sm text-gray-600">
+                  {apt.bedrooms > 0 && <span className="flex items-center gap-1"><Bed size={14} /> {apt.bedrooms}</span>}
+                  {apt.bathrooms > 0 && <span className="flex items-center gap-1"><Bath size={14} /> {apt.bathrooms}</span>}
+                  {apt.area > 0 && <span className="flex items-center gap-1"><Square size={14} /> {apt.area}m²</span>}
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              {user?.role !== 'super_admin' && apt.addedBy === user?.id && isArchived && (
+                <div className="border-t pt-3 mt-3 flex gap-2">
+                  <button
+                    onClick={() => {
+                      setShowApartmentsModal(false)
+                      handleRestoreClick(apt.id)
+                    }}
+                    className="flex-1 flex items-center justify-center gap-2 py-1.5 px-3 bg-primary/10 text-primary hover:bg-primary/20 rounded-lg transition-colors text-xs font-bold uppercase tracking-wider"
+                  >
+                    <RotateCcw size={14} />
+                    {t('archive.restore')}
+                  </button>
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    )
   }
 
   // Property Card Component
@@ -388,15 +514,34 @@ export default function SalesArchivePage() {
             )}
 
             {/* Actions */}
-            {propData.addedBy === user?.id && user?.role !== 'super_admin' && can('restore_listings') && (
-              <button
-                onClick={() => handleRestoreClick(propData.id)}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-primary text-white rounded-xl hover:bg-primary-700 transition-colors font-medium text-sm"
-              >
-                <RotateCcw size={16} />
-                {t('archive.restore')}
-              </button>
-            )}
+            <div className="flex gap-2">
+              {propData.addedBy === user?.id && user?.role !== 'super_admin' && can('restore_listings') && (
+                <button
+                  onClick={() => handleRestoreClick(propData.id)}
+                  className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 bg-primary text-white rounded-xl hover:bg-primary-700 transition-colors font-medium text-sm"
+                >
+                  <RotateCcw size={16} />
+                  {t('archive.restore')}
+                </button>
+              )}
+              {/* Dashboard button if it's a building OR if it's an apartment (to see the building dashboard) */}
+              {(propData.type === 'Building' || propData.parentListing) && (
+                <button
+                  onClick={() => {
+                    const buildingToView = propData.type === 'Building'
+                      ? propData
+                      : { id: propData.parentListing.id, title: propData.parentListing.title, type: 'Building' }
+                    setSelectedBuilding(buildingToView)
+                    setApartmentCount(buildingToView.apartment_listings_count || null)
+                    setShowApartmentsModal(true)
+                  }}
+                  className="p-2.5 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-100 transition-colors border border-blue-100"
+                  title="View Building Dashboard"
+                >
+                  <Building size={18} />
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -510,7 +655,7 @@ export default function SalesArchivePage() {
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
       <div className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+        <div className="max-w-[1920px] mx-auto px-4 sm:px-6 py-6">
           {/* Title */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
             <div>
@@ -578,7 +723,7 @@ export default function SalesArchivePage() {
       </div>
 
       {/* Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+      <div className="max-w-[1920px] mx-auto px-4 sm:px-6 py-6">
         {filteredProperties.length === 0 ? (
           <div className="bg-white rounded-2xl shadow-sm p-12 text-center">
             <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center bg-emerald-100 rounded-full">
@@ -590,43 +735,103 @@ export default function SalesArchivePage() {
             </p>
           </div>
         ) : (
-          <>
+          <div className="space-y-12">
+            {/* Buildings Groups */}
+            {groupedData.buildings.length > 0 && (
+              <div className="space-y-12">
+                {groupedData.buildings.map(group => (
+                  <div key={group.id} className="bg-gray-50/40 rounded-[32px] p-6 sm:p-8 border border-gray-100 relative overflow-hidden">
+                    <div className="absolute top-0 right-0 p-8 opacity-[0.03] pointer-events-none text-blue-600">
+                      <Building2 size={120} />
+                    </div>
 
-            {viewMode === 'grid' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {(() => {
-                  const indexOfLastItem = currentPage * itemsPerPage
-                  const indexOfFirstItem = indexOfLastItem - itemsPerPage
-                  const paginatedProperties = filteredProperties.slice(indexOfFirstItem, indexOfLastItem)
-                  return paginatedProperties.map(item => (
-                    <PropertyCard key={item.propertyId} item={item} />
-                  ))
-                })()}
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {(() => {
-                  const indexOfLastItem = currentPage * itemsPerPage
-                  const indexOfFirstItem = indexOfLastItem - itemsPerPage
-                  const paginatedProperties = filteredProperties.slice(indexOfFirstItem, indexOfLastItem)
-                  return paginatedProperties.map(item => (
-                    <PropertyListItem key={item.propertyId} item={item} />
-                  ))
-                })()}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4 relative z-10">
+                      <div className="flex items-center gap-4">
+                        <div className="w-14 h-14 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl flex items-center justify-center text-white shadow-xl shadow-blue-100">
+                          <Building2 size={28} />
+                        </div>
+                        <div>
+                          <h2 className="text-2xl font-black text-gray-900 tracking-tight">{group.title}</h2>
+                          <p className="text-sm text-gray-500 font-medium flex items-center gap-1.5 mt-0.5">
+                            <MapPin size={14} className="text-blue-500/70" /> {group.address || group.city}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className="px-5 py-2.5 bg-white rounded-2xl border border-gray-100 text-sm font-bold text-blue-600 shadow-sm flex items-center gap-2">
+                          <div className="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></div>
+                          {group.items.length} {group.items.length === 1 ? 'Apartment' : 'Apartments'} Archived
+                        </div>
+                        <button
+                          onClick={() => {
+                            setSelectedBuilding({ id: group.id, title: group.title, type: 'Building' })
+                            setApartmentCount(group.items.length)
+                            setShowApartmentsModal(true)
+                          }}
+                          className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-sm font-bold shadow-lg shadow-blue-200 transition-all flex items-center gap-2 group"
+                        >
+                          <Maximize size={16} className="group-hover:scale-110 transition-transform" />
+                          Dashboard
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className={viewMode === 'grid'
+                      ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+                      : "space-y-4"}>
+                      {group.items.map(item => (
+                        viewMode === 'grid'
+                          ? <PropertyCard key={item.propertyId} item={item} />
+                          : <PropertyListItem key={item.propertyId} item={item} />
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
 
-            {/* Pagination */}
-            {filteredProperties.length > 0 && (
-              <Pagination
-                currentPage={currentPage}
-                totalItems={filteredProperties.length}
-                itemsPerPage={itemsPerPage}
-                onPageChange={setCurrentPage}
-              />
+            {/* Other Listings Section */}
+            {groupedData.standalones.length > 0 && (
+              <div className="space-y-8 pt-4">
+                {groupedData.buildings.length > 0 && (
+                  <div className="flex items-center gap-4 px-2">
+                    <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
+                      <Home size={20} />
+                    </div>
+                    <span className="text-lg font-bold text-gray-800 tracking-tight">{t('archive.otherListings') || 'Other Archived Listings'}</span>
+                    <div className="h-px bg-gradient-to-r from-gray-200 to-transparent flex-1"></div>
+                  </div>
+                )}
+
+                <div className={viewMode === 'grid'
+                  ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
+                  : "space-y-4"}>
+                  {(() => {
+                    const indexOfLastItem = currentPage * itemsPerPage
+                    const indexOfFirstItem = indexOfLastItem - itemsPerPage
+                    const paginatedStandalones = groupedData.standalones.slice(indexOfFirstItem, indexOfLastItem)
+                    return paginatedStandalones.map(item => (
+                      viewMode === 'grid'
+                        ? <PropertyCard key={item.propertyId} item={item} />
+                        : <PropertyListItem key={item.propertyId} item={item} />
+                    ))
+                  })()}
+                </div>
+
+                {/* Pagination for standalones */}
+                {groupedData.standalones.length > itemsPerPage && (
+                  <Pagination
+                    currentPage={currentPage}
+                    totalItems={groupedData.standalones.length}
+                    itemsPerPage={itemsPerPage}
+                    onPageChange={setCurrentPage}
+                  />
+                )}
+              </div>
             )}
-          </>
-        )}
+          </div>
+        )
+        }
       </div>
 
       {/* Sale History Modal */}
@@ -819,6 +1024,26 @@ export default function SalesArchivePage() {
           </div>
         )
       })()}
+      {/* Apartments Modal */}
+      {showApartmentsModal && selectedBuilding && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[2000] p-4" onClick={() => setShowApartmentsModal(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between z-10">
+              <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                <Building2 size={24} className="text-blue-600" />
+                {selectedBuilding.title} - Apartments ({apartmentCount !== null ? apartmentCount : 'Loading...'})
+              </h2>
+              <button onClick={() => setShowApartmentsModal(false)} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="p-6">
+              <ApartmentsModalContent building={selectedBuilding} onCountUpdate={setApartmentCount} />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

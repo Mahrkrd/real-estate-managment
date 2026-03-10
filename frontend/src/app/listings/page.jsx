@@ -76,6 +76,7 @@ export default function ListingsPage() {
       type: filters.type === 'all' ? undefined : filters.type,
       status: filters.status === 'all' ? undefined : filters.status,
       listing_status: 'available',
+      root_only: true, // Only fetch top-level entries (Buildings, Houses, Lands)
     }
 
     // Price range logic
@@ -92,7 +93,9 @@ export default function ListingsPage() {
     try {
       const result = await usePropertyStore.getState().fetchPaginatedProperties(params)
       setTotalItems(result.total)
-      setFilteredProperties(result.data) // Use returned data directly, not stale hook state
+      // Extra safety: Filter out any items that might have a parent on the frontend too
+      const rootOnly = (result.data || []).filter(p => !p.parent_listing_id && !p.parentListing)
+      setFilteredProperties(rootOnly)
     } catch (error) {
       console.error('Failed to fetch properties:', error)
     }
@@ -147,7 +150,7 @@ export default function ListingsPage() {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {apartments.map((apt) => {
-          const isArchived = apt.listingStatus === 'archived'
+          const isArchived = apt.listingStatus === 'archived' || apt.listingStatus === 'rented'
           return (
             <div key={apt.id} className={`bg-white border rounded-xl p-4 hover:shadow-md transition-shadow ${isArchived ? 'border-red-200 bg-red-50/30' : 'border-gray-200'}`}>
               {/* Apartment Images */}
@@ -177,8 +180,8 @@ export default function ListingsPage() {
                     {apt.status}
                   </span>
                   {isArchived && (
-                    <span className="text-xs font-medium px-2 py-1 rounded-full bg-red-100 text-red-700">
-                      Sold
+                    <span className={`text-xs font-medium px-2 py-1 rounded-full ${apt.listingStatus === 'rented' ? 'bg-indigo-100 text-indigo-700' : 'bg-red-100 text-red-700'}`}>
+                      {apt.listingStatus === 'rented' ? 'Rented' : 'Sold'}
                     </span>
                   )}
                 </div>
@@ -533,42 +536,42 @@ export default function ListingsPage() {
             <div className="flex items-baseline gap-1">
               {property.type !== 'Building' ? (
                 <>
-                  <span className="text-base sm:text-[17px] font-bold text-gray-900 leading-tight">${property.price.toLocaleString()}</span>
-                  {property.status === 'Rent' && <span className="text-[10px] text-gray-500">/{t('listings.monthAbbr') || 'mo'}</span>}
+                  <span className="text-base sm:text-[17px] 2xl:text-xl font-bold text-gray-900 leading-tight">${property.price.toLocaleString()}</span>
+                  {property.status === 'Rent' && <span className="text-[10px] 2xl:text-xs text-gray-500">/{t('listings.monthAbbr') || 'mo'}</span>}
                 </>
               ) : (
-                <span className="text-base sm:text-[17px] font-bold text-gray-900 leading-tight">${property.price.toLocaleString()}</span>
+                <span className="text-base sm:text-[17px] 2xl:text-xl font-bold text-gray-900 leading-tight">${property.price.toLocaleString()}</span>
               )}
             </div>
-            <span className="text-[9px] font-semibold text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded border border-gray-100 uppercase tracking-tight">{t(`property.${property.type?.toLowerCase()}`)}</span>
+            <span className="text-[9px] 2xl:text-[11px] font-semibold text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded border border-gray-100 uppercase tracking-tight">{t(`property.${property.type?.toLowerCase()}`)}</span>
           </div>
 
           {/* Title */}
-          <h3 className="text-[13px] font-bold text-gray-900 mb-1 line-clamp-1 leading-tight">{property.title}</h3>
+          <h3 className="text-[13px] 2xl:text-base font-bold text-gray-900 mb-1 line-clamp-1 leading-tight">{property.title}</h3>
 
           {/* Location */}
-          <div className="flex items-center text-[11px] text-gray-500 mb-2 truncate">
-            <MapPin size={10} className="mr-1 flex-shrink-0 text-gray-400" />
+          <div className="flex items-center text-[11px] 2xl:text-[13px] text-gray-500 mb-2 truncate">
+            <MapPin className="mr-1 flex-shrink-0 text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
             <span className="truncate">{property.city || `${property.lat?.toFixed(2)}, ${property.lng?.toFixed(2)}`}</span>
           </div>
 
           {/* Quick Stats */}
-          <div className="flex items-center gap-2 text-[11px] text-gray-600 mb-2.5 pb-2 border-b border-gray-50">
+          <div className="flex items-center gap-2 text-[11px] 2xl:text-[13px] text-gray-600 mb-2.5 pb-2 border-b border-gray-50">
             {property.type !== 'Building' && property.bedrooms > 0 && (
               <div className="flex items-center gap-0.5">
-                <Bed size={11} className="text-gray-400" />
+                <Bed className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
                 <span>{property.bedrooms}</span>
               </div>
             )}
             {property.type !== 'Building' && property.bathrooms > 0 && (
               <div className="flex items-center gap-0.5">
-                <Bath size={11} className="text-gray-400" />
+                <Bath className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
                 <span>{property.bathrooms}</span>
               </div>
             )}
             {property.area > 0 && (
               <div className="flex items-center gap-0.5 pl-1 border-l border-gray-100 ml-1">
-                <Square size={11} className="text-gray-400" />
+                <Square className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
                 <span>{property.area}m²</span>
               </div>
             )}
@@ -577,10 +580,10 @@ export default function ListingsPage() {
           {/* Owner Info - High Visibility */}
           <div className="mb-3 bg-gray-50/50 p-1.5 rounded-lg border border-gray-100/50">
             <div className="flex items-center gap-1.5 mb-0.5">
-              <div className="w-1.5 h-1.5 rounded-full bg-primary/40"></div>
-              <p className="text-[11px] font-bold text-gray-900 truncate">{property.ownerName}</p>
+              <div className="w-1.5 h-1.5 2xl:w-2 2xl:h-2 rounded-full bg-primary/40"></div>
+              <p className="text-[11px] 2xl:text-[13px] font-bold text-gray-900 truncate">{property.ownerName}</p>
             </div>
-            <p className="text-[10px] text-primary font-medium pl-3">{property.ownerPhone}</p>
+            <p className="text-[10px] 2xl:text-xs text-primary font-medium pl-3">{property.ownerPhone}</p>
           </div>
 
           {/* Actions */}
@@ -791,7 +794,7 @@ export default function ListingsPage() {
     <div className="min-h-screen bg-gray-50">
       {/* Header Section */}
       <div className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+        <div className="max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
           {/* Super Admin Breadcrumb */}
           {user?.role === 'super_admin' && (
             <div className="flex items-center gap-2 text-sm text-gray-500 mb-4">
@@ -932,7 +935,7 @@ export default function ListingsPage() {
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+      <div className="max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {filteredProperties.length === 0 ? (
           <div className="bg-white rounded-xl shadow-sm p-12 text-center">
             <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center bg-gray-100 rounded-full">

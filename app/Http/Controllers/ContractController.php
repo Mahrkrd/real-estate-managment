@@ -304,23 +304,32 @@ class ContractController extends Controller
                 if ($listing && in_array($listing->listing_status, ['archived', 'rented'])) {
                     $listing->update(['listing_status' => 'available']);
                     $listingRestored = true;
+
+                    // ──────────────────────────────────────────────
+                    // BUILDING APARTMENT STATUS SYNCRONIZATION
+                    // ──────────────────────────────────────────────
+                    if ($listing->parent_listing_id) {
+                        $parent = \App\Models\Listing::find($listing->parent_listing_id);
+                        if ($parent && in_array($parent->listing_status, ['archived', 'rented'])) {
+                            // Since at least one apartment is now available, the building must be available
+                            $parent->update(['listing_status' => 'available']);
+                        }
+                    }
                 }
             }
         }
         // ─────────────────────────────────────────────────────────────────────
 
-        // Delete related records first
-        $contract->landContract()->delete();
-        $contract->financeContract()->delete();
-        $contract->rentContract()->delete();
-
-        // Delete the main contract
-        $contract->delete();
+        // Instead of physical deletion, we cancel and hide it to store it in the archive
+        $contract->update([
+            'status' => 'cancelled',
+            'is_hidden' => true
+        ]);
 
         return response()->json([
             'message'          => $listingRestored
-                ? 'Contract deleted. Listing restored to available.'
-                : 'Contract deleted successfully.',
+                ? 'Contract cancelled. Listing restored to available.'
+                : 'Contract cancelled successfully.',
             'listing_restored' => $listingRestored,
         ]);
     }

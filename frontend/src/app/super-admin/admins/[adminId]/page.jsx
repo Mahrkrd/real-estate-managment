@@ -929,7 +929,7 @@ export default function AdminProfilePage() {
 
 
                   {viewMode === 'grid' ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-2 md:grid-cols-6 gap-3 sm:gap-4 lg:gap-6">
                       {listings.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map(property => (
                         <PropertyCard key={property.id} property={property} />
                       ))}
@@ -971,7 +971,7 @@ export default function AdminProfilePage() {
                   </p>
 
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <div className="grid grid-cols-2 md:grid-cols-6 gap-3 sm:gap-4 lg:gap-6">
                     {favorites.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map(property => (
                       <PropertyCard key={property.id} property={property} />
                     ))}
@@ -1006,7 +1006,7 @@ export default function AdminProfilePage() {
                   </p>
 
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <div className="grid grid-cols-2 md:grid-cols-6 gap-3 sm:gap-4 lg:gap-6">
                     {adminContracts.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map(contract => (
                       <div key={contract.id}
                         className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow">
@@ -1122,7 +1122,7 @@ export default function AdminProfilePage() {
                   </p>
 
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <div className="grid grid-cols-2 md:grid-cols-6 gap-3 sm:gap-4 lg:gap-6">
                     {archived.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map(item => (
                       <ArchivedPropertyCard key={item.propertyId} item={item} />
                     ))}
@@ -1521,7 +1521,7 @@ export default function AdminProfilePage() {
               {/* Office Details Section */}
               <div>
                 <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-6 pb-2 border-b border-gray-100">2. Office Information</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid grid-cols-2 md:grid-cols-6 gap-3 sm:gap-4 lg:gap-6">
                   <div className="space-y-1 md:col-span-2 lg:col-span-1">
                     <label className="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">ناڤێ نڤیسینگەهێ (Office Name)</label>
                     <input

@@ -67,7 +67,7 @@ export default function RentContractPage() {
         companyManager: user.manager_name || prev.companyManager,
         companyAddress: user.address || prev.companyAddress,
       }))
-      if (user.office_logo) {
+      if (user.office_logo && !companyLogo) {
         setCompanyLogo(user.office_logo)
       }
     }
@@ -432,7 +432,7 @@ export default function RentContractPage() {
     <div className="min-h-screen bg-gray-100">
       {/* Header */}
       <div className="shadow-lg border-b bg-gradient-to-r from-blue-600 to-indigo-700 border-blue-500/30">
-        <div className="max-w-7xl mx-auto px-4 py-4">
+        <div className="max-w-[1920px] mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <button onClick={() => router.back()} className="p-2 hover:bg-white/20 rounded-lg transition-colors">
@@ -507,7 +507,7 @@ export default function RentContractPage() {
       </div>
 
       {/* Main Content - Split Layout */}
-      <div className="max-w-7xl mx-auto px-4 py-6 animate-in fade-in slide-in-from-left-4 duration-500">
+      <div className="max-w-[1920px] mx-auto px-4 py-6 animate-in fade-in slide-in-from-left-4 duration-500">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
           {/* Left Side - Form */}
@@ -583,7 +583,7 @@ export default function RentContractPage() {
                     </div>
                     {/* Logo Upload */}
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.logo')}</label>
+                      {/* Logo label removed */}
                       {companyLogo ? (
                         <div className="flex items-center gap-3">
                           <img src={companyLogo} alt="Logo" className="w-16 h-16 object-contain rounded-lg border border-gray-200" />

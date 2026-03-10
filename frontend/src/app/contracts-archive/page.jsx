@@ -128,17 +128,6 @@ export default function ContractsArchivePage() {
         })
     }
 
-    const handleFinancialLogoUpload = (e) => {
-        const file = e.target.files[0]
-        if (file) {
-            const reader = new FileReader()
-            reader.onloadend = () => {
-                setFinancialData(prev => ({ ...prev, companyLogo: reader.result }))
-            }
-            reader.readAsDataURL(file)
-        }
-    }
-
     const handleFinancialInput = (field, value) => {
         setFinancialData(prev => {
             const newData = { ...prev, [field]: value }
@@ -251,10 +240,17 @@ export default function ContractsArchivePage() {
         let results = searchContracts(user, searchQuery, { date: dateFilter, includeHidden: true })
 
         // Apply type filter
-        if (typeFilter === 'rent') {
-            results = results.filter(c => c.type === 'rent')
-        } else if (typeFilter === 'sold') {
-            results = results.filter(c => c.type !== 'rent')
+        if (typeFilter === 'cancelled') {
+            results = results.filter(c => c.status === 'cancelled')
+        } else {
+            // By default, hide cancelled contracts unless explicitly viewing the Cancelled tab
+            results = results.filter(c => c.status !== 'cancelled')
+
+            if (typeFilter === 'rent') {
+                results = results.filter(c => c.type === 'rent')
+            } else if (typeFilter === 'sold') {
+                results = results.filter(c => c.type !== 'rent')
+            }
         }
 
         // Sort results
@@ -341,10 +337,10 @@ export default function ContractsArchivePage() {
             // Refresh contracts from server to ensure sync across all system views
             await fetchContracts()
 
-            alert('✓ Contract permanently deleted from the system!')
+            alert('✓ Contract cancelled successfully and moved to Cancelled Archive!')
         } catch (e) {
             console.error('Delete failed', e)
-            alert('❌ Failed to delete contract: ' + e.message)
+            alert('❌ Failed to cancel contract: ' + e.message)
             // Refresh list to restore UI state
             fetchContracts()
         }
@@ -558,7 +554,7 @@ export default function ContractsArchivePage() {
         <div className="min-h-screen bg-gray-50">
             {/* Header */}
             <div className="bg-white border-b border-gray-200 sticky top-0 z-10">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+                <div className="max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-4">
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                         <div>
                             <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-3">
@@ -580,7 +576,7 @@ export default function ContractsArchivePage() {
                 </div>
             </div>
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div className="max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
                 {/* Search & Filter Bar */}
                 <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 mb-6">
                     <div className="flex flex-col lg:flex-row gap-4">
@@ -617,6 +613,7 @@ export default function ContractsArchivePage() {
                                 { value: 'all', label: t('archive.filterAll'), emoji: '📋' },
                                 { value: 'sold', label: t('archive.filterSold'), emoji: '🏷️' },
                                 { value: 'rent', label: t('archive.filterRent'), emoji: '🏠' },
+                                { value: 'cancelled', label: 'Cancelled', emoji: '🚫' },
                             ].map(opt => (
                                 <button
                                     key={opt.value}
@@ -626,7 +623,9 @@ export default function ContractsArchivePage() {
                                             ? 'bg-blue-500 text-white shadow-sm'
                                             : opt.value === 'sold'
                                                 ? 'bg-emerald-500 text-white shadow-sm'
-                                                : 'bg-white text-gray-700 shadow-sm'
+                                                : opt.value === 'cancelled'
+                                                    ? 'bg-red-500 text-white shadow-sm'
+                                                    : 'bg-white text-gray-700 shadow-sm'
                                         : 'text-gray-500 hover:text-gray-700'
                                         }`}
                                 >
@@ -804,12 +803,13 @@ export default function ContractsArchivePage() {
                                                             #{contract.contractNumber || contract.id}
                                                         </span>
                                                         {/* Sold / Rent badge */}
-                                                        {!(contract.is_hidden || contract.isHidden) && (
+                                                        {contract.status === 'cancelled' ? (
+                                                            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 bg-red-500 text-white rounded-md text-[10px] font-bold uppercase tracking-wide">🚫 CANCELLED</span>
+                                                        ) : !(contract.is_hidden || contract.isHidden) ? (
                                                             contract.type === 'rent'
                                                                 ? <span className="inline-flex items-center gap-0.5 px-2 py-0.5 bg-blue-500 text-white rounded-md text-[10px] font-bold uppercase tracking-wide">🏠 {t('clients.rentLabel')}</span>
                                                                 : <span className="inline-flex items-center gap-0.5 px-2 py-0.5 bg-emerald-500 text-white rounded-md text-[10px] font-bold uppercase tracking-wide">🏷️ {t('clients.soldLabel')}</span>
-                                                        )}
-                                                        {(contract.is_hidden || contract.isHidden) && (
+                                                        ) : (
                                                             <span className="inline-flex items-center px-1.5 py-0.5 bg-gray-500 text-white rounded text-[9px] font-bold uppercase tracking-wide">
                                                                 {t('listings.hidden') || 'Hidden'}
                                                             </span>
@@ -923,7 +923,7 @@ export default function ContractsArchivePage() {
                     </div>
                 ) : (
                     /* Cards View */
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-2 md:grid-cols-6 gap-3 sm:gap-4 lg:gap-6">
                         {paginatedContracts.map((contract) => {
                             const isNew = contract.id === highlightedContractId
                             return (
@@ -1865,7 +1865,7 @@ export default function ContractsArchivePage() {
                     <div className="fixed inset-0 bg-gray-100 z-[60] flex flex-col animate-in fade-in duration-200">
                         {/* Header */}
                         <div className="bg-gradient-to-r from-blue-600 to-blue-700 shadow-lg border-b border-blue-500/30 shrink-0">
-                            <div className="max-w-7xl mx-auto px-4 py-4">
+                            <div className="max-w-[1920px] mx-auto px-4 py-4">
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-4">
                                         <button onClick={() => setFinanceModalContract(null)} className="p-2 hover:bg-white/20 rounded-lg transition-colors">
@@ -1930,11 +1930,7 @@ export default function ContractsArchivePage() {
                                                 {t('contracts.companyInfo')}
                                             </h3>
                                             <div className="grid grid-cols-2 gap-3">
-                                                <div className="col-span-2">
-                                                    <label className="block text-xs font-medium text-gray-500 mb-1">{t('contracts.logo')}</label>
-                                                    <input type="file" accept="image/*" onChange={handleFinancialLogoUpload}
-                                                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none" />
-                                                </div>
+
                                                 <div className="col-span-2">
                                                     <label className="block text-xs font-medium text-gray-500 mb-1">{t('contracts.companyName')}</label>
                                                     <input type="text" value={financialData.companyName || ''} onChange={e => handleFinancialInput('companyName', e.target.value)}
@@ -2121,12 +2117,11 @@ export default function ContractsArchivePage() {
                                 <Trash2 className="w-6 h-6 text-red-600" />
                             </div>
                             <h3 className="text-lg font-bold text-gray-900 mb-2">
-                                ⚠️ {t('modals.confirmDeleteContract') || t('modals.confirmDelete')}
+                                ⚠️ Cancel Contract?
                             </h3>
                             <p className="text-sm text-gray-500 text-center mb-6 px-2">
-                                <span className="block font-bold text-red-600 mb-2">{t('modals.deleteWarning')}</span>
-                                {t('modals.deleteContractDesc') || t('modals.confirmDelete')}
-                                <span className="block mt-2 font-bold text-amber-600">{t('contracts.numberReuse') || 'Contract number will be reused.'}</span>
+                                <span className="block font-bold text-red-600 mb-2">This will cancel the contract and move it to the Cancelled Archive.</span>
+                                The property will be marked as 'Available' again.
                             </p>
                             <div className="flex gap-3">
                                 <button onClick={() => setShowPermanentDeleteConfirm(null)}
@@ -2137,7 +2132,7 @@ export default function ContractsArchivePage() {
                                 <button onClick={() => handleConfirmDelete(showPermanentDeleteConfirm)}
                                     className="flex-[2] px-4 py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors font-medium font-sans"
                                 >
-                                    {t('actions.delete')}
+                                    Cancel Contract
                                 </button>
                             </div>
                         </div>

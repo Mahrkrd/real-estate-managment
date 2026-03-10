@@ -59,7 +59,7 @@ export default function SaleContractPage() {
 
   // Initialize form with user's office settings
   useEffect(() => {
-    if (user && activeStep === 1) {
+    if (user) {
       setContractData(prev => ({
         ...prev,
         companyName: user.office_name || prev.companyName,
@@ -68,11 +68,11 @@ export default function SaleContractPage() {
         companyManager: user.manager_name || prev.companyManager,
         companyAddress: user.address || prev.companyAddress,
       }))
-      if (user.office_logo) {
+      if (user.office_logo && !companyLogo) {
         setCompanyLogo(user.office_logo)
       }
     }
-  }, [user, activeStep])
+  }, [user])
 
   const [financialData, setFinancialData] = useState({
     companyName: '',
@@ -221,16 +221,7 @@ export default function SaleContractPage() {
     })
   }
 
-  const handleLogoUpload = (e) => {
-    const file = e.target.files[0]
-    if (file) {
-      const reader = new FileReader()
-      reader.onloadend = () => {
-        setCompanyLogo(reader.result)
-      }
-      reader.readAsDataURL(file)
-    }
-  }
+
 
   const handlePrint = async () => {
     try {
@@ -411,7 +402,7 @@ export default function SaleContractPage() {
           companyPhone2: contractData.companyPhone2,
           companyManager: contractData.companyManager,
           companyAddress: contractData.companyAddress,
-          companyLogo: contractData.companyLogo,
+          companyLogo: companyLogo,
           contractNumber: contractData.contractNumber,
           contractDate: contractData.contractDate,
           sellerName: contractData.sellerName,
@@ -653,7 +644,7 @@ export default function SaleContractPage() {
     <div className="min-h-screen bg-gray-100">
       {/* Header */}
       <div className={`shadow-lg border-b ${activeStep === 2 ? 'bg-gradient-to-r from-blue-600 to-blue-700 border-blue-500/30' : 'bg-gradient-to-r from-emerald-600 to-emerald-700 border-emerald-500/30'}`}>
-        <div className="max-w-7xl mx-auto px-4 py-4">
+        <div className="max-w-[1920px] mx-auto px-4 py-4">
 
           {/* Progress Indicator */}
           <div className="flex items-center justify-center mb-6">
@@ -780,7 +771,7 @@ export default function SaleContractPage() {
 
       {/* Main Content - Split Layout */}
       {activeStep === 1 ? (
-        <div className="max-w-7xl mx-auto px-4 py-6 animate-in fade-in slide-in-from-left-4 duration-500">
+        <div className="max-w-[1920px] mx-auto px-4 py-6 animate-in fade-in slide-in-from-left-4 duration-500">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
             {/* Left Side - Form */}
@@ -877,34 +868,7 @@ export default function SaleContractPage() {
                           placeholder="دەهوك - قەسارا"
                         />
                       </div>
-                      {/* Logo Upload */}
-                      <div className="sm:col-span-2">
-                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.logo')}</label>
-                        {companyLogo ? (
-                          <div className="flex items-center gap-3">
-                            <img src={companyLogo} alt="Logo" className="w-16 h-16 object-contain rounded-lg border border-gray-200" />
-                            <button
-                              type="button"
-                              onClick={() => setCompanyLogo(null)}
-                              className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                              title={t('actions.remove')}
-                            >
-                              <X className="w-4 h-4" />
-                            </button>
-                          </div>
-                        ) : (
-                          <label className="flex items-center justify-center gap-2 w-full px-3 py-3 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-emerald-400 hover:bg-emerald-50/30 transition-colors">
-                            <ImagePlus className="w-5 h-5 text-gray-400" />
-                            <span className="text-sm text-gray-500">{t('contracts.pickLogo')}</span>
-                            <input
-                              type="file"
-                              accept="image/*"
-                              onChange={handleLogoUpload}
-                              className="hidden"
-                            />
-                          </label>
-                        )}
-                      </div>
+
                     </div>
                   </div>
 
@@ -1576,11 +1540,6 @@ export default function SaleContractPage() {
                   {t('contracts.companyInfo')}
                 </h3>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="col-span-2">
-                    <label className="block text-xs font-medium text-gray-500 mb-1">{t('contracts.logo')}</label>
-                    <input type="file" accept="image/*" onChange={handleLogoUpload}
-                      className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none" />
-                  </div>
                   <div className="col-span-2">
                     <label className="block text-xs font-medium text-gray-500 mb-1">{t('contracts.companyName')}</label>
                     <input type="text" value={financialData.companyName} onChange={e => handleFinancialInput('companyName', e.target.value)}

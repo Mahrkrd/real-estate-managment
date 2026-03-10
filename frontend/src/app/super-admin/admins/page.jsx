@@ -239,7 +239,7 @@ export default function SuperAdminAdminsPage() {
       ) : (
         <>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-6 gap-3 sm:gap-4 lg:gap-6">
             {paginatedAdmins.map((admin, idx) => {
               const stats = adminStats[admin.id] || { listingsCount: 0, archivedCount: 0 }
               const userNumber = getUserNumber(idx + (currentPage - 1) * itemsPerPage);

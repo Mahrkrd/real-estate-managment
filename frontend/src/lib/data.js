@@ -370,7 +370,13 @@ export const usePropertyStore = create((set, get) => ({
     const { properties } = get();
     if (!user) return [];
     const base = user.role === 'super_admin' ? properties : properties.filter(p => p.addedBy === user.id);
-    return base.filter(p => p.listingStatus !== 'archived' && p.listingStatus !== 'rented');
+    // RULE: Apartments should NOT appear in standalone lists. Filter by parent_listing_id and parentListing.
+    return base.filter(p =>
+      !p.parentListing &&
+      !p.parent_listing_id &&
+      p.listingStatus !== 'archived' &&
+      p.listingStatus !== 'rented'
+    );
   },
 
   getLandCountByCity: (user) => {
@@ -399,7 +405,12 @@ export const usePropertyStore = create((set, get) => ({
     const { properties } = get();
     const userProperties = user.role === 'super_admin' ? properties : properties.filter(p => p.addedBy === user.id);
     const countByCity = {};
-    userProperties.filter(p => p.listingStatus !== 'archived' && p.listingStatus !== 'rented').forEach(p => {
+    userProperties.filter(p =>
+      !p.parentListing &&
+      !p.parent_listing_id &&
+      p.listingStatus !== 'archived' &&
+      p.listingStatus !== 'rented'
+    ).forEach(p => {
       const city = p.city || 'Unknown';
       countByCity[city] = (countByCity[city] || 0) + 1;
     });
@@ -409,7 +420,14 @@ export const usePropertyStore = create((set, get) => ({
   getPropertyCountByCityAndType: (cityName, type, user) => {
     const { properties } = get();
     const userProperties = user.role === 'super_admin' ? properties : properties.filter(p => p.addedBy === user.id);
-    return userProperties.filter(p => p.city === cityName && p.type === type && p.listingStatus !== 'archived' && p.listingStatus !== 'rented').length;
+    return userProperties.filter(p =>
+      p.city === cityName &&
+      p.type === type &&
+      !p.parentListing &&
+      !p.parent_listing_id &&
+      p.listingStatus !== 'archived' &&
+      p.listingStatus !== 'rented'
+    ).length;
   },
 
   getCityPropertyStats: (user) => {
@@ -422,7 +440,13 @@ export const usePropertyStore = create((set, get) => ({
     const userProperties = user.role === 'super_admin' ? properties : properties.filter(p => p.addedBy === user.id);
     const statsMap = {};
     cities.forEach(city => {
-      const cityProperties = userProperties.filter(p => p.city === city.name && p.listingStatus !== 'archived' && p.listingStatus !== 'rented');
+      const cityProperties = userProperties.filter(p =>
+        p.city === city.name &&
+        !p.parentListing &&
+        !p.parent_listing_id &&
+        p.listingStatus !== 'archived' &&
+        p.listingStatus !== 'rented'
+      );
       if (cityProperties.length > 0) {
         statsMap[city.name] = {
           ...city,
@@ -440,7 +464,13 @@ export const usePropertyStore = create((set, get) => ({
   getPropertiesByCity: (cityName, user) => {
     const { properties } = get();
     const userProperties = user.role === 'super_admin' ? properties : properties.filter(p => p.addedBy === user.id);
-    return userProperties.filter(p => p.city === cityName && p.listingStatus !== 'archived' && p.listingStatus !== 'rented');
+    return userProperties.filter(p =>
+      p.city === cityName &&
+      !p.parentListing &&
+      !p.parent_listing_id &&
+      p.listingStatus !== 'archived' &&
+      p.listingStatus !== 'rented'
+    );
   },
 
   getSoldProperties: (user) => {

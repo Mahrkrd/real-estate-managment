@@ -103,7 +103,7 @@ export default function SettingsPage() {
     }
 
     return (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10 animate-in fade-in duration-700">
+        <div className="max-w-[1920px] mx-auto px-4 sm:px-6 py-10 animate-in fade-in duration-700">
             {/* Header Section */}
             <div className="relative mb-12 rounded-[2.5rem] overflow-hidden bg-primary-900 shadow-2xl shadow-primary-900/20">
                 <div className="absolute inset-0 bg-gradient-to-br from-primary-800 via-primary-900 to-black opacity-90"></div>

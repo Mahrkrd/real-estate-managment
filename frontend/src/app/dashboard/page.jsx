@@ -110,12 +110,16 @@ export default function DashboardPage() {
     <div className="h-screen bg-gray-50 flex flex-col overflow-hidden">
       {/* Header */}
       <div className="bg-white/80 backdrop-blur-md border-b border-gray-200 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+        <div className="max-w-[1920px] mx-auto px-4 sm:px-6 py-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
-                  <LayoutGrid size={22} />
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary overflow-hidden">
+                  {user?.office_logo ? (
+                    <img src={user.office_logo} alt="Office Logo" className="w-full h-full object-cover" />
+                  ) : (
+                    <LayoutGrid size={22} />
+                  )}
                 </div>
                 <h1 className="text-2xl font-black text-gray-900 tracking-tight">
                   {t('dashboard.welcomeBack')}
@@ -148,7 +152,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-hidden max-w-7xl mx-auto px-4 sm:px-6 py-4 w-full flex flex-col space-y-4">
+      <div className="flex-1 overflow-hidden max-w-[1920px] mx-auto px-4 sm:px-6 py-4 w-full flex flex-col space-y-4">
         {/* Account Plan Warning for Admin Users */}
         {user?.role !== 'super_admin' && user?.days_remaining !== null && user?.days_remaining !== undefined && user?.days_remaining <= 30 && (
           <div className={`rounded-xl p-4 flex items-start gap-3 shadow-sm ${user.days_remaining <= 0

@@ -48,6 +48,23 @@ class ContractService
                     } else {
                         $listing->update(['listing_status' => 'archived']);
                     }
+
+                    // ──────────────────────────────────────────────
+                    // BUILDING APARTMENT STATUS SYNCRONIZATION
+                    // ──────────────────────────────────────────────
+                    if ($listing->parent_listing_id) {
+                        $parent = \App\Models\Listing::find($listing->parent_listing_id);
+                        if ($parent) {
+                            $activeCount = \App\Models\Listing::where('parent_listing_id', $parent->id)
+                                ->whereNotIn('listing_status', ['archived', 'rented'])
+                                ->count();
+                            
+                            if ($activeCount === 0) {
+                                // All apartments are sold/rented. Archive the building.
+                                $parent->update(['listing_status' => 'archived']);
+                            }
+                        }
+                    }
                 }
             }
 
