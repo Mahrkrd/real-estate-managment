@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import dynamic from 'next/dynamic'
+import 'leaflet/dist/leaflet.css'
 import { useAuthStore } from '../../lib/auth'
 import { usePropertyStore, useAdminStore } from '../../lib/data'
 import { useLanguageStore } from '../../lib/data'
@@ -21,6 +23,12 @@ import {
   Clock,
 } from 'lucide-react'
 
+// Dynamically import react-leaflet components for client-only rendering
+const MapContainer = dynamic(() => import('react-leaflet').then(mod => mod.MapContainer), { ssr: false })
+const TileLayer = dynamic(() => import('react-leaflet').then(mod => mod.TileLayer), { ssr: false })
+const Marker = dynamic(() => import('react-leaflet').then(mod => mod.Marker), { ssr: false })
+const Popup = dynamic(() => import('react-leaflet').then(mod => mod.Popup), { ssr: false })
+
 export default function DashboardPage() {
   const router = useRouter()
   const { user } = useAuthStore()
@@ -38,6 +46,10 @@ export default function DashboardPage() {
     totalAdmins: 0,
     activeAdmins: 0
   })
+  // Mini-map center: use first property if available, otherwise fallback to Duhok
+  const miniMapCenter = storeProperties && storeProperties.length > 0
+    ? [storeProperties[0].lat || 36.8676, storeProperties[0].lng || 43.0059]
+    : [36.8676, 43.0059]
 
   useEffect(() => {
     if (user) {
@@ -77,6 +89,11 @@ export default function DashboardPage() {
       })
     }
   }, [user, storeProperties, storeAdmins, getProperties, getAdmins, isPropsLoading])
+
+  // Precompute expiring admins list for super_admin view (avoid inline IIFE in JSX)
+  const expiringAdmins = (user?.role === 'super_admin')
+    ? getAdmins().filter(a => a.role !== 'super_admin' && a.days_remaining !== null && a.days_remaining !== undefined && a.days_remaining <= 30)
+    : []
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -159,46 +176,37 @@ export default function DashboardPage() {
         )}
 
         {/* Super Admin: Show admins approaching expiry */}
-        {user?.role === 'super_admin' && (() => {
-          const allAdmins = getAdmins()
-          const expiringAdmins = allAdmins.filter(a =>
-            a.role !== 'super_admin' &&
-            a.days_remaining !== null && a.days_remaining !== undefined &&
-            a.days_remaining <= 30
-          )
-          if (expiringAdmins.length === 0) return null
-          return (
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 shadow-sm">
-              <div className="flex items-center gap-2 mb-3">
-                <AlertTriangle size={20} className="text-amber-500" />
-                <h3 className="font-bold text-sm text-amber-800">
-                  {expiringAdmins.length} Admin{expiringAdmins.length > 1 ? 's' : ''} Approaching Plan Expiry
-                </h3>
-              </div>
-              <div className="space-y-2">
-                {expiringAdmins.map(admin => (
-                  <div key={admin.id} className={`flex items-center justify-between p-3 rounded-lg ${admin.days_remaining <= 0 ? 'bg-red-100' :
-                    admin.days_remaining <= 7 ? 'bg-orange-100' : 'bg-yellow-100'
-                    }`}>
-                    <div>
-                      <span className="font-semibold text-sm text-gray-800">{admin.name}</span>
-                      <span className="text-xs text-gray-500 ml-2">({admin.email})</span>
-                      <span className={`ml-2 text-xs font-bold px-2 py-0.5 rounded-full ${admin.account_plan === 'trial' ? 'bg-purple-100 text-purple-700' : 'bg-teal-100 text-teal-700'
-                        }`}>
-                        {admin.account_plan === 'trial' ? 'Trial' : 'Yearly'}
-                      </span>
-                    </div>
-                    <span className={`text-xs font-bold ${admin.days_remaining <= 0 ? 'text-red-700' :
-                      admin.days_remaining <= 7 ? 'text-orange-700' : 'text-yellow-700'
-                      }`}>
-                      {admin.days_remaining <= 0 ? 'EXPIRED' : `${admin.days_remaining} days left`}
+        {user?.role === 'super_admin' && expiringAdmins.length > 0 && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 shadow-sm">
+            <div className="flex items-center gap-2 mb-3">
+              <AlertTriangle size={20} className="text-amber-500" />
+              <h3 className="font-bold text-sm text-amber-800">
+                {expiringAdmins.length} Admin{expiringAdmins.length > 1 ? 's' : ''} Approaching Plan Expiry
+              </h3>
+            </div>
+            <div className="space-y-2">
+              {expiringAdmins.map(admin => (
+                <div key={admin.id} className={`flex items-center justify-between p-3 rounded-lg ${admin.days_remaining <= 0 ? 'bg-red-100' :
+                  admin.days_remaining <= 7 ? 'bg-orange-100' : 'bg-yellow-100'
+                  }`}>
+                  <div>
+                    <span className="font-semibold text-sm text-gray-800">{admin.name}</span>
+                    <span className="text-xs text-gray-500 ml-2">({admin.email})</span>
+                    <span className={`ml-2 text-xs font-bold px-2 py-0.5 rounded-full ${admin.account_plan === 'trial' ? 'bg-purple-100 text-purple-700' : 'bg-teal-100 text-teal-700'
+                      }`}> 
+                      {admin.account_plan === 'trial' ? 'Trial' : 'Yearly'}
                     </span>
                   </div>
-                ))}
-              </div>
+                  <span className={`text-xs font-bold ${admin.days_remaining <= 0 ? 'text-red-700' :
+                    admin.days_remaining <= 7 ? 'text-orange-700' : 'text-yellow-700'
+                    }`}>
+                    {admin.days_remaining <= 0 ? 'EXPIRED' : `${admin.days_remaining} days left`}
+                  </span>
+                </div>
+              ))}
             </div>
-          )
-        })()}
+          </div>
+        )}
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Total Properties */}
@@ -290,59 +298,77 @@ export default function DashboardPage() {
                 {t('dashboard.quickActions')}
               </div>
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 h-full">
-              <button
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 h-full">
+              {/* Card: Add Property */}
+              <div
+                role="button"
                 onClick={() => router.push('/map')}
-                className="group relative overflow-hidden bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:border-primary-200 hover:shadow-lg transition-all duration-300 text-left h-full flex flex-col justify-between"
+                className="cursor-pointer bg-white rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-lg transition-all duration-200 flex flex-col justify-between"
               >
-                <div className="absolute -right-4 -top-4 w-24 h-24 bg-primary-50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                 <div>
-                  <div className="w-12 h-12 flex items-center justify-center bg-primary-50 text-primary rounded-xl mb-4 group-hover:scale-110 transition-transform duration-300 relative z-10">
-                    <MapPin size={24} />
+                  <div className="w-12 h-12 flex items-center justify-center bg-primary-50 text-primary rounded-lg mb-3">
+                    <Plus size={20} />
                   </div>
-                  <h3 className="text-lg font-bold text-gray-900 relative z-10">{t('dashboard.addPropertyOnMap')}</h3>
-                  <p className="text-sm text-gray-500 mt-2 leading-relaxed relative z-10">{t('dashboard.clickToAdd')}</p>
+                  <h3 className="text-lg font-semibold text-gray-900">{t('dashboard.addProperty') || t('dashboard.addPropertyOnMap')}</h3>
+                  <p className="text-sm text-gray-500 mt-2">{t('dashboard.addPropertyShort') || t('dashboard.clickToAdd') || 'Place a property on the map'}</p>
                 </div>
-                <div className="mt-6 flex items-center text-primary font-medium text-sm relative z-10 group-hover:translate-x-1 transition-transform">
-                  Get Started <ArrowRight size={16} className="ml-1" />
-                </div>
-              </button>
+                <div className="mt-4 text-sm text-primary font-medium flex items-center">{t('actions.open') || 'Open'} <ArrowRight size={16} className="ml-2" /></div>
+              </div>
 
-              <button
+              {/* Card: Browse Listings */}
+              <div
+                role="button"
                 onClick={() => router.push('/listings')}
-                className="group relative overflow-hidden bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:border-emerald-200 hover:shadow-lg transition-all duration-300 text-left h-full flex flex-col justify-between"
+                className="cursor-pointer bg-white rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-lg transition-all duration-200 flex flex-col justify-between"
               >
-                <div className="absolute -right-4 -top-4 w-24 h-24 bg-emerald-50 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                 <div>
-                  <div className="w-12 h-12 flex items-center justify-center bg-emerald-50 text-emerald-600 rounded-xl mb-4 group-hover:scale-110 transition-transform duration-300 relative z-10">
-                    <Building size={24} />
+                  <div className="w-12 h-12 flex items-center justify-center bg-emerald-50 text-emerald-600 rounded-lg mb-3">
+                    <Building size={20} />
                   </div>
-                  <h3 className="text-lg font-bold text-gray-900 relative z-10">{t('dashboard.browseListings')}</h3>
-                  <p className="text-sm text-gray-500 mt-2 leading-relaxed relative z-10">{t('dashboard.viewManage')}</p>
+                  <h3 className="text-lg font-semibold text-gray-900">{t('dashboard.browseListings')}</h3>
+                  <p className="text-sm text-gray-500 mt-2">{t('dashboard.viewManage')}</p>
                 </div>
-                <div className="mt-6 flex items-center text-emerald-600 font-medium text-sm relative z-10 group-hover:translate-x-1 transition-transform">
-                  Browse Properties <ArrowRight size={16} className="ml-1" />
-                </div>
-              </button>
+                <div className="mt-4 text-sm text-emerald-600 font-medium flex items-center">{t('dashboard.browse') || 'Browse'} <ArrowRight size={16} className="ml-2" /></div>
+              </div>
 
+              {/* Card: View Map */}
+              <div
+                role="button"
+                onClick={() => router.push('/map')}
+                className="cursor-pointer bg-white rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-lg transition-all duration-200 flex flex-col justify-between"
+              >
+                <div>
+                  <div className="w-12 h-12 flex items-center justify-center bg-blue-50 text-blue-600 rounded-lg mb-3">
+                    <MapPin size={20} />
+                  </div>
+                  <h3 className="text-lg font-semibold text-gray-900">{t('dashboard.viewMap') || 'View map'}</h3>
+                  <p className="text-sm text-gray-500 mt-2">{t('dashboard.openMapDesc') || 'Open the full map view'}</p>
+                </div>
+                <div className="mt-4 text-sm text-primary font-medium flex items-center">{t('dashboard.openMap') || 'Open map'} <ArrowRight size={16} className="ml-2" /></div>
+              </div>
+
+              {/* Super admin card spans full width on small screens */}
               {user?.role === 'super_admin' && (
-                <button
-                  onClick={() => router.push('/super-admin/admins')}
-                  className="sm:col-span-2 group relative overflow-hidden bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:border-violet-200 hover:shadow-lg transition-all duration-300 text-left mt-2 flex items-center justify-between"
-                >
-                  <div className="flex items-center gap-5">
-                    <div className="w-12 h-12 flex items-center justify-center bg-violet-50 text-violet-600 rounded-xl group-hover:scale-110 transition-transform duration-300">
-                      <Users size={24} />
+                <div className="sm:col-span-2 lg:col-span-3">
+                  <div
+                    role="button"
+                    onClick={() => router.push('/super-admin/admins')}
+                    className="w-full bg-white rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-lg transition-all duration-200 flex items-center justify-between"
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className="w-12 h-12 flex items-center justify-center bg-violet-50 text-violet-600 rounded-lg">
+                        <Users size={20} />
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-semibold text-gray-900">{t('dashboard.manageAdmins')}</h3>
+                        <p className="text-sm text-gray-500 mt-1">{t('dashboard.manageAdminsDesc')}</p>
+                      </div>
                     </div>
-                    <div>
-                      <h3 className="text-lg font-bold text-gray-900">{t('dashboard.manageAdmins')}</h3>
-                      <p className="text-sm text-gray-500 mt-1">{t('dashboard.manageAdminsDesc')}</p>
+                    <div className="w-10 h-10 flex items-center justify-center bg-gray-50 rounded-full text-gray-400">
+                      <ArrowRight size={18} />
                     </div>
                   </div>
-                  <div className="w-10 h-10 flex items-center justify-center bg-gray-50 rounded-full group-hover:bg-violet-50 group-hover:text-violet-600 transition-colors">
-                    <ArrowRight size={20} className="text-gray-400 group-hover:text-violet-600" />
-                  </div>
-                </button>
+                </div>
               )}
             </div>
           </div>
@@ -356,35 +382,20 @@ export default function DashboardPage() {
               <div className="absolute top-0 right-0 w-64 h-64 bg-primary/20 rounded-full blur-3xl -mr-20 -mt-20"></div>
               <div className="absolute bottom-0 left-0 w-64 h-64 bg-blue-500/20 rounded-full blur-3xl -ml-20 -mb-20"></div>
 
-              <div className="relative z-10">
-                <div className="flex items-center gap-3 mb-8">
-                  <div className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center backdrop-blur-sm border border-white/10">
-                    <TrendingUp size={20} className="text-white" />
-                  </div>
-                  <h3 className="text-xl font-bold tracking-wide">{t('dashboard.portfolioSummary')}</h3>
+                {/* Full-bleed map preview: no padding, no header/footer, attribution hidden */}
+                <div className="relative z-10 h-full w-full p-0">
+                  <MapContainer center={miniMapCenter} zoom={12} attributionControl={false} style={{ height: '100%', width: '100%' }} className="rounded-2xl">
+                    <TileLayer
+                      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                      attribution=""
+                    />
+                    {storeProperties && storeProperties.slice(0, 30).map(p => (p.lat && p.lng) ? (
+                      <Marker key={p.id} position={[p.lat, p.lng]}>
+                        <Popup>{p.title || p.fullAddress}</Popup>
+                      </Marker>
+                    ) : null)}
+                  </MapContainer>
                 </div>
-
-                <div className="space-y-6">
-                  <div className="bg-white/5 p-4 rounded-xl border border-white/5 backdrop-blur-md">
-                    <p className="text-gray-400 text-sm font-medium uppercase tracking-wider mb-1">{t('dashboard.totalListings')}</p>
-                    <p className="text-3xl font-bold">{stats.totalProperties}</p>
-                  </div>
-
-                  <div className="flex gap-4">
-                    <div className="flex-1 bg-white/5 p-4 rounded-xl border border-white/5 backdrop-blur-md relative overflow-hidden">
-                      <div className="absolute top-0 left-0 w-1 h-full bg-emerald-400 rounded-l"></div>
-                      <p className="text-gray-400 text-xs font-medium uppercase tracking-wider mb-1">{t('dashboard.forSaleLabel')}</p>
-                      <p className="text-2xl font-bold">{stats.forSale}</p>
-                    </div>
-
-                    <div className="flex-1 bg-white/5 p-4 rounded-xl border border-white/5 backdrop-blur-md relative overflow-hidden">
-                      <div className="absolute top-0 left-0 w-1 h-full bg-violet-400 rounded-l"></div>
-                      <p className="text-gray-400 text-xs font-medium uppercase tracking-wider mb-1">{t('dashboard.forRentLabel')}</p>
-                      <p className="text-2xl font-bold">{stats.forRent}</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
 
               {/* Decorative dotted pattern */}
               <div className="absolute bottom-6 right-6 opacity-20 hidden md:block">
