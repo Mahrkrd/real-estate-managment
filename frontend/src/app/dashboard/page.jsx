@@ -298,23 +298,7 @@ export default function DashboardPage() {
                 {t('dashboard.quickActions')}
               </div>
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 h-full">
-              {/* Card: Add Property */}
-              <div
-                role="button"
-                onClick={() => router.push('/map')}
-                className="cursor-pointer bg-white rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-lg transition-all duration-200 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="w-12 h-12 flex items-center justify-center bg-primary-50 text-primary rounded-lg mb-3">
-                    <Plus size={20} />
-                  </div>
-                  <h3 className="text-lg font-semibold text-gray-900">{t('dashboard.addProperty') || t('dashboard.addPropertyOnMap')}</h3>
-                  <p className="text-sm text-gray-500 mt-2">{t('dashboard.addPropertyShort') || t('dashboard.clickToAdd') || 'Place a property on the map'}</p>
-                </div>
-                <div className="mt-4 text-sm text-primary font-medium flex items-center">{t('actions.open') || 'Open'} <ArrowRight size={16} className="ml-2" /></div>
-              </div>
-
+            <div className="grid grid-cols-1 sm:grid-cols-1 lg:grid-cols-2 gap-4 h-full">
               {/* Card: Browse Listings */}
               <div
                 role="button"
@@ -329,22 +313,6 @@ export default function DashboardPage() {
                   <p className="text-sm text-gray-500 mt-2">{t('dashboard.viewManage')}</p>
                 </div>
                 <div className="mt-4 text-sm text-emerald-600 font-medium flex items-center">{t('dashboard.browse') || 'Browse'} <ArrowRight size={16} className="ml-2" /></div>
-              </div>
-
-              {/* Card: View Map */}
-              <div
-                role="button"
-                onClick={() => router.push('/map')}
-                className="cursor-pointer bg-white rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-lg transition-all duration-200 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="w-12 h-12 flex items-center justify-center bg-blue-50 text-blue-600 rounded-lg mb-3">
-                    <MapPin size={20} />
-                  </div>
-                  <h3 className="text-lg font-semibold text-gray-900">{t('dashboard.viewMap') || 'View map'}</h3>
-                  <p className="text-sm text-gray-500 mt-2">{t('dashboard.openMapDesc') || 'Open the full map view'}</p>
-                </div>
-                <div className="mt-4 text-sm text-primary font-medium flex items-center">{t('dashboard.openMap') || 'Open map'} <ArrowRight size={16} className="ml-2" /></div>
               </div>
 
               {/* Super admin card spans full width on small screens */}
