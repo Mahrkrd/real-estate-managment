@@ -123,7 +123,11 @@
     "adminUsers": "بکرهێنەرێن رێڤەبەر",
     "quickActions": "کارێن ب خێرا",
     "portfolioSummary": "کورتیا پۆرتفۆلیۆی",
-    "totalListings": "کۆما لیستەیا"
+    "totalListings": "کۆما لیستەیا",
+    "manageClients": "رێڤەبرنا مشتەریان",
+    "manageClientsDesc": "داتایێن مشتەریێن تۆمارکری",
+    "soldArchive": "ئەرشیف",
+    "soldArchiveDesc": "مولکێن فروتی و ب کرێ دای"
   },
   "listings": {
     "title": "لیستا مولکان",

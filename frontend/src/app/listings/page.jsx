@@ -56,10 +56,11 @@ export default function ListingsPage() {
   const [editImageError, setEditImageError] = useState('')
   const editFileInputRef = useRef(null)
   const [currentPage, setCurrentPage] = useState(1)
-  const [itemsPerPage, setItemsPerPage] = useState(16)
+  const [itemsPerPage, setItemsPerPage] = useState(24)
   const [totalItems, setTotalItems] = useState(0)
   const [showApartmentsModal, setShowApartmentsModal] = useState(false)
   const [selectedBuilding, setSelectedBuilding] = useState(null)
+  const [apartmentCount, setApartmentCount] = useState(null)
 
   useEffect(() => {
     setCurrentPage(1)
@@ -119,7 +120,7 @@ export default function ListingsPage() {
     }
   }, [user, storeProperties, getAdminById])
 
-  const ApartmentsModalContent = ({ building }) => {
+  const ApartmentsModalContent = ({ building, onCountUpdate }) => {
     const { fetchApartmentsPaginated } = usePropertyStore()
     const [apartments, setApartments] = useState([])
     const [loading, setLoading] = useState(true)
@@ -129,6 +130,7 @@ export default function ListingsPage() {
         try {
           const res = await fetchApartmentsPaginated(building.id, 1, 1000) // Load all for the modal
           setApartments(res.data)
+          if (onCountUpdate) onCountUpdate(res.total || res.data.length)
         } catch (err) {
           console.error(err)
         } finally {
@@ -136,7 +138,7 @@ export default function ListingsPage() {
         }
       }
       load()
-    }, [building.id])
+    }, [building.id, onCountUpdate])
 
     if (loading) return <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin"></div></div>
 
@@ -231,7 +233,17 @@ export default function ListingsPage() {
 
               {/* Action Buttons */}
               {user?.role !== 'super_admin' && apt.addedBy === user?.id && !isArchived && (
-                <div className="border-t pt-3 mt-3">
+                <div className="border-t pt-3 mt-3 flex gap-2">
+                  <button
+                    onClick={() => {
+                      setShowApartmentsModal(false)
+                      handleEditClick(apt)
+                    }}
+                    className="p-2 border border-gray-200 text-gray-500 hover:text-primary hover:bg-gray-50 rounded-lg transition-colors"
+                    title={t('actions.edit')}
+                  >
+                    <Edit size={16} />
+                  </button>
                   <button
                     onClick={() => {
                       setShowApartmentsModal(false)
@@ -241,13 +253,13 @@ export default function ListingsPage() {
                         router.push(`/listings/sale/${apt.id}`)
                       }
                     }}
-                    className={`w-full px-3 py-2 border rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2 ${apt.status === 'Rent'
+                    className={`flex-1 px-3 py-2 border rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2 ${apt.status === 'Rent'
                       ? 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
                       : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
                       }`}
                   >
                     {apt.status === 'Rent' ? <Home size={14} /> : <ShoppingBag size={14} />}
-                    {apt.status === 'Rent' ? 'Mark as Rented / Create Contract' : 'Mark as Sold / Create Contract'}
+                    {apt.status === 'Rent' ? t('actions.markRented') || 'Mark as Rented / Create Contract' : t('actions.markSold') || 'Mark as Sold / Create Contract'}
                   </button>
                 </div>
               )}
@@ -340,7 +352,8 @@ export default function ListingsPage() {
     e.preventDefault()
     if (!editProperty) return
 
-    if (!editProperty.title || !editProperty.price || !editProperty.area || !editProperty.ownerName || !editProperty.ownerPhone) {
+    const isBuilding = editProperty.type?.toLowerCase() === 'building'
+    if (!editProperty.title || (!isBuilding && !editProperty.price) || !editProperty.area || !editProperty.ownerName || !editProperty.ownerPhone) {
       alert('Please fill required fields')
       return
     }
@@ -433,7 +446,7 @@ export default function ListingsPage() {
     const favorited = isFavorite(property.id, user?.id) && user?.role !== 'super_admin'
 
     return (
-      <div className="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 group">
+      <div className="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 group flex flex-col h-full">
         {/* Image Section */}
         <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
           <img
@@ -514,110 +527,115 @@ export default function ListingsPage() {
         </div>
 
         {/* Content Section */}
-        <div className="p-4">
+        <div className="p-2 sm:p-3 flex flex-col flex-1 bg-white">
           {/* Price & Type */}
-          <div className="flex items-baseline justify-between mb-2">
+          <div className="flex items-baseline justify-between mb-1.5 flex-wrap gap-1">
             <div className="flex items-baseline gap-1">
-              {property.type !== 'Building' && (
+              {property.type !== 'Building' ? (
                 <>
-                  <span className="text-xl font-bold text-gray-900">${property.price.toLocaleString()}</span>
-                  {property.status === 'Rent' && <span className="text-sm text-gray-500">/{t('listings.monthAbbr') || 'mo'}</span>}
+                  <span className="text-base sm:text-[17px] font-bold text-gray-900 leading-tight">${property.price.toLocaleString()}</span>
+                  {property.status === 'Rent' && <span className="text-[10px] text-gray-500">/{t('listings.monthAbbr') || 'mo'}</span>}
                 </>
+              ) : (
+                <span className="text-base sm:text-[17px] font-bold text-gray-900 leading-tight">${property.price.toLocaleString()}</span>
               )}
             </div>
-            <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded">{t(`property.${property.type?.toLowerCase()}`)}</span>
+            <span className="text-[9px] font-semibold text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded border border-gray-100 uppercase tracking-tight">{t(`property.${property.type?.toLowerCase()}`)}</span>
           </div>
 
           {/* Title */}
-          <h3 className="font-semibold text-gray-900 mb-2 line-clamp-1">{property.title}</h3>
+          <h3 className="text-[13px] font-bold text-gray-900 mb-1 line-clamp-1 leading-tight">{property.title}</h3>
 
           {/* Location */}
-          <div className="flex items-center text-sm text-gray-500 mb-3">
-            <MapPin size={14} className="mr-1 flex-shrink-0" />
-            <span className="truncate">{property.city || `${property.lat?.toFixed(4)}, ${property.lng?.toFixed(4)}`}</span>
+          <div className="flex items-center text-[11px] text-gray-500 mb-2 truncate">
+            <MapPin size={10} className="mr-1 flex-shrink-0 text-gray-400" />
+            <span className="truncate">{property.city || `${property.lat?.toFixed(2)}, ${property.lng?.toFixed(2)}`}</span>
           </div>
 
           {/* Quick Stats */}
-          <div className="flex items-center gap-4 text-sm text-gray-600 mb-4 pb-4 border-b border-gray-100">
+          <div className="flex items-center gap-2 text-[11px] text-gray-600 mb-2.5 pb-2 border-b border-gray-50">
             {property.type !== 'Building' && property.bedrooms > 0 && (
-              <div className="flex items-center gap-1">
-                <Bed size={14} className="text-gray-400" />
+              <div className="flex items-center gap-0.5">
+                <Bed size={11} className="text-gray-400" />
                 <span>{property.bedrooms}</span>
               </div>
             )}
             {property.type !== 'Building' && property.bathrooms > 0 && (
-              <div className="flex items-center gap-1">
-                <Bath size={14} className="text-gray-400" />
+              <div className="flex items-center gap-0.5">
+                <Bath size={11} className="text-gray-400" />
                 <span>{property.bathrooms}</span>
               </div>
             )}
             {property.area > 0 && (
-              <div className="flex items-center gap-1">
-                <Square size={14} className="text-gray-400" />
+              <div className="flex items-center gap-0.5 pl-1 border-l border-gray-100 ml-1">
+                <Square size={11} className="text-gray-400" />
                 <span>{property.area}m²</span>
               </div>
             )}
           </div>
 
-          {/* Owner & Actions */}
-          <div className="flex items-center justify-between">
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-900 truncate">{property.ownerName}</p>
-              <p className="text-xs text-gray-500">{property.ownerPhone}</p>
+          {/* Owner Info - High Visibility */}
+          <div className="mb-3 bg-gray-50/50 p-1.5 rounded-lg border border-gray-100/50">
+            <div className="flex items-center gap-1.5 mb-0.5">
+              <div className="w-1.5 h-1.5 rounded-full bg-primary/40"></div>
+              <p className="text-[11px] font-bold text-gray-900 truncate">{property.ownerName}</p>
             </div>
+            <p className="text-[10px] text-primary font-medium pl-3">{property.ownerPhone}</p>
+          </div>
 
-            <div className="flex items-center gap-1">
-              {/* Show Apartments Button - Only for Building type with apartments */}
-              {/* Show Apartments Button - Only for Building type with apartments */}
-              {property.type === 'Building' && property.apartment_listings_count > 0 && (
+          {/* Actions */}
+          <div className="flex items-center justify-between gap-1 mt-auto">
+            <div className="flex items-center gap-0.5 ml-auto">
+              {/* Show Apartments Button */}
+              {property.type === 'Building' && (
                 <button
-                  onClick={() => {
-                    setSelectedBuilding(property)
-                    setShowApartmentsModal(true)
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedBuilding(property);
+                    setApartmentCount(property.apartment_listings_count || 0);
+                    setShowApartmentsModal(true);
                   }}
-                  className="relative p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                  title="View Apartments"
+                  className="relative p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                 >
-                  <Building size={18} />
-                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-blue-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-                    {property.apartment_listings_count}
+                  <Building size={15} />
+                  <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-blue-600 text-white text-[8px] font-bold rounded-full flex items-center justify-center">
+                    {property.apartment_listings_count || 0}
                   </span>
                 </button>
               )}
               <button
-                onClick={() => handleViewOnMap(property)}
-                className="p-2 text-gray-500 hover:text-primary hover:bg-gray-100 rounded-lg transition-colors"
-                title={t('actions.viewOnMap')}
+                onClick={(e) => { e.stopPropagation(); handleViewOnMap(property); }}
+                className="p-1.5 text-gray-500 hover:text-primary hover:bg-gray-100 rounded-lg transition-colors"
               >
-                <Eye size={18} />
+                <Eye size={15} />
               </button>
               {user?.role !== 'super_admin' && property.addedBy === user?.id && !can('view_only') && (
                 <>
                   {can('edit_listings') && (
                     <button
-                      onClick={() => handleEditClick(property)}
-                      className="p-2 text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                      onClick={(e) => { e.stopPropagation(); handleEditClick(property); }}
+                      className="p-1.5 text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
                       title={t('actions.edit')}
                     >
-                      <Edit size={18} />
+                      <Edit size={15} />
                     </button>
                   )}
-                  {can('create_contracts') && property.type !== 'Building' && (
+                  {can('create_contracts') && (
                     <button
-                      onClick={() => handleSaleClick(property)}
-                      className={`p-2 text-gray-500 rounded-lg transition-colors ${property.status === 'Rent' ? 'hover:text-blue-600 hover:bg-blue-50' : 'hover:text-emerald-600 hover:bg-emerald-50'}`}
+                      onClick={(e) => { e.stopPropagation(); handleSaleClick(property); }}
+                      className={`p-1.5 text-gray-500 rounded-lg transition-colors ${property.status === 'Rent' ? 'hover:text-blue-600 hover:bg-blue-50' : 'hover:text-emerald-600 hover:bg-emerald-50'}`}
                       title={property.status === 'Rent' ? t('actions.markAsRented') || 'Mark as Rented' : t('actions.markAsSold')}
                     >
-                      {property.status === 'Rent' ? <Home size={18} /> : <ShoppingBag size={18} />}
+                      {property.status === 'Rent' ? <Home size={15} /> : <ShoppingBag size={15} />}
                     </button>
                   )}
                   {can('delete_listings') && (
                     <button
-                      onClick={() => handleDeleteProperty(property.id)}
-                      className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                      onClick={(e) => { e.stopPropagation(); handleDeleteProperty(property.id); }}
+                      className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                       title={t('actions.delete')}
                     >
-                      <Trash2 size={18} />
+                      <Trash2 size={15} />
                     </button>
                   )}
                 </>
@@ -628,11 +646,11 @@ export default function ListingsPage() {
           {/* Admin Badge - For Super Admin */}
           {user?.role === 'super_admin' && adminMap[property.addedBy] && (
             <button
-              onClick={() => router.push(`/super-admin/admins?admin=${property.addedBy}`)}
-              className="mt-3 w-full flex items-center justify-center gap-1.5 text-xs py-1.5 bg-primary-50 text-primary rounded-md hover:bg-primary-100 transition-colors"
+              onClick={(e) => { e.stopPropagation(); router.push(`/super-admin/admins?admin=${property.addedBy}`); }}
+              className="mt-2 w-full flex items-center justify-center gap-1 text-[9px] py-1 bg-gray-50 text-gray-500 rounded hover:bg-gray-100 transition-colors border border-gray-100"
             >
-              <Users size={12} />
-              <span>{t('listings.managedBy', { name: adminMap[property.addedBy] })}</span>
+              <Users size={10} />
+              <span className="truncate">{adminMap[property.addedBy]}</span>
             </button>
           )}
         </div>
@@ -707,14 +725,29 @@ export default function ListingsPage() {
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-lg font-bold text-gray-900">
-              {property.type !== 'Building' ? (
-                <>
-                  ${property.price.toLocaleString()}
-                  {property.status === 'Rent' && <span className="text-sm font-normal text-gray-500">/mo</span>}
-                </>
-              ) : ''}
-            </span>
+            <div className="flex items-center gap-4">
+              <span className="text-xl font-bold text-gray-900">
+                {property.type !== 'Building' ? (
+                  <>
+                    ${property.price.toLocaleString()}
+                    {property.status === 'Rent' && <span className="text-sm font-normal text-gray-500">/mo</span>}
+                  </>
+                ) : (
+                  <>${property.price.toLocaleString()}</>
+                )}
+              </span>
+
+              <div className="flex items-center gap-3 pl-4 border-l border-gray-200">
+                <div className="flex flex-col">
+                  <span className="text-xs text-gray-500 uppercase font-semibold">{t('property.owner')}</span>
+                  <span className="text-sm font-bold text-gray-900">{property.ownerName}</span>
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-xs text-gray-500 uppercase font-semibold">{t('property.phone')}</span>
+                  <span className="text-sm font-bold text-primary">{property.ownerPhone}</span>
+                </div>
+              </div>
+            </div>
 
             <div className="flex items-center gap-1">
               <button
@@ -733,8 +766,8 @@ export default function ListingsPage() {
                       <Edit size={16} />
                     </button>
                   )}
-                  {can('create_contracts') && property.type !== 'Building' && (
-                    <button onClick={() => handleSaleClick(property)} className={`p-2 text-gray-500 rounded-lg transition-colors ${property.status === 'Rent' ? 'hover:text-blue-600 hover:bg-blue-50' : 'hover:text-emerald-600 hover:bg-emerald-50'}`}>
+                  {can('create_contracts') && (
+                    <button onClick={(e) => { e.stopPropagation(); handleSaleClick(property) }} className={`p-2 text-gray-500 rounded-lg transition-colors ${property.status === 'Rent' ? 'hover:text-blue-600 hover:bg-blue-50' : 'hover:text-emerald-600 hover:bg-emerald-50'}`}>
                       {property.status === 'Rent' ? <Home size={16} /> : <ShoppingBag size={16} />}
                     </button>
                   )}
@@ -927,7 +960,7 @@ export default function ListingsPage() {
         ) : (
           <div className={
             viewMode === 'grid'
-              ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
+              ? 'grid grid-cols-2 md:grid-cols-6 gap-3 sm:gap-4 lg:gap-6'
               : 'flex flex-col gap-4'
           }>
             {paginatedProperties.map(property => (
@@ -971,10 +1004,14 @@ export default function ListingsPage() {
                   <input type="text" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.title} onChange={(e) => setEditProperty({ ...editProperty, title: e.target.value })} />
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.price')} ($) *</label>
-                  <input type="number" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.price} onChange={(e) => setEditProperty({ ...editProperty, price: e.target.value })} />
-                </div>
+                {editProperty.type?.toLowerCase() !== 'building' && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      {t('property.price')} {editProperty.type?.toLowerCase() !== 'land' ? '($) *' : '*'}
+                    </label>
+                    <input type="number" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.price} onChange={(e) => setEditProperty({ ...editProperty, price: e.target.value })} />
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.area')} *</label>
@@ -1014,30 +1051,38 @@ export default function ListingsPage() {
                   <input type="tel" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.ownerPhone || ''} onChange={(e) => setEditProperty({ ...editProperty, ownerPhone: e.target.value })} />
                 </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.bedrooms')}</label>
-                  <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.bedrooms || 0} onChange={(e) => setEditProperty({ ...editProperty, bedrooms: e.target.value })} />
-                </div>
+                {editProperty.type !== 'Building' && editProperty.type !== 'Land' && (
+                  <>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.bedrooms')}</label>
+                      <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.bedrooms || 0} onChange={(e) => setEditProperty({ ...editProperty, bedrooms: e.target.value })} />
+                    </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.bathrooms')}</label>
-                  <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.bathrooms || 0} onChange={(e) => setEditProperty({ ...editProperty, bathrooms: e.target.value })} />
-                </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.bathrooms')}</label>
+                      <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.bathrooms || 0} onChange={(e) => setEditProperty({ ...editProperty, bathrooms: e.target.value })} />
+                    </div>
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.rooms')}</label>
-                  <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.rooms || 0} onChange={(e) => setEditProperty({ ...editProperty, rooms: e.target.value })} />
-                </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.rooms')}</label>
+                      <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.rooms || 0} onChange={(e) => setEditProperty({ ...editProperty, rooms: e.target.value })} />
+                    </div>
+                  </>
+                )}
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.floors')}</label>
-                  <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.floors || 0} onChange={(e) => setEditProperty({ ...editProperty, floors: e.target.value })} />
-                </div>
+                {editProperty.type !== 'Land' && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.floors')}</label>
+                    <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.floors || 0} onChange={(e) => setEditProperty({ ...editProperty, floors: e.target.value })} />
+                  </div>
+                )}
 
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.yearBuilt')}</label>
-                  <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.yearBuilt || ''} onChange={(e) => setEditProperty({ ...editProperty, yearBuilt: e.target.value })} />
-                </div>
+                {editProperty.type !== 'Land' && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.yearBuilt')}</label>
+                    <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.yearBuilt || ''} onChange={(e) => setEditProperty({ ...editProperty, yearBuilt: e.target.value })} />
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Facing</label>
@@ -1166,7 +1211,7 @@ export default function ListingsPage() {
             <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between z-10">
               <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
                 <Building size={24} className="text-blue-600" />
-                {selectedBuilding.title} - Apartments ({selectedBuilding.apartment_listings_count})
+                {selectedBuilding.title} - Apartments ({apartmentCount !== null ? apartmentCount : selectedBuilding.apartment_listings_count})
               </h2>
               <button onClick={() => setShowApartmentsModal(false)} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
                 <X size={20} />
@@ -1174,7 +1219,7 @@ export default function ListingsPage() {
             </div>
 
             <div className="p-6">
-              <ApartmentsModalContent building={selectedBuilding} />
+              <ApartmentsModalContent building={selectedBuilding} onCountUpdate={setApartmentCount} />
             </div>
           </div>
         </div>

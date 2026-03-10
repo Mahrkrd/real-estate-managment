@@ -123,7 +123,11 @@
     "adminUsers": "Admin users",
     "quickActions": "Quick Actions",
     "portfolioSummary": "Portfolio Summary",
-    "totalListings": "Total Listings"
+    "totalListings": "Total Listings",
+    "manageClients": "Manage Clients",
+    "manageClientsDesc": "Registered client data",
+    "soldArchive": "Archive",
+    "soldArchiveDesc": "Sold and rented listings"
   },
   "listings": {
     "title": "Listings",

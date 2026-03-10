@@ -169,7 +169,9 @@ export default function SaleContractPage() {
         contractNumber: getNextContractNumber(user?.id),
         sellerName: prop.ownerName || prop.owner_name || '',
         sellerPhone: prop.ownerPhone || prop.owner_phone || '',
+        sellerSignatureName: prop.ownerName || prop.owner_name || '',
         propertyType: prop.type || 'House',
+
         houseNumber: prop.areaNumber || prop.area_number || '',
         sectorName: prop.city || '',
         areaMeter: prop.area?.toString() || '',
@@ -205,6 +207,14 @@ export default function SaleContractPage() {
         const sale = parseFloat(field === 'salePrice' ? value : newData.salePrice) || 0
         const paid = parseFloat(field === 'paidAmount' ? value : newData.paidAmount) || 0
         newData.remainingAmount = Math.max(0, sale - paid).toString()
+      }
+
+      // Auto-sync names to signature fields
+      if (field === 'sellerName') {
+        newData.sellerSignatureName = value
+      }
+      if (field === 'buyerName') {
+        newData.buyerSignatureName = value
       }
 
       return newData

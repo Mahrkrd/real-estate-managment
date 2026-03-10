@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import 'leaflet/dist/leaflet.css'
 import { useAuthStore } from '../../lib/auth'
-import { usePropertyStore, useAdminStore } from '../../lib/data'
+import { usePropertyStore, useAdminStore, useBuildingStore } from '../../lib/data'
 import { useLanguageStore } from '../../lib/data'
 import {
   MapPin,
@@ -21,6 +21,11 @@ import {
   ChevronRight,
   AlertTriangle,
   Clock,
+  Archive,
+  Search,
+  Map as MapIcon,
+  FileText,
+  LayoutGrid,
 } from 'lucide-react'
 
 // Dynamically import react-leaflet components for client-only rendering
@@ -34,6 +39,7 @@ export default function DashboardPage() {
   const { user } = useAuthStore()
   const { fetchProperties, isLoading: isPropsLoading, properties: storeProperties, getProperties } = usePropertyStore()
   const { fetchAdmins, admins: storeAdmins, getAdmins } = useAdminStore()
+  const { fetchBuildings, buildings: storeBuildings } = useBuildingStore()
   const { t } = useLanguageStore()
   const [stats, setStats] = useState({
     totalProperties: 0,
@@ -46,14 +52,19 @@ export default function DashboardPage() {
     totalAdmins: 0,
     activeAdmins: 0
   })
-  // Mini-map center: use first property if available, otherwise fallback to Duhok
-  const miniMapCenter = storeProperties && storeProperties.length > 0
-    ? [storeProperties[0].lat || 36.8676, storeProperties[0].lng || 43.0059]
+  // Mini-map center: use first precise property or building if available, otherwise fallback to Duhok
+  const allPoints = [
+    ...(storeProperties || []).filter(p => p.lat && p.lng),
+    ...(storeBuildings || []).filter(b => b.lat && b.lng)
+  ]
+  const miniMapCenter = allPoints.length > 0
+    ? [parseFloat(allPoints[0].lat), parseFloat(allPoints[0].lng)]
     : [36.8676, 43.0059]
 
   useEffect(() => {
     if (user) {
       fetchProperties()
+      fetchBuildings()
       if (user.role === 'super_admin') {
         fetchAdmins()
       }
@@ -96,16 +107,21 @@ export default function DashboardPage() {
     : []
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="h-screen bg-gray-50 flex flex-col overflow-hidden">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+      <div className="bg-white/80 backdrop-blur-md border-b border-gray-200 sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">
-                {t('dashboard.welcomeBack')}
-              </h1>
-              <p className="text-gray-500 mt-1">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                  <LayoutGrid size={22} />
+                </div>
+                <h1 className="text-2xl font-black text-gray-900 tracking-tight">
+                  {t('dashboard.welcomeBack')}
+                </h1>
+              </div>
+              <p className="text-sm text-gray-500 mt-1 ml-12">
                 {user?.role === 'super_admin'
                   ? t('dashboard.manageOffice')
                   : t('dashboard.manageListings')
@@ -115,24 +131,24 @@ export default function DashboardPage() {
             <div className="flex items-center gap-3">
               <button
                 onClick={() => router.push('/listings')}
-                className="flex items-center gap-2 px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors font-medium"
+                className="flex items-center gap-2 px-5 py-2.5 text-gray-700 bg-white border border-gray-200 rounded-2xl hover:bg-gray-50 hover:border-gray-300 transition-all duration-300 font-bold text-sm shadow-sm active:scale-95"
               >
-                <Eye size={18} />
-                <span className="hidden sm:inline">{t('navigation.listings')}</span>
+                <Eye size={18} className="text-gray-400" />
+                <span>{t('navigation.listings')}</span>
               </button>
               <button
                 onClick={() => router.push('/map')}
-                className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-700 transition-colors font-medium"
+                className="flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-2xl hover:bg-primary-700 transition-all duration-300 font-bold text-sm shadow-lg shadow-primary/20 active:scale-95"
               >
                 <Plus size={18} />
-                <span className="hidden sm:inline">{t('actions.addProperty')}</span>
+                <span>{t('actions.addProperty')}</span>
               </button>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <div className="flex-1 overflow-hidden max-w-7xl mx-auto px-4 sm:px-6 py-4 w-full flex flex-col space-y-4">
         {/* Account Plan Warning for Admin Users */}
         {user?.role !== 'super_admin' && user?.days_remaining !== null && user?.days_remaining !== undefined && user?.days_remaining <= 30 && (
           <div className={`rounded-xl p-4 flex items-start gap-3 shadow-sm ${user.days_remaining <= 0
@@ -177,14 +193,12 @@ export default function DashboardPage() {
 
         {/* Super Admin: Show admins approaching expiry */}
         {user?.role === 'super_admin' && expiringAdmins.length > 0 && (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 shadow-sm">
-            <div className="flex items-center gap-2 mb-3">
-              <AlertTriangle size={20} className="text-amber-500" />
-              <h3 className="font-bold text-sm text-amber-800">
-                {expiringAdmins.length} Admin{expiringAdmins.length > 1 ? 's' : ''} Approaching Plan Expiry
-              </h3>
+          <div className="bg-white rounded-xl p-3 shadow-sm border border-yellow-200 flex-shrink-0">
+            <div className="flex items-center gap-2 mb-2">
+              <AlertTriangle size={18} className="text-yellow-500" />
+              <h3 className="font-bold text-sm text-gray-900">{t('dashboard.expiringAdmins')}</h3>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-2 max-h-24 overflow-y-auto pr-1">
               {expiringAdmins.map(admin => (
                 <div key={admin.id} className={`flex items-center justify-between p-3 rounded-lg ${admin.days_remaining <= 0 ? 'bg-red-100' :
                   admin.days_remaining <= 7 ? 'bg-orange-100' : 'bg-yellow-100'
@@ -193,7 +207,7 @@ export default function DashboardPage() {
                     <span className="font-semibold text-sm text-gray-800">{admin.name}</span>
                     <span className="text-xs text-gray-500 ml-2">({admin.email})</span>
                     <span className={`ml-2 text-xs font-bold px-2 py-0.5 rounded-full ${admin.account_plan === 'trial' ? 'bg-purple-100 text-purple-700' : 'bg-teal-100 text-teal-700'
-                      }`}> 
+                      }`}>
                       {admin.account_plan === 'trial' ? 'Trial' : 'Yearly'}
                     </span>
                   </div>
@@ -210,54 +224,54 @@ export default function DashboardPage() {
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Total Properties */}
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-all duration-300 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 p-6 opacity-5 group-hover:scale-110 transition-transform duration-500">
-              <Building size={80} />
+          <div className="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-100 hover:shadow-xl hover:shadow-blue-500/5 transition-all duration-500 relative overflow-hidden group">
+            <div className="absolute -right-4 -top-4 opacity-[0.03] group-hover:scale-125 group-hover:rotate-12 transition-all duration-700">
+              <Building size={140} />
             </div>
-            <div className="flex items-center gap-4 relative z-10">
-              <div className="w-14 h-14 flex items-center justify-center bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-inner shadow-blue-400/50 text-white">
-                <Building size={24} />
+            <div className="flex items-center gap-5 relative z-10">
+              <div className="w-16 h-16 flex items-center justify-center bg-gradient-to-br from-blue-500 to-blue-700 rounded-2xl shadow-lg shadow-blue-500/20 text-white transform group-hover:rotate-3 transition-transform duration-500">
+                <Building size={28} />
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-500 uppercase tracking-wider">{t('dashboard.totalProperties')}</p>
+                <p className="text-xs font-bold text-gray-400 uppercase tracking-[0.15em]">{t('dashboard.totalProperties')}</p>
                 <div className="flex items-baseline gap-2 mt-1">
-                  <p className="text-3xl font-bold text-gray-900">{stats.totalProperties}</p>
+                  <p className="text-4xl font-black text-gray-900 tracking-tight">{stats.totalProperties}</p>
                 </div>
               </div>
             </div>
           </div>
 
           {/* For Sale */}
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-all duration-300 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 p-6 opacity-5 group-hover:scale-110 transition-transform duration-500">
-              <Home size={80} />
+          <div className="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-100 hover:shadow-xl hover:shadow-emerald-500/5 transition-all duration-500 relative overflow-hidden group">
+            <div className="absolute -right-4 -top-4 opacity-[0.03] group-hover:scale-125 group-hover:rotate-12 transition-all duration-700">
+              <Home size={140} />
             </div>
-            <div className="flex items-center gap-4 relative z-10">
-              <div className="w-14 h-14 flex items-center justify-center bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-xl shadow-inner shadow-emerald-400/50 text-white">
-                <Home size={24} />
+            <div className="flex items-center gap-5 relative z-10">
+              <div className="w-16 h-16 flex items-center justify-center bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-2xl shadow-lg shadow-emerald-500/20 text-white transform group-hover:rotate-3 transition-transform duration-500">
+                <Home size={28} />
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-500 uppercase tracking-wider">{t('dashboard.forSaleLabel')}</p>
+                <p className="text-xs font-bold text-gray-400 uppercase tracking-[0.15em]">{t('dashboard.forSaleLabel')}</p>
                 <div className="flex items-baseline gap-2 mt-1">
-                  <p className="text-3xl font-bold text-gray-900">{stats.forSale}</p>
+                  <p className="text-4xl font-black text-gray-900 tracking-tight">{stats.forSale}</p>
                 </div>
               </div>
             </div>
           </div>
 
           {/* For Rent */}
-          <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-all duration-300 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 p-6 opacity-5 group-hover:scale-110 transition-transform duration-500">
-              <Calendar size={80} />
+          <div className="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-100 hover:shadow-xl hover:shadow-violet-500/5 transition-all duration-500 relative overflow-hidden group">
+            <div className="absolute -right-4 -top-4 opacity-[0.03] group-hover:scale-125 group-hover:rotate-12 transition-all duration-700">
+              <Calendar size={140} />
             </div>
-            <div className="flex items-center gap-4 relative z-10">
-              <div className="w-14 h-14 flex items-center justify-center bg-gradient-to-br from-violet-500 to-purple-600 rounded-xl shadow-inner shadow-violet-400/50 text-white">
-                <Calendar size={24} />
+            <div className="flex items-center gap-5 relative z-10">
+              <div className="w-16 h-16 flex items-center justify-center bg-gradient-to-br from-violet-500 to-purple-700 rounded-2xl shadow-lg shadow-violet-500/20 text-white transform group-hover:rotate-3 transition-transform duration-500">
+                <Calendar size={28} />
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-500 uppercase tracking-wider">{t('dashboard.forRentLabel')}</p>
+                <p className="text-xs font-bold text-gray-400 uppercase tracking-[0.15em]">{t('dashboard.forRentLabel')}</p>
                 <div className="flex items-baseline gap-2 mt-1">
-                  <p className="text-3xl font-bold text-gray-900">{stats.forRent}</p>
+                  <p className="text-4xl font-black text-gray-900 tracking-tight">{stats.forRent}</p>
                 </div>
               </div>
             </div>
@@ -266,8 +280,8 @@ export default function DashboardPage() {
 
         {/* Super Admin Stats */}
         {user?.role === 'super_admin' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-all duration-300 flex items-center gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 flex-shrink-0">
+            <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center gap-4">
               <div className="w-12 h-12 flex items-center justify-center bg-indigo-50 rounded-full">
                 <Users size={24} className="text-indigo-600" />
               </div>
@@ -276,95 +290,209 @@ export default function DashboardPage() {
                 <p className="text-sm font-medium text-gray-500 uppercase tracking-wider">{t('dashboard.totalAdmins')}</p>
               </div>
             </div>
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-all duration-300 flex items-center gap-5">
-              <div className="w-12 h-12 flex items-center justify-center bg-teal-50 rounded-full">
-                <TrendingUp size={24} className="text-teal-600" />
+            <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex items-center gap-4">
+              <div className="w-10 h-10 flex items-center justify-center bg-teal-50 rounded-full">
+                <TrendingUp size={20} className="text-teal-600" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-gray-900">{adminStats.activeAdmins}</p>
-                <p className="text-sm font-medium text-gray-500 uppercase tracking-wider">{t('dashboard.activeAdmins')}</p>
+                <p className="text-xl font-bold text-gray-900">{adminStats.activeAdmins}</p>
+                <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">{t('dashboard.activeAdmins')}</p>
               </div>
             </div>
           </div>
         )}
 
         {/* Actions & Summary Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1 min-h-0">
           {/* Quick Actions */}
-          <div className="lg:col-span-8 flex flex-col gap-4">
-            <h2 className="text-lg font-bold text-gray-900 px-1 mb-2">
+          <div className="lg:col-span-8 flex flex-col gap-3 min-h-0">
+            <h2 className="text-lg font-bold text-gray-900 px-1 mb-1 flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2">
-                <div className="w-1.5 h-6 bg-primary rounded-full"></div>
+                <div className="w-2 h-6 bg-primary rounded-full"></div>
                 {t('dashboard.quickActions')}
               </div>
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-1 lg:grid-cols-2 gap-4 h-full">
-              {/* Card: Browse Listings */}
-              <div
-                role="button"
-                onClick={() => router.push('/listings')}
-                className="cursor-pointer bg-white rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-lg transition-all duration-200 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="w-12 h-12 flex items-center justify-center bg-emerald-50 text-emerald-600 rounded-lg mb-3">
-                    <Building size={20} />
-                  </div>
-                  <h3 className="text-lg font-semibold text-gray-900">{t('dashboard.browseListings')}</h3>
-                  <p className="text-sm text-gray-500 mt-2">{t('dashboard.viewManage')}</p>
-                </div>
-                <div className="mt-4 text-sm text-emerald-600 font-medium flex items-center">{t('dashboard.browse') || 'Browse'} <ArrowRight size={16} className="ml-2" /></div>
-              </div>
 
-              {/* Super admin card spans full width on small screens */}
-              {user?.role === 'super_admin' && (
-                <div className="sm:col-span-2 lg:col-span-3">
-                  <div
-                    role="button"
-                    onClick={() => router.push('/super-admin/admins')}
-                    className="w-full bg-white rounded-2xl p-5 shadow-sm border border-gray-100 hover:shadow-lg transition-all duration-200 flex items-center justify-between"
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 flex items-center justify-center bg-violet-50 text-violet-600 rounded-lg">
-                        <Users size={20} />
-                      </div>
-                      <div>
-                        <h3 className="text-lg font-semibold text-gray-900">{t('dashboard.manageAdmins')}</h3>
-                        <p className="text-sm text-gray-500 mt-1">{t('dashboard.manageAdminsDesc')}</p>
-                      </div>
-                    </div>
-                    <div className="w-10 h-10 flex items-center justify-center bg-gray-50 rounded-full text-gray-400">
-                      <ArrowRight size={18} />
-                    </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 flex-1 min-h-0">
+              {/* Card 1: Add Property */}
+              <button
+                onClick={() => router.push('/map')}
+                className="group relative bg-white rounded-[2rem] p-6 shadow-sm border border-gray-100 hover:shadow-xl hover:border-primary/20 transition-all duration-500 overflow-hidden text-left h-full flex flex-col justify-between min-h-[160px]"
+              >
+                <div className="absolute -right-6 -top-6 w-32 h-32 bg-primary/5 rounded-full group-hover:scale-150 transition-transform duration-700"></div>
+                <div className="relative z-10">
+                  <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary mb-4 group-hover:scale-110 transition-transform duration-500">
+                    <Plus size={24} />
+                  </div>
+                  <h3 className="text-lg font-bold text-gray-900 group-hover:text-primary transition-colors">{t('actions.addProperty')}</h3>
+                  <p className="text-sm text-gray-500 mt-1 line-clamp-1">{t('dashboard.addPropertyOnMap')}</p>
+                </div>
+                <div className="relative z-10 flex items-center justify-between mt-4">
+                  <span className="text-xs font-bold text-primary tracking-wider uppercase opacity-0 group-hover:opacity-100 transition-all duration-500 transform translate-x-[-10px] group-hover:translate-x-0">{t('dashboard.startAdding') ? t('dashboard.startAdding').split('.')[0] : 'Go to Map'}</span>
+                  <div className="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-all duration-500">
+                    <ArrowRight size={16} />
                   </div>
                 </div>
-              )}
+              </button>
+
+              {/* Card 2: Browse Property */}
+              <button
+                onClick={() => router.push('/listings')}
+                className="group relative bg-white rounded-[2rem] p-6 shadow-sm border border-gray-100 hover:shadow-xl hover:border-emerald-500/20 transition-all duration-500 overflow-hidden text-left h-full flex flex-col justify-between min-h-[160px]"
+              >
+                <div className="absolute -right-6 -top-6 w-32 h-32 bg-emerald-500/5 rounded-full group-hover:scale-150 transition-transform duration-700"></div>
+                <div className="relative z-10">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center text-emerald-600 mb-4 group-hover:scale-110 transition-transform duration-500">
+                    <LayoutGrid size={24} />
+                  </div>
+                  <h3 className="text-lg font-bold text-gray-900 group-hover:text-emerald-700 transition-colors">{t('dashboard.browseListings')}</h3>
+                  <p className="text-sm text-gray-500 mt-1 line-clamp-1">{t('dashboard.viewManage')}</p>
+                </div>
+                <div className="relative z-10 flex items-center justify-between mt-4">
+                  <span className="text-xs font-bold text-emerald-600 tracking-wider uppercase opacity-0 group-hover:opacity-100 transition-all duration-500 transform translate-x-[-10px] group-hover:translate-x-0">{t('dashboard.viewAll')}</span>
+                  <div className="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-all duration-500">
+                    <ArrowRight size={16} />
+                  </div>
+                </div>
+              </button>
+
+              {/* Card 3: Manage Clients */}
+              <button
+                onClick={() => router.push('/clients')}
+                className="group relative bg-white rounded-[2rem] p-6 shadow-sm border border-gray-100 hover:shadow-xl hover:border-violet-500/20 transition-all duration-500 overflow-hidden text-left h-full flex flex-col justify-between min-h-[160px]"
+              >
+                <div className="absolute -right-6 -top-6 w-32 h-32 bg-violet-500/5 rounded-full group-hover:scale-150 transition-transform duration-700"></div>
+                <div className="relative z-10">
+                  <div className="w-12 h-12 rounded-2xl bg-violet-50 flex items-center justify-center text-violet-600 mb-4 group-hover:scale-110 transition-transform duration-500">
+                    <Users size={24} />
+                  </div>
+                  <h3 className="text-lg font-bold text-gray-900 group-hover:text-violet-700 transition-colors">{t('dashboard.manageClients')}</h3>
+                  <p className="text-sm text-gray-500 mt-1 line-clamp-1">{t('dashboard.manageClientsDesc')}</p>
+                </div>
+                <div className="relative z-10 flex items-center justify-between mt-4">
+                  <span className="text-xs font-bold text-violet-600 tracking-wider uppercase opacity-0 group-hover:opacity-100 transition-all duration-500 transform translate-x-[-10px] group-hover:translate-x-0">{t('dashboard.viewAll')}</span>
+                  <div className="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center group-hover:bg-violet-600 group-hover:text-white transition-all duration-500">
+                    <ArrowRight size={16} />
+                  </div>
+                </div>
+              </button>
+
+              {/* Card 4: Archive */}
+              <button
+                onClick={() => router.push('/archive')}
+                className="group relative bg-white rounded-[2rem] p-6 shadow-sm border border-gray-100 hover:shadow-xl hover:border-rose-500/20 transition-all duration-500 overflow-hidden text-left h-full flex flex-col justify-between min-h-[160px]"
+              >
+                <div className="absolute -right-6 -top-6 w-32 h-32 bg-rose-500/5 rounded-full group-hover:scale-150 transition-transform duration-700"></div>
+                <div className="relative z-10">
+                  <div className="w-12 h-12 rounded-2xl bg-rose-50 flex items-center justify-center text-rose-600 mb-4 group-hover:scale-110 transition-transform duration-500">
+                    <Archive size={24} />
+                  </div>
+                  <h3 className="text-lg font-bold text-gray-900 group-hover:text-rose-700 transition-colors">{t('dashboard.soldArchive')}</h3>
+                  <p className="text-sm text-gray-500 mt-1 line-clamp-1">{t('dashboard.soldArchiveDesc')}</p>
+                </div>
+                <div className="relative z-10 flex items-center justify-between mt-4">
+                  <span className="text-xs font-bold text-rose-600 tracking-wider uppercase opacity-0 group-hover:opacity-100 transition-all duration-500 transform translate-x-[-10px] group-hover:translate-x-0">{t('dashboard.viewAll')}</span>
+                  <div className="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center group-hover:bg-rose-600 group-hover:text-white transition-all duration-500">
+                    <ArrowRight size={16} />
+                  </div>
+                </div>
+              </button>
             </div>
+
+            {/* Admin Specific Action */}
+            {user?.role === 'super_admin' && (
+              <div className="mt-2">
+                <button
+                  onClick={() => router.push('/super-admin/admins')}
+                  className="w-full group bg-gradient-to-r from-indigo-600 to-violet-700 rounded-2xl p-4 shadow-lg hover:shadow-indigo-500/20 transition-all duration-300 flex items-center justify-between text-white"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 flex items-center justify-center bg-white/20 rounded-xl backdrop-blur-md">
+                      <Users size={20} />
+                    </div>
+                    <div className="text-left">
+                      <h3 className="text-base font-bold">{t('dashboard.manageAdmins')}</h3>
+                      <p className="text-xs text-indigo-100 opacity-80">{t('dashboard.manageAdminsDesc')}</p>
+                    </div>
+                  </div>
+                  <div className="w-8 h-8 flex items-center justify-center bg-white/10 rounded-full group-hover:translate-x-1 transition-transform">
+                    <ChevronRight size={18} />
+                  </div>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Portfolio Summary Visuals */}
-          <div className="lg:col-span-4 flex flex-col pt-8 lg:pt-0 gap-4 h-full">
-            <h2 className="text-lg font-bold text-gray-900 px-1 mb-2 opacity-0 lg:opacity-100 hidden lg:block">
+          <div className="lg:col-span-4 flex flex-col min-h-0">
+            <h2 className="text-lg font-bold text-gray-900 px-1 mb-1 opacity-0 lg:opacity-100 hidden lg:block flex-shrink-0">
               &nbsp;
             </h2>
-            <div className="bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 rounded-3xl p-8 text-white shadow-xl relative overflow-hidden h-full flex flex-col justify-between border border-gray-700">
+            <div className="bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 rounded-3xl p-[3px] text-white shadow-xl relative overflow-hidden h-full flex flex-col justify-between border border-gray-700">
               <div className="absolute top-0 right-0 w-64 h-64 bg-primary/20 rounded-full blur-3xl -mr-20 -mt-20"></div>
               <div className="absolute bottom-0 left-0 w-64 h-64 bg-blue-500/20 rounded-full blur-3xl -ml-20 -mb-20"></div>
 
-                {/* Full-bleed map preview: no padding, no header/footer, attribution hidden */}
-                <div className="relative z-10 h-full w-full p-0">
-                  <MapContainer center={miniMapCenter} zoom={12} attributionControl={false} style={{ height: '100%', width: '100%' }} className="rounded-2xl">
-                    <TileLayer
-                      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                      attribution=""
-                    />
-                    {storeProperties && storeProperties.slice(0, 30).map(p => (p.lat && p.lng) ? (
-                      <Marker key={p.id} position={[p.lat, p.lng]}>
+              {/* Full-bleed map preview: static preview only */}
+              <div className="relative z-10 h-full w-full p-0 block rounded-2xl overflow-hidden">
+
+                <MapContainer center={miniMapCenter} zoom={12} attributionControl={false} style={{ height: '100%', width: '100%' }} className="rounded-2xl">
+                  <TileLayer
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                    attribution=""
+                  />
+                  {/* Standalone Properties */}
+                  {storeProperties && storeProperties.slice(0, 30).map(p => {
+                    if (!p.lat || !p.lng || p.building_id) return null;
+
+                    let L;
+                    if (typeof window !== 'undefined') {
+                      L = require('leaflet');
+                    }
+
+                    const icon = L?.divIcon({
+                      className: 'custom-marker',
+                      html: `<div class="w-6 h-6 rounded-full bg-primary border-2 border-white shadow-lg flex items-center justify-center">
+                                <div class="w-2 h-2 rounded-full bg-white"></div>
+                              </div>`,
+                      iconSize: [24, 24],
+                      iconAnchor: [12, 12]
+                    });
+
+                    return (
+                      <Marker key={`prop-${p.id}`} position={[parseFloat(p.lat), parseFloat(p.lng)]} icon={icon}>
                         <Popup>{p.title || p.fullAddress}</Popup>
                       </Marker>
-                    ) : null)}
-                  </MapContainer>
-                </div>
+                    );
+                  })}
 
+                  {/* Buildings */}
+                  {storeBuildings && storeBuildings.slice(0, 20).map(b => {
+                    if (!b.lat || !b.lng) return null;
+
+                    let L;
+                    if (typeof window !== 'undefined') {
+                      L = require('leaflet');
+                    }
+
+                    const icon = L?.divIcon({
+                      className: 'custom-marker',
+                      html: `<div class="w-7 h-7 rounded-lg bg-blue-600 border-2 border-white shadow-lg flex items-center justify-center">
+                                <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                  <path d="M3 21h18M3 7v14M13 3v18M13 7h8v14M8 12h2M8 16h2"/>
+                                </svg>
+                              </div>`,
+                      iconSize: [28, 28],
+                      iconAnchor: [14, 14]
+                    });
+
+                    return (
+                      <Marker key={`bld-${b.id}`} position={[parseFloat(b.lat), parseFloat(b.lng)]} icon={icon}>
+                        <Popup>{b.name || b.fullAddress}</Popup>
+                      </Marker>
+                    );
+                  })}
+                </MapContainer>
+              </div>
               {/* Decorative dotted pattern */}
               <div className="absolute bottom-6 right-6 opacity-20 hidden md:block">
                 <svg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">

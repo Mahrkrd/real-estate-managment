@@ -138,6 +138,7 @@ export default function RentContractPage() {
         sectorName: prop.city || '',
         monthlyRent: prop.price?.toString() || '',
         rentStartDate: new Date().toISOString().split('T')[0],
+        landlordSignatureName: prop.ownerName || prop.owner_name || '',
       }))
     }
 
@@ -176,7 +177,19 @@ export default function RentContractPage() {
   }, [contractData.rentStartDate, contractData.rentDurationMonths])
 
   const handleInputChange = (field, value) => {
-    setContractData(prev => ({ ...prev, [field]: value }))
+    setContractData(prev => {
+      const newData = { ...prev, [field]: value }
+
+      // Auto-sync names to signature fields
+      if (field === 'landlordName') {
+        newData.landlordSignatureName = value
+      }
+      if (field === 'tenantName') {
+        newData.tenantSignatureName = value
+      }
+
+      return newData
+    })
   }
 
   const handleLogoUpload = (e) => {

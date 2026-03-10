@@ -35,7 +35,7 @@ class ListingController extends Controller
             $query->where('building_id', $request->building_id);
         } else {
             // Always show only top-level (non-child) listings in the main list
-            $query->whereNull('parent_listing_id');
+            $query->whereNull('parent_listing_id')->whereNull('building_id');
 
             // If listing_status is NOT explicitly provided, default to hiding archived/rented
             // (they belong in the archive page, not the main listings/map)

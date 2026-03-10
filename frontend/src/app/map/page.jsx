@@ -590,7 +590,9 @@ export default function MapPage() {
           district,
           fullAddress,
           displayName: data.display_name || fullAddress,
-          raw: addr
+          raw: addr,
+          lat,
+          lng
         }
 
         setDetectedLocation(locationResult)
@@ -876,6 +878,8 @@ export default function MapPage() {
       district: property.district,
       fullAddress: property.fullAddress,
       displayName: property.fullAddress || `${property.city || ''}, ${property.country || ''}`,
+      lat,
+      lng,
     })
     setShowAddModal(true)
   }, [user])
@@ -1018,8 +1022,8 @@ export default function MapPage() {
     try {
       await addBuilding({
         ...buildingFormData,
-        lat: detectedLocation.lat,
-        lng: detectedLocation.lng,
+        lat: newMarkerPosition?.[0] || detectedLocation.lat,
+        lng: newMarkerPosition?.[1] || detectedLocation.lng,
         images: buildingImages.map(img => img.url)
       })
       setShowBuildingModal(false)
@@ -1303,9 +1307,9 @@ export default function MapPage() {
               spiderfyOnMaxZoom={true}
               showCoverageOnHover={false}
               zoomToBoundsOnClick={true}
-              maxClusterRadius={200}
+              maxClusterRadius={80}
               spiderfyDistanceMultiplier={2}
-              disableClusteringAtZoom={13}
+              disableClusteringAtZoom={15}
               iconCreateFunction={(cluster) => {
                 const count = cluster.getChildCount()
                 const iconSize = 32
