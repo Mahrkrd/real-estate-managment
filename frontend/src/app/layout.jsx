@@ -19,11 +19,16 @@ export default function RootLayout({ children }) {
   const { fetchAdmins } = useAdminStore()
   const { fetchContracts } = useContractStore()
   const { fetchClients } = useClientStore()
-  const { language } = useLanguageStore()
+  const { language, dir } = useLanguageStore()
   const [isMounted, setIsMounted] = useState(false)
 
-  // Layout is fixed to LTR as per user request
-  const dir = 'ltr'
+  // Step 0: Sync document-level direction for browser native behaviors
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dir = dir
+      document.documentElement.lang = language
+    }
+  }, [dir, language])
 
   // Step 1: Hydrate auth from localStorage ONCE on mount
   useEffect(() => {
@@ -151,27 +156,25 @@ export default function RootLayout({ children }) {
 
   // Protected layout for authenticated users
   return (
-    <html lang={language} dir={dir}>
+    <html lang={language} dir={dir} className="h-full scroll-smooth">
       <head>
         <title>Real Estate Office System</title>
         <meta name="description" content="Private Real Estate Office Management System" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0" />
       </head>
-      <body className="bg-background">
+      <body className="bg-background h-full text-text selection:bg-primary/10 selection:text-primary">
         {user && (
-          <div className="flex h-screen bg-background">
-            {/* Sidebar */}
+          <div className="flex h-screen bg-background overflow-hidden" dir={dir}>
+            {/* Sidebar - Automatically swaps sides based on 'dir' */}
             <Sidebar />
 
-            {/* Main Content */}
-            <div className="flex-1 flex flex-col overflow-hidden">
+            {/* Main Content Area */}
+            <div className="flex-1 flex flex-col min-w-0 bg-background overflow-hidden ring-1 ring-gray-200/50" dir={dir}>
               <TopBar />
-              <main className="flex-1 overflow-x-hidden overflow-y-auto bg-background p-4 md:p-6">
-                {(() => {
-                  if (user?.role === 'super_admin') return children
-
-                  return children
-                })()}
+              <main id="main-content" className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50/30 p-4 md:p-8">
+                <div className="max-w-[1920px] mx-auto">
+                  {children}
+                </div>
               </main>
             </div>
           </div>

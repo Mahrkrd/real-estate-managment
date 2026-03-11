@@ -27,7 +27,9 @@ class ListingController extends Controller
         // OR if the user is explicitly searching for children of a listing/building
         $query = Listing::with(['admin', 'salesHistory' => function($q) {
             $q->orderBy('sold_date', 'desc');
-        }, 'parentListing'])->withCount('apartmentListings');
+        }, 'parentListing'])->withCount(['apartmentListings' => function($q) {
+            $q->whereNotIn('listing_status', ['archived', 'rented']);
+        }]);
 
         if ($request->filled('parent_listing_id')) {
             $query->where('parent_listing_id', $request->parent_listing_id);

@@ -93,6 +93,21 @@ export default function ContractsArchivePage() {
     const [financialData, setFinancialData] = useState({})
     const [isSavingFinance, setIsSavingFinance] = useState(false)
 
+    // Helper to inject office branding from user profile if missing in contract
+    const getBrandedData = (data) => {
+        if (!data || !user) return data;
+        return {
+            ...data,
+            companyName: data.companyName || user.office_name,
+            companyLogo: data.companyLogo || data.office_logo || user.office_logo,
+            companyPhone1: data.companyPhone1 || user.phone_1,
+            companyPhone2: data.companyPhone2 || user.phone_2,
+            companyManager: data.companyManager || user.manager_name,
+            companyAddress: data.companyAddress || user.address,
+            companySubtitle: data.companySubtitle || t('rentContract.subtitle') || t('contracts.subtitle')
+        };
+    };
+
     // Helper function to normalize currency values to translation keys
     const getCurrencyKey = (currency) => {
         if (!currency) return 'dollar'
@@ -582,16 +597,16 @@ export default function ContractsArchivePage() {
                     <div className="flex flex-col lg:flex-row gap-4">
                         {/* Search Input */}
                         <div className="flex-1 relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                            <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                             <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Search by seller name, phone, buyer, property... (گەڕان بە ناو، تەلەفون)"
-                                className="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2
+                                className="w-full ps-10 pe-4 py-3 border border-gray-200 rounded-xl focus:ring-2
                     focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm"
                                 dir="auto"
                             />
                             {searchQuery && (
                                 <button onClick={() => setSearchQuery('')}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                                    className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                                 >
                                     <X className="w-4 h-4" />
                                 </button>
@@ -600,9 +615,9 @@ export default function ContractsArchivePage() {
 
                         {/* Date Filter */}
                         <div className="relative">
-                            <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                            <Calendar className="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                             <input type="date" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)}
-                                className="pl-10 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500/20
+                                className="ps-10 pe-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500/20
                     focus:border-blue-500 outline-none text-sm min-w-[135pt]"
                             />
                         </div>
@@ -703,7 +718,7 @@ export default function ContractsArchivePage() {
                                 </span>
                             )}
                             <button onClick={() => { setSearchQuery(''); setDateFilter(''); setTypeFilter('all'); }}
-                                className="text-xs text-red-500 hover:text-red-700 ml-2"
+                                className="text-xs text-red-500 hover:text-red-700 ms-2"
                             >
                                 {t('actions.clear')}
                             </button>
@@ -734,49 +749,49 @@ export default function ContractsArchivePage() {
                                 <thead className="bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
                                     <tr>
                                         <th
-                                            className="px-4 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                            className="px-4 py-4 text-start text-xs font-semibold text-gray-600 uppercase tracking-wider">
                                             {t('clients.propertyHash')}
                                         </th>
                                         <th
-                                            className="px-4 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                            className="px-4 py-4 text-start text-xs font-semibold text-gray-600 uppercase tracking-wider">
                                             <div className="flex items-center gap-1">
                                                 <User className="w-3 h-3" />
                                                 {t('contracts.seller')} (فروشیار)
                                             </div>
                                         </th>
                                         <th
-                                            className="px-4 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                            className="px-4 py-4 text-start text-xs font-semibold text-gray-600 uppercase tracking-wider">
                                             <div className="flex items-center gap-1">
                                                 <Phone className="w-3 h-3" />
                                                 {t('contracts.phone')} (تەلەفۆن)
                                             </div>
                                         </th>
                                         <th
-                                            className="px-4 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                            className="px-4 py-4 text-start text-xs font-semibold text-gray-600 uppercase tracking-wider">
                                             <div className="flex items-center gap-1">
                                                 <Calendar className="w-3 h-3" />
                                                 {t('contracts.date')}
                                             </div>
                                         </th>
                                         <th
-                                            className="px-4 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                            className="px-4 py-4 text-start text-xs font-semibold text-gray-600 uppercase tracking-wider">
                                             <div className="flex items-center gap-1">
                                                 <Building2 className="w-3 h-3" />
                                                 {t('contracts.propertyInfo')}
                                             </div>
                                         </th>
                                         <th
-                                            className="px-4 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                            className="px-4 py-4 text-start text-xs font-semibold text-gray-600 uppercase tracking-wider">
                                             <div className="flex items-center gap-1">
                                                 <DollarSign className="w-3 h-3" />
                                                 {t('contracts.salePrice')}
                                             </div>
                                         </th>
-                                        <th className="px-4 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                        <th className="px-4 py-4 text-start text-xs font-semibold text-gray-600 uppercase tracking-wider">
                                             {t('contracts.steps')}
                                         </th>
                                         <th
-                                            className="px-4 py-4 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                            className="px-4 py-4 text-end text-xs font-semibold text-gray-600 uppercase tracking-wider">
                                             {t('actions.view')}
                                         </th>
                                     </tr>
@@ -820,7 +835,7 @@ export default function ContractsArchivePage() {
                                                     <div className="flex items-center gap-2">
                                                         <div
                                                             className="w-8 h-8 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-white text-xs font-bold">
-                                                            {(contract.sellerName || 'U')[0].toUpperCase()}
+                                                            {String(contract.sellerName || 'U')[0].toUpperCase()}
                                                         </div>
                                                         <div>
                                                             <div className="font-medium text-gray-900 text-sm">{contract.sellerName || '-'}
@@ -870,7 +885,7 @@ export default function ContractsArchivePage() {
                                                         )}
                                                     </div>
                                                 </td>
-                                                <td className="px-4 py-4 text-right">
+                                                <td className="px-4 py-4 text-end">
                                                     <div className="flex items-center justify-end gap-2">
                                                         <button onClick={() => {
                                                             setShowContractPreview(contract)
@@ -1071,7 +1086,7 @@ export default function ContractsArchivePage() {
             {/* Contract Details Modal */}
             {
                 selectedContract && (
-                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[200] p-4">
                         <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
                             {/* Modal Header */}
                             <div
@@ -1163,7 +1178,7 @@ export default function ContractsArchivePage() {
                                             <p className="font-bold text-green-600 text-lg">${formatCurrency(selectedContract.paidAmount)}
                                             </p>
                                         </div>
-                                        <div className="bg-red-50 rounded-xl p-4 border border-red-200 text-center">
+                                        <div className="bg-red-50 rounded-xl p-4 border border-ieed-200 text-center">
                                             <span className="text-xs text-gray-500 block">{t('contracts.remaining')}</span>
                                             <p className="font-bold text-red-600 text-lg">
                                                 ${formatCurrency(selectedContract.remainingAmount)}</p>
@@ -1208,7 +1223,7 @@ export default function ContractsArchivePage() {
             {/* Full Contract Preview Modal with PDF/Print */}
             {
                 showContractPreview && (
-                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[200] p-4 overflow-y-auto">
                         <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full my-4">
                             {/* Modal Header with Actions - Compact */}
                             <div
@@ -1223,7 +1238,7 @@ export default function ContractsArchivePage() {
 
                                 {/* Language Selector - Compact */}
                                 <div className={`flex items-center gap-1 p-0.5 rounded-lg border ${showContractPreview.type === 'rent' ? 'bg-blue-800/50 border-blue-500/30' : 'bg-emerald-800/50 border-emerald-500/30'}`}>
-                                    <Globe className={`w-3 h-3 ml-1 ${showContractPreview.type === 'rent' ? 'text-blue-200' : 'text-emerald-200'}`} />
+                                    <Globe className={`w-3 h-3 ms-1 ${showContractPreview.type === 'rent' ? 'text-blue-200' : 'text-emerald-200'}`} />
                                     {[
                                         { code: 'badini', name: 'Ba' },
                                         { code: 'sorani', name: 'So' },
@@ -1282,7 +1297,7 @@ export default function ContractsArchivePage() {
                                             </button>
                                         </>
                                     )}
-                                    <button onClick={() => setShowContractPreview(null)} className="p-1.5 hover:bg-white/20 rounded-lg transition-colors ml-1">
+                                    <button onClick={() => setShowContractPreview(null)} className="p-1.5 hover:bg-white/20 rounded-lg transition-colors ms-1">
                                         <X className="w-4 h-4" />
                                     </button>
                                 </div>
@@ -1310,7 +1325,7 @@ export default function ContractsArchivePage() {
 
                                                 {/* Dotted Cut Line */}
                                                 <div className="w-full border-b-2 border-dashed border-gray-300 relative my-0">
-                                                    <div className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-4 py-1 border border-gray-200 rounded-full text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2 z-10">
+                                                    <div className="absolute start-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-4 py-1 border border-gray-200 rounded-full text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2 z-10">
                                                         ✂️ {tForLang(contractLang, 'contracts.cutHere')}
                                                     </div>
                                                 </div>
@@ -1329,26 +1344,26 @@ export default function ContractsArchivePage() {
                                                 <div className="bg-white text-black border-b-2 border-black" dir={contractLang === 'en' ? 'ltr' : 'rtl'}>
                                                     <div className="py-3">
                                                         <div className="flex items-center justify-between">
-                                                            <div className="flex-1 text-right">
+                                                            <div className="flex-1 text-end">
                                                                 <div className="flex items-center gap-1.5 mb-1">
-                                                                    <span className="text-[9.5pt] font-bold text-blue-900">{showContractPreview.companyName || tForLang(contractLang, 'contracts.companyName')}</span>
+                                                                    <span className="text-[9.5pt] font-bold text-blue-900">{getBrandedData(showContractPreview).companyName || tForLang(contractLang, 'contracts.companyName')}</span>
                                                                 </div>
-                                                                <p className="text-[9.5pt] text-black font-medium mt-0.5">{tForLang(contractLang, 'rentContract.subtitle')}</p>
+                                                                <p className="text-[9.5pt] text-black font-medium mt-0.5">{getBrandedData(showContractPreview).companySubtitle}</p>
                                                                 <p className="text-[9.5pt] text-black mt-0.5">
                                                                     {tForLang(contractLang, 'contracts.template.manager')}
-                                                                    <span className="text-blue-900 font-bold">{showContractPreview.companyManager || tForLang(contractLang, 'contracts.companyManager')}</span>
+                                                                    <span className="text-blue-900 font-bold">{getBrandedData(showContractPreview).companyManager || tForLang(contractLang, 'contracts.companyManager')}</span>
                                                                 </p>
                                                             </div>
                                                             <div className="mx-8 flex flex-col items-center flex-shrink-0">
-                                                                {showContractPreview.companyLogo ? (
-                                                                    <img src={showContractPreview.companyLogo} alt="Company Logo" className="w-24 h-24 object-contain" />
+                                                                {getBrandedData(showContractPreview).companyLogo ? (
+                                                                    <img src={getBrandedData(showContractPreview).companyLogo} alt="Company Logo" crossOrigin="anonymous" className="w-24 h-24 object-contain" />
                                                                 ) : (
                                                                     <div className="w-24 h-24 border-2 border-black rounded flex items-center justify-center">
                                                                         <span className="text-[9.5pt] font-bold opacity-30">LOGO</span>
                                                                     </div>
                                                                 )}
                                                             </div>
-                                                            <div className="flex-1 text-left space-y-1 pl-4">
+                                                            <div className="flex-1 text-start space-y-1 ps-4">
                                                                 <div className="text-blue-900 font-bold text-sm tracking-wide font-mono leading-tight">{showContractPreview.companyPhone1 || ''}</div>
                                                                 <div className="text-blue-900 font-bold text-sm tracking-wide font-mono leading-tight">{showContractPreview.companyPhone2 || ''}</div>
                                                                 <div className="text-blue-900 text-[9.5pt] font-medium">{showContractPreview.companyAddress || tForLang(contractLang, 'contracts.address')}</div>
@@ -1388,14 +1403,14 @@ export default function ContractsArchivePage() {
                                                         <span className="font-bold text-sm">{tForLang(contractLang, 'rentContract.landlord')} :</span>
                                                         <span className="flex-1 border-b border-dotted border-gray-500 min-h-[13.5pt] px-1 text-blue-900 font-bold text-sm">{showContractPreview.landlordName || showContractPreview.sellerName || '............................................................'}</span>
                                                         <span className="font-medium">{tForLang(contractLang, 'contracts.phone')} :</span>
-                                                        <span className="w-32 border-b border-dotted border-gray-500 px-1 text-left text-blue-900 font-bold" dir="ltr">{showContractPreview.landlordPhone || showContractPreview.sellerPhone || '..........................'}</span>
+                                                        <span className="w-32 border-b border-dotted border-gray-500 px-1 text-start text-blue-900 font-bold" dir="ltr">{showContractPreview.landlordPhone || showContractPreview.sellerPhone || '..........................'}</span>
                                                     </div>
                                                     {/* Tenant Info */}
                                                     <div className="flex items-center gap-2 mb-3">
                                                         <span className="font-bold text-sm">{tForLang(contractLang, 'rentContract.tenant')} :</span>
-                                                        <span className="flex-1 border-b border-dotted border-gray-500 min-h-[13.5pt] px-1 mr-4 text-blue-900 font-bold text-sm">{showContractPreview.tenantName || showContractPreview.buyerName || '............................................................'}</span>
+                                                        <span className="flex-1 border-b border-dotted border-gray-500 min-h-[13.5pt] px-1 me-4 text-blue-900 font-bold text-sm">{showContractPreview.tenantName || showContractPreview.buyerName || '............................................................'}</span>
                                                         <span className="font-medium">{tForLang(contractLang, 'contracts.phone')} :</span>
-                                                        <span className="w-32 border-b border-dotted border-gray-500 px-1 text-left text-blue-900 font-bold" dir="ltr">{showContractPreview.tenantPhone || showContractPreview.buyerPhone || '..........................'}</span>
+                                                        <span className="w-32 border-b border-dotted border-gray-500 px-1 text-start text-blue-900 font-bold" dir="ltr">{showContractPreview.tenantPhone || showContractPreview.buyerPhone || '..........................'}</span>
                                                     </div>
 
                                                     <div className="text-[11pt] text-gray-600 mb-3 leading-tight">
@@ -1409,23 +1424,23 @@ export default function ContractsArchivePage() {
                                                             <table className="w-full text-[9.5pt] border-collapse">
                                                                 <thead className="bg-gray-100">
                                                                     <tr>
-                                                                        <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.type')}</th>
-                                                                        <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.houseNo')}</th>
-                                                                        <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.chain')}</th>
-                                                                        <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.district')}</th>
-                                                                        <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.parcel')}</th>
-                                                                        <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.sectorNo')}</th>
+                                                                        <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.type')}</th>
+                                                                        <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.houseNo')}</th>
+                                                                        <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.chain')}</th>
+                                                                        <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.district')}</th>
+                                                                        <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.parcel')}</th>
+                                                                        <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.sectorNo')}</th>
                                                                         <th className="pb-3 pt-0 px-1 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.sectorName')}</th>
                                                                     </tr>
                                                                 </thead>
                                                                 <tbody>
                                                                     <tr className="border-t border-gray-400 text-blue-900 font-bold">
-                                                                        <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center">{showContractPreview.propertyType || '............'}</td>
-                                                                        <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center" dir="ltr">{showContractPreview.houseNumber || '............'}</td>
-                                                                        <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center" dir="ltr">{showContractPreview.chainNumber || '............'}</td>
-                                                                        <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center">{showContractPreview.district || '............'}</td>
-                                                                        <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center" dir="ltr">{showContractPreview.parcelNumber || '............'}</td>
-                                                                        <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center" dir="ltr">{showContractPreview.sectorNumber || '............'}</td>
+                                                                        <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center">{showContractPreview.propertyType || '............'}</td>
+                                                                        <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center" dir="ltr">{showContractPreview.houseNumber || '............'}</td>
+                                                                        <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center" dir="ltr">{showContractPreview.chainNumber || '............'}</td>
+                                                                        <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center">{showContractPreview.district || '............'}</td>
+                                                                        <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center" dir="ltr">{showContractPreview.parcelNumber || '............'}</td>
+                                                                        <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center" dir="ltr">{showContractPreview.sectorNumber || '............'}</td>
                                                                         <td className="pb-3 pt-0 px-1 text-center">{showContractPreview.sectorName || '............'}</td>
                                                                     </tr>
                                                                 </tbody>
@@ -1498,7 +1513,7 @@ export default function ContractsArchivePage() {
                                                     <table className="w-full mt-4 text-[9.5pt] border-collapse table-fixed" dir={contractLang === 'en' ? 'ltr' : 'rtl'}>
                                                         <tbody>
                                                             <tr>
-                                                                <td className="w-1/4 text-right align-top px-2 break-words">
+                                                                <td className="w-1/4 text-end align-top px-2 break-words">
                                                                     <p className="font-bold mb-1">{tForLang(contractLang, 'rentContract.landlordSig')}</p>
                                                                     <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{showContractPreview.landlordSignatureName || showContractPreview.sellerSignatureName || ''}</p>
                                                                 </td>
@@ -1510,7 +1525,7 @@ export default function ContractsArchivePage() {
                                                                     <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.template.witness2Sig')}</p>
                                                                     <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{showContractPreview.witness2 || ''}</p>
                                                                 </td>
-                                                                <td className="w-1/4 text-left align-top px-2 break-words">
+                                                                <td className="w-1/4 text-start align-top px-2 break-words">
                                                                     <p className="font-bold mb-1">{tForLang(contractLang, 'rentContract.tenantSig')}</p>
                                                                     <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{showContractPreview.tenantSignatureName || showContractPreview.buyerSignatureName || ''}</p>
                                                                 </td>
@@ -1529,7 +1544,7 @@ export default function ContractsArchivePage() {
                                                     <div className="py-3">
                                                         <div className="flex items-center justify-between">
                                                             {/* Right Side - Company Info */}
-                                                            <div className="flex-1 text-right">
+                                                            <div className="flex-1 text-end">
                                                                 <div className="flex items-center gap-1.5 mb-1">
                                                                     <span
                                                                         className="text-[9.5pt] font-bold text-blue-900"
@@ -1567,8 +1582,8 @@ export default function ContractsArchivePage() {
 
                                                             {/* Center - Simple Logo */}
                                                             <div className="mx-8 flex flex-col items-center flex-shrink-0">
-                                                                {showContractPreview.companyLogo ? (
-                                                                    <img src={showContractPreview.companyLogo} alt="Company Logo"
+                                                                {getBrandedData(showContractPreview).companyLogo ? (
+                                                                    <img src={getBrandedData(showContractPreview).companyLogo} alt="Company Logo" crossOrigin="anonymous"
                                                                         className="w-24 h-24 object-contain" />
                                                                 ) : (
                                                                     <div
@@ -1579,7 +1594,7 @@ export default function ContractsArchivePage() {
                                                             </div>
 
                                                             {/* Left Side - Receipt Details */}
-                                                            <div className="flex-1 text-left space-y-3 pl-4 pt-1">
+                                                            <div className="flex-1 text-start space-y-3 ps-4 pt-1">
                                                                 <div className="flex items-center gap-2 justify-end mb-1">
                                                                     <span className="font-bold">{tForLang(contractLang, 'contracts.receiptNo')} :</span>
                                                                     <span
@@ -1650,7 +1665,7 @@ export default function ContractsArchivePage() {
                                                         </span>
                                                         <span className="font-medium">{tForLang(contractLang, 'contracts.phone')} :</span>
                                                         <span
-                                                            className="w-32 border-b border-dotted border-gray-500 px-1 text-left text-blue-900 font-bold"
+                                                            className="w-32 border-b border-dotted border-gray-500 px-1 text-start text-blue-900 font-bold"
                                                             dir="ltr">{showContractPreview.sellerPhone || '..........................'}</span>
                                                     </div>
 
@@ -1658,14 +1673,14 @@ export default function ContractsArchivePage() {
                                                     <div className="flex items-center gap-2 mb-3">
                                                         <span className="font-bold text-sm">{tForLang(contractLang, 'contracts.buyer')} :</span>
                                                         <span
-                                                            className="flex-1 border-b border-dotted border-gray-500 min-h-[13.5pt] px-1 mr-4 text-blue-900 font-bold text-sm"
+                                                            className="flex-1 border-b border-dotted border-gray-500 min-h-[13.5pt] px-1 me-4 text-blue-900 font-bold text-sm"
                                                             dir={detectTextDirection(showContractPreview.buyerName)}
                                                             style={{ textAlign: getTextAlign(showContractPreview.buyerName) }}>
                                                             {showContractPreview.buyerName || '............................................................'}
                                                         </span>
                                                         <span className="font-medium">{tForLang(contractLang, 'contracts.phone')} :</span>
                                                         <span
-                                                            className="w-32 border-b border-dotted border-gray-500 px-1 text-left text-blue-900 font-bold"
+                                                            className="w-32 border-b border-dotted border-gray-500 px-1 text-start text-blue-900 font-bold"
                                                             dir="ltr">{showContractPreview.buyerPhone || '..........................'}</span>
                                                     </div>
 
@@ -1682,32 +1697,32 @@ export default function ContractsArchivePage() {
                                                             <table className="w-full text-[9.5pt] border-collapse">
                                                                 <thead className="bg-gray-100">
                                                                     <tr>
-                                                                        <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.type')}</th>
-                                                                        <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.houseNo')}</th>
-                                                                        <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.chain')}
+                                                                        <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.type')}</th>
+                                                                        <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.houseNo')}</th>
+                                                                        <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.chain')}
                                                                         </th>
-                                                                        <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.district')}
+                                                                        <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.district')}
                                                                         </th>
-                                                                        <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.parcel')}</th>
-                                                                        <th className="pb-3 pt-0 px-1 border-l border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.sectorNo')}</th>
+                                                                        <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.parcel')}</th>
+                                                                        <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.sectorNo')}</th>
                                                                         <th className="pb-3 pt-0 px-1 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.sectorName')}</th>
                                                                     </tr>
                                                                 </thead>
                                                                 <tbody>
                                                                     <tr className="border-t border-gray-400 text-blue-900 font-bold">
-                                                                        <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center"
+                                                                        <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center"
                                                                             dir={detectTextDirection(showContractPreview.propertyType)}>
                                                                             {showContractPreview.propertyType || '............'}</td>
-                                                                        <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center"
+                                                                        <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center"
                                                                             dir="ltr">{showContractPreview.houseNumber || '............'}</td>
-                                                                        <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center"
+                                                                        <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center"
                                                                             dir="ltr">{showContractPreview.chainNumber || '............'}</td>
-                                                                        <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center"
+                                                                        <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center"
                                                                             dir={detectTextDirection(showContractPreview.district)}>
                                                                             {showContractPreview.district || '............'}</td>
-                                                                        <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center"
+                                                                        <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center"
                                                                             dir="ltr">{showContractPreview.parcelNumber || '............'}</td>
-                                                                        <td className="pb-3 pt-0 px-1 border-l border-gray-400 text-center"
+                                                                        <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center"
                                                                             dir="ltr">{showContractPreview.sectorNumber || '............'}</td>
                                                                         <td className="pb-3 pt-0 px-1 text-center"
                                                                             dir={detectTextDirection(showContractPreview.sectorName)}>
@@ -1722,7 +1737,7 @@ export default function ContractsArchivePage() {
                                                     {/* Contract Terms - 9 Terms with Dotted Input Lines */}
                                                     <div className="text-[9.5pt] leading-[1.6] space-y-1 mb-3">
                                                         <p>{tForLang(contractLang, 'contracts.template.term2', { price: showContractPreview.term2Details || '................................', deposit: showContractPreview.term2Currency || '..................' })}</p>
-                                                        <p className="pr-4">{tForLang(contractLang, 'contracts.template.term2Part2')}</p>
+                                                        <p className="pe-4">{tForLang(contractLang, 'contracts.template.term2Part2')}</p>
 
                                                         <p>{tForLang(contractLang, 'contracts.template.term3', { penalty: showContractPreview.term3Penalty || '..................' })}</p>
 
@@ -1803,7 +1818,7 @@ export default function ContractsArchivePage() {
                                                     <table className="w-full mt-6 text-[9.5pt] border-collapse table-fixed" dir={contractLang === 'en' ? 'ltr' : 'rtl'}>
                                                         <tr>
                                                             {/* Right - Seller */}
-                                                            <td className="w-1/4 text-right align-top px-2 break-words">
+                                                            <td className="w-1/4 text-end align-top px-2 break-words">
                                                                 <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.sellerSig')}</p>
                                                                 <p
                                                                     className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words"
@@ -1836,7 +1851,7 @@ export default function ContractsArchivePage() {
                                                             </td>
 
                                                             {/* Left - Buyer */}
-                                                            <td className="w-1/4 text-left align-top px-2 break-words">
+                                                            <td className="w-1/4 text-start align-top px-2 break-words">
                                                                 <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.buyerSig')}</p>
                                                                 <p
                                                                     className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words"
@@ -1862,7 +1877,7 @@ export default function ContractsArchivePage() {
             {/* Step 2 (Finance) Modal - Full Screen */}
             {
                 financeModalContract && (
-                    <div className="fixed inset-0 bg-gray-100 z-[60] flex flex-col animate-in fade-in duration-200">
+                    <div className="fixed inset-0 bg-gray-100 z-[200] flex flex-col animate-in fade-in duration-200">
                         {/* Header */}
                         <div className="bg-gradient-to-r from-blue-600 to-blue-700 shadow-lg border-b border-blue-500/30 shrink-0">
                             <div className="max-w-[1920px] mx-auto px-4 py-4">
@@ -1883,7 +1898,7 @@ export default function ContractsArchivePage() {
                                     <div className="flex items-center gap-3">
                                         {/* Language Selector */}
                                         <div className="flex items-center gap-1.5 bg-blue-800/50 p-1 rounded-lg border border-blue-500/30">
-                                            <Globe className="w-3 h-3 text-blue-200 ml-1" />
+                                            <Globe className="w-3 h-3 text-blue-200 ms-1" />
                                             {[
                                                 { code: 'badini', name: 'Badini' },
                                                 { code: 'sorani', name: 'Sorani' },
@@ -1934,22 +1949,22 @@ export default function ContractsArchivePage() {
                                                 <div className="col-span-2">
                                                     <label className="block text-xs font-medium text-gray-500 mb-1">{t('contracts.companyName')}</label>
                                                     <input type="text" value={financialData.companyName || ''} onChange={e => handleFinancialInput('companyName', e.target.value)}
-                                                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
+                                                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-end" dir="rtl" />
                                                 </div>
                                                 <div className="col-span-2">
                                                     <label className="block text-xs font-medium text-gray-500 mb-1">{t('contracts.companySubtitle') || t('contracts.subtitle')}</label>
                                                     <input type="text" value={financialData.companySubtitle || ''} onChange={e => handleFinancialInput('companySubtitle', e.target.value)}
-                                                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
+                                                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-end" dir="rtl" />
                                                 </div>
                                                 <div className="col-span-1">
                                                     <label className="block text-xs font-medium text-gray-500 mb-1">{t('contracts.companyManager')}</label>
                                                     <input type="text" value={financialData.companyManager || ''} onChange={e => handleFinancialInput('companyManager', e.target.value)}
-                                                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
+                                                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-end" dir="rtl" />
                                                 </div>
                                                 <div className="col-span-1">
                                                     <label className="block text-xs font-medium text-gray-500 mb-1">{t('property.city')}</label>
                                                     <input type="text" value={financialData.companyCity || ''} onChange={e => handleFinancialInput('companyCity', e.target.value)}
-                                                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
+                                                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-end" dir="rtl" />
                                                 </div>
                                                 <div>
                                                     <label className="block text-xs font-medium text-gray-500 mb-1">{t('contracts.phone1')}</label>
@@ -1973,12 +1988,12 @@ export default function ContractsArchivePage() {
                                             <div className="space-y-4">
                                                 <div className="grid grid-cols-2 gap-4">
                                                     <div>
-                                                        <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.date')}</label>
+                                                        <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-end">{t('contracts.date')}</label>
                                                         <input type="date" value={financialData.receiptDate || ''} onChange={e => handleFinancialInput('receiptDate', e.target.value)}
                                                             className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none" />
                                                     </div>
                                                     <div>
-                                                        <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.receiptNo')}</label>
+                                                        <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-end">{t('contracts.receiptNo')}</label>
                                                         <input type="text" value={financialData.contractNumber || ''} readOnly
                                                             className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-50 text-gray-600 cursor-not-allowed font-mono text-center" />
                                                     </div>
@@ -1986,36 +2001,36 @@ export default function ContractsArchivePage() {
 
                                                 <div className="grid grid-cols-2 gap-4">
                                                     <div>
-                                                        <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.payerName')}</label>
+                                                        <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-end">{t('contracts.payerName')}</label>
                                                         <input type="text" value={financialData.payerName || ''} onChange={e => handleFinancialInput('payerName', e.target.value)}
-                                                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
+                                                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-end" dir="rtl" />
                                                     </div>
                                                     <div>
-                                                        <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.receiverName')}</label>
+                                                        <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-end">{t('contracts.receiverName')}</label>
                                                         <input type="text" value={financialData.receiverName || ''} onChange={e => handleFinancialInput('receiverName', e.target.value)}
-                                                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
+                                                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-end" dir="rtl" />
                                                     </div>
                                                 </div>
 
                                                 <div>
-                                                    <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.receivedFrom')}</label>
+                                                    <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-end">{t('contracts.receivedFrom')}</label>
                                                     <input type="text" value={financialData.receivedFrom || ''} onChange={e => handleFinancialInput('receivedFrom', e.target.value)}
                                                         placeholder={t('contracts.payerName')}
-                                                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
+                                                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-end" dir="rtl" />
                                                 </div>
 
                                                 <div className="grid grid-cols-2 gap-4">
                                                     <div>
-                                                        <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.totalAmount')}</label>
+                                                        <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-end">{t('contracts.totalAmount')}</label>
                                                         <input type="number" value={financialData.totalAmount || ''} onChange={e => handleFinancialInput('totalAmount', e.target.value)}
                                                             className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none font-mono" />
                                                     </div>
                                                     <div>
-                                                        <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.currency')}</label>
+                                                        <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-end">{t('contracts.currency')}</label>
                                                         <select
                                                             value={financialData.currencyType || t('contracts.dollar')}
                                                             onChange={(e) => handleFinancialInput('currencyType', e.target.value)}
-                                                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none font-bold text-right"
+                                                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none font-bold text-end"
                                                         >
                                                             <option value={t('contracts.dollar')}>{t('contracts.dollar')}</option>
                                                             <option value={t('contracts.dinar')}>{t('contracts.dinar')}</option>
@@ -2025,29 +2040,29 @@ export default function ContractsArchivePage() {
 
                                                 <div className="grid grid-cols-2 gap-4">
                                                     <div>
-                                                        <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.cashAmount')}</label>
+                                                        <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-end">{t('contracts.cashAmount')}</label>
                                                         <input type="number" value={financialData.cashAmount || ''} onChange={e => handleFinancialInput('cashAmount', e.target.value)}
                                                             className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none font-mono" />
                                                     </div>
                                                     <div>
-                                                        <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.remainingAmount')}</label>
+                                                        <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-end">{t('contracts.remainingAmount')}</label>
                                                         <input type="number" value={financialData.remainingAmount || 0} readOnly
-                                                            className="w-full px-3 py-2 border border-red-100 rounded-lg text-sm bg-red-50 text-red-600 font-bold font-mono" />
+                                                            className="w-full px-3 py-2 border border-ieed-100 rounded-lg text-sm bg-red-50 text-red-600 font-bold font-mono" />
                                                     </div>
                                                 </div>
 
                                                 <div>
-                                                    <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.paymentPurpose')}</label>
+                                                    <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-end">{t('contracts.paymentPurpose')}</label>
                                                     <input type="text" value={financialData.paymentPurpose || ''} onChange={e => handleFinancialInput('paymentPurpose', e.target.value)}
                                                         placeholder={t('contracts.paymentPurpose')}
-                                                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
+                                                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-end" dir="rtl" />
                                                 </div>
 
                                                 <div>
-                                                    <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.reason')}</label>
+                                                    <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-end">{t('contracts.reason')}</label>
                                                     <input type="text" value={financialData.reason || ''} onChange={e => handleFinancialInput('reason', e.target.value)}
                                                         placeholder={t('contracts.reason')}
-                                                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-right" dir="rtl" />
+                                                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none text-end" dir="rtl" />
                                                 </div>
                                             </div>
 
@@ -2089,7 +2104,7 @@ export default function ContractsArchivePage() {
 
                                             <div className="overflow-hidden bg-gray-200 p-4 sm:p-6 flex justify-center custom-scrollbar max-h-[600px] border-t border-b border-gray-300 relative">
                                                 <div ref={contractPreviewRef} className="shadow-2xl bg-white shrink-0 flex flex-col items-center" style={{ width: '210mm', height: '297mm', transform: 'scale(0.6)', transformOrigin: 'top center', marginBottom: '-118.8mm', paddingTop: '3px' }}>
-                                                    <FinancialReceiptA5 contract={{ ...financialData }} lang={contractLang} />
+                                                    <FinancialReceiptA5 contract={getBrandedData(financialData)} lang={contractLang} />
                                                 </div>
                                             </div>
 
@@ -2111,7 +2126,7 @@ export default function ContractsArchivePage() {
             {/* Permanent Delete Confirmation Modal */}
             {
                 showPermanentDeleteConfirm && (
-                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[200] p-4">
                         <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 text-center">
                             <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
                                 <Trash2 className="w-6 h-6 text-red-600" />

@@ -77,6 +77,8 @@ export default function ListingsPage() {
       status: filters.status === 'all' ? undefined : filters.status,
       listing_status: 'available',
       root_only: true, // Only fetch top-level entries (Buildings, Houses, Lands)
+      sort_by: 'created_at',
+      sort_order: 'desc'
     }
 
     // Price range logic
@@ -101,9 +103,11 @@ export default function ListingsPage() {
     }
   }
 
+  const refreshListings = usePropertyStore(state => state.refreshListings)
+
   useEffect(() => {
     fetchData()
-  }, [user, currentPage, itemsPerPage, searchTerm, filters])
+  }, [user, currentPage, itemsPerPage, searchTerm, filters, refreshListings])
 
   // NOTE: We intentionally do NOT sync with storeProperties here because storeProperties
   // may contain ALL properties (including archived/rented) from other fetch operations.
@@ -131,7 +135,7 @@ export default function ListingsPage() {
     useEffect(() => {
       const load = async () => {
         try {
-          const res = await fetchApartmentsPaginated(building.id, 1, 1000) // Load all for the modal
+          const res = await fetchApartmentsPaginated(building.id, 1, 1000, false, true) // activeOnly=true: hide sold/rented
           setApartments(res.data)
           if (onCountUpdate) onCountUpdate(res.total || res.data.length)
         } catch (err) {
@@ -152,7 +156,7 @@ export default function ListingsPage() {
         {apartments.map((apt) => {
           const isArchived = apt.listingStatus === 'archived' || apt.listingStatus === 'rented'
           return (
-            <div key={apt.id} className={`bg-white border rounded-xl p-4 hover:shadow-md transition-shadow ${isArchived ? 'border-red-200 bg-red-50/30' : 'border-gray-200'}`}>
+            <div key={apt.id} className={`bg-white border rounded-xl p-4 hover:shadow-md transition-shadow ${isArchived ? 'border-ieed-200 bg-red-50/30' : 'border-gray-200'}`}>
               {/* Apartment Images */}
               {apt.images && apt.images.length > 0 && (
                 <div className="relative mb-3 rounded-lg overflow-hidden bg-gray-100">
@@ -162,7 +166,7 @@ export default function ListingsPage() {
                     className="w-full h-48 object-cover"
                   />
                   {apt.images.length > 1 && (
-                    <span className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded-full">
+                    <span className="absolute bottom-2 end-2 bg-black/60 text-white text-xs px-2 py-1 rounded-full">
                       +{apt.images.length - 1} more
                     </span>
                   )}
@@ -201,7 +205,7 @@ export default function ListingsPage() {
                 )}
                 {apt.area > 0 && (
                   <p className="text-sm text-gray-600">
-                    <Square size={14} className="inline mr-1" />
+                    <Square size={14} className="inline me-1" />
                     {apt.area}m²
                   </p>
                 )}
@@ -464,28 +468,28 @@ export default function ListingsPage() {
             <>
               <button
                 onClick={(e) => { e.stopPropagation(); prevCardImage(property.id, images.length) }}
-                className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute start-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
               >
                 <ChevronLeft size={18} className="text-gray-700" />
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); nextCardImage(property.id, images.length) }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute end-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
               >
                 <ChevronRight size={18} className="text-gray-700" />
               </button>
               {/* Dot Indicators */}
-              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1">
+              <div className="absolute bottom-3 start-1/2 -translate-x-1/2 flex gap-1">
                 {images.slice(0, 5).map((_, idx) => (
                   <span key={idx} className={`w-1.5 h-1.5 rounded-full transition-colors ${idx === currentIndex ? 'bg-white' : 'bg-white/50'}`} />
                 ))}
-                {images.length > 5 && <span className="text-white text-xs ml-1">+{images.length - 5}</span>}
+                {images.length > 5 && <span className="text-white text-xs ms-1">+{images.length - 5}</span>}
               </div>
             </>
           )}
 
           {/* Top Actions */}
-          <div className="absolute top-3 left-3 right-3 flex justify-between items-start">
+          <div className="absolute top-3 start-3 end-3 flex justify-between items-start">
             <div className="flex flex-col gap-1">
               {property.type !== 'Building' && (
                 <span className={`px-2.5 py-1 text-xs font-medium rounded-full ${property.status === 'Sale' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white'
@@ -523,7 +527,7 @@ export default function ListingsPage() {
           {/* Expand Button */}
           <button
             onClick={() => handleOpenImageGallery(property.id, currentIndex)}
-            className="absolute bottom-3 right-3 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+            className="absolute bottom-3 end-3 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
           >
             <Maximize2 size={14} className="text-gray-700" />
           </button>
@@ -551,7 +555,7 @@ export default function ListingsPage() {
 
           {/* Location */}
           <div className="flex items-center text-[11px] 2xl:text-[13px] text-gray-500 mb-2 truncate">
-            <MapPin className="mr-1 flex-shrink-0 text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
+            <MapPin className="me-1 flex-shrink-0 text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
             <span className="truncate">{property.city || `${property.lat?.toFixed(2)}, ${property.lng?.toFixed(2)}`}</span>
           </div>
 
@@ -570,7 +574,7 @@ export default function ListingsPage() {
               </div>
             )}
             {property.area > 0 && (
-              <div className="flex items-center gap-0.5 pl-1 border-l border-gray-100 ml-1">
+              <div className="flex items-center gap-0.5 ps-1 border-is border-gray-100 ms-1">
                 <Square className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
                 <span>{property.area}m²</span>
               </div>
@@ -583,12 +587,12 @@ export default function ListingsPage() {
               <div className="w-1.5 h-1.5 2xl:w-2 2xl:h-2 rounded-full bg-primary/40"></div>
               <p className="text-[11px] 2xl:text-[13px] font-bold text-gray-900 truncate">{property.ownerName}</p>
             </div>
-            <p className="text-[10px] 2xl:text-xs text-primary font-medium pl-3">{property.ownerPhone}</p>
+            <p className="text-[10px] 2xl:text-xs text-primary font-medium ps-3">{property.ownerPhone}</p>
           </div>
 
           {/* Actions */}
           <div className="flex items-center justify-between gap-1 mt-auto">
-            <div className="flex items-center gap-0.5 ml-auto">
+            <div className="flex items-center gap-0.5 ms-auto">
               {/* Show Apartments Button */}
               {property.type === 'Building' && (
                 <button
@@ -601,7 +605,7 @@ export default function ListingsPage() {
                   className="relative p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                 >
                   <Building size={15} />
-                  <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-blue-600 text-white text-[8px] font-bold rounded-full flex items-center justify-center">
+                  <span className="absolute -top-1 -end-1 w-3.5 h-3.5 bg-blue-600 text-white text-[8px] font-bold rounded-full flex items-center justify-center">
                     {property.apartment_listings_count || 0}
                   </span>
                 </button>
@@ -682,17 +686,17 @@ export default function ListingsPage() {
             <>
               <button
                 onClick={(e) => { e.stopPropagation(); prevCardImage(property.id, images.length) }}
-                className="absolute left-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center bg-white/90 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute start-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center bg-white/90 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
               >
                 <ChevronLeft size={14} />
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); nextCardImage(property.id, images.length) }}
-                className="absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center bg-white/90 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute end-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center bg-white/90 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
               >
                 <ChevronRight size={14} />
               </button>
-              <span className="absolute bottom-1 left-1/2 -translate-x-1/2 text-xs bg-black/60 text-white px-2 py-0.5 rounded-full">
+              <span className="absolute bottom-1 start-1/2 -translate-x-1/2 text-xs bg-black/60 text-white px-2 py-0.5 rounded-full">
                 {currentIndex + 1}/{images.length}
               </span>
             </>
@@ -740,7 +744,7 @@ export default function ListingsPage() {
                 )}
               </span>
 
-              <div className="flex items-center gap-3 pl-4 border-l border-gray-200">
+              <div className="flex items-center gap-3 ps-4 border-is border-gray-200">
                 <div className="flex flex-col">
                   <span className="text-xs text-gray-500 uppercase font-semibold">{t('property.owner')}</span>
                   <span className="text-sm font-bold text-gray-900">{property.ownerName}</span>
@@ -856,13 +860,13 @@ export default function ListingsPage() {
           <div className="flex flex-col sm:flex-row gap-3">
             {/* Search */}
             <div className="relative flex-1">
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Search size={18} className="absolute start-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
                 placeholder={t('listings.searchPlaceholder')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-colors"
+                className="w-full ps-10 pe-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-colors"
               />
             </div>
 
@@ -991,7 +995,7 @@ export default function ListingsPage() {
 
       {/* Edit Modal */}
       {showEditModal && editProperty && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[200] p-4">
           <div className="bg-white rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl">
             <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-gray-900">{t('actions.edit')} {t('property.title')}</h2>
@@ -1136,7 +1140,7 @@ export default function ListingsPage() {
                       {editImages.map((img) => (
                         <div key={img.url} className="relative group aspect-square rounded-lg overflow-hidden bg-gray-100">
                           <img src={img.url} alt="" className="w-full h-full object-cover" />
-                          <button type="button" onClick={() => removeEditImage(img.url)} className="absolute top-1 right-1 w-6 h-6 flex items-center justify-center bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+                          <button type="button" onClick={() => removeEditImage(img.url)} className="absolute top-1 end-1 w-6 h-6 flex items-center justify-center bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
                             <X size={12} />
                           </button>
                         </div>
@@ -1166,10 +1170,10 @@ export default function ListingsPage() {
         const currentImage = images[galleryView.imageIndex]
 
         return (
-          <div className="fixed inset-0 bg-black/95 flex items-center justify-center z-50" onClick={closeGallery}>
+          <div className="fixed inset-0 bg-black/95 flex items-center justify-center z-[200]" onClick={closeGallery}>
             <button
               onClick={closeGallery}
-              className="absolute top-4 right-4 w-10 h-10 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors"
+              className="absolute top-4 end-4 w-10 h-10 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors"
             >
               <X size={20} />
             </button>
@@ -1179,13 +1183,13 @@ export default function ListingsPage() {
                 <>
                   <button
                     onClick={(e) => { e.stopPropagation(); handlePreviousImage() }}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors"
+                    className="absolute start-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors"
                   >
                     <ChevronLeft size={24} />
                   </button>
                   <button
                     onClick={(e) => { e.stopPropagation(); handleNextImage() }}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors"
+                    className="absolute end-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors"
                   >
                     <ChevronRight size={24} />
                   </button>
@@ -1199,7 +1203,7 @@ export default function ListingsPage() {
                 onClick={(e) => e.stopPropagation()}
               />
 
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 bg-black/50 text-white text-sm rounded-full">
+              <div className="absolute bottom-4 start-1/2 -translate-x-1/2 px-4 py-2 bg-black/50 text-white text-sm rounded-full">
                 {galleryView.imageIndex + 1} / {images.length}
               </div>
             </div>

@@ -350,13 +350,11 @@ export default function RentContractPage() {
         },
       })
 
-      // Mark property as RENTED — distinct from archived/sold
-      await rentProperty(
-        numId,
-        contractData.landlordName,
-        contractData.tenantName,
-        contractData.monthlyRent
-      )
+      // NOTE: The backend ContractService.createContract() already sets listing_status='rented'
+      // and handles building sync. No need to call rentProperty() again — that would cause a double-update.
+
+      // Cause Listings page arrays to refresh immediately and remove this property as it is now rented
+      usePropertyStore.getState().triggerListingsRefresh()
 
       router.push(`/contracts-archive?highlight=${saved.id}`)
     } catch (err) {
@@ -884,7 +882,7 @@ export default function RentContractPage() {
                           <div className="flex-shrink-0 mx-6">
                             {companyLogo ? (
                               <div style={{ width: '60pt', height: '60pt' }} className="overflow-hidden bg-white flex items-center justify-center">
-                                <img src={companyLogo} alt="Logo" className="w-full h-full object-contain" />
+                                <img src={companyLogo} alt="Logo" crossOrigin="anonymous" className="w-full h-full object-contain" />
                               </div>
                             ) : (
                               <div style={{ width: '60pt', height: '60pt' }} className="border border-gray-300 flex items-center justify-center bg-gray-50">

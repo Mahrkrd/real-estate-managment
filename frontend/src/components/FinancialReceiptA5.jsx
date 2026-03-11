@@ -25,6 +25,7 @@ export default function FinancialReceiptA5({ contract, lang }) {
     const formatDate = (dateStr) => {
         if (!dateStr) return '___  /  ___  /  ___'
         const d = new Date(dateStr)
+        if (isNaN(d.getTime())) return '___  /  ___  /  ___'
         return `${d.getDate()}  /  ${d.getMonth() + 1}  /  ${d.getFullYear()}`
     }
 
@@ -109,7 +110,7 @@ export default function FinancialReceiptA5({ contract, lang }) {
                         marginBottom: '2px'
                     }}>
                         {contract.companyLogo ? (
-                            <img src={contract.companyLogo} alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                            <img src={contract.companyLogo} alt="Logo" crossOrigin="anonymous" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                         ) : (
                             <span style={{ fontSize: '10px', color: '#999' }}>Logo</span>
                         )}

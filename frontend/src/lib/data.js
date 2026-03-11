@@ -24,13 +24,23 @@ export const useLanguageStore = create((set, get) => {
     return stored || 'en'
   }
 
+  const initialLang = getInitialLanguage()
+  const initialDir = ['ar', 'sorani', 'badini'].includes(initialLang) ? 'rtl' : 'ltr'
+
   return {
-    language: getInitialLanguage(),
+    language: initialLang,
+    dir: initialDir,
     setLanguage: (lang) => {
       if (typeof window !== 'undefined') {
         localStorage.setItem('selectedLanguage', lang)
       }
-      set({ language: lang })
+      set({
+        language: lang,
+        dir: ['ar', 'sorani', 'badini'].includes(lang) ? 'rtl' : 'ltr'
+      })
+    },
+    getDir: () => {
+      return get().dir
     },
     t: (key, replacements = {}) => {
       const state = get()
@@ -132,12 +142,17 @@ const normalizeProperty = (item) => {
     apartment_listings_count: item.apartment_listings_count || (item.apartment_listings ? item.apartment_listings.length : 0),
     // Apartments are now real listings — normalize each one recursively
     apartmentListings: (item.apartment_listings || []).map(apt => normalizeProperty(apt)),
-    // Parent building info for apartments
+    // Parent building info for apartments — essential for folder cards
     parentListing: item.parent_listing ? {
       id: item.parent_listing.id,
       title: item.parent_listing.title,
       city: item.parent_listing.city,
       fullAddress: item.parent_listing.full_address,
+      ownerName: item.parent_listing.owner_name || '',
+      ownerPhone: item.parent_listing.owner_phone || '',
+      area: item.parent_listing.area || 0,
+      images: Array.isArray(item.parent_listing.images) ? item.parent_listing.images : [],
+      image: (item.parent_listing.images && item.parent_listing.images.length > 0) ? item.parent_listing.images[0] : (item.parent_listing.image || null),
     } : null,
   }
   return normalized
@@ -151,6 +166,8 @@ export const usePropertyStore = create((set, get) => ({
   selectedProperty: null,
   favorites: getInitialFavorites(),
   soldProperties: [],
+  refreshListings: 0,
+  triggerListingsRefresh: () => set(state => ({ refreshListings: state.refreshListings + 1 })),
 
   // Internal helper: fetch all pages from a paginated endpoint
   _fetchAllPages: async (endpoint, params = {}) => {
@@ -202,7 +219,8 @@ export const usePropertyStore = create((set, get) => ({
       const normalizedData = allArchived.map(normalizeProperty);
       // Store archived separately so it doesn't pollute the main properties list
       set({ archivedProperties: normalizedData, isLoading: false });
-      return normalizedData;
+      // Return sorted by date added (newest first)
+      return normalizedData.sort((a, b) => new Date(b.dateAdded || b.createdAt) - new Date(a.dateAdded || a.createdAt));
     } catch (error) {
       set({ error: error.message, isLoading: false });
       return [];
@@ -220,11 +238,13 @@ export const usePropertyStore = create((set, get) => ({
     }
   },
 
-  fetchApartmentsPaginated: async (id, page = 1, perPage = 16, isPhysicalBuilding = false) => {
+  fetchApartmentsPaginated: async (id, page = 1, perPage = 16, isPhysicalBuilding = false, activeOnly = false) => {
     try {
       const params = { page, per_page: perPage };
       if (isPhysicalBuilding) params.building_id = id;
       else params.parent_listing_id = id;
+      // activeOnly: only return apartments that are available (not sold/rented)
+      if (activeOnly) params.listing_status = 'available';
 
       // apiClient.get() returns the parsed JSON body directly.
       // Backend returns: { data: [...], total: N, per_page: N, current_page: N, last_page: N }
@@ -370,13 +390,13 @@ export const usePropertyStore = create((set, get) => ({
     const { properties } = get();
     if (!user) return [];
     const base = user.role === 'super_admin' ? properties : properties.filter(p => p.addedBy === user.id);
-    // RULE: Apartments should NOT appear in standalone lists. Filter by parent_listing_id and parentListing.
-    return base.filter(p =>
+    const filtered = base.filter(p =>
       !p.parentListing &&
       !p.parent_listing_id &&
       p.listingStatus !== 'archived' &&
       p.listingStatus !== 'rented'
     );
+    return filtered.sort((a, b) => new Date(b.createdAt || b.dateAdded) - new Date(a.createdAt || a.dateAdded));
   },
 
   getLandCountByCity: (user) => {
@@ -740,13 +760,36 @@ export const useContractStore = create((set, get) => ({
   deleteContract: async (id) => {
     set({ isLoading: true });
     try {
+      // 1. Identify context before deletion
+      const contractToDelete = get().contracts.find(c => String(c.id) === String(id));
+      const clientId = contractToDelete ? (contractToDelete.client_id || contractToDelete.clientId) : null;
+
       const response = await apiClient.delete(`/contracts/${id}`);
-      set(state => ({
-        contracts: state.contracts.filter(c => c.id !== id),
-        isLoading: false
-      }));
+
+      set(state => {
+        const remainingContracts = state.contracts.filter(c => String(c.id) !== String(id));
+
+        // 2. Check for childless client and auto-cleanup
+        if (clientId) {
+          const clientHasOtherContracts = remainingContracts.some(c =>
+            String(c.client_id || c.clientId) === String(clientId)
+          );
+
+          if (!clientHasOtherContracts) {
+            // No more contracts for this client -> Delete the client profile
+            useClientStore.getState().deleteClient(clientId).catch(err => {
+              console.error('Failed to auto-delete client after last contract:', err);
+            });
+          }
+        }
+
+        return {
+          contracts: remainingContracts,
+          isLoading: false
+        };
+      });
+
       // Trigger a property refresh so any restored listing reappears on the map/listings page
-      // We dispatch a custom event that the property store (or any component) can listen to
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('contract-deleted', {
           detail: { listing_restored: response?.listing_restored ?? false }
@@ -762,8 +805,9 @@ export const useContractStore = create((set, get) => ({
     const { contracts } = get()
     if (!user) return []
     const baseContracts = includeHidden ? contracts : contracts.filter(c => !c.is_hidden && !c.isHidden)
-    if (user.role === 'super_admin') return baseContracts
-    return baseContracts.filter(c => String(c.createdBy) === String(user.id))
+    const filtered = user.role === 'super_admin' ? baseContracts : baseContracts.filter(c => String(c.createdBy) === String(user.id))
+    // Default sorting: Newest first
+    return filtered.sort((a, b) => new Date(b.contractDate || b.createdAt) - new Date(a.contractDate || a.createdAt))
   },
 
   getContractById: (id) => {
@@ -1009,7 +1053,9 @@ export const useClientStore = create((set, get) => ({
         if (Array.isArray(body)) break
         page++
       } while (page <= lastPage)
-      set({ clients: allItems, isLoading: false });
+      // Sort clients by creation date (newest first)
+      const sortedItems = allItems.sort((a, b) => new Date(b.created_at || b.createdAt || 0) - new Date(a.created_at || a.createdAt || 0))
+      set({ clients: sortedItems, isLoading: false });
     } catch (error) {
       set({ error: error.message, isLoading: false });
     }
@@ -1054,7 +1100,7 @@ export const useClientStore = create((set, get) => ({
     try {
       await apiClient.delete(`/clients/${id}`);
       set(state => ({
-        clients: state.clients.filter(c => c.id !== id),
+        clients: state.clients.filter(c => String(c.id) !== String(id)),
         isLoading: false
       }));
     } catch (error) {

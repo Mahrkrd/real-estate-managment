@@ -45,8 +45,32 @@ class ContractService
                 if ($listing) {
                     if ($contract->contract_type === 'rent') {
                         $listing->update(['listing_status' => 'rented']);
+
+                        // Record rental history
+                        \App\Models\ListingSalesHistory::create([
+                            'listing_id' => $listing->id,
+                            'owner_name' => $contract->buyer_name ?? $listing->owner_name,
+                            'owner_phone' => $contract->buyer_phone ?? $listing->owner_phone,
+                            'sold_price' => $contract->sale_price ?? $listing->price,
+                            'sold_date' => now()->toDateString(),
+                        ]);
                     } else {
                         $listing->update(['listing_status' => 'archived']);
+
+                        // Record sales history
+                        $ownerName = $contract->buyer_name ?? $listing->owner_name;
+                        $ownerPhone = $contract->buyer_phone ?? $listing->owner_phone;
+                        $soldPrice = $contract->sale_price ?? $listing->price;
+
+                        if ($ownerName && $ownerPhone && $soldPrice) {
+                            \App\Models\ListingSalesHistory::create([
+                                'listing_id' => $listing->id,
+                                'owner_name' => $ownerName,
+                                'owner_phone' => $ownerPhone,
+                                'sold_price' => $soldPrice,
+                                'sold_date' => now()->toDateString(),
+                            ]);
+                        }
                     }
 
                     // ──────────────────────────────────────────────

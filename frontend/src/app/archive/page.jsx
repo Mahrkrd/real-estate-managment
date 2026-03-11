@@ -18,7 +18,7 @@ import {
   List,
   X,
   RotateCcw,
-  Maximize,
+  Maximize2,
   ChevronLeft,
   ChevronRight,
   TrendingUp,
@@ -31,14 +31,17 @@ import {
   Square,
   Building2,
   Home,
-  CheckCircle2
+  CheckCircle2,
+  Layers,
+  Heart,
+  Eye
 } from 'lucide-react'
 
 export default function SalesArchivePage() {
   const router = useRouter()
   const { user, can } = useAuthStore()
   const { t } = useLanguageStore()
-  const { getArchivedProperties, restoreProperty, fetchArchivedProperties } = usePropertyStore()
+  const { getArchivedProperties, restoreProperty, fetchArchivedProperties, toggleFavorite, isFavorite } = usePropertyStore()
 
   // ... state ...
   const [archivedProperties, setArchivedProperties] = useState([])
@@ -70,6 +73,14 @@ export default function SalesArchivePage() {
   const [selectedBuilding, setSelectedBuilding] = useState(null)
   const [apartmentCount, setApartmentCount] = useState(null)
 
+  const [showMapModal, setShowMapModal] = useState(false)
+  const [selectedPropertyForMap, setSelectedPropertyForMap] = useState(null)
+
+  const handleViewOnMap = (property) => {
+    setSelectedPropertyForMap(property)
+    setShowMapModal(true)
+  }
+
   useEffect(() => {
     if (user) {
       // Fetch only archived+rented listings directly from backend
@@ -77,12 +88,7 @@ export default function SalesArchivePage() {
         const archived = (data || []).map(p => ({
           propertyId: p.id,
           propertyData: p,
-          ownerHistory: (p.salesHistory || []).map(sale => ({
-            ownerName: sale.owner_name,
-            ownerPhone: sale.owner_phone,
-            soldPrice: sale.sold_price,
-            soldDate: sale.sold_date
-          })),
+          ownerHistory: (p.salesHistory || []),
           restored: false
         }))
         setArchivedProperties(archived)
@@ -134,30 +140,61 @@ export default function SalesArchivePage() {
   const groupedData = useMemo(() => {
     const buildings = {}
     const standalones = []
+    const buildingIdsWithApartments = new Set()
 
+    // First pass: identify all buildings that have apartment entries
     filteredProperties.forEach(item => {
       const parent = item.propertyData.parentListing
       if (parent) {
         const pid = parent.id
+        buildingIdsWithApartments.add(pid)
         if (!buildings[pid]) {
           buildings[pid] = {
             id: pid,
             title: parent.title,
             city: parent.city,
-            address: parent.fullAddress,
+            address: parent.fullAddress || parent.city,
+            images: parent.images || [],
+            image: parent.image || null,
+            ownerName: parent.ownerName || 'Owner N/A',
+            ownerPhone: parent.ownerPhone || 'Phone N/A',
+            area: parent.area || 0,
+            type: 'Building',
             items: []
           }
         }
         buildings[pid].items.push(item)
-      } else {
+      }
+    })
+
+    // Second pass: add standalones (exclude buildings that are just auto-archived parents)
+    filteredProperties.forEach(item => {
+      const parent = item.propertyData.parentListing
+      if (!parent) {
+        // Skip buildings that already appear as group headers (they were auto-archived when all apts were sold)
+        if (item.propertyData.type === 'Building' && buildingIdsWithApartments.has(item.propertyData.id)) {
+          return
+        }
         standalones.push(item)
       }
     })
 
-    return {
-      buildings: Object.values(buildings),
-      standalones
-    }
+    // Merge into one sorted list for unified grid
+    const all = [
+      ...Object.values(buildings).map(b => ({ ...b, isGroup: true })),
+      ...standalones.map(s => ({ ...s, isStandalone: true }))
+    ]
+
+    // Sort by latest activity (newest first)
+    return all.sort((a, b) => {
+      const getLatestDate = (item) => {
+        if (item.isGroup) {
+          return Math.max(...item.items.map(i => new Date(i.propertyData.updatedAt || i.propertyData.createdAt || 0).getTime()))
+        }
+        return new Date(item.propertyData.updatedAt || item.propertyData.createdAt || 0).getTime()
+      }
+      return getLatestDate(b) - getLatestDate(a)
+    })
   }, [filteredProperties])
 
   const getCardImageIndex = (propertyId) => cardImageIndices[propertyId] || 0
@@ -220,6 +257,20 @@ export default function SalesArchivePage() {
       }))
       setArchivedProperties(archived)
       setFilteredProperties(archived)
+
+      // Instantly remove restored item from currently open building dashboard (if any)
+      if (selectedBuilding && selectedBuilding.items) {
+        const newItems = selectedBuilding.items.filter(i => i.propertyId !== restorePropertyId)
+        if (newItems.length === 0) {
+          setShowApartmentsModal(false)
+          setSelectedBuilding(null)
+        } else {
+          setSelectedBuilding(prev => ({ ...prev, items: newItems }))
+        }
+      }
+
+      // Notify Listings page to instantly re-fetch so the restored item reappears on the list immediately
+      usePropertyStore.getState().triggerListingsRefresh()
     }
   }
 
@@ -260,31 +311,13 @@ export default function SalesArchivePage() {
   }
 
   const ApartmentsModalContent = ({ building, onCountUpdate }) => {
-    const { fetchApartmentsPaginated } = usePropertyStore()
-    const [apartments, setApartments] = useState([])
-    const [loading, setLoading] = useState(true)
+    const apartments = (building.items || []).map(i => i.propertyData)
 
     useEffect(() => {
-      const load = async () => {
-        try {
-          const res = await fetchApartmentsPaginated(building.id, 1, 1000) // Load all for the modal
-          setApartments(res.data)
-          if (onCountUpdate) onCountUpdate(res.total || res.data.length)
-        } catch (err) {
-          console.error(err)
-        } finally {
-          setLoading(false)
-        }
-      }
-      load()
-    }, [building.id])
+      if (onCountUpdate) onCountUpdate(apartments.length)
+    }, [apartments.length, onCountUpdate])
 
-    if (loading) return (
-      <div className="p-12 text-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-        <p className="text-gray-500">Loading apartments...</p>
-      </div>
-    )
+
 
     if (apartments.length === 0) return (
       <div className="p-12 text-center text-gray-500">
@@ -298,6 +331,22 @@ export default function SalesArchivePage() {
           const isArchived = apt.listingStatus === 'archived' || apt.listingStatus === 'rented'
           return (
             <div key={apt.id} className={`bg-white border rounded-xl p-4 hover:shadow-md transition-shadow ${isArchived ? 'border-red-200 bg-red-50/30' : 'border-gray-200'}`}>
+              {/* Apartment Images */}
+              {apt.images && apt.images.length > 0 && (
+                <div className="relative mb-3 rounded-lg overflow-hidden bg-gray-100">
+                  <img
+                    src={apt.images[0]}
+                    alt={apt.title}
+                    className="w-full h-48 object-cover"
+                  />
+                  {apt.images.length > 1 && (
+                    <span className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded-full">
+                      +{apt.images.length - 1} more
+                    </span>
+                  )}
+                </div>
+              )}
+
               {/* Apartment Header */}
               <div className="flex items-center justify-between mb-2">
                 <h3 className="font-bold text-lg text-gray-900">{apt.title}</h3>
@@ -318,15 +367,51 @@ export default function SalesArchivePage() {
 
               {/* Apartment Details */}
               <div className="space-y-2 mb-3">
-                {apt.price > 0 && <p className="text-lg font-bold text-gray-900">${apt.price.toLocaleString()}</p>}
+                {apt.floors > 0 && (
+                  <p className="text-sm text-gray-600">
+                    <span className="font-medium">Floor:</span> {apt.floors}
+                  </p>
+                )}
+                {apt.price > 0 && (
+                  <p className="text-lg font-bold text-gray-900">
+                    ${apt.price.toLocaleString()}
+                  </p>
+                )}
+                {apt.area > 0 && (
+                  <p className="text-sm text-gray-600">
+                    <span className="font-medium">Area:</span> {apt.area}m²
+                  </p>
+                )}
                 <div className="flex items-center gap-4 text-sm text-gray-600">
-                  {apt.bedrooms > 0 && <span className="flex items-center gap-1"><Bed size={14} /> {apt.bedrooms}</span>}
-                  {apt.bathrooms > 0 && <span className="flex items-center gap-1"><Bath size={14} /> {apt.bathrooms}</span>}
-                  {apt.area > 0 && <span className="flex items-center gap-1"><Square size={14} /> {apt.area}m²</span>}
+                  {apt.rooms > 0 && (
+                    <span className="flex items-center gap-1">
+                      <Building size={14} /> {apt.rooms} Rooms
+                    </span>
+                  )}
+                  {apt.bedrooms > 0 && (
+                    <span className="flex items-center gap-1">
+                      <Bed size={14} /> {apt.bedrooms} Beds
+                    </span>
+                  )}
+                  {apt.bathrooms > 0 && (
+                    <span className="flex items-center gap-1">
+                      <Bath size={14} /> {apt.bathrooms} Baths
+                    </span>
+                  )}
                 </div>
               </div>
 
-              {/* Action Buttons */}
+              {/* Owner Info */}
+              {apt.ownerName && (
+                <div className="border-t pt-3 mt-3">
+                  <p className="text-sm font-medium text-gray-900">{apt.ownerName}</p>
+                  {apt.ownerPhone && (
+                    <p className="text-xs text-gray-500">{apt.ownerPhone}</p>
+                  )}
+                </div>
+              )}
+
+              {/* Action Buttons - KEEP RESTORE ONLY for Archive */}
               {user?.role !== 'super_admin' && apt.addedBy === user?.id && isArchived && (
                 <div className="border-t pt-3 mt-3 flex gap-2">
                   <button
@@ -334,7 +419,7 @@ export default function SalesArchivePage() {
                       setShowApartmentsModal(false)
                       handleRestoreClick(apt.id)
                     }}
-                    className="flex-1 flex items-center justify-center gap-2 py-1.5 px-3 bg-primary/10 text-primary hover:bg-primary/20 rounded-lg transition-colors text-xs font-bold uppercase tracking-wider"
+                    className="flex-1 flex items-center justify-center gap-2 py-2 px-3 bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 rounded-lg transition-colors text-sm font-semibold"
                   >
                     <RotateCcw size={14} />
                     {t('archive.restore')}
@@ -348,36 +433,50 @@ export default function SalesArchivePage() {
     )
   }
 
-  // Property Card Component
+  // Property Card Component (Matched to Listings PropertyCard)
   const PropertyCard = ({ item }) => {
     const propData = item.propertyData
-    const images = propData.images || [propData.image]
+
+    // Robust image handling
+    let images = []
+    const rawImages = propData.images || propData.image_urls
+    if (Array.isArray(rawImages)) {
+      images = rawImages
+    } else if (typeof rawImages === 'string') {
+      try { images = JSON.parse(rawImages) } catch (e) { images = [] }
+    }
+    if (images.length === 0 && (propData.image || propData.main_image)) {
+      images = [propData.image || propData.main_image]
+    }
+
+    // Fallback image if still empty
+    if (images.length === 0) images = ['/placeholder-property.jpg']
+
     const currentIndex = getCardImageIndex(propData.id)
     const currentImage = images[currentIndex]
+    const favorited = isFavorite(propData.id, user?.id) && user?.role !== 'super_admin'
+
     const ownerHistory = item.ownerHistory || []
-    // Latest sale from history, or fallback to listing's current owner data
     const latestSale = ownerHistory.length > 0
       ? ownerHistory[ownerHistory.length - 1]
-      : (propData.ownerName && propData.ownerPhone ? {
-        ownerName: propData.ownerName,
-        ownerPhone: propData.ownerPhone,
+      : ((propData.ownerName || propData.owner_name) && (propData.ownerPhone || propData.owner_phone) ? {
+        ownerName: propData.ownerName || propData.owner_name,
+        ownerPhone: propData.ownerPhone || propData.owner_phone,
         soldPrice: propData.price,
-        soldDate: propData.updatedAt || propData.dateAdded
+        soldDate: propData.updatedAt || propData.dateAdded || propData.created_at
       } : null)
-    const isExpanded = expandedProperty === propData.id
-    const hasMutipleSales = ownerHistory.length > 1
 
     const isRent = propData.listingStatus === 'rented'
+    const hasMutipleSales = ownerHistory.length > 1
 
     return (
-      <div className={`bg-white rounded-2xl shadow-sm flex flex-col hover:shadow-lg transition-all duration-300 overflow-hidden group h-full ${isRent ? 'border-2 border-blue-300 shadow-blue-100' : 'border border-transparent'
-        }`}>
-        {/* Image */}
-        <div className="relative h-48 flex-shrink-0 overflow-hidden bg-gray-100">
+      <div className={`bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 group flex flex-col h-full ${isRent ? 'border-2 border-blue-300' : ''}`}>
+        {/* Image Section */}
+        <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
           <img
             src={currentImage}
             alt={propData.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 cursor-pointer"
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 cursor-pointer"
             onClick={() => handleOpenImageGallery(propData.id, currentIndex)}
           />
 
@@ -386,144 +485,140 @@ export default function SalesArchivePage() {
             <>
               <button
                 onClick={(e) => { e.stopPropagation(); prevCardImage(propData.id, images.length) }}
-                className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors opacity-0 group-hover:opacity-100"
+                className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
               >
-                <ChevronLeft size={16} />
+                <ChevronLeft size={18} className="text-gray-700" />
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); nextCardImage(propData.id, images.length) }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors opacity-0 group-hover:opacity-100"
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
               >
-                <ChevronRight size={16} />
+                <ChevronRight size={18} className="text-gray-700" />
               </button>
-              <div className="absolute bottom-3 right-3 px-2 py-0.5 bg-black/60 text-white text-xs rounded-full">
-                {currentIndex + 1}/{images.length}
+              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1">
+                {images.slice(0, 5).map((_, idx) => (
+                  <span key={idx} className={`w-1.5 h-1.5 rounded-full transition-colors ${idx === currentIndex ? 'bg-white' : 'bg-white/50'}`} />
+                ))}
               </div>
             </>
           )}
 
-          {/* Sold / Rent Badge */}
+          {/* Status Badge */}
           <div className="absolute top-3 left-3 flex flex-col gap-2">
-            {propData.listingStatus === 'rented' ? (
-              <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-blue-500 to-blue-700 text-white flex items-center gap-1.5 shadow-lg">
-                🏠 کرێ
+            {isRent ? (
+              <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-blue-700 text-white flex items-center gap-1 shadow">
+                🏠 RENTED
               </span>
             ) : (
-              <span className="px-3 py-1.5 rounded-full text-xs font-semibold bg-gradient-to-r from-emerald-600 to-emerald-700 text-white flex items-center gap-1.5 shadow-lg">
-                <ShoppingBag size={12} />
-                فروتن
+              <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-red-600 text-white flex items-center gap-1 shadow">
+                🏷️ SOLD
               </span>
             )}
             {hasMutipleSales && (
-              <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-gradient-to-r from-orange-600 to-orange-700 text-white flex items-center gap-1.5 shadow-lg">
-                <Clock size={12} />
-                {ownerHistory.length} Times
+              <span className="px-2.5 py-1 text-[10px] font-bold rounded-full bg-orange-600 text-white flex items-center gap-1 shadow">
+                <Clock size={10} /> {ownerHistory.length} SALES
               </span>
             )}
           </div>
 
           <button
-            onClick={() => handleOpenImageGallery(propData.id, currentIndex)}
-            className="absolute top-3 right-3 p-2 bg-black/50 hover:bg-black/70 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-all"
+            onClick={(e) => {
+              e.stopPropagation()
+              if (user?.role !== 'super_admin') toggleFavorite(propData.id, user?.id)
+            }}
+            className={`absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-full transition-all ${favorited
+              ? 'bg-red-500 text-white'
+              : 'bg-white/90 text-gray-600 hover:bg-white hover:text-red-500'
+              }`}
           >
-            <Maximize size={14} />
+            <Heart size={16} className={favorited ? 'fill-current' : ''} />
+          </button>
+
+          {/* Expand Button */}
+          <button
+            onClick={() => handleOpenImageGallery(propData.id, currentIndex)}
+            className="absolute bottom-3 right-3 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+          >
+            <Maximize2 size={14} className="text-gray-700" />
           </button>
         </div>
 
-        {/* Content */}
-        <div className="p-5 flex flex-col flex-1">
-          {/* Title & Type */}
-          <div className="flex items-start justify-between mb-2">
-            <h3 className="text-lg font-bold text-gray-900 line-clamp-1 flex-1">{propData.title}</h3>
-            <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded ml-2">{t(`property.${propData.type?.toLowerCase()}`)}</span>
+        {/* Content Section */}
+        <div className="p-2 sm:p-3 flex flex-col flex-1 bg-white">
+          {/* Price & Type */}
+          <div className="flex items-baseline justify-between mb-1.5 flex-wrap gap-1">
+            <div className="flex items-baseline gap-1">
+              <span className="text-base sm:text-[17px] 2xl:text-xl font-bold text-gray-900 leading-tight">
+                ${(latestSale ? parseFloat(latestSale.soldPrice) : (propData.price || 0)).toLocaleString()}
+              </span>
+            </div>
+            <span className="text-[9px] 2xl:text-[11px] font-semibold text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded border border-gray-100 uppercase tracking-tight">
+              {t(`property.${propData.type?.toLowerCase()}`)}
+            </span>
           </div>
+
+          {/* Title */}
+          <h3 className="text-[13px] 2xl:text-base font-bold text-gray-900 mb-1 line-clamp-1 leading-tight">{propData.title}</h3>
 
           {/* Apartment Parent Building Info */}
           {propData.parentListing && (
-            <div className="mb-2 px-2 py-1 bg-blue-50 border border-blue-200 rounded-lg">
-              <p className="text-xs font-medium text-blue-700 flex items-center gap-1">
-                <Building size={12} />
-                <span>Apartment in: {propData.parentListing.title}</span>
-              </p>
+            <div className="mb-1.5 px-2 py-0.5 bg-blue-50/50 border border-blue-100 rounded text-[10px] text-blue-600 flex items-center gap-1">
+              <Building size={10} />
+              <span>In: {propData.parentListing.title}</span>
             </div>
           )}
 
           {/* Location */}
-          <div className="flex items-center text-sm text-gray-500 mb-3">
-            <MapPin size={14} className="mr-1" />
-            <span>{propData.city || 'Location N/A'}</span>
+          <div className="flex items-center text-[11px] 2xl:text-[13px] text-gray-500 mb-2 truncate">
+            <MapPin className="mr-1 flex-shrink-0 text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
+            <span className="truncate">{propData.city || 'Location N/A'}</span>
           </div>
 
           {/* Quick Stats */}
-          <div className="flex items-center gap-3 text-sm text-gray-600 mb-4 pb-4 border-b border-gray-100">
-            {propData.type !== 'Building' && <span className="flex items-center gap-1"><Bed size={14} className="text-gray-400" /> {propData.bedrooms}</span>}
-            {propData.type !== 'Building' && <span className="flex items-center gap-1"><Bath size={14} className="text-gray-400" /> {propData.bathrooms}</span>}
-            {propData.area > 0 && <span className="flex items-center gap-1"><Square size={14} className="text-gray-400" /> {propData.area}m²</span>}
+          <div className="flex items-center gap-2 text-[11px] 2xl:text-[13px] text-gray-600 mb-2.5 pb-2 border-b border-gray-50">
+            {propData.type !== 'Building' && propData.bedrooms > 0 && (
+              <div className="flex items-center gap-0.5">
+                <Bed className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
+                <span>{propData.bedrooms}</span>
+              </div>
+            )}
+            {propData.type !== 'Building' && propData.bathrooms > 0 && (
+              <div className="flex items-center gap-0.5 ps-1 border-is border-gray-100">
+                <Bath className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
+                <span>{propData.bathrooms}</span>
+              </div>
+            )}
+            {propData.area > 0 && (
+              <div className="flex items-center gap-0.5 pl-1 border-l border-gray-100 ml-1">
+                <Square className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
+                <span>{propData.area}m²</span>
+              </div>
+            )}
           </div>
 
-          {/* Sale / Rent Info */}
-          {latestSale && propData.type !== 'Building' && (
-            <div className={`rounded-xl p-4 mb-4 border ${isRent
-              ? 'bg-gradient-to-r from-blue-50 to-sky-50 border-blue-100'
-              : 'bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-100'
-              }`}>
-              <div className="flex justify-between items-center mb-2">
-                <span className={`text-xs font-medium flex items-center gap-1 ${isRent ? 'text-blue-700' : 'text-emerald-700'
-                  }`}>
-                  <TrendingUp size={12} />
-                  {isRent
-                    ? 'Monthly Rent'
-                    : hasMutipleSales ? t('archive.latestSale') || 'Latest Sale' : t('archive.salePrice')}
-                </span>
-                <div className="flex items-center gap-2">
-                  {hasMutipleSales && (
-                    <span className="px-2 py-0.5 bg-emerald-600 text-white text-[10px] font-bold rounded-full">
-                      {ownerHistory.length} SALES
-                    </span>
-                  )}
-                  <span className="text-xs text-gray-500">{formatDate(latestSale.soldDate)}</span>
+          {/* Latest Owner Info */}
+          {latestSale && (
+            <div className="mb-3 bg-gray-50 p-2 rounded-lg border border-gray-100">
+              <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center gap-1.5">
+                  <div className="w-2 h-2 rounded-full bg-primary/60"></div>
+                  <p className="text-[12px] 2xl:text-[14px] font-bold text-gray-900 truncate">{latestSale.ownerName}</p>
                 </div>
+                <span className="text-[9px] text-gray-400">{formatDate(latestSale.soldDate)}</span>
               </div>
-              <p className="text-2xl font-bold text-emerald-700">${parseFloat(latestSale.soldPrice).toLocaleString()}</p>
-              <div className="mt-3 pt-3 border-t border-emerald-100 space-y-1">
-                <p className="text-sm font-semibold text-gray-800 flex items-center gap-1.5">
-                  <User size={13} className="text-emerald-600" />
-                  <span>{latestSale.ownerName}</span>
-                </p>
-                <p className="text-sm text-gray-600 flex items-center gap-1.5">
-                  <Phone size={12} className="text-emerald-600" />
-                  {latestSale.ownerPhone}
-                </p>
-              </div>
+              <p className="text-[11px] 2xl:text-[13px] text-primary font-semibold ps-3">{latestSale.ownerPhone}</p>
             </div>
           )}
 
-          <div className="mt-auto space-y-3">
-            {/* Owner History Toggle - Only show when sold multiple times */}
-            {ownerHistory.length > 1 && (
+          {/* Actions */}
+          <div className="flex items-center justify-between gap-1 mt-auto">
+            <div className="flex items-center gap-0.5 ml-auto">
               <button
-                onClick={() => setExpandedProperty(propData.id)}
-                className="w-full flex items-center justify-between py-2 px-3 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors text-sm"
+                onClick={(e) => { e.stopPropagation(); handleViewOnMap(propData); }}
+                className="p-1.5 text-gray-500 hover:text-primary hover:bg-gray-100 rounded-lg transition-colors"
               >
-                <span className="font-medium text-gray-700 flex items-center gap-2">
-                  <Clock size={14} />
-                  {t('archive.saleHistory')} ({ownerHistory.length} sales)
-                </span>
-                <Maximize size={14} className="text-gray-400" />
+                <Eye size={15} />
               </button>
-            )}
-
-            {/* Actions */}
-            <div className="flex gap-2">
-              {propData.addedBy === user?.id && user?.role !== 'super_admin' && can('restore_listings') && (
-                <button
-                  onClick={() => handleRestoreClick(propData.id)}
-                  className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 bg-primary text-white rounded-xl hover:bg-primary-700 transition-colors font-medium text-sm"
-                >
-                  <RotateCcw size={16} />
-                  {t('archive.restore')}
-                </button>
-              )}
               {/* Dashboard button if it's a building OR if it's an apartment (to see the building dashboard) */}
               {(propData.type === 'Building' || propData.parentListing) && (
                 <button
@@ -535,10 +630,24 @@ export default function SalesArchivePage() {
                     setApartmentCount(buildingToView.apartment_listings_count || null)
                     setShowApartmentsModal(true)
                   }}
-                  className="p-2.5 bg-blue-50 text-blue-600 rounded-xl hover:bg-blue-100 transition-colors border border-blue-100"
+                  className="relative p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                   title="View Building Dashboard"
                 >
-                  <Building size={18} />
+                  <Building size={15} />
+                  {(propData.apartment_listings_count > 0 || propData.type === 'Building') && (
+                    <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-blue-600 text-white text-[8px] font-bold rounded-full flex items-center justify-center">
+                      {propData.apartment_listings_count || (propData.items ? propData.items.length : 0)}
+                    </span>
+                  )}
+                </button>
+              )}
+              {propData.addedBy === user?.id && user?.role !== 'super_admin' && can('restore_listings') && (
+                <button
+                  onClick={(e) => { e.stopPropagation(); handleRestoreClick(propData.id) }}
+                  className="p-1.5 text-gray-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
+                  title={t('archive.restore')}
+                >
+                  <RotateCcw size={15} />
                 </button>
               )}
             </div>
@@ -548,8 +657,179 @@ export default function SalesArchivePage() {
     )
   }
 
+  // Building Archive Group Card Component
+  const BuildingArchiveGroupCard = ({ group }) => {
+    const images = group.images || []
+    const currentIndex = getCardImageIndex(group.id)
+    const currentImage = (images && images.length > 0) ? images[currentIndex] : '/placeholder-building.jpg'
+    const favorited = isFavorite(group.id, user?.id) && user?.role !== 'super_admin'
+
+    return (
+      <div className="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 group flex flex-col h-full">
+        {/* Image Section */}
+        <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
+          <img
+            src={currentImage}
+            alt={group.title}
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 cursor-pointer"
+            onClick={() => handleOpenImageGallery(group.id, currentIndex)}
+          />
+
+          {/* Image Navigation */}
+          {images.length > 1 && (
+            <>
+              <button
+                onClick={(e) => { e.stopPropagation(); prevCardImage(group.id, images.length) }}
+                className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+              >
+                <ChevronLeft size={18} className="text-gray-700" />
+              </button>
+              <button
+                onClick={(e) => { e.stopPropagation(); nextCardImage(group.id, images.length) }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+              >
+                <ChevronRight size={18} className="text-gray-700" />
+              </button>
+              {/* Dot Indicators */}
+              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1">
+                {images.slice(0, 5).map((_, idx) => (
+                  <span key={idx} className={`w-1.5 h-1.5 rounded-full transition-colors ${idx === currentIndex ? 'bg-white' : 'bg-white/50'}`} />
+                ))}
+                {images.length > 5 && <span className="text-white text-xs ml-1">+{images.length - 5}</span>}
+              </div>
+            </>
+          )}
+
+          {/* Top Actions */}
+          <div className="absolute top-3 left-3 right-3 flex justify-between items-start">
+            <div className="flex flex-col gap-1">
+              <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-red-600 text-white flex items-center gap-1 shadow">
+                🏷️ ARCHIVED
+              </span>
+            </div>
+
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                if (user?.role !== 'super_admin') toggleFavorite(group.id, user?.id)
+              }}
+              className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${favorited
+                ? 'bg-red-500 text-white'
+                : 'bg-white/90 text-gray-600 hover:bg-white hover:text-red-500'
+                }`}
+            >
+              <Heart size={16} className={favorited ? 'fill-current' : ''} />
+            </button>
+          </div>
+
+          {/* Expand Button */}
+          <button
+            onClick={() => handleOpenImageGallery(group.id, currentIndex)}
+            className="absolute bottom-3 right-3 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+          >
+            <Maximize2 size={14} className="text-gray-700" />
+          </button>
+        </div>
+
+        {/* Content Section */}
+        <div className="p-2 sm:p-3 flex flex-col flex-1 bg-white">
+          {/* Price & Type */}
+          <div className="flex items-baseline justify-between mb-1.5 flex-wrap gap-1">
+            <div className="flex items-baseline gap-1">
+              <span className="text-base sm:text-[17px] 2xl:text-xl font-bold text-gray-900 leading-tight">${(group.price || 0).toLocaleString()}</span>
+            </div>
+            <span className="text-[9px] 2xl:text-[11px] font-semibold text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded border border-gray-100 uppercase tracking-tight">{t(`property.building`) || 'BUILDING'}</span>
+          </div>
+
+          {/* Title */}
+          <h3 className="text-[13px] 2xl:text-base font-bold text-gray-900 mb-1 line-clamp-1 leading-tight">{group.title}</h3>
+
+          {/* Location */}
+          <div className="flex items-center text-[11px] 2xl:text-[13px] text-gray-500 mb-2 truncate">
+            <MapPin className="mr-1 flex-shrink-0 text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
+            <span className="truncate">{group.address || group.city}</span>
+          </div>
+
+          {/* Quick Stats - Area only for Building group */}
+          <div className="flex items-center gap-2 text-[11px] 2xl:text-[13px] text-gray-600 mb-2.5 pb-2 border-b border-gray-50">
+            {group.area > 0 && (
+              <div className="flex items-center gap-0.5 ml-0">
+                <Square className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
+                <span>{group.area}m²</span>
+              </div>
+            )}
+          </div>
+
+          {/* Owner Info - High Visibility */}
+          <div className="mb-3 bg-gray-50 p-2 rounded-lg border border-gray-100">
+            <div className="flex items-center gap-1.5 mb-0.5">
+              <div className="w-2 h-2 rounded-full bg-primary/60"></div>
+              <p className="text-[12px] 2xl:text-[14px] font-bold text-gray-900 truncate">{group.ownerName}</p>
+            </div>
+            <p className="text-[11px] 2xl:text-[13px] text-primary font-semibold pl-3">{group.ownerPhone}</p>
+          </div>
+
+          {/* Actions */}
+          <div className="flex items-center justify-between gap-1 mt-auto">
+            <div className="flex items-center gap-0.5 ml-auto">
+              {/* Show Apartments Button - exactly like listings */}
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedBuilding({ id: group.id, title: group.title, type: 'Building', items: group.items });
+                  setApartmentCount(group.items.length);
+                  setShowApartmentsModal(true);
+                }}
+                className="relative p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                title={t('property.apartments')}
+              >
+                <Building size={15} />
+                <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-blue-600 text-white text-[8px] font-bold rounded-full flex items-center justify-center">
+                  {group.items.length}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   // List View Component
   const PropertyListItem = ({ item }) => {
+    // Check if it's a group or a property
+    if (item.isGroup) {
+      return (
+        <div className="bg-white rounded-xl shadow-sm hover:shadow-md transition-all p-4 flex gap-4 border border-gray-100">
+          <div className="relative w-32 h-24 flex-shrink-0 rounded-lg overflow-hidden bg-gray-100">
+            <img src={item.image} className="w-full h-full object-cover" alt="" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-start justify-between mb-1">
+              <h3 className="font-bold text-gray-900 truncate">{item.title}</h3>
+              <span className="px-2 py-0.5 bg-red-50 text-red-600 text-[10px] font-bold rounded uppercase">BUILDING FOLDER</span>
+            </div>
+            <p className="text-xs text-gray-500 flex items-center gap-1 mb-2">
+              <MapPin size={12} /> {item.city}
+            </p>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => {
+                  setSelectedBuilding({ id: item.id, title: item.title, type: 'Building' });
+                  setApartmentCount(item.items.length);
+                  setShowApartmentsModal(true);
+                }}
+                className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 text-blue-600 rounded-lg text-xs font-bold"
+              >
+                <Layers size={14} />
+                {item.items.length} Archived Depts
+              </button>
+            </div>
+          </div>
+        </div>
+      )
+    }
+
     const propData = item.propertyData
     const images = propData.images || [propData.image]
     const currentImage = images[0]
@@ -724,7 +1004,7 @@ export default function SalesArchivePage() {
 
       {/* Content */}
       <div className="max-w-[1920px] mx-auto px-4 sm:px-6 py-6">
-        {filteredProperties.length === 0 ? (
+        {groupedData.length === 0 ? (
           <div className="bg-white rounded-2xl shadow-sm p-12 text-center">
             <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center bg-emerald-100 rounded-full">
               <ShoppingBag className="w-8 h-8 text-emerald-600" />
@@ -736,102 +1016,38 @@ export default function SalesArchivePage() {
           </div>
         ) : (
           <div className="space-y-12">
-            {/* Buildings Groups */}
-            {groupedData.buildings.length > 0 && (
-              <div className="space-y-12">
-                {groupedData.buildings.map(group => (
-                  <div key={group.id} className="bg-gray-50/40 rounded-[32px] p-6 sm:p-8 border border-gray-100 relative overflow-hidden">
-                    <div className="absolute top-0 right-0 p-8 opacity-[0.03] pointer-events-none text-blue-600">
-                      <Building2 size={120} />
-                    </div>
+            <div className={viewMode === 'grid'
+              ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6"
+              : "space-y-4"}>
+              {(() => {
+                const indexOfLastItem = currentPage * itemsPerPage
+                const indexOfFirstItem = indexOfLastItem - itemsPerPage
+                const paginatedItems = groupedData.slice(indexOfFirstItem, indexOfLastItem)
 
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4 relative z-10">
-                      <div className="flex items-center gap-4">
-                        <div className="w-14 h-14 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl flex items-center justify-center text-white shadow-xl shadow-blue-100">
-                          <Building2 size={28} />
-                        </div>
-                        <div>
-                          <h2 className="text-2xl font-black text-gray-900 tracking-tight">{group.title}</h2>
-                          <p className="text-sm text-gray-500 font-medium flex items-center gap-1.5 mt-0.5">
-                            <MapPin size={14} className="text-blue-500/70" /> {group.address || group.city}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <div className="px-5 py-2.5 bg-white rounded-2xl border border-gray-100 text-sm font-bold text-blue-600 shadow-sm flex items-center gap-2">
-                          <div className="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></div>
-                          {group.items.length} {group.items.length === 1 ? 'Apartment' : 'Apartments'} Archived
-                        </div>
-                        <button
-                          onClick={() => {
-                            setSelectedBuilding({ id: group.id, title: group.title, type: 'Building' })
-                            setApartmentCount(group.items.length)
-                            setShowApartmentsModal(true)
-                          }}
-                          className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-sm font-bold shadow-lg shadow-blue-200 transition-all flex items-center gap-2 group"
-                        >
-                          <Maximize size={16} className="group-hover:scale-110 transition-transform" />
-                          Dashboard
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className={viewMode === 'grid'
-                      ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
-                      : "space-y-4"}>
-                      {group.items.map(item => (
-                        viewMode === 'grid'
-                          ? <PropertyCard key={item.propertyId} item={item} />
-                          : <PropertyListItem key={item.propertyId} item={item} />
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Other Listings Section */}
-            {groupedData.standalones.length > 0 && (
-              <div className="space-y-8 pt-4">
-                {groupedData.buildings.length > 0 && (
-                  <div className="flex items-center gap-4 px-2">
-                    <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
-                      <Home size={20} />
-                    </div>
-                    <span className="text-lg font-bold text-gray-800 tracking-tight">{t('archive.otherListings') || 'Other Archived Listings'}</span>
-                    <div className="h-px bg-gradient-to-r from-gray-200 to-transparent flex-1"></div>
-                  </div>
-                )}
-
-                <div className={viewMode === 'grid'
-                  ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"
-                  : "space-y-4"}>
-                  {(() => {
-                    const indexOfLastItem = currentPage * itemsPerPage
-                    const indexOfFirstItem = indexOfLastItem - itemsPerPage
-                    const paginatedStandalones = groupedData.standalones.slice(indexOfFirstItem, indexOfLastItem)
-                    return paginatedStandalones.map(item => (
-                      viewMode === 'grid'
-                        ? <PropertyCard key={item.propertyId} item={item} />
-                        : <PropertyListItem key={item.propertyId} item={item} />
-                    ))
-                  })()}
-                </div>
-
-                {/* Pagination for standalones */}
-                {groupedData.standalones.length > itemsPerPage && (
-                  <Pagination
-                    currentPage={currentPage}
-                    totalItems={groupedData.standalones.length}
-                    itemsPerPage={itemsPerPage}
-                    onPageChange={setCurrentPage}
-                  />
-                )}
-              </div>
+                return paginatedItems.map(item => {
+                  if (item.isGroup) {
+                    return viewMode === 'grid'
+                      ? <BuildingArchiveGroupCard key={item.id} group={item} />
+                      : <PropertyListItem key={item.id} item={item} />
+                  } else {
+                    return viewMode === 'grid'
+                      ? <PropertyCard key={item.propertyId} item={item} />
+                      : <PropertyListItem key={item.propertyId} item={item} />
+                  }
+                })
+              })()}
+            </div>
+            {/* Unified Pagination */}
+            {groupedData.length > itemsPerPage && (
+              <Pagination
+                currentPage={currentPage}
+                totalItems={groupedData.length}
+                itemsPerPage={itemsPerPage}
+                onPageChange={setCurrentPage}
+              />
             )}
           </div>
-        )
-        }
+        )}
       </div>
 
       {/* Sale History Modal */}
@@ -1024,14 +1240,15 @@ export default function SalesArchivePage() {
           </div>
         )
       })()}
+
       {/* Apartments Modal */}
       {showApartmentsModal && selectedBuilding && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[2000] p-4" onClick={() => setShowApartmentsModal(false)}>
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between z-10">
               <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                <Building2 size={24} className="text-blue-600" />
-                {selectedBuilding.title} - Apartments ({apartmentCount !== null ? apartmentCount : 'Loading...'})
+                <Building size={24} className="text-blue-600" />
+                {selectedBuilding.title} - Departments ({apartmentCount !== null ? apartmentCount : '...'})
               </h2>
               <button onClick={() => setShowApartmentsModal(false)} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
                 <X size={20} />
@@ -1040,6 +1257,52 @@ export default function SalesArchivePage() {
 
             <div className="p-6">
               <ApartmentsModalContent building={selectedBuilding} onCountUpdate={setApartmentCount} />
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Map Modal */}
+      {showMapModal && selectedPropertyForMap && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[3000] p-4" onClick={() => setShowMapModal(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+            <div className="p-6 border-b flex items-center justify-between">
+              <div>
+                <h2 className="text-xl font-bold text-gray-900">{selectedPropertyForMap.title}</h2>
+                <p className="text-sm text-gray-500 flex items-center gap-1">
+                  <MapPin size={14} /> {selectedPropertyForMap.city || selectedPropertyForMap.address}
+                </p>
+              </div>
+              <button onClick={() => setShowMapModal(false)} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                <X size={20} />
+              </button>
+            </div>
+            <div className="flex-1 bg-gray-100 min-h-[400px] relative">
+              {/* Google Maps Iframe */}
+              <iframe
+                width="100%"
+                height="100%"
+                style={{ border: 0 }}
+                loading="lazy"
+                allowFullScreen
+                src={`https://www.google.com/maps/embed/v1/view?key=YOUR_API_KEY&center=${selectedPropertyForMap.lat || 36.8665},${selectedPropertyForMap.lng || 42.9880}&zoom=15`}
+              ></iframe>
+              {!selectedPropertyForMap.lat && (
+                <div className="absolute inset-0 flex items-center justify-center bg-gray-100/80">
+                  <div className="text-center p-6">
+                    <MapPin size={48} className="text-gray-300 mx-auto mb-4" />
+                    <p className="text-gray-500 font-medium">{t('listings.noLocation') || 'No exact coordinates available'}</p>
+                    <p className="text-sm text-gray-400 mt-1">{selectedPropertyForMap.city || selectedPropertyForMap.address}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="p-4 bg-gray-50 rounded-b-2xl border-t text-center">
+              <button
+                onClick={() => setShowMapModal(false)}
+                className="px-6 py-2 bg-white border border-gray-200 text-gray-700 rounded-xl hover:bg-gray-100 transition-colors font-medium"
+              >
+                {t('actions.close') || 'Close'}
+              </button>
             </div>
           </div>
         </div>

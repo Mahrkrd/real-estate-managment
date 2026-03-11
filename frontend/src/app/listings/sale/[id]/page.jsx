@@ -451,13 +451,11 @@ export default function SaleContractPage() {
 
       setSavedContract(saved)
 
-      // Archive the property AFTER contract is saved
-      await archiveProperty(
-        numId,
-        contractData.buyerName,
-        contractData.buyerPhone,
-        contractData.salePrice
-      )
+      // Cause Listings page arrays to refresh immediately and remove this property as it is now sold
+      usePropertyStore.getState().triggerListingsRefresh()
+
+      // NOTE: The backend ContractService.createContract() already sets listing_status='archived'
+      // and handles building sync + sales history. No need to call archiveProperty() again.
 
       // Pre-populate financial data for Step 2
       setFinancialData(prev => ({

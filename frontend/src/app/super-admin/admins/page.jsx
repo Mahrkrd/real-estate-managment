@@ -295,7 +295,7 @@ export default function SuperAdminAdminsPage() {
                           <div className="flex items-center space-x-2 text-sm text-gray-600 mb-2">
                             <Mail size={14} />
                             <span>{admin.email}</span>
-                            <span className="ml-2 px-2 py-0.5 bg-primary/10 text-primary font-bold rounded text-[10px]">{userNumber}</span>
+                            <span className="ms-2 px-2 py-0.5 bg-primary/10 text-primary font-bold rounded text-[10px]">{userNumber}</span>
                           </div>
                         </div>
                       </div>
@@ -429,7 +429,7 @@ export default function SuperAdminAdminsPage() {
 
         <div className="p-8">
           {formError && (
-            <div className="bg-red-50 border-l-4 border-red-500 p-4 mb-6 rounded-r-lg flex items-center gap-3">
+            <div className="bg-red-50 border-is-4 border-ieed-500 p-4 mb-6 rounded-r-lg flex items-center gap-3">
               <AlertCircle className="text-red-500" size={20} />
               <div className="text-sm text-red-700 font-medium">{formError}</div>
             </div>
@@ -441,7 +441,7 @@ export default function SuperAdminAdminsPage() {
               <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">1. Identity & Credentials</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-sm font-semibold text-gray-700 ml-1">Full Name</label>
+                  <label className="text-sm font-semibold text-gray-700 ms-1">Full Name</label>
                   <input
                     type="text"
                     placeholder="e.g. Karwan Ahmed"
@@ -452,7 +452,7 @@ export default function SuperAdminAdminsPage() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-sm font-semibold text-gray-700 ml-1">Email Address</label>
+                  <label className="text-sm font-semibold text-gray-700 ms-1">Email Address</label>
                   <input
                     type="email"
                     placeholder="admin@example.com"
@@ -463,7 +463,7 @@ export default function SuperAdminAdminsPage() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-sm font-semibold text-gray-700 ml-1">System Password</label>
+                  <label className="text-sm font-semibold text-gray-700 ms-1">System Password</label>
                   <input
                     type="password"
                     placeholder="••••••••"
@@ -474,7 +474,7 @@ export default function SuperAdminAdminsPage() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-sm font-semibold text-gray-700 ml-1">Confirm Password</label>
+                  <label className="text-sm font-semibold text-gray-700 ms-1">Confirm Password</label>
                   <input
                     type="password"
                     placeholder="••••••••"
@@ -487,7 +487,7 @@ export default function SuperAdminAdminsPage() {
 
                 {/* Account Plan Selector */}
                 <div className="sm:col-span-2 space-y-2">
-                  <label className="text-sm font-semibold text-gray-700 ml-1">Account Plan</label>
+                  <label className="text-sm font-semibold text-gray-700 ms-1">Account Plan</label>
                   <div className="grid grid-cols-2 gap-4">
                     <div
                       onClick={() => setForm(f => ({ ...f, accountPlan: 'trial' }))}
@@ -523,7 +523,7 @@ export default function SuperAdminAdminsPage() {
               <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">2. Office Information (Kurdish Context)</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1 sm:col-span-2">
-                  <label className="text-sm font-semibold text-gray-700 ml-1 flex items-center gap-1">
+                  <label className="text-sm font-semibold text-gray-700 ms-1 flex items-center gap-1">
                     <Building size={14} className="text-gray-400" /> ناڤێ نڤیسینگەهێ (Office Name)
                   </label>
                   <input
@@ -535,7 +535,7 @@ export default function SuperAdminAdminsPage() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-sm font-semibold text-gray-700 ml-1 flex items-center gap-1">
+                  <label className="text-sm font-semibold text-gray-700 ms-1 flex items-center gap-1">
                     <Phone size={14} className="text-gray-400" /> تەلەفۆن 1
                   </label>
                   <input
@@ -547,7 +547,7 @@ export default function SuperAdminAdminsPage() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-sm font-semibold text-gray-700 ml-1 flex items-center gap-1">
+                  <label className="text-sm font-semibold text-gray-700 ms-1 flex items-center gap-1">
                     <Phone size={14} className="text-gray-400" /> تەلەفۆن 2
                   </label>
                   <input
@@ -559,7 +559,7 @@ export default function SuperAdminAdminsPage() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-sm font-semibold text-gray-700 ml-1 flex items-center gap-1">
+                  <label className="text-sm font-semibold text-gray-700 ms-1 flex items-center gap-1">
                     <User size={14} className="text-gray-400" /> رێڤەبەر / نوێنەر (Manager Name)
                   </label>
                   <input
@@ -571,7 +571,7 @@ export default function SuperAdminAdminsPage() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-sm font-semibold text-gray-700 ml-1 flex items-center gap-1">
+                  <label className="text-sm font-semibold text-gray-700 ms-1 flex items-center gap-1">
                     <MapPin size={14} className="text-gray-400" /> ناڤونیشان (Address)
                   </label>
                   <input
@@ -585,7 +585,7 @@ export default function SuperAdminAdminsPage() {
 
                 {/* Logo Upload handling for New Admin */}
                 <div className="sm:col-span-2 space-y-2 mt-2">
-                  <label className="text-sm font-semibold text-gray-700 ml-1">لۆگۆی نڤیسینگەهێ (Office Logo)</label>
+                  <label className="text-sm font-semibold text-gray-700 ms-1">لۆگۆی نڤیسینگەهێ (Office Logo)</label>
                   <div className="flex items-center gap-4 p-4 bg-gray-50 border border-dashed border-gray-300 rounded-2xl">
                     <div className="w-16 h-16 bg-white border border-gray-100 rounded-xl flex items-center justify-center overflow-hidden flex-shrink-0 relative group">
                       {logoPreview ? (
@@ -658,9 +658,9 @@ export default function SuperAdminAdminsPage() {
                             onChange={() => togglePermission('pages', page)}
                           />
                           <div className={`w-10 h-5 rounded-full transition-colors ${permissions.pages[page] ? 'bg-primary' : 'bg-gray-300'}`} />
-                          <div className={`absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${permissions.pages[page] ? 'translate-x-5' : 'translate-x-0'}`} />
+                          <div className={`absolute start-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${permissions.pages[page] ? 'translate-x-5' : 'translate-x-0'}`} />
                         </div>
-                        <span className="ml-3 text-sm font-medium text-gray-700 capitalize group-hover:text-primary transition-colors">{page}</span>
+                        <span className="ms-3 text-sm font-medium text-gray-700 capitalize group-hover:text-primary transition-colors">{page}</span>
                       </label>
                     ))}
                   </div>
@@ -683,9 +683,9 @@ export default function SuperAdminAdminsPage() {
                             onChange={() => togglePermission('actions', action)}
                           />
                           <div className={`w-10 h-5 rounded-full transition-colors ${permissions.actions[action] ? 'bg-emerald-500' : 'bg-gray-300'}`} />
-                          <div className={`absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${permissions.actions[action] ? 'translate-x-5' : 'translate-x-0'}`} />
+                          <div className={`absolute start-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${permissions.actions[action] ? 'translate-x-5' : 'translate-x-0'}`} />
                         </div>
-                        <span className="ml-3 text-sm font-medium text-gray-700 group-hover:text-emerald-600 transition-colors">
+                        <span className="ms-3 text-sm font-medium text-gray-700 group-hover:text-emerald-600 transition-colors">
                           {action.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
                         </span>
                       </label>
@@ -719,9 +719,9 @@ export default function SuperAdminAdminsPage() {
                                 onChange={() => togglePermission('systemLanguages', lang)}
                               />
                               <div className={`w-10 h-5 rounded-full transition-colors ${permissions.systemLanguages[lang] ? 'bg-purple-500' : 'bg-gray-300'}`} />
-                              <div className={`absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${permissions.systemLanguages[lang] ? 'translate-x-5' : 'translate-x-0'}`} />
+                              <div className={`absolute start-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${permissions.systemLanguages[lang] ? 'translate-x-5' : 'translate-x-0'}`} />
                             </div>
-                            <span className="ml-3 text-sm font-bold text-gray-600 group-hover:text-purple-700 capitalize">{lang}</span>
+                            <span className="ms-3 text-sm font-bold text-gray-600 group-hover:text-purple-700 capitalize">{lang}</span>
                           </label>
                         ))}
                       </div>
@@ -768,9 +768,9 @@ export default function SuperAdminAdminsPage() {
                                 onChange={() => togglePermission('contractLanguages', lang)}
                               />
                               <div className={`w-10 h-5 rounded-full transition-colors ${permissions.contractLanguages[lang] ? 'bg-emerald-500' : 'bg-gray-300'}`} />
-                              <div className={`absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${permissions.contractLanguages[lang] ? 'translate-x-5' : 'translate-x-0'}`} />
+                              <div className={`absolute start-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${permissions.contractLanguages[lang] ? 'translate-x-5' : 'translate-x-0'}`} />
                             </div>
-                            <span className="ml-3 text-sm font-bold text-gray-600 group-hover:text-emerald-700 capitalize">{lang}</span>
+                            <span className="ms-3 text-sm font-bold text-gray-600 group-hover:text-emerald-700 capitalize">{lang}</span>
                           </label>
                         ))}
                       </div>

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import 'leaflet/dist/leaflet.css'
 import { useAuthStore } from '../../lib/auth'
-import { usePropertyStore, useAdminStore, useBuildingStore } from '../../lib/data'
+import { usePropertyStore, useAdminStore, useBuildingStore, useContractStore } from '../../lib/data'
 import { useLanguageStore } from '../../lib/data'
 import {
   MapPin,
@@ -40,12 +40,14 @@ export default function DashboardPage() {
   const { fetchProperties, isLoading: isPropsLoading, properties: storeProperties, getProperties } = usePropertyStore()
   const { fetchAdmins, admins: storeAdmins, getAdmins } = useAdminStore()
   const { fetchBuildings, buildings: storeBuildings } = useBuildingStore()
+  const { fetchContracts, contracts: storeContracts, getTotalContractValue } = useContractStore()
   const { t } = useLanguageStore()
   const [stats, setStats] = useState({
     totalProperties: 0,
     forSale: 0,
     forRent: 0,
     totalValue: 0,
+    totalSales: 0,
     recentProperties: []
   })
   const [adminStats, setAdminStats] = useState({
@@ -65,11 +67,12 @@ export default function DashboardPage() {
     if (user) {
       fetchProperties()
       fetchBuildings()
+      fetchContracts()
       if (user.role === 'super_admin') {
         fetchAdmins()
       }
     }
-  }, [user, fetchProperties, fetchAdmins])
+  }, [user, fetchProperties, fetchAdmins, fetchContracts, fetchBuildings])
 
   useEffect(() => {
     if (!user) return
@@ -81,6 +84,7 @@ export default function DashboardPage() {
     const forSale = properties.filter(p => p.status === 'Sale')
     const forRent = properties.filter(p => p.status === 'Rent')
     const totalValue = forSale.reduce((sum, p) => sum + p.price, 0)
+    const totalSales = getTotalContractValue(user)
     const recentProperties = properties
       .sort((a, b) => new Date(b.dateAdded) - new Date(a.dateAdded))
       .slice(0, 5)
@@ -90,6 +94,7 @@ export default function DashboardPage() {
       forSale: forSale.length,
       forRent: forRent.length,
       totalValue,
+      totalSales,
       recentProperties
     })
 
@@ -125,7 +130,7 @@ export default function DashboardPage() {
                   {t('dashboard.welcomeBack')}
                 </h1>
               </div>
-              <p className="text-sm text-gray-500 mt-1 ml-12">
+              <p className="text-sm text-gray-500 mt-1 ms-12">
                 {user?.role === 'super_admin'
                   ? t('dashboard.manageOffice')
                   : t('dashboard.manageListings')
@@ -209,8 +214,8 @@ export default function DashboardPage() {
                   }`}>
                   <div>
                     <span className="font-semibold text-sm text-gray-800">{admin.name}</span>
-                    <span className="text-xs text-gray-500 ml-2">({admin.email})</span>
-                    <span className={`ml-2 text-xs font-bold px-2 py-0.5 rounded-full ${admin.account_plan === 'trial' ? 'bg-purple-100 text-purple-700' : 'bg-teal-100 text-teal-700'
+                    <span className="text-xs text-gray-500 ms-2">({admin.email})</span>
+                    <span className={`ms-2 text-xs font-bold px-2 py-0.5 rounded-full ${admin.account_plan === 'trial' ? 'bg-purple-100 text-purple-700' : 'bg-teal-100 text-teal-700'
                       }`}>
                       {admin.account_plan === 'trial' ? 'Trial' : 'Yearly'}
                     </span>
@@ -226,57 +231,70 @@ export default function DashboardPage() {
           </div>
         )}
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           {/* Total Properties */}
-          <div className="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-100 hover:shadow-xl hover:shadow-blue-500/5 transition-all duration-500 relative overflow-hidden group">
-            <div className="absolute -right-4 -top-4 opacity-[0.03] group-hover:scale-125 group-hover:rotate-12 transition-all duration-700">
-              <Building size={140} />
+          <div className="bg-white rounded-[2.5rem] p-8 shadow-xl shadow-black/5 border border-white hover:shadow-blue-500/10 transition-all duration-700 relative overflow-hidden group">
+            <div className="absolute -right-8 -top-8 text-blue-500/5 group-hover:scale-110 group-hover:rotate-12 transition-all duration-1000 transform-gpu select-none">
+              <Building size={200} />
             </div>
-            <div className="flex items-center gap-5 relative z-10">
-              <div className="w-16 h-16 flex items-center justify-center bg-gradient-to-br from-blue-500 to-blue-700 rounded-2xl shadow-lg shadow-blue-500/20 text-white transform group-hover:rotate-3 transition-transform duration-500">
-                <Building size={28} />
+            <div className="relative z-10">
+              <div className="w-16 h-16 flex items-center justify-center bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl shadow-lg shadow-blue-500/20 text-white mb-6 transform group-hover:-rotate-3 transition-transform duration-500">
+                <Building size={32} />
               </div>
-              <div>
-                <p className="text-xs font-bold text-gray-400 uppercase tracking-[0.15em]">{t('dashboard.totalProperties')}</p>
-                <div className="flex items-baseline gap-2 mt-1">
-                  <p className="text-4xl font-black text-gray-900 tracking-tight">{stats.totalProperties}</p>
-                </div>
+              <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-1">{t('dashboard.totalProperties')}</p>
+              <div className="flex items-baseline gap-2">
+                <span className="text-5xl font-black text-gray-900 tracking-tighter leading-none">{stats.totalProperties}</span>
               </div>
             </div>
           </div>
 
           {/* For Sale */}
-          <div className="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-100 hover:shadow-xl hover:shadow-emerald-500/5 transition-all duration-500 relative overflow-hidden group">
-            <div className="absolute -right-4 -top-4 opacity-[0.03] group-hover:scale-125 group-hover:rotate-12 transition-all duration-700">
-              <Home size={140} />
+          <div className="bg-white rounded-[2.5rem] p-8 shadow-xl shadow-black/5 border border-white hover:shadow-emerald-500/10 transition-all duration-700 relative overflow-hidden group">
+            <div className="absolute -right-8 -top-8 text-emerald-500/5 group-hover:scale-110 group-hover:rotate-12 transition-all duration-1000 transform-gpu select-none">
+              <Home size={200} />
             </div>
-            <div className="flex items-center gap-5 relative z-10">
-              <div className="w-16 h-16 flex items-center justify-center bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-2xl shadow-lg shadow-emerald-500/20 text-white transform group-hover:rotate-3 transition-transform duration-500">
-                <Home size={28} />
+            <div className="relative z-10">
+              <div className="w-16 h-16 flex items-center justify-center bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-2xl shadow-lg shadow-emerald-500/20 text-white mb-6 transform group-hover:-rotate-3 transition-transform duration-500">
+                <Home size={32} />
               </div>
-              <div>
-                <p className="text-xs font-bold text-gray-400 uppercase tracking-[0.15em]">{t('dashboard.forSaleLabel')}</p>
-                <div className="flex items-baseline gap-2 mt-1">
-                  <p className="text-4xl font-black text-gray-900 tracking-tight">{stats.forSale}</p>
-                </div>
+              <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-1">{t('dashboard.forSaleLabel')}</p>
+              <div className="flex items-baseline gap-2">
+                <span className="text-5xl font-black text-gray-900 tracking-tighter leading-none">{stats.forSale}</span>
               </div>
             </div>
           </div>
 
           {/* For Rent */}
-          <div className="bg-white rounded-[2rem] p-6 shadow-sm border border-gray-100 hover:shadow-xl hover:shadow-violet-500/5 transition-all duration-500 relative overflow-hidden group">
-            <div className="absolute -right-4 -top-4 opacity-[0.03] group-hover:scale-125 group-hover:rotate-12 transition-all duration-700">
-              <Calendar size={140} />
+          <div className="bg-white rounded-[2.5rem] p-8 shadow-xl shadow-black/5 border border-white hover:shadow-violet-500/10 transition-all duration-700 relative overflow-hidden group">
+            <div className="absolute -right-8 -top-8 text-violet-500/5 group-hover:scale-110 group-hover:rotate-12 transition-all duration-1000 transform-gpu select-none">
+              <Calendar size={200} />
             </div>
-            <div className="flex items-center gap-5 relative z-10">
-              <div className="w-16 h-16 flex items-center justify-center bg-gradient-to-br from-violet-500 to-purple-700 rounded-2xl shadow-lg shadow-violet-500/20 text-white transform group-hover:rotate-3 transition-transform duration-500">
-                <Calendar size={28} />
+            <div className="relative z-10">
+              <div className="w-16 h-16 flex items-center justify-center bg-gradient-to-br from-violet-500 to-purple-700 rounded-2xl shadow-lg shadow-violet-500/20 text-white mb-6 transform group-hover:-rotate-3 transition-transform duration-500">
+                <Calendar size={32} />
               </div>
-              <div>
-                <p className="text-xs font-bold text-gray-400 uppercase tracking-[0.15em]">{t('dashboard.forRentLabel')}</p>
-                <div className="flex items-baseline gap-2 mt-1">
-                  <p className="text-4xl font-black text-gray-900 tracking-tight">{stats.forRent}</p>
-                </div>
+              <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-1">{t('dashboard.forRentLabel')}</p>
+              <div className="flex items-baseline gap-2">
+                <span className="text-5xl font-black text-gray-900 tracking-tighter leading-none">{stats.forRent}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Total Sales Value */}
+          <div className="bg-white rounded-[2.5rem] p-8 shadow-xl shadow-black/5 border border-white hover:shadow-emerald-500/10 transition-all duration-700 relative overflow-hidden group col-span-1 md:col-span-3 lg:col-span-1">
+            <div className="absolute -right-8 -top-8 text-emerald-500/5 group-hover:scale-110 group-hover:rotate-12 transition-all duration-1000 transform-gpu select-none">
+              <DollarSign size={200} />
+            </div>
+            <div className="relative z-10">
+              <div className="w-16 h-16 flex items-center justify-center bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl shadow-lg shadow-emerald-500/20 text-white mb-6 transform group-hover:-rotate-3 transition-transform duration-500">
+                <DollarSign size={32} />
+              </div>
+              <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] mb-1">{t('clients.totalValue') || 'Total Sales'}</p>
+              <div className="flex items-baseline gap-1 overflow-hidden">
+                <span className="text-2xl font-black text-gray-400">$</span>
+                <span className="text-4xl sm:text-5xl font-black text-gray-900 tracking-tighter leading-none truncate hover:overflow-visible transition-all">
+                  {new Intl.NumberFormat('en-US').format(stats.totalSales)}
+                </span>
               </div>
             </div>
           </div>

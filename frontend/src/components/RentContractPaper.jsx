@@ -21,7 +21,7 @@ export default function RentContractPaperComponent({ contract, contractLang, tFo
                         </div>
                         <div className="mx-8 flex flex-col items-center flex-shrink-0">
                             {contract.companyLogo ? (
-                                <img src={contract.companyLogo} alt="Company Logo" className="w-24 h-24 object-contain" />
+                                <img src={contract.companyLogo} alt="Company Logo" crossOrigin="anonymous" className="w-24 h-24 object-contain" />
                             ) : (
                                 <div className="w-24 h-24 border-2 border-black rounded flex items-center justify-center">
                                     <span className="text-[9.5pt] font-bold opacity-30">LOGO</span>
@@ -44,11 +44,19 @@ export default function RentContractPaperComponent({ contract, contractLang, tFo
                 <div className="flex justify-between items-center text-sm font-medium mt-2">
                     <div className="flex items-center gap-1">
                         <span>{tForLang(contractLang, 'contracts.template.date')}</span>
-                        <span className="border-b border-gray-400 px-1 min-w-[15pt] text-center text-blue-900 font-bold">{contract.contractDate ? new Date(contract.contractDate).getDate() : '....'}</span>
-                        <span>/</span>
-                        <span className="border-b border-gray-400 px-1 min-w-[15pt] text-center text-blue-900 font-bold">{contract.contractDate ? new Date(contract.contractDate).getMonth() + 1 : '....'}</span>
-                        <span>/</span>
-                        <span className="text-blue-900 font-bold">{contract.contractDate ? new Date(contract.contractDate).getFullYear() : '....'}</span>
+                        {(() => {
+                            const d = contract.contractDate ? new Date(contract.contractDate) : null;
+                            const isValid = d && !isNaN(d.getTime());
+                            return (
+                                <>
+                                    <span className="border-b border-gray-400 px-1 min-w-[15pt] text-center text-blue-900 font-bold">{isValid ? d.getDate() : '....'}</span>
+                                    <span>/</span>
+                                    <span className="border-b border-gray-400 px-1 min-w-[15pt] text-center text-blue-900 font-bold">{isValid ? d.getMonth() + 1 : '....'}</span>
+                                    <span>/</span>
+                                    <span className="text-blue-900 font-bold">{isValid ? d.getFullYear() : '....'}</span>
+                                </>
+                            );
+                        })()}
                     </div>
                     <div className="flex gap-3 text-xs">
                         {['cash', 'bank', 'check'].map(m => (

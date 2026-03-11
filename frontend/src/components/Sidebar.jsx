@@ -24,8 +24,9 @@ const Sidebar = () => {
   const router = useRouter()
   const pathname = usePathname()
   const { user, canSee, logout } = useAuthStore()
-  const { t } = useLanguageStore()
+  const { t, dir } = useLanguageStore()
   const [isMobileOpen, setIsMobileOpen] = useState(false)
+  const isRtl = dir === 'rtl'
 
   const navigation = [
     { name: t('navigation.dashboard') || 'Dashboard', id: 'dashboard', icon: LayoutDashboard, href: '/dashboard' },
@@ -42,7 +43,7 @@ const Sidebar = () => {
     if (user?.role === 'super_admin') return true
 
     // Admin management is handled specially
-    if (item.id === 'admin-management') return false // only super admin
+    if (item.id === 'admin-management') return false
 
     // Settings available to all logged in admins
     if (item.id === 'settings') return true
@@ -59,10 +60,10 @@ const Sidebar = () => {
   return (
     <>
       {/* Mobile menu button */}
-      <div className="md:hidden fixed top-4 left-4 z-50">
+      <div className={`md:hidden fixed top-4 ${isRtl ? 'right-4' : 'left-4'} z-50`}>
         <button
           onClick={() => setIsMobileOpen(!isMobileOpen)}
-          className="p-2 rounded-xl bg-primary text-white shadow-lg"
+          className="p-2 rounded-xl bg-primary text-white shadow-lg focus:ring-2 focus:ring-primary/20 transition-all outline-none"
         >
           {isMobileOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
@@ -71,25 +72,27 @@ const Sidebar = () => {
       {/* Overlay for mobile */}
       {isMobileOpen && (
         <div
-          className="fixed inset-0 bg-black bg-opacity-50 z-30 md:hidden"
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 md:hidden animate-in fade-in duration-300"
           onClick={() => setIsMobileOpen(false)}
         />
       )}
 
       {/* Sidebar */}
-      <div className={`
-        fixed md:relative inset-y-0 left-0 z-40 w-64 bg-primary transform transition-transform duration-300 ease-in-out
-        ${isMobileOpen ? 'translate-x-0' : '-translate-x-full'}
-        md:translate-x-0 md:block
+      <div
+        dir={dir}
+        className={`
+        fixed md:relative inset-y-0 ${isRtl ? 'right-0' : 'left-0'} z-40 w-64 bg-primary transform transition-transform duration-300 ease-in-out shadow-2xl md:shadow-none
+        ${isMobileOpen ? 'translate-x-0' : (isRtl ? 'translate-x-full' : '-translate-x-full')}
+        md:translate-x-0 md:block ${isRtl ? 'border-l' : 'border-r'} border-primary-700
       `}>
         <div className="flex flex-col h-full">
           {/* Logo */}
           <div className="flex items-center justify-center h-20 px-6 border-b border-primary-700">
-            <div className="flex items-center space-x-3">
-              <div className="p-2 bg-accent rounded-xl">
+            <div className="flex items-center gap-3" dir={dir}>
+              <div className="p-2 bg-accent rounded-xl shadow-lg shadow-accent/20">
                 <Building size={24} className="text-white" />
               </div>
-              <span className="text-xl font-bold text-white">
+              <span className="text-xl font-black text-white tracking-tight">
                 {t('sidebar.logo')}
               </span>
             </div>
@@ -106,15 +109,15 @@ const Sidebar = () => {
                   key={item.id}
                   onClick={() => handleNavigation(item.href)}
                   className={`
-                    w-full flex items-center px-4 py-3 text-sm font-medium rounded-2xl transition-all duration-200
+                    w-full flex items-center px-4 py-3.5 text-sm font-bold rounded-2xl transition-all duration-300
                     ${isActive
-                      ? 'bg-white text-primary shadow-lg transform scale-105'
-                      : 'text-white hover:bg-primary-700 hover:text-white'
+                      ? 'bg-white text-primary shadow-xl shadow-black/10 transform scale-[1.02]'
+                      : 'text-white/80 hover:bg-primary-700 hover:text-white hover:ps-6'
                     }
                   `}
                 >
-                  <Icon size={20} className="mr-3" />
-                  {item.name}
+                  <Icon size={20} className="me-3" />
+                  <span className="tracking-tight">{item.name}</span>
                 </button>
               )
             })}
@@ -122,22 +125,22 @@ const Sidebar = () => {
 
           {/* Office & User info */}
           <div className="p-6 border-t border-primary-700 bg-primary-900/30">
-            <div className="flex items-center space-x-4">
-              <div className="w-12 h-12 rounded-xl bg-white p-1 shadow-inner overflow-hidden flex items-center justify-center">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-full bg-white p-0 shadow-inner border-2 border-primary-50 overflow-hidden flex items-center justify-center">
                 {user?.office_logo ? (
-                  <img src={user.office_logo} alt="Office Logo" className="w-full h-full object-contain" />
+                  <img src={user.office_logo} alt="Office Logo" className="w-full h-full object-cover" />
                 ) : (
                   <Building size={24} className="text-primary-500" />
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-black text-white truncate">
+                <p className="text-sm font-black text-white truncate text-start">
                   {user?.manager_name || 'Office Manager'}
                 </p>
                 <div className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-400"></div>
-                  <p className="text-[10px] font-bold text-primary-200 uppercase tracking-widest leading-none">
-                    {user?.role?.replace('_', ' ') || 'Admin'}
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></div>
+                  <p className="text-[10px] font-black text-primary-200 uppercase tracking-widest leading-none">
+                    {user?.role?.split('_').join(' ') || 'Admin'}
                   </p>
                 </div>
               </div>

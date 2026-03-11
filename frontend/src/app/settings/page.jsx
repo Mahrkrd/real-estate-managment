@@ -108,13 +108,13 @@ export default function SettingsPage() {
             <div className="relative mb-12 rounded-[2.5rem] overflow-hidden bg-primary-900 shadow-2xl shadow-primary-900/20">
                 <div className="absolute inset-0 bg-gradient-to-br from-primary-800 via-primary-900 to-black opacity-90"></div>
                 <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
-                
+
                 <div className="relative z-10 px-10 py-16 flex flex-col md:flex-row items-center gap-10">
                     {/* Logo Section */}
                     <div className="relative group">
-                        <div className="w-40 h-40 rounded-3xl bg-white p-2 shadow-2xl shadow-black/50 overflow-hidden flex items-center justify-center transform group-hover:scale-105 transition-transform duration-500 border-4 border-white/10">
+                        <div className="w-40 h-40 rounded-full bg-white p-0 shadow-2xl shadow-black/50 overflow-hidden flex items-center justify-center transform group-hover:scale-105 transition-transform duration-500 border-4 border-white/10">
                             {logoPreview ? (
-                                <img src={logoPreview} alt="Logo" className="w-full h-full object-contain" />
+                                <img src={logoPreview} alt="Logo" className="w-full h-full object-cover" />
                             ) : (
                                 <Building size={64} className="text-primary-100" />
                             )}
@@ -143,7 +143,7 @@ export default function SettingsPage() {
 
                     <div className="flex gap-4">
                         {!isEditing ? (
-                            <button 
+                            <button
                                 onClick={() => setIsEditing(true)}
                                 className="flex items-center gap-3 px-8 py-4 bg-white/10 hover:bg-white text-white hover:text-primary-900 backdrop-blur-md rounded-[1.25rem] font-bold transition-all border border-white/20 hover:border-white shadow-xl"
                             >
@@ -152,13 +152,13 @@ export default function SettingsPage() {
                             </button>
                         ) : (
                             <div className="flex gap-3">
-                                <button 
+                                <button
                                     onClick={() => setIsEditing(false)}
                                     className="px-6 py-4 bg-white/10 text-white rounded-[1.25rem] font-bold hover:bg-white/20 transition-all border border-white/10"
                                 >
                                     Cancel
                                 </button>
-                                <button 
+                                <button
                                     onClick={handleSubmit}
                                     disabled={isLoading}
                                     className="flex items-center gap-3 px-8 py-4 bg-accent text-white rounded-[1.25rem] font-bold hover:bg-accent-600 transition-all shadow-xl disabled:opacity-50"
@@ -173,9 +173,8 @@ export default function SettingsPage() {
             </div>
 
             {message.text && (
-                <div className={`mb-8 p-6 rounded-3xl flex items-center gap-4 animate-in slide-in-from-top-4 ${
-                    message.type === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-red-50 text-red-700 border border-red-100'
-                }`}>
+                <div className={`mb-8 p-6 rounded-3xl flex items-center gap-4 animate-in slide-in-from-top-4 ${message.type === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-red-50 text-red-700 border border-red-100'
+                    }`}>
                     <div className={`w-10 h-10 rounded-2xl flex items-center justify-center ${message.type === 'success' ? 'bg-emerald-500' : 'bg-red-500'} text-white shadow-lg`}>
                         {message.type === 'success' ? <CheckCircle2 size={24} /> : <X size={24} />}
                     </div>
@@ -332,7 +331,7 @@ export default function SettingsPage() {
                     <h3 className="text-2xl font-black text-gray-900 mb-1">System Access</h3>
                     <p className="text-gray-500 font-bold text-lg">Safe sign out from your office account</p>
                 </div>
-                <button 
+                <button
                     onClick={() => logout()}
                     className="relative z-10 flex items-center gap-4 px-12 py-5 bg-red-500 text-white font-black rounded-3xl hover:bg-red-600 hover:shadow-2xl hover:shadow-red-500/40 hover:-translate-y-1 transition-all group"
                 >
