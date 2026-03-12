@@ -155,6 +155,14 @@ const normalizeProperty = (item) => {
       image: (item.parent_listing.images && item.parent_listing.images.length > 0) ? item.parent_listing.images[0] : (item.parent_listing.image || null),
     } : null,
   }
+
+  // Auto-sync sold properties state if history exists
+  if (normalized.listingStatus === 'archived' && normalized.salesHistory.length > 0) {
+     const lastSale = normalized.salesHistory[normalized.salesHistory.length - 1];
+     // We can't use set() here directly as this is a helper, 
+     // but the caller functions handle updating the state arrays.
+  }
+
   return normalized
 }
 
@@ -213,11 +221,25 @@ export const usePropertyStore = create((set, get) => ({
     try {
       const body = await apiClient.get('/listings', { params });
       const normalizedData = (body.data || []).map(normalizeProperty);
-      set({ 
+      
+      // Sync soldProperties from sales history
+      const soldInfo = normalizedData
+        .filter(p => (p.listingStatus === 'archived' || p.listingStatus === 'rented') && p.salesHistory.length > 0)
+        .map(p => {
+          const s = p.salesHistory[p.salesHistory.length - 1];
+          return {
+            propertyId: p.id,
+            lastPrice: parseFloat(s.sold_price || p.price),
+            soldDate: s.sold_date || p.updatedAt || p.dateAdded
+          };
+        });
+
+      set(state => ({ 
         properties: normalizedData, 
+        soldProperties: [...state.soldProperties, ...soldInfo].filter((v, i, a) => a.findLastIndex(t => t.propertyId === v.propertyId) === i),
         totalProperties: body.total || normalizedData.length,
         isLoading: false 
-      });
+      }));
       return {
         data: normalizedData,
         total: body.total || normalizedData.length,
@@ -242,11 +264,24 @@ export const usePropertyStore = create((set, get) => ({
       const body = await apiClient.get('/listings', { params: updatedParams });
       const normalizedData = (body.data || []).map(normalizeProperty);
       
-      set({ 
+      // Sync soldProperties from sales history
+      const soldInfo = normalizedData
+        .filter(p => (p.listingStatus === 'archived' || p.listingStatus === 'rented') && p.salesHistory.length > 0)
+        .map(p => {
+          const s = p.salesHistory[p.salesHistory.length - 1];
+          return {
+            propertyId: p.id,
+            lastPrice: parseFloat(s.sold_price || p.price),
+            soldDate: s.sold_date || p.updatedAt || p.dateAdded
+          };
+        });
+
+      set(state => ({ 
         archivedProperties: normalizedData, 
+        soldProperties: [...state.soldProperties, ...soldInfo].filter((v, i, a) => a.findLastIndex(t => t.propertyId === v.propertyId) === i),
         totalArchived: body.total || normalizedData.length,
         isLoading: false 
-      });
+      }));
       
       return {
         data: normalizedData,

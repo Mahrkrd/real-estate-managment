@@ -23,7 +23,9 @@ import {
   Users,
   AlertTriangle,
   TrendingUp,
-  Calendar
+  Calendar,
+  Activity,
+  CheckCircle
 } from 'lucide-react'
 
 // Dynamically import react-leaflet components for client-only rendering

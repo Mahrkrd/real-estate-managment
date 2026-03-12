@@ -46,15 +46,17 @@ export default function SoldPage() {
 
   useEffect(() => {
     if (user) {
-      // Always fetch fresh data from database
-      fetchProperties().then(() => {
-        const allProperties = getProperties(user)
-        const soldList = allProperties.filter(property => isSold(property.id))
-        setSoldProperties(soldList)
-        setFilteredProperties(soldList)
+      // Fetch archived properties (which contains sold items)
+      usePropertyStore.getState().fetchArchivedProperties({ 
+        listing_status: 'archived',
+        per_page: 1000 
+      }).then((result) => {
+        const archived = result.data || []
+        setSoldProperties(archived)
+        setFilteredProperties(archived)
       })
     }
-  }, [user, fetchProperties, getProperties, isSold])
+  }, [user])
 
   // Search filter for sold properties
   useEffect(() => {

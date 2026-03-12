@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
 import { useContractStore, useClientStore, useLanguageStore, usePropertyStore } from '../../lib/data'
 import {
@@ -30,19 +30,21 @@ import {
     ArrowLeft,
     Receipt,
     Save,
-    Globe
+    Globe,
+    Trash2
 } from 'lucide-react'
-import { Trash2 } from 'lucide-react'
-import { useSearchParams } from 'next/navigation'
 import FinancialReceiptA5 from '../../components/FinancialReceiptA5'
 import Pagination from '../../components/Pagination'
 
 export default function ContractsArchivePage() {
     const router = useRouter()
+    const qsParams = useSearchParams()
     const { user, can, canUseContractLanguage } = useAuthStore()
     const { t, language, tForLang } = useLanguageStore()
     const [contractLang, setContractLang] = useState(language || 'en')
+    const [selectedContract, setSelectedContract] = useState(null)
     const [showContractPreview, setShowContractPreview] = useState(null)
+    const [highlightedContractId, setHighlightedContractId] = useState(null)
     const [previewTab, setPreviewTab] = useState('land')
     const [searchQuery, setSearchQuery] = useState('')
     const [dateFilter, setDateFilter] = useState('')
@@ -54,14 +56,18 @@ export default function ContractsArchivePage() {
     const [currentPage, setCurrentPage] = useState(1)
     const itemsPerPage = 15
 
-    const { 
-        contracts, 
+    const highlightedCardRef = useRef(null)
+    const contractPreviewRef = useRef(null)
+
+    const {
+        contracts,
         totalItems,
         isLoading,
-        fetchContracts, 
-        deleteContract, 
-        updateContract, 
-        copyContractGroup 
+        fetchContracts,
+        deleteContract,
+        updateContract,
+        copyContractGroup,
+        getContractById
     } = useContractStore()
 
     const fetchContractData = async () => {
@@ -101,6 +107,7 @@ export default function ContractsArchivePage() {
     const [financeModalContract, setFinanceModalContract] = useState(null)
     const [financialData, setFinancialData] = useState({})
     const [isSavingFinance, setIsSavingFinance] = useState(false)
+    const [showPermanentDeleteConfirm, setShowPermanentDeleteConfirm] = useState(null)
 
     // Helper to inject office branding from user profile if missing in contract
     const getBrandedData = (data) => {
@@ -683,7 +690,7 @@ export default function ContractsArchivePage() {
                             {isLoading ? t('actions.loading') : t('clients.noContracts')}
                         </h3>
                         <p className="text-gray-500 text-sm mb-4">
-                            {isLoading 
+                            {isLoading
                                 ? 'Fetching data...'
                                 : (searchQuery || dateFilter
                                     ? t('actions.noResults')
@@ -813,7 +820,7 @@ export default function ContractsArchivePage() {
                                                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-100 text-blue-800 rounded-lg text-xs font-bold w-fit border border-blue-200">
                                                                 <span>🏠</span> {t('clients.rentLabel')}
                                                             </span>
-                                                        ) : contract.financeContract || contract.type === 'financial_receipt' ? (
+                                                        ) : (contract.financeContract || contract.type === 'financial_receipt') && contract.type !== 'rent' ? (
                                                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg text-xs font-bold w-fit border border-emerald-200">
                                                                 <span>✅</span> {t('contracts.completed')}
                                                             </span>

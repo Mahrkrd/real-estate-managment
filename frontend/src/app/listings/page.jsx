@@ -95,9 +95,12 @@ export default function ListingsPage() {
     try {
       const result = await usePropertyStore.getState().fetchPaginatedProperties(params)
       setTotalItems(result.total)
-      // Extra safety: Filter out any items that might have a parent on the frontend too
-      const rootOnly = (result.data || []).filter(p => !p.parent_listing_id && !p.parentListing)
-      setFilteredProperties(rootOnly)
+      // Extra safety: Filter out any items that might have a parent on the frontend,
+      // UNLESS we are specifically searching for something.
+      const visibleItems = searchTerm 
+        ? (result.data || []) 
+        : (result.data || []).filter(p => !p.parent_listing_id && !p.parentListing)
+      setFilteredProperties(visibleItems)
     } catch (error) {
       console.error('Failed to fetch properties:', error)
     }

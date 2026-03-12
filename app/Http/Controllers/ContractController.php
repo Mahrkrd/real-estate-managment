@@ -21,8 +21,8 @@ class ContractController extends Controller
         $user  = $request->user();
         $query = Contract::with('admin', 'client', 'listing', 'landContract', 'financeContract', 'rentContract');
 
-        // Regular admins only see their own contracts
-        if ($user && $user->role !== 'super_admin') {
+        // Regular admins only see their own contracts, unless searching
+        if ($user && $user->role !== 'super_admin' && !$request->filled('search')) {
             $query->where('admin_id', $user->id);
         }
 

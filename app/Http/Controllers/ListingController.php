@@ -38,29 +38,25 @@ class ListingController extends Controller
         } else {
             // Handle global listings (Main page or Archive page)
             $listingStatus = $request->input('listing_status');
+            $isSearching = $request->filled('search');
 
-            if ($listingStatus === 'available' || $request->boolean('root_only') || !$request->filled('listing_status')) {
-                // RULE: Apartments MUST NOT appear in the main listings page as independent items.
+            if (!$isSearching && ($listingStatus === 'available' || $request->boolean('root_only') || !$request->filled('listing_status'))) {
+                // RULE: Apartments MUST NOT appear in the main listings page as independent items by default.
                 // This ensures that when a listing is restored (becomes available), it stays within its building dashboard.
                 $query->whereNull('parent_listing_id')->whereNull('building_id');
                 
                 if (!$request->filled('listing_status')) {
                     $query->whereNotIn('listing_status', ['archived', 'rented']);
                 }
-            } else {
-                // For the Archive page (listing_status=archived or rented), 
-                // we allow apartments to be returned so the frontend can group them by building.
-                // But we still hide them if no status is provided at all? No, that's covered above.
             }
         }
 
         $query->orderByDesc('id');
 
-        // Regular admins only see their own listings
-        // Use a more robust check: skip admin_id filter if we are specifically looking for children
-        // of a building or parent listing, as we already have the specific IDs.
+        // Regular admins only see their own listings, UNLESS they are specifically searching
+        // for something (to prevent double-entries) or looking for children of a known building.
         if ($user && $user->role !== 'super_admin') {
-            if (!$request->has('parent_listing_id') && !$request->has('building_id')) {
+            if (!$isSearching && !$request->has('parent_listing_id') && !$request->has('building_id')) {
                 $query->where('admin_id', $user->id);
             }
         }
