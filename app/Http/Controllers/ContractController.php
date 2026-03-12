@@ -19,24 +19,72 @@ class ContractController extends Controller
     {
         \Illuminate\Support\Facades\DB::statement('SET SESSION sort_buffer_size = 67108864');
         $user  = $request->user();
-        $query = Contract::with('admin', 'client', 'listing', 'landContract', 'financeContract', 'rentContract')->orderByDesc('id');
+        $query = Contract::with('admin', 'client', 'listing', 'landContract', 'financeContract', 'rentContract');
 
         // Regular admins only see their own contracts
         if ($user && $user->role !== 'super_admin') {
             $query->where('admin_id', $user->id);
         }
 
-        $perPage = min((int) $request->get('per_page', 100), 500);
-        $page    = max(1, (int) $request->get('page', 1));
-        $total   = $query->count();
-        $items   = (clone $query)->skip(($page - 1) * $perPage)->take($perPage)->get();
+        // Filtering
+        if ($request->filled('search')) {
+            $search = $request->get('search');
+            $query->where(function($q) use ($search) {
+                $q->where('contract_number', 'LIKE', "%{$search}%")
+                  ->orWhere('seller_name', 'LIKE', "%{$search}%")
+                  ->orWhere('seller_phone', 'LIKE', "%{$search}%")
+                  ->orWhere('buyer_name', 'LIKE', "%{$search}%")
+                  ->orWhere('buyer_phone', 'LIKE', "%{$search}%")
+                  ->orWhereHas('listing', function($lq) use ($search) {
+                      $lq->where('title', 'LIKE', "%{$search}%")
+                         ->orWhere('type', 'LIKE', "%{$search}%");
+                  });
+            });
+        }
+
+        if ($request->filled('date')) {
+            $query->whereDate('contract_date', $request->get('date'));
+        }
+
+        if ($request->filled('type')) {
+            $type = $request->get('type');
+            if ($type === 'rent') {
+                $query->where('contract_type', 'rent');
+            } elseif ($type === 'sold') {
+                $query->where('contract_type', '!=', 'rent');
+            }
+        }
+
+        // Default to hiding cancelled contracts unless requested
+        if (!$request->boolean('include_cancelled', false)) {
+            $query->where('status', '!=', 'cancelled');
+        }
+
+        // Sorting
+        $sortBy    = $request->get('sort_by', 'id');
+        $sortOrder = $request->get('sort_order', 'desc');
+        
+        // Map frontend sort keys to database columns
+        $sortMap = [
+            'date'   => 'contract_date',
+            'seller' => 'seller_name',
+            'id'     => 'id'
+        ];
+        
+        $dbSortBy = $sortMap[$sortBy] ?? 'id';
+        $query->orderBy($dbSortBy, $sortOrder === 'asc' ? 'asc' : 'desc');
+
+        $perPage = min((int) $request->get('per_page', 15), 500);
+        
+        // Use Laravel's built-in paginate which handles meta data automatically
+        $paginated = $query->paginate($perPage);
 
         return response()->json([
-            'data'         => $items,
-            'total'        => $total,
-            'per_page'     => $perPage,
-            'current_page' => $page,
-            'last_page'    => (int) ceil($total / max(1, $perPage)),
+            'data'         => $paginated->items(),
+            'total'        => $paginated->total(),
+            'per_page'     => $paginated->perPage(),
+            'current_page' => $paginated->currentPage(),
+            'last_page'    => $paginated->lastPage(),
         ]);
     }
 

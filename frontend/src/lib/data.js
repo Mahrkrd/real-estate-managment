@@ -161,6 +161,8 @@ const normalizeProperty = (item) => {
 export const usePropertyStore = create((set, get) => ({
   properties: [],
   archivedProperties: [],
+  totalProperties: 0,
+  totalArchived: 0,
   isLoading: false,
   error: null,
   selectedProperty: null,
@@ -206,35 +208,55 @@ export const usePropertyStore = create((set, get) => ({
     }
   },
 
-  fetchArchivedProperties: async (params = {}) => {
-    // Fetches only archived and rented listings for the archive page.
-    // We make two separate calls and merge them.
-    set({ isLoading: true });
-    try {
-      const [archivedItems, rentedItems] = await Promise.all([
-        get()._fetchAllPages('/listings', { ...params, listing_status: 'archived' }),
-        get()._fetchAllPages('/listings', { ...params, listing_status: 'rented' }),
-      ]);
-      const allArchived = [...archivedItems, ...rentedItems];
-      const normalizedData = allArchived.map(normalizeProperty);
-      // Store archived separately so it doesn't pollute the main properties list
-      set({ archivedProperties: normalizedData, isLoading: false });
-      // Return sorted by date added (newest first)
-      return normalizedData.sort((a, b) => new Date(b.dateAdded || b.createdAt) - new Date(a.dateAdded || a.createdAt));
-    } catch (error) {
-      set({ error: error.message, isLoading: false });
-      return [];
-    }
-  },
-
   fetchProperties: async (params = {}) => {
     set({ isLoading: true });
     try {
-      const rawItems = await get()._fetchAllPages('/listings', params);
-      const normalizedData = rawItems.map(normalizeProperty);
-      set({ properties: normalizedData, isLoading: false });
+      const body = await apiClient.get('/listings', { params });
+      const normalizedData = (body.data || []).map(normalizeProperty);
+      set({ 
+        properties: normalizedData, 
+        totalProperties: body.total || normalizedData.length,
+        isLoading: false 
+      });
+      return {
+        data: normalizedData,
+        total: body.total || normalizedData.length,
+        currentPage: body.current_page || 1,
+        lastPage: body.last_page || 1
+      };
     } catch (error) {
       set({ error: error.message, isLoading: false });
+      throw error;
+    }
+  },
+
+  fetchArchivedProperties: async (params = {}) => {
+    set({ isLoading: true });
+    try {
+      // Use consolidated listing_status call
+      const updatedParams = { 
+        ...params, 
+        listing_status: 'archived,rented' 
+      };
+      
+      const body = await apiClient.get('/listings', { params: updatedParams });
+      const normalizedData = (body.data || []).map(normalizeProperty);
+      
+      set({ 
+        archivedProperties: normalizedData, 
+        totalArchived: body.total || normalizedData.length,
+        isLoading: false 
+      });
+      
+      return {
+        data: normalizedData,
+        total: body.total || 0,
+        currentPage: body.current_page || 1,
+        lastPage: body.last_page || 1
+      };
+    } catch (error) {
+      set({ error: error.message, isLoading: false });
+      return { data: [], total: 0 };
     }
   },
 
@@ -599,80 +621,91 @@ export const usePropertyStore = create((set, get) => ({
 
 export const useContractStore = create((set, get) => ({
   contracts: [],
+  totalItems: 0,
+  lastPage: 1,
+  currentPage: 1,
   isLoading: false,
   error: null,
 
   fetchContracts: async (params = {}) => {
     set({ isLoading: true });
     try {
-      let page = 1, allItems = [], lastPage = 1
-      do {
-        const response = await apiClient.get('/contracts', { params: { ...params, page, per_page: 500 } })
-        const body = response.data !== undefined ? response : { data: response }
-        const pageItems = Array.isArray(body.data) ? body.data : (Array.isArray(response) ? response : [])
-        allItems = [...allItems, ...pageItems]
-        lastPage = body.last_page || 1
-        page++
-      } while (page <= lastPage && page <= 100) // safety cap at 100 pages
-      const normalizedData = allItems.map(c => ({
-        ...c,
-        // Always expose both camelCase and snake_case client_id for filtering
-        clientId: c.client_id || c.clientId,
-        createdBy: c.admin_id,
-        createdByName: c.admin ? c.admin.name : (c.created_by_name || 'Admin'),
-        contractNumber: c.contract_number,
-        sellerName: c.seller_name,
-        sellerPhone: c.seller_phone,
-        buyerName: c.buyer_name,
-        buyerPhone: c.buyer_phone,
-        salePrice: c.sale_price,
-        contractDate: c.contract_date,
-        type: c.contract_type || c.type,
-        dateAdded: c.contract_date ? c.contract_date.split('T')[0] : null,
-        financeContract: c.finance_contract || c.financeContract ? {
-          ...(c.finance_contract || c.financeContract),
-          ...((c.finance_contract || c.financeContract)?.receipt_data || {})
-        } : null,
-        landContract: c.land_contract || c.landContract || null,
-        ...((c.land_contract || c.landContract)?.contract_data || {}),
-        rentContract: c.rent_contract || c.rentContract || null,
-        ...((c.rent_contract || c.rentContract)?.contract_data || {}),
-      }))
-      set({ contracts: normalizedData, isLoading: false });
+      const isPaginated = params.page !== undefined;
+      let normalizedData = [];
+      let total = 0;
+      let last = 1;
+
+      if (isPaginated) {
+        // Fetch single page
+        const response = await apiClient.get('/contracts', { params });
+        const body = response.data !== undefined ? response : { data: response };
+        const items = Array.isArray(body.data) ? body.data : (Array.isArray(response) ? response : []);
+        normalizedData = items.map(c => get()._normalizeContract(c));
+        total = body.total || normalizedData.length;
+        last = body.last_page || 1;
+        set({ 
+          contracts: normalizedData, 
+          totalItems: total, 
+          lastPage: last,
+          currentPage: body.current_page || params.page,
+          isLoading: false 
+        });
+      } else {
+        // Fetch all pages (Legacy/All-mode)
+        let page = 1, allItems = [], lastPage = 1;
+        do {
+          const response = await apiClient.get('/contracts', { params: { ...params, page, per_page: 500 } });
+          const body = response.data !== undefined ? response : { data: response };
+          const pageItems = Array.isArray(body.data) ? body.data : (Array.isArray(response) ? response : []);
+          allItems = [...allItems, ...pageItems];
+          lastPage = body.last_page || 1;
+          page++;
+        } while (page <= lastPage && page <= 50); // safety cap
+        normalizedData = allItems.map(c => get()._normalizeContract(c));
+        set({ 
+          contracts: normalizedData, 
+          totalItems: normalizedData.length,
+          lastPage: 1,
+          isLoading: false 
+        });
+      }
+      return normalizedData;
     } catch (error) {
       set({ error: error.message, isLoading: false });
+      return [];
     }
   },
+
+  _normalizeContract: (c) => ({
+    ...c,
+    clientId: c.client_id || c.clientId,
+    createdBy: c.admin_id,
+    createdByName: c.admin ? c.admin.name : (c.created_by_name || 'Admin'),
+    contractNumber: c.contract_number,
+    sellerName: c.seller_name,
+    sellerPhone: c.seller_phone,
+    buyerName: c.buyer_name,
+    buyerPhone: c.buyer_phone,
+    salePrice: c.sale_price,
+    contractDate: c.contract_date,
+    type: c.contract_type || c.type,
+    dateAdded: c.contract_date ? c.contract_date.split('T')[0] : null,
+    financeContract: c.finance_contract || c.financeContract ? {
+      ...(c.finance_contract || c.financeContract),
+      ...((c.finance_contract || c.financeContract)?.receipt_data || {})
+    } : null,
+    landContract: c.land_contract || c.landContract || null,
+    ...((c.land_contract || c.landContract)?.contract_data || {}),
+    rentContract: c.rent_contract || c.rentContract || null,
+    ...((c.rent_contract || c.rentContract)?.contract_data || {}),
+  }),
 
   addContract: async (contractData) => {
     set({ isLoading: true });
     try {
       const response = await apiClient.post('/contracts', contractData);
       // Normalize the response the same way fetchContracts does
-      const normalized = {
-        ...response,
-        // Always expose both camelCase and snake_case client_id for filtering
-        clientId: response.client_id || response.clientId,
-        createdBy: response.admin_id,
-        createdByName: response.admin ? response.admin.name : 'Admin',
-        contractNumber: response.contract_number,
-        sellerName: response.seller_name,
-        sellerPhone: response.seller_phone,
-        buyerName: response.buyer_name,
-        buyerPhone: response.buyer_phone,
-        salePrice: response.sale_price,
-        contractDate: response.contract_date,
-        type: response.contract_type || response.type,
-        dateAdded: response.contract_date ? response.contract_date.split('T')[0] : null,
-        financeContract: response.finance_contract || response.financeContract ? {
-          ...(response.finance_contract || response.financeContract),
-          ...((response.finance_contract || response.financeContract)?.receipt_data || {})
-        } : null,
-        landContract: response.land_contract || response.landContract || null,
-        ...((response.land_contract || response.landContract)?.contract_data || {}),
-        rentContract: response.rent_contract || response.rentContract || null,
-        ...((response.rent_contract || response.rentContract)?.contract_data || {}),
-      }
+      const normalized = get()._normalizeContract(response);
       set(state => ({
         contracts: [normalized, ...state.contracts],
         isLoading: false
@@ -723,29 +756,7 @@ export const useContractStore = create((set, get) => ({
     try {
       const response = await apiClient.put(`/contracts/${id}`, updates);
       // Normalize returned contract the same way as fetchContracts
-      const normalized = {
-        ...response,
-        clientId: response.client_id || response.clientId,
-        createdBy: response.admin_id,
-        createdByName: response.admin ? response.admin.name : 'Admin',
-        contractNumber: response.contract_number,
-        sellerName: response.seller_name,
-        sellerPhone: response.seller_phone,
-        buyerName: response.buyer_name,
-        buyerPhone: response.buyer_phone,
-        salePrice: response.sale_price,
-        contractDate: response.contract_date,
-        type: response.contract_type || response.type,
-        dateAdded: response.contract_date ? response.contract_date.split('T')[0] : null,
-        financeContract: response.finance_contract || response.financeContract ? {
-          ...(response.finance_contract || response.financeContract),
-          ...((response.finance_contract || response.financeContract)?.receipt_data || {})
-        } : null,
-        landContract: response.land_contract || response.landContract || null,
-        ...((response.land_contract || response.landContract)?.contract_data || {}),
-        rentContract: response.rent_contract || response.rentContract || null,
-        ...((response.rent_contract || response.rentContract)?.contract_data || {}),
-      }
+      const normalized = get()._normalizeContract(response);
       set(state => ({
         contracts: state.contracts.map(c => c.id === id ? normalized : c),
         isLoading: false

@@ -82,7 +82,12 @@ class ListingController extends Controller
             $query->where('price', '<=', (float) $request->max_price);
         }
         if ($request->filled('listing_status')) {
-            $query->where('listing_status', $request->listing_status);
+            $statusInput = $request->listing_status;
+            if (str_contains($statusInput, ',')) {
+                $query->whereIn('listing_status', explode(',', $statusInput));
+            } else {
+                $query->where('listing_status', $statusInput);
+            }
         }
         if ($request->filled('search')) {
             $q = $request->search;
@@ -430,6 +435,10 @@ class ListingController extends Controller
             $listing->update(['listing_status' => 'archived']);
         }
 
+        $listing->load(['apartmentListings.contracts', 'apartmentListings.salesHistory']);
+        return response()->json($listing);
+    }
+}
         $listing->load(['apartmentListings.contracts', 'apartmentListings.salesHistory']);
         return response()->json($listing);
     }

@@ -44,7 +44,6 @@ export default function SalesArchivePage() {
   const { getArchivedProperties, restoreProperty, fetchArchivedProperties, toggleFavorite, isFavorite } = usePropertyStore()
 
   // ... state ...
-  const [archivedProperties, setArchivedProperties] = useState([])
   const [filteredProperties, setFilteredProperties] = useState([])
   const [viewMode, setViewMode] = useState('grid')
   const [searchTerm, setSearchTerm] = useState('')
@@ -81,60 +80,48 @@ export default function SalesArchivePage() {
     setShowMapModal(true)
   }
 
+  const { fetchArchivedProperties: fetchArchivedPropertiesFromStore, isLoading, totalArchived } = usePropertyStore()
+
+  const fetchData = async () => {
+    if (!user) return
+    await fetchArchivedPropertiesFromStore({
+        page: currentPage,
+        per_page: itemsPerPage,
+        search: searchTerm,
+        listing_status: typeFilter === 'all' ? 'archived,rented' : (typeFilter === 'sold' ? 'archived' : 'rented'),
+        sort_by: 'updated_at',
+        sort_order: 'desc'
+    })
+  }
+
   useEffect(() => {
-    if (user) {
-      // Fetch only archived+rented listings directly from backend
-      fetchArchivedProperties().then((data) => {
-        const archived = (data || []).map(p => ({
-          propertyId: p.id,
-          propertyData: p,
-          ownerHistory: (p.salesHistory || []),
-          restored: false
-        }))
-        setArchivedProperties(archived)
-        setFilteredProperties(archived)
+    fetchData()
+  }, [user, currentPage, searchTerm, typeFilter])
 
-        // Calculate stats
-        let totalRevenue = 0
-        archived.forEach(item => {
-          item.ownerHistory?.forEach(owner => {
-            totalRevenue += parseFloat(owner.soldPrice) || 0
-          })
-        })
+  // Get data from store
+  const archivedPropertiesFromStore = usePropertyStore(s => s.archivedProperties)
 
-        setStats({
-          totalSales: archived.length,
-          totalRevenue,
-          avgSalePrice: archived.length > 0 ? totalRevenue / archived.length : 0
-        })
-      })
-    }
-  }, [user, fetchArchivedProperties])
-
-  // Search filter
   useEffect(() => {
-    let filtered = archivedProperties
+    const archived = (archivedPropertiesFromStore || []).map(p => ({
+        propertyId: p.id,
+        propertyData: p,
+        ownerHistory: (p.salesHistory || []),
+        restored: false
+    }))
+    setFilteredProperties(archived)
+  }, [archivedPropertiesFromStore])
 
-    if (searchTerm) {
-      filtered = filtered.filter(item => {
-        const propData = item.propertyData
-        return (
-          propData.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          propData.city?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          item.ownerHistory?.some(owner => owner.ownerName.toLowerCase().includes(searchTerm.toLowerCase()))
-        )
-      })
-    }
+  // Calculate stats based on total from server where possible, or current set
+  useEffect(() => {
+    // Note: totalRevenue and avgSalePrice would ideally come from a specialized stats endpoint
+    // For now we keep current set calculation or just show totalArchived
+    setStats(prev => ({
+        ...prev,
+        totalSales: totalArchived
+    }))
+  }, [totalArchived])
 
-    if (typeFilter === 'sold') {
-      filtered = filtered.filter(item => item.propertyData?.listingStatus !== 'rented')
-    } else if (typeFilter === 'rent') {
-      filtered = filtered.filter(item => item.propertyData?.listingStatus === 'rented')
-    }
-
-    setCurrentPage(1)
-    setFilteredProperties(filtered)
-  }, [searchTerm, typeFilter, archivedProperties])
+  // Search and filters handled server-side now
 
   // Group properties by building for better archive organization
   const groupedData = useMemo(() => {
@@ -243,7 +230,14 @@ export default function SalesArchivePage() {
       setRestorePropertyId(null)
       setRestoreData({ price: '', ownerName: '', ownerPhone: '' })
       // Re-fetch archived from backend
-      const data = await fetchArchivedProperties()
+      const data = await fetchArchivedPropertiesFromStore({
+        page: currentPage,
+        per_page: itemsPerPage,
+        search: searchTerm,
+        listing_status: typeFilter === 'all' ? 'archived,rented' : (typeFilter === 'sold' ? 'archived' : 'rented'),
+        sort_by: 'updated_at',
+        sort_order: 'desc'
+      })
       const archived = (data || []).map(p => ({
         propertyId: p.id,
         propertyData: p,
@@ -967,9 +961,9 @@ export default function SalesArchivePage() {
                 {t('archive.title')}
               </h1>
               <p className="text-xs text-gray-500 mt-0.5">
-                {filteredProperties.length === 1
+                {totalArchived === 1
                   ? t('archive.singleSoldCount')
-                  : t('archive.soldCount', { count: filteredProperties.length })}
+                  : t('archive.soldCount', { count: totalArchived })}
               </p>
             </div>
 
@@ -1025,7 +1019,7 @@ export default function SalesArchivePage() {
 
       {/* Content */}
       <div className="max-w-[1920px] mx-auto px-4 sm:px-6 py-2">
-        {groupedData.length === 0 ? (
+        {groupedData.length === 0 && !isLoading ? (
           <div className="bg-white rounded-2xl shadow-sm p-12 text-center">
             <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center bg-emerald-100 rounded-full">
               <ShoppingBag className="w-8 h-8 text-emerald-600" />
@@ -1041,9 +1035,7 @@ export default function SalesArchivePage() {
               ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6"
               : "space-y-4"}>
               {(() => {
-                const indexOfLastItem = currentPage * itemsPerPage
-                const indexOfFirstItem = indexOfLastItem - itemsPerPage
-                const paginatedItems = groupedData.slice(indexOfFirstItem, indexOfLastItem)
+                const paginatedItems = groupedData
 
                 return paginatedItems.map(item => {
                   if (item.isGroup) {
@@ -1058,16 +1050,17 @@ export default function SalesArchivePage() {
                 })
               })()}
             </div>
-            {/* Unified Pagination */}
-            {groupedData.length > itemsPerPage && (
-              <Pagination
-                currentPage={currentPage}
-                totalItems={groupedData.length}
-                itemsPerPage={itemsPerPage}
-                onPageChange={setCurrentPage}
-              />
-            )}
+            {totalArchived > 0 && (
+          <div className="mt-12 flex justify-center">
+            <Pagination
+              currentPage={currentPage}
+              totalItems={totalArchived}
+              itemsPerPage={itemsPerPage}
+              onPageChange={setCurrentPage}
+            />
           </div>
+        )}
+  </div>
         )}
       </div>
 

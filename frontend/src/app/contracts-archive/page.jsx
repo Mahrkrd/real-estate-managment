@@ -40,25 +40,10 @@ import Pagination from '../../components/Pagination'
 export default function ContractsArchivePage() {
     const router = useRouter()
     const { user, can, canUseContractLanguage } = useAuthStore()
-    const { contracts, fetchContracts, getContracts, searchContracts, deleteContract, getTotalContractValue, getContractCount, updateContract, clearAllContracts, copyContractGroup } =
-        useContractStore()
-    const { clearAllClients } = useClientStore()
-    const { fetchProperties } = usePropertyStore()
-    const getContractById = useContractStore(s => s.getContractById)
-
-    useEffect(() => {
-        if (user) {
-            fetchContracts()
-        }
-    }, [user, fetchContracts])
-
-    // When a contract is deleted, refresh property store so restored listings reappear
-    useEffect(() => {
-        const handler = () => fetchProperties()
-        window.addEventListener('contract-deleted', handler)
-        return () => window.removeEventListener('contract-deleted', handler)
-    }, [fetchProperties])
-
+    const { t, language, tForLang } = useLanguageStore()
+    const [contractLang, setContractLang] = useState(language || 'en')
+    const [showContractPreview, setShowContractPreview] = useState(null)
+    const [previewTab, setPreviewTab] = useState('land')
     const [searchQuery, setSearchQuery] = useState('')
     const [dateFilter, setDateFilter] = useState('')
     const [typeFilter, setTypeFilter] = useState('all') // 'all', 'sold', 'rent'
@@ -66,18 +51,42 @@ export default function ContractsArchivePage() {
     const [viewMode, setViewMode] = useState('table') // 'table' or 'cards'
     const [sortBy, setSortBy] = useState('date') // 'date', 'seller', 'price'
     const [sortOrder, setSortOrder] = useState('desc')
-    const [selectedContract, setSelectedContract] = useState(null)
-    const [showPermanentDeleteConfirm, setShowPermanentDeleteConfirm] = useState(null)
-    const [showContractPreview, setShowContractPreview] = useState(null)
-    const [previewTab, setPreviewTab] = useState('land') // 'land' or 'finance'
-    const contractPreviewRef = useRef(null)
-    const [highlightedContractId, setHighlightedContractId] = useState(null)
-    const highlightedCardRef = useRef(null)
-    const qsParams = useSearchParams()
-    const { t, tForLang, language } = useLanguageStore()
-    const [contractLang, setContractLang] = useState(language)
     const [currentPage, setCurrentPage] = useState(1)
     const itemsPerPage = 15
+
+    const { 
+        contracts, 
+        totalItems,
+        isLoading,
+        fetchContracts, 
+        deleteContract, 
+        updateContract, 
+        copyContractGroup 
+    } = useContractStore()
+
+    const fetchContractData = async () => {
+        if (!user) return
+        await fetchContracts({
+            page: currentPage,
+            per_page: itemsPerPage,
+            search: searchQuery,
+            date: dateFilter,
+            type: typeFilter,
+            sort_by: sortBy,
+            sort_order: sortOrder
+        })
+    }
+
+    useEffect(() => {
+        fetchContractData()
+    }, [user, currentPage, searchQuery, dateFilter, typeFilter, sortBy, sortOrder])
+
+    // When a contract is deleted, refresh
+    useEffect(() => {
+        const handler = () => fetchContractData()
+        window.addEventListener('contract-deleted', handler)
+        return () => window.removeEventListener('contract-deleted', handler)
+    }, [user, currentPage, searchQuery, dateFilter, typeFilter, sortBy, sortOrder])
 
     // Sync contract paper language with system language initially or when contract is opened
     useEffect(() => {
@@ -248,59 +257,16 @@ export default function ContractsArchivePage() {
         }
     }, [contracts, qsParams])
 
-    // Get filtered and sorted contracts
-    const filteredContracts = useMemo(() => {
-        if (!user) return []
-
-        let results = searchContracts(user, searchQuery, { date: dateFilter, includeHidden: true })
-
-        // By default, hide cancelled contracts
-        results = results.filter(c => c.status !== 'cancelled')
-
-        if (typeFilter === 'rent') {
-            results = results.filter(c => c.type === 'rent')
-        } else if (typeFilter === 'sold') {
-            results = results.filter(c => c.type !== 'rent')
-        }
-
-        // Sort results
-        results.sort((a, b) => {
-            let comparison = 0
-
-            switch (sortBy) {
-                case 'date':
-                    comparison = new Date(b.contractDate) - new Date(a.contractDate)
-                    break
-                case 'seller':
-                    comparison = (a.sellerName || '').localeCompare(b.sellerName || '')
-                    break
-                default:
-                    comparison = new Date(b.createdAt) - new Date(a.createdAt)
-            }
-
-            return sortOrder === 'asc' ? -comparison : comparison
-        })
-
-        return results
-    }, [user, searchQuery, dateFilter, typeFilter, sortBy, sortOrder, contracts, searchContracts, highlightedContractId])
-
-    // Calculate paginated contracts
-    const indexOfLastItem = currentPage * itemsPerPage
-    const indexOfFirstItem = indexOfLastItem - itemsPerPage
-    const paginatedContracts = filteredContracts.slice(indexOfFirstItem, indexOfLastItem)
+    // Paging handled server-side now
+    const paginatedContracts = contracts || []
 
     // Reset to page 1 when filters change
     useEffect(() => {
         setCurrentPage(1)
     }, [searchQuery, dateFilter, typeFilter, sortBy, sortOrder])
 
-    // Stats
-    const stats = useMemo(() => {
-        if (!user) return { total: 0 }
-        return {
-            total: getContractCount(user)
-        }
-    }, [user, contracts, getContractCount])
+    // Stats are now total from server
+    const stats = { total: totalItems || 0 }
 
     // Detect text direction based on content
     const detectTextDirection = (text) => {
@@ -704,18 +670,26 @@ export default function ContractsArchivePage() {
 
             <div className="max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-4">
                 {/* Results */}
-                {filteredContracts.length === 0 ? (
+                {paginatedContracts.length === 0 ? (
                     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-12 text-center">
                         <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                            <FileText className="w-8 h-8 text-gray-400" />
+                            {isLoading ? (
+                                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-blue-500"></div>
+                            ) : (
+                                <FileText className="w-8 h-8 text-gray-400" />
+                            )}
                         </div>
-                        <h3 className="text-lg font-semibold text-gray-700 mb-2">{t('clients.noContracts')}</h3>
+                        <h3 className="text-lg font-semibold text-gray-700 mb-2">
+                            {isLoading ? t('actions.loading') : t('clients.noContracts')}
+                        </h3>
                         <p className="text-gray-500 text-sm mb-4">
-                            {searchQuery || dateFilter
-                                ? t('actions.noResults')
-                                : t('archive.noSalesDesc')}
+                            {isLoading 
+                                ? 'Fetching data...'
+                                : (searchQuery || dateFilter
+                                    ? t('actions.noResults')
+                                    : t('archive.noSalesDesc'))}
                         </p>
-                        <p className="text-xs text-gray-400 dir-rtl">هیچ گرێبەستێک نەدۆزرایەوە</p>
+                        {!isLoading && <p className="text-xs text-gray-400 dir-rtl">هیچ گرێبەستێک نەدۆزرایەوە</p>}
                     </div>
                 ) : viewMode === 'table' ? (
                     /* Table View */
@@ -898,7 +872,7 @@ export default function ContractsArchivePage() {
 
                         {/* Table Footer */}
                         <div className="px-4 py-3 bg-gray-50 border-t border-gray-200 text-sm text-gray-600">
-                            {t('actions.showing')} {filteredContracts.length} / {stats.total}
+                            {t('actions.showing')} {paginatedContracts.length} / {totalItems}
                         </div>
                     </div>
                 ) : (
@@ -976,17 +950,19 @@ export default function ContractsArchivePage() {
                                         )}
 
                                         {/* Step Status Badges for Cards */}
-                                        <div className="flex gap-2 pt-1">
-                                            {contract.financeContract || contract.type === 'financial_receipt' ? (
-                                                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg text-[10px] font-bold border border-emerald-200">
-                                                    <span>✅</span> {t('contracts.completed')}
-                                                </span>
-                                            ) : (
-                                                <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 rounded-lg text-[10px] font-bold border border-amber-200">
-                                                    <span>⚠️</span> {t('contracts.step2Pending')}
-                                                </span>
-                                            )}
-                                        </div>
+                                        {contract.type !== 'rent' && (
+                                            <div className="flex gap-2 pt-1">
+                                                {contract.financeContract || contract.type === 'financial_receipt' ? (
+                                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg text-[10px] font-bold border border-emerald-200">
+                                                        <span>✅</span> {t('contracts.completed')}
+                                                    </span>
+                                                ) : (
+                                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 rounded-lg text-[10px] font-bold border border-amber-200">
+                                                        <span>⚠️</span> {t('contracts.step2Pending')}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        )}
                                     </div>
 
                                     {/* Card Actions */}
@@ -997,7 +973,7 @@ export default function ContractsArchivePage() {
                                         >
                                             <Eye className="w-4 h-4" /> {t('actions.view')}
                                         </button>
-                                        {(!contract.financeContract && contract.type !== 'financial_receipt') && !can('view_only') && can('edit_contracts') && (
+                                        {(!contract.financeContract && contract.type !== 'financial_receipt' && contract.type !== 'rent') && !can('view_only') && can('edit_contracts') && (
                                             <button onClick={() => openFinanceModal(contract)}
                                                 className="px-3 py-1.5 text-sm text-amber-600 hover:bg-amber-100 rounded-lg transition-colors flex items-center gap-1"
                                             >
@@ -1028,13 +1004,15 @@ export default function ContractsArchivePage() {
                 )}
 
                 {/* Pagination */}
-                {filteredContracts.length > 0 && (
-                    <Pagination
-                        currentPage={currentPage}
-                        totalItems={filteredContracts.length}
-                        itemsPerPage={itemsPerPage}
-                        onPageChange={setCurrentPage}
-                    />
+                {totalItems > 0 && (
+                    <div className="mt-8 flex justify-center">
+                        <Pagination
+                            currentPage={currentPage}
+                            totalItems={totalItems}
+                            itemsPerPage={itemsPerPage}
+                            onPageChange={setCurrentPage}
+                        />
+                    </div>
                 )}
             </div>
 

@@ -16,6 +16,14 @@ import {
   Maximize2,
   X as CloseIcon,
   ChevronLeft,
+  Eye,
+  Plus,
+  Home,
+  Building,
+  Users,
+  AlertTriangle,
+  TrendingUp,
+  Calendar
 } from 'lucide-react'
 
 // Dynamically import react-leaflet components for client-only rendering

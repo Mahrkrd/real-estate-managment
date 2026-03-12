@@ -27,7 +27,7 @@ export default function SoldPage() {
   const router = useRouter()
   const { user, can } = useAuthStore()
   const { t } = useLanguageStore()
-  const { getProperties, getSoldData, isSold, archiveProperty, fetchProperties } = usePropertyStore()
+  const { properties, getProperties, getSoldData, isSold, archiveProperty, fetchProperties } = usePropertyStore()
   const [soldProperties, setSoldProperties] = useState([])
   const [filteredProperties, setFilteredProperties] = useState([])
   const [viewMode, setViewMode] = useState('grid')
@@ -307,7 +307,7 @@ export default function SoldPage() {
               src={currentImage}
               alt={property.title}
               className="w-full h-full object-cover cursor-pointer group-hover:scale-110 transition-transform"
-              onClick={() => handleOpenImageGallery(property.id, currentIndex)}
+               onClick={() => handleOpenImageGallery(property.id, 0)}
             />
             <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
               <CheckCircle className="text-white" size={32} />
