@@ -147,6 +147,12 @@ export default function ListingsPage() {
       load()
     }, [building.id, onCountUpdate])
 
+    const handleApartmentImageClick = (apt) => {
+      if (apt.images && apt.images.length > 0) {
+        setGalleryView({ images: apt.images, imageIndex: 0 })
+      }
+    }
+
     if (loading) return <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin"></div></div>
 
     if (apartments.length === 0) return <p className="text-center text-gray-400 py-12">No apartments added yet</p>
@@ -156,17 +162,18 @@ export default function ListingsPage() {
         {apartments.map((apt) => {
           const isArchived = apt.listingStatus === 'archived' || apt.listingStatus === 'rented'
           return (
-            <div key={apt.id} className={`bg-white border rounded-xl p-4 hover:shadow-md transition-shadow ${isArchived ? 'border-ieed-200 bg-red-50/30' : 'border-gray-200'}`}>
+            <div key={apt.id} className={`bg-white border rounded-xl p-4 hover:shadow-md transition-shadow ${isArchived ? 'border-red-200 bg-red-50/30' : 'border-gray-200'}`}>
               {/* Apartment Images */}
               {apt.images && apt.images.length > 0 && (
                 <div className="relative mb-3 rounded-lg overflow-hidden bg-gray-100">
                   <img
                     src={apt.images[0]}
                     alt={apt.title}
-                    className="w-full h-48 object-cover"
+                    className="w-full h-32 object-cover cursor-zoom-in hover:opacity-90 transition-opacity"
+                    onClick={() => handleApartmentImageClick(apt)}
                   />
                   {apt.images.length > 1 && (
-                    <span className="absolute bottom-2 end-2 bg-black/60 text-white text-xs px-2 py-1 rounded-full">
+                    <span className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded-full">
                       +{apt.images.length - 1} more
                     </span>
                   )}
@@ -175,8 +182,8 @@ export default function ListingsPage() {
 
               {/* Apartment Header */}
               <div className="flex items-center justify-between mb-2">
-                <h3 className="font-bold text-lg text-gray-900">{apt.title}</h3>
-                <div className="flex gap-1">
+                <h3 className="font-bold text-lg text-gray-900 truncate">{apt.title}</h3>
+                <div className="flex gap-1 shrink-0">
                   <span className={`text-xs font-medium px-2 py-1 rounded-full ${apt.status === 'Sale' ? 'bg-orange-100 text-orange-700' :
                     apt.status === 'Rent' ? 'bg-blue-100 text-blue-700' :
                       'bg-green-100 text-green-700'
@@ -192,21 +199,20 @@ export default function ListingsPage() {
               </div>
 
               {/* Apartment Details */}
-              <div className="space-y-2 mb-3">
+              <div className="space-y-1 mb-1">
                 {apt.floors > 0 && (
-                  <p className="text-sm text-gray-600">
+                  <p className="text-xs text-gray-600">
                     <span className="font-medium">Floor:</span> {apt.floors}
                   </p>
                 )}
                 {apt.price > 0 && (
-                  <p className="text-lg font-bold text-gray-900">
+                  <p className="text-base font-bold text-gray-900">
                     ${apt.price.toLocaleString()}
                   </p>
                 )}
                 {apt.area > 0 && (
                   <p className="text-sm text-gray-600">
-                    <Square size={14} className="inline me-1" />
-                    {apt.area}m²
+                    <span className="font-medium">Area:</span> {apt.area}m²
                   </p>
                 )}
                 <div className="flex items-center gap-4 text-sm text-gray-600">
@@ -230,8 +236,8 @@ export default function ListingsPage() {
 
               {/* Owner Info */}
               {apt.ownerName && (
-                <div className="border-t pt-3 mt-3">
-                  <p className="text-sm font-medium text-gray-900">{apt.ownerName}</p>
+                <div className="border-t pt-2 mt-2">
+                  <p className="text-sm font-medium text-gray-900 truncate">{apt.ownerName}</p>
                   {apt.ownerPhone && (
                     <p className="text-xs text-gray-500">{apt.ownerPhone}</p>
                   )}
@@ -246,7 +252,7 @@ export default function ListingsPage() {
                       setShowApartmentsModal(false)
                       handleEditClick(apt)
                     }}
-                    className="p-2 border border-gray-200 text-gray-500 hover:text-primary hover:bg-gray-50 rounded-lg transition-colors"
+                    className="p-2 border border-gray-200 text-gray-500 hover:text-blue-600 hover:bg-gray-50 rounded-lg transition-colors"
                     title={t('actions.edit')}
                   >
                     <Edit size={16} />
@@ -284,23 +290,38 @@ export default function ListingsPage() {
   }
 
   const handleOpenImageGallery = (propertyId, imageIndex = 0) => {
-    setGalleryView({ propertyId, imageIndex })
+    const property = filteredProperties.find(p => p.id === propertyId) 
+      || storeProperties.find(p => p.id === propertyId)
+    const images = property?.images || [property?.image]
+    setGalleryView({ images, imageIndex, propertyId })
   }
 
   const handlePreviousImage = () => {
     if (!galleryView) return
-    const property = properties.find(p => p.id === galleryView.propertyId)
-    if (!property) return
-    const images = property.images || [property.image]
+    let images = []
+    if (galleryView.images) {
+      images = galleryView.images
+    } else {
+      const property = properties.find(p => p.id === galleryView.propertyId)
+      if (!property) return
+      images = property.images || [property.image]
+    }
+    if (images.length === 0) return
     const newIndex = (galleryView.imageIndex - 1 + images.length) % images.length
     setGalleryView({ ...galleryView, imageIndex: newIndex })
   }
 
   const handleNextImage = () => {
     if (!galleryView) return
-    const property = properties.find(p => p.id === galleryView.propertyId)
-    if (!property) return
-    const images = property.images || [property.image]
+    let images = []
+    if (galleryView.images) {
+      images = galleryView.images
+    } else {
+      const property = properties.find(p => p.id === galleryView.propertyId)
+      if (!property) return
+      images = property.images || [property.image]
+    }
+    if (images.length === 0) return
     const newIndex = (galleryView.imageIndex + 1) % images.length
     setGalleryView({ ...galleryView, imageIndex: newIndex })
   }
@@ -1165,33 +1186,40 @@ export default function ListingsPage() {
 
       {/* Image Gallery Modal */}
       {galleryView && (() => {
-        const property = properties.find(p => p.id === galleryView.propertyId)
-        const images = property?.images || [property?.image]
+        let images = []
+        if (galleryView.images) {
+          images = galleryView.images
+        } else {
+          const property = properties.find(p => p.id === galleryView.propertyId)
+          images = property?.images || [property?.image]
+        }
+        
+        if (!images || images.length === 0 || !images[0]) return null
         const currentImage = images[galleryView.imageIndex]
 
         return (
-          <div className="fixed inset-0 bg-black/95 flex items-center justify-center z-[200]" onClick={closeGallery}>
+          <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-[5000] p-4 animate-in fade-in" onClick={closeGallery}>
             <button
               onClick={closeGallery}
-              className="absolute top-4 end-4 w-10 h-10 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors"
+              className="absolute top-6 right-6 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50"
             >
-              <X size={20} />
+              <X size={24} />
             </button>
 
-            <div className="relative max-w-5xl w-full px-16">
+            <div className="relative w-full h-full flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
               {images.length > 1 && (
                 <>
                   <button
                     onClick={(e) => { e.stopPropagation(); handlePreviousImage() }}
-                    className="absolute start-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors"
+                    className="absolute left-4 top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50"
                   >
-                    <ChevronLeft size={24} />
+                    <ChevronLeft size={32} />
                   </button>
                   <button
                     onClick={(e) => { e.stopPropagation(); handleNextImage() }}
-                    className="absolute end-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50"
                   >
-                    <ChevronRight size={24} />
+                    <ChevronRight size={32} />
                   </button>
                 </>
               )}
@@ -1199,11 +1227,10 @@ export default function ListingsPage() {
               <img
                 src={currentImage}
                 alt="Gallery"
-                className="max-h-[85vh] w-full object-contain"
-                onClick={(e) => e.stopPropagation()}
+                className="max-h-[90vh] max-w-full object-contain shadow-2xl rounded-sm"
               />
 
-              <div className="absolute bottom-4 start-1/2 -translate-x-1/2 px-4 py-2 bg-black/50 text-white text-sm rounded-full">
+              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 px-5 py-2.5 bg-black/60 backdrop-blur-md text-white/90 text-sm font-bold rounded-full border border-white/10">
                 {galleryView.imageIndex + 1} / {images.length}
               </div>
             </div>
@@ -1213,19 +1240,22 @@ export default function ListingsPage() {
 
       {/* Apartments Modal */}
       {showApartmentsModal && selectedBuilding && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[2000] p-4" onClick={() => setShowApartmentsModal(false)}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between z-10">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[2000] p-4" onClick={() => setShowApartmentsModal(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
+            <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between z-10 shrink-0">
               <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
                 <Building size={24} className="text-blue-600" />
                 {selectedBuilding.title} - Apartments ({apartmentCount !== null ? apartmentCount : selectedBuilding.apartment_listings_count})
               </h2>
-              <button onClick={() => setShowApartmentsModal(false)} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
+              <button 
+                onClick={() => setShowApartmentsModal(false)} 
+                className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+              >
                 <X size={20} />
               </button>
             </div>
 
-            <div className="p-6">
+            <div className="p-6 overflow-y-auto scrollbar-hide">
               <ApartmentsModalContent building={selectedBuilding} onCountUpdate={setApartmentCount} />
             </div>
           </div>

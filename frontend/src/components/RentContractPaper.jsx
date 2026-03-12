@@ -1,4 +1,5 @@
 import React from 'react'
+import { Building2 } from 'lucide-react'
 
 export default function RentContractPaperComponent({ contract, contractLang, tForLang, formatDate }) {
     return (
@@ -23,8 +24,8 @@ export default function RentContractPaperComponent({ contract, contractLang, tFo
                             {contract.companyLogo ? (
                                 <img src={contract.companyLogo} alt="Company Logo" crossOrigin="anonymous" className="w-24 h-24 object-contain" />
                             ) : (
-                                <div className="w-24 h-24 border-2 border-black rounded flex items-center justify-center">
-                                    <span className="text-[9.5pt] font-bold opacity-30">LOGO</span>
+                                <div className="w-24 h-24 border-2 border-black rounded flex items-center justify-center text-black">
+                                    <Building2 className="w-12 h-12" />
                                 </div>
                             )}
                         </div>

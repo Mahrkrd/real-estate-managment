@@ -87,7 +87,7 @@ const Sidebar = () => {
       `}>
         <div className="flex flex-col h-full">
           {/* Logo */}
-          <div className="flex items-center justify-center h-20 px-6 border-b border-primary-700">
+          <div className="flex items-center justify-center h-16 px-6 border-b border-primary-700">
             <div className="flex items-center gap-3" dir={dir}>
               <div className="p-2 bg-accent rounded-xl shadow-lg shadow-accent/20">
                 <Building size={24} className="text-white" />
@@ -99,7 +99,7 @@ const Sidebar = () => {
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
+          <nav className="flex-1 px-4 py-4 space-y-1 overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
             {navigation.map((item) => {
               const Icon = item.icon
               const isActive = pathname === item.href
@@ -109,14 +109,14 @@ const Sidebar = () => {
                   key={item.id}
                   onClick={() => handleNavigation(item.href)}
                   className={`
-                    w-full flex items-center px-4 py-3.5 text-sm font-bold rounded-2xl transition-all duration-300
+                    w-full flex items-center px-3.5 py-2 text-sm font-bold rounded-xl transition-all duration-300
                     ${isActive
                       ? 'bg-white text-primary shadow-xl shadow-black/10 transform scale-[1.02]'
                       : 'text-white/80 hover:bg-primary-700 hover:text-white hover:ps-6'
                     }
                   `}
                 >
-                  <Icon size={20} className="me-3" />
+                   <Icon size={18} className="me-3" />
                   <span className="tracking-tight">{item.name}</span>
                 </button>
               )
@@ -124,13 +124,13 @@ const Sidebar = () => {
           </nav>
 
           {/* Office & User info */}
-          <div className="p-6 border-t border-primary-700 bg-primary-900/30">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-white p-0 shadow-inner border-2 border-primary-50 overflow-hidden flex items-center justify-center">
+          <div className="p-3 border-t border-primary-700 bg-primary-900/30">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-white p-0 shadow-inner border-2 border-primary-50 overflow-hidden flex items-center justify-center">
                 {user?.office_logo ? (
                   <img src={user.office_logo} alt="Office Logo" className="w-full h-full object-cover" />
                 ) : (
-                  <Building size={24} className="text-primary-500" />
+                  <Building size={20} className="text-primary-500" />
                 )}
               </div>
               <div className="flex-1 min-w-0">

@@ -1,5 +1,6 @@
 "use client"
 import React, { useEffect } from 'react'
+import { Building2 } from 'lucide-react'
 import { useContractStore, useClientStore } from '../lib/data'
 import { useSearchParams } from 'next/navigation'
 import FinancialReceiptA5 from './FinancialReceiptA5'
@@ -60,15 +61,18 @@ export default function ClientContractsA4({ clientId }) {
                   <div className="text-sm text-gray-600">{ct.contractDate ? new Date(ct.contractDate).toLocaleDateString() : ''}</div>
                 </div>
                 <div className="text-right">
-                  { (ct.companyLogo || client.office_logo || client.logo) && (
-                    <div className="mb-2">
+                  <div className="mb-2 h-16 w-16 float-right flex items-center justify-center rounded-md border border-gray-200">
+                    {(ct.companyLogo || client.office_logo || client.logo) ? (
                       <img
                         src={ct.companyLogo || client.office_logo || client.logo}
                         alt="Company Logo"
-                        className="h-16 w-16 object-contain rounded-md border border-gray-200"
+                        crossOrigin="anonymous"
+                        className="h-full w-full object-contain rounded-md"
                       />
-                    </div>
-                  )}
+                    ) : (
+                      <Building2 className="text-gray-400 w-8 h-8" />
+                    )}
+                  </div>
                   <div className="text-sm">Buyer: <strong>{ct.buyerName || '-'}</strong></div>
                   <div className="text-sm">Phone: <strong>{ct.buyerPhone || '-'}</strong></div>
                 </div>

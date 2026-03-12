@@ -1,4 +1,4 @@
-﻿import { create } from 'zustand'
+import { create } from 'zustand'
 import { apiClient } from './api'
 import enTranslations from '../locales/en.json'
 import arTranslations from '../locales/ar.json'

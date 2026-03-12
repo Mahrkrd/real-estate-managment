@@ -885,8 +885,8 @@ export default function RentContractPage() {
                                 <img src={companyLogo} alt="Logo" crossOrigin="anonymous" className="w-full h-full object-contain" />
                               </div>
                             ) : (
-                              <div style={{ width: '60pt', height: '60pt' }} className="border border-gray-300 flex items-center justify-center bg-gray-50">
-                                <div className="text-center"><p className="text-[9.5pt] text-gray-400">Logo</p></div>
+                              <div style={{ width: '60pt', height: '60pt' }} className="border border-gray-300 flex items-center justify-center bg-gray-50 text-black">
+                                <Building2 className="w-8 h-8" />
                               </div>
                             )}
                           </div>

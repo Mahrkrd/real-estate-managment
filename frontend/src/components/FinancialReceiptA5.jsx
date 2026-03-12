@@ -1,4 +1,5 @@
 import React from 'react'
+import { Building2 } from 'lucide-react'
 import { useLanguageStore } from '../lib/data'
 
 export default function FinancialReceiptA5({ contract, lang }) {
@@ -112,7 +113,7 @@ export default function FinancialReceiptA5({ contract, lang }) {
                         {contract.companyLogo ? (
                             <img src={contract.companyLogo} alt="Logo" crossOrigin="anonymous" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                         ) : (
-                            <span style={{ fontSize: '10px', color: '#999' }}>Logo</span>
+                            <Building2 style={{ width: '18mm', height: '18mm', color: '#000' }} />
                         )}
                     </div>
                     <div style={{ fontSize: '19px', fontWeight: '900', color: '#B91C1C', marginBottom: '1px', direction: detectTextDirection(contract.companyName), textAlign: 'center' }}>

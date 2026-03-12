@@ -19,7 +19,8 @@ import {
     Camera,
     Mail,
     ArrowLeft,
-    LogOut
+    LogOut,
+    Clock
 } from 'lucide-react'
 
 export default function SettingsPage() {
@@ -103,241 +104,220 @@ export default function SettingsPage() {
     }
 
     return (
-        <div className="max-w-[1920px] mx-auto px-4 sm:px-6 py-10 animate-in fade-in duration-700">
-            {/* Header Section */}
-            <div className="relative mb-12 rounded-[2.5rem] overflow-hidden bg-primary-900 shadow-2xl shadow-primary-900/20">
-                <div className="absolute inset-0 bg-gradient-to-br from-primary-800 via-primary-900 to-black opacity-90"></div>
-                <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
-
-                <div className="relative z-10 px-10 py-16 flex flex-col md:flex-row items-center gap-10">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-8 animate-in fade-in duration-1000">
+            {/* Premium Header Card */}
+            <div className="relative mb-8 rounded-[2.5rem] overflow-hidden bg-primary-900 shadow-2xl border border-white/10">
+                {/* Decorative Elements */}
+                <div className="absolute top-0 right-0 w-96 h-96 bg-accent/10 rounded-full blur-[100px] -mr-32 -mt-32"></div>
+                <div className="absolute bottom-0 left-0 w-64 h-64 bg-primary-400/10 rounded-full blur-[80px] -ml-20 -mb-20"></div>
+                <div className="absolute inset-0 bg-gradient-to-br from-primary-900 via-primary-800 to-black opacity-95"></div>
+                
+                <div className="relative z-10 px-8 py-10 flex flex-col items-center md:flex-row gap-8">
                     {/* Logo Section */}
                     <div className="relative group">
-                        <div className="w-40 h-40 rounded-full bg-white p-0 shadow-2xl shadow-black/50 overflow-hidden flex items-center justify-center transform group-hover:scale-105 transition-transform duration-500 border-4 border-white/10">
+                        <div className="w-32 h-32 rounded-3xl bg-white p-1 shadow-2xl overflow-hidden flex items-center justify-center transform group-hover:scale-105 transition-all duration-500 ring-4 ring-white/10">
                             {logoPreview ? (
-                                <img src={logoPreview} alt="Logo" className="w-full h-full object-cover" />
+                                <img src={logoPreview} alt="Logo" className="w-full h-full object-cover rounded-2xl" />
                             ) : (
-                                <Building size={64} className="text-primary-100" />
+                                <Building size={48} className="text-primary-800" />
                             )}
                         </div>
                         {isEditing && (
-                            <label className="absolute -bottom-4 -right-4 w-12 h-12 bg-accent hover:bg-accent-600 text-white rounded-2xl flex items-center justify-center cursor-pointer shadow-xl border-4 border-white transition-all hover:rotate-12">
-                                <Camera size={20} />
+                            <label className="absolute -bottom-3 -right-3 w-10 h-10 bg-accent hover:bg-yellow-500 text-primary-900 rounded-xl flex items-center justify-center cursor-pointer shadow-xl border-2 border-white transition-all active:scale-90">
+                                <Camera size={18} />
                                 <input type="file" className="hidden" onChange={handleLogoChange} accept="image/*" />
                             </label>
                         )}
                     </div>
 
-                    <div className="text-center md:text-left flex-1">
-                        <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-accent/20 backdrop-blur-md rounded-full border border-accent/30 mb-4">
-                            <Shield size={14} className="text-accent" />
-                            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-accent">Official Profile</span>
+                    <div className="text-center md:text-left flex-1 space-y-3">
+                        <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 backdrop-blur-md rounded-full border border-white/20">
+                            <Shield size={12} className="text-accent" />
+                            <span className="text-[9px] font-black uppercase tracking-widest text-accent">Authorized Management</span>
                         </div>
-                        <h1 className="text-5xl font-black text-white mb-2 tracking-tight">
-                            {formData.office_name || 'Your Office Name'}
+                        <h1 className="text-4xl font-black text-white tracking-tight">
+                            {formData.office_name || 'Office Identity'}
                         </h1>
-                        <p className="text-primary-200 text-lg font-medium opacity-80 flex items-center justify-center md:justify-start gap-2">
-                            <MapPin size={18} />
-                            {formData.address || 'Address not set'}
-                        </p>
+                        <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 text-primary-200/80">
+                            <span className="text-sm font-bold flex items-center gap-1.5 bg-white/5 px-3 py-1 rounded-lg">
+                                <User size={14} className="text-accent/60" />
+                                {formData.manager_name || 'No Manager'}
+                            </span>
+                            <span className="text-sm font-bold flex items-center gap-1.5 bg-white/5 px-3 py-1 rounded-lg">
+                                <MapPin size={14} className="text-accent/60" />
+                                {formData.address || 'Location pending'}
+                            </span>
+                        </div>
                     </div>
 
-                    <div className="flex gap-4">
+                    <div className="flex gap-3">
                         {!isEditing ? (
                             <button
                                 onClick={() => setIsEditing(true)}
-                                className="flex items-center gap-3 px-8 py-4 bg-white/10 hover:bg-white text-white hover:text-primary-900 backdrop-blur-md rounded-[1.25rem] font-bold transition-all border border-white/20 hover:border-white shadow-xl"
+                                className="flex items-center gap-2.5 px-6 py-3.5 bg-accent text-primary-900 rounded-2xl font-black text-xs uppercase tracking-wider hover:bg-yellow-500 transition-all shadow-xl shadow-accent/20 active:scale-95"
                             >
-                                <Edit2 size={20} />
-                                Edit Identity
+                                <Edit2 size={16} />
+                                Update Profile
                             </button>
                         ) : (
-                            <div className="flex gap-3">
+                            <>
                                 <button
                                     onClick={() => setIsEditing(false)}
-                                    className="px-6 py-4 bg-white/10 text-white rounded-[1.25rem] font-bold hover:bg-white/20 transition-all border border-white/10"
+                                    className="px-6 py-3.5 bg-white/5 text-white/70 rounded-2xl font-black text-xs uppercase tracking-wider hover:bg-white/10 hover:text-white transition-all border border-white/10"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     onClick={handleSubmit}
                                     disabled={isLoading}
-                                    className="flex items-center gap-3 px-8 py-4 bg-accent text-white rounded-[1.25rem] font-bold hover:bg-accent-600 transition-all shadow-xl disabled:opacity-50"
+                                    className="flex items-center gap-2.5 px-6 py-3.5 bg-emerald-500 text-white rounded-2xl font-black text-xs uppercase tracking-wider hover:bg-emerald-600 transition-all shadow-xl shadow-emerald-500/20 disabled:opacity-50 active:scale-95"
                                 >
-                                    <Save size={20} />
-                                    {isLoading ? 'Saving...' : 'Save Changes'}
+                                    {isLoading ? <Clock className="animate-spin" size={16} /> : <Save size={16} />}
+                                    {isLoading ? 'Processing' : 'Commit Changes'}
                                 </button>
-                            </div>
+                            </>
                         )}
                     </div>
                 </div>
             </div>
 
             {message.text && (
-                <div className={`mb-8 p-6 rounded-3xl flex items-center gap-4 animate-in slide-in-from-top-4 ${message.type === 'success' ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-red-50 text-red-700 border border-red-100'
-                    }`}>
-                    <div className={`w-10 h-10 rounded-2xl flex items-center justify-center ${message.type === 'success' ? 'bg-emerald-500' : 'bg-red-500'} text-white shadow-lg`}>
-                        {message.type === 'success' ? <CheckCircle2 size={24} /> : <X size={24} />}
+                <div className={`mb-8 p-5 rounded-[1.5rem] flex items-center justify-between gap-4 animate-in slide-in-from-top-2 border ${
+                    message.type === 'success' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-red-50 text-red-700 border-red-100'
+                }`}>
+                    <div className="flex items-center gap-3">
+                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${message.type === 'success' ? 'bg-emerald-500' : 'bg-red-500'} text-white shadow-lg`}>
+                            {message.type === 'success' ? <CheckCircle2 size={18} /> : <X size={18} />}
+                        </div>
+                        <span className="font-bold text-sm tracking-tight">{message.text}</span>
                     </div>
-                    <span className="font-bold text-lg">{message.text}</span>
+                    <button onClick={() => setMessage({type:'', text:''})} className="hover:opacity-50 transition-opacity">
+                        <X size={16} />
+                    </button>
                 </div>
             )}
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-                {/* Information Grid */}
-                <div className="lg:col-span-2 space-y-10">
-                    <div className="bg-white rounded-[2.5rem] p-10 shadow-xl shadow-gray-200/50 border border-gray-100">
-                        <div className="flex items-center gap-3 mb-10 pb-6 border-b border-gray-50">
-                            <div className="w-1.5 h-8 bg-primary-500 rounded-full"></div>
-                            <h2 className="text-2xl font-black text-gray-900 uppercase tracking-tight">پێزانینێن نڤیسینگەهێ</h2>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                {/* Main Identity Form */}
+                <div className="lg:col-span-8 space-y-6">
+                    <div className="bg-white rounded-[2rem] p-8 shadow-xl shadow-black/5 border border-gray-100 relative overflow-hidden">
+                        <div className="absolute top-0 right-0 w-32 h-32 bg-primary-50 rounded-full blur-3xl -mr-16 -mt-16 opacity-50"></div>
+                        
+                        <div className="relative flex items-center gap-4 mb-8">
+                            <div className="w-10 h-10 rounded-xl bg-primary-50 flex items-center justify-center text-primary-600">
+                                <Building size={20} />
+                            </div>
+                            <h2 className="text-xl font-black text-gray-900 tracking-tight">زانیاریێن گشتی یێن نڤیسینگەهێ</h2>
                         </div>
 
                         {isEditing ? (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                                <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-4">Office Name</label>
-                                    <div className="relative group">
-                                        <Building className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-primary-500 transition-colors" size={20} />
-                                        <input
-                                            name="office_name"
-                                            value={formData.office_name}
-                                            onChange={handleInputChange}
-                                            className="w-full pl-14 pr-6 py-5 bg-gray-50 border-2 border-transparent focus:border-primary-500 focus:bg-white rounded-[1.5rem] outline-none transition-all font-bold text-gray-700 shadow-sm"
-                                            placeholder="Enter office name"
-                                        />
-                                    </div>
-                                </div>
-                                <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-4">Manager Name</label>
-                                    <div className="relative group">
-                                        <User className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-primary-500 transition-colors" size={20} />
-                                        <input
-                                            name="manager_name"
-                                            value={formData.manager_name}
-                                            onChange={handleInputChange}
-                                            className="w-full pl-14 pr-6 py-5 bg-gray-50 border-2 border-transparent focus:border-primary-500 focus:bg-white rounded-[1.5rem] outline-none transition-all font-bold text-gray-700 shadow-sm"
-                                            placeholder="Enter manager name"
-                                        />
-                                    </div>
-                                </div>
-                                <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-4">Primary Phone</label>
-                                    <div className="relative group">
-                                        <Phone className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-primary-500 transition-colors" size={20} />
-                                        <input
-                                            name="phone_1"
-                                            value={formData.phone_1}
-                                            onChange={handleInputChange}
-                                            className="w-full pl-14 pr-6 py-5 bg-gray-50 border-2 border-transparent focus:border-primary-500 focus:bg-white rounded-[1.5rem] outline-none transition-all font-bold text-gray-700 shadow-sm"
-                                            placeholder="07XX XXX XXXX"
-                                        />
-                                    </div>
-                                </div>
-                                <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-4">Secondary Phone</label>
-                                    <div className="relative group">
-                                        <Phone className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-primary-500 transition-colors" size={20} />
-                                        <input
-                                            name="phone_2"
-                                            value={formData.phone_2}
-                                            onChange={handleInputChange}
-                                            className="w-full pl-14 pr-6 py-5 bg-gray-50 border-2 border-transparent focus:border-primary-500 focus:bg-white rounded-[1.5rem] outline-none transition-all font-bold text-gray-700 shadow-sm"
-                                            placeholder="07XX XXX XXXX"
-                                        />
-                                    </div>
-                                </div>
-                                <div className="md:col-span-2 space-y-2">
-                                    <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-4">Detailed Address</label>
-                                    <div className="relative group">
-                                        <MapPin className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-primary-500 transition-colors" size={20} />
-                                        <input
-                                            name="address"
-                                            value={formData.address}
-                                            onChange={handleInputChange}
-                                            className="w-full pl-14 pr-6 py-5 bg-gray-50 border-2 border-transparent focus:border-primary-500 focus:bg-white rounded-[1.5rem] outline-none transition-all font-bold text-gray-700 shadow-sm"
-                                            placeholder="City - District - Street"
-                                        />
-                                    </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <FormInput label="Office Name" name="office_name" value={formData.office_name} onChange={handleInputChange} icon={<Building size={18} />} />
+                                <FormInput label="Manager Name" name="manager_name" value={formData.manager_name} onChange={handleInputChange} icon={<User size={18} />} />
+                                <FormInput label="Primary Phone" name="phone_1" value={formData.phone_1} onChange={handleInputChange} icon={<Phone size={18} />} />
+                                <FormInput label="Secondary Phone" name="phone_2" value={formData.phone_2} onChange={handleInputChange} icon={<Phone size={18} />} />
+                                <div className="md:col-span-2">
+                                    <FormInput label="Location / Address" name="address" value={formData.address} onChange={handleInputChange} icon={<MapPin size={18} />} />
                                 </div>
                             </div>
                         ) : (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                                <div className="p-6 bg-gray-50 rounded-3xl border border-gray-100/50 hover:bg-white hover:shadow-xl hover:shadow-gray-200/50 transition-all duration-300">
-                                    <div className="flex items-center gap-4 mb-3 text-primary-500">
-                                        <User size={24} />
-                                        <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">General Manager</span>
-                                    </div>
-                                    <p className="text-2xl font-black text-gray-800 tracking-tight">{formData.manager_name || 'Not Set'}</p>
-                                </div>
-                                <div className="p-6 bg-gray-50 rounded-3xl border border-gray-100/50 hover:bg-white hover:shadow-xl hover:shadow-gray-200/50 transition-all duration-300">
-                                    <div className="flex items-center gap-4 mb-3 text-primary-500">
-                                        <Building size={24} />
-                                        <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Office Name</span>
-                                    </div>
-                                    <p className="text-2xl font-black text-gray-800 tracking-tight">{formData.office_name || 'Not Set'}</p>
-                                </div>
-                                <div className="p-6 bg-gray-50 rounded-3xl border border-gray-100/50 hover:bg-white hover:shadow-xl hover:shadow-gray-200/50 transition-all duration-300">
-                                    <div className="flex items-center gap-4 mb-3 text-primary-500">
-                                        <Phone size={24} />
-                                        <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Primary Contact</span>
-                                    </div>
-                                    <p className="text-2xl font-black text-gray-800 tracking-tight">{formData.phone_1 || 'Not Set'}</p>
-                                </div>
-                                <div className="p-6 bg-gray-50 rounded-3xl border border-gray-100/50 hover:bg-white hover:shadow-xl hover:shadow-gray-200/50 transition-all duration-300">
-                                    <div className="flex items-center gap-4 mb-3 text-primary-500">
-                                        <Phone size={24} />
-                                        <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">Secondary Contact</span>
-                                    </div>
-                                    <p className="text-2xl font-black text-gray-800 tracking-tight">{formData.phone_2 || 'Not Set'}</p>
-                                </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <InfoCard label="General Manager" value={formData.manager_name} icon={<User size={18} />} />
+                                <InfoCard label="Phone 1" value={formData.phone_1} icon={<Phone size={18} />} />
+                                <InfoCard label="Phone 2" value={formData.phone_2} icon={<Phone size={18} />} />
+                                <InfoCard label="Office Address" value={formData.address} icon={<MapPin size={18} />} />
                             </div>
                         )}
                     </div>
                 </div>
 
-                {/* Account & Profile Cards */}
-                <div className="space-y-6">
-                    <div className="bg-white rounded-3xl p-8 border border-gray-100 shadow-xl shadow-gray-100/50">
-                        <h3 className="text-xl font-extrabold text-gray-900 mb-6">Contract Branding</h3>
+                {/* Sidebar Cards */}
+                <div className="lg:col-span-4 space-y-6">
+                    {/* Role & Permissions Card */}
+                    <div className="bg-gradient-to-br from-primary-800 to-primary-900 rounded-[2rem] p-6 text-white shadow-xl">
+                        <h3 className="text-sm font-black uppercase tracking-[0.2em] text-accent/80 mb-6 flex items-center justify-between">
+                            Account Status
+                            <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
+                        </h3>
+                        
                         <div className="space-y-4">
-                            <div className="p-4 bg-gray-50 rounded-2xl flex items-center gap-4 group hover:bg-white hover:shadow-md transition-all">
-                                <div className="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-primary-500 group-hover:scale-110 transition-transform">
-                                    <ImageIcon size={20} />
-                                </div>
-                                <div>
-                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Logo Display</p>
-                                    <p className="text-sm font-bold text-gray-700">Active on all types</p>
-                                </div>
-                            </div>
-                            <div className="p-4 bg-gray-50 rounded-2xl flex items-center gap-4 group hover:bg-white hover:shadow-md transition-all">
-                                <div className="w-12 h-12 bg-white rounded-xl shadow-sm flex items-center justify-center text-primary-500 group-hover:scale-110 transition-transform">
-                                    <Shield size={20} />
-                                </div>
-                                <div>
-                                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Ownership</p>
-                                    <p className="text-sm font-bold text-gray-700">Authorized Admin</p>
-                                </div>
-                            </div>
+                            <StatusRow icon={<Mail size={16} />} label="System Email" value={user?.email || 'N/A'} />
+                            <StatusRow icon={<Shield size={16} />} label="Access Role" value={user?.role === 'super_admin' ? 'Super Admin' : 'Office Admin'} />
+                            <StatusRow icon={<CheckCircle2 size={16} />} label="Verification" value="Verified Provider" />
+                        </div>
+
+                        <div className="mt-8 pt-6 border-t border-white/10 space-y-3">
+                            <p className="text-[10px] text-primary-200/50 uppercase tracking-widest font-black">Security Details</p>
+                            <p className="text-xs text-primary-100/70 font-medium italic">Your branding will be applied automatically to all generated real estate contracts and official receipts.</p>
                         </div>
                     </div>
 
+                    {/* Quick Logout */}
+                    <button
+                        onClick={logout}
+                        className="w-full p-4 bg-red-50 hover:bg-red-100 rounded-2xl flex items-center justify-between group transition-all"
+                    >
+                        <div className="flex items-center gap-4">
+                            <div className="w-10 h-10 bg-red-500 rounded-xl flex items-center justify-center text-white shadow-lg group-hover:-rotate-6 transition-all">
+                                <LogOut size={20} />
+                            </div>
+                            <div className="text-left">
+                                <p className="text-[10px] font-black text-red-400 uppercase tracking-widest leading-none">Safe Exit</p>
+                                <p className="text-sm font-black text-red-600 tracking-tight">Sign Out</p>
+                            </div>
+                        </div>
+                        <div className="p-2 border border-red-200 rounded-xl text-red-400 group-hover:translate-x-1 transition-all">
+                            <ArrowLeft size={16} className="rotate-180" />
+                        </div>
+                    </button>
                 </div>
             </div>
+        </div>
+    )
+}
 
-
-            {/* Logout Section - Premium UI at the bottom */}
-            <div className="mt-12 p-8 bg-white rounded-[2.5rem] border-2 border-red-50 shadow-2xl shadow-red-100/20 flex flex-col md:flex-row items-center justify-between gap-6 overflow-hidden relative">
-                <div className="absolute top-0 right-0 w-64 h-64 bg-red-50 rounded-full blur-3xl -mr-20 -mt-20 opacity-40"></div>
-                <div className="relative z-10">
-                    <h3 className="text-2xl font-black text-gray-900 mb-1">System Access</h3>
-                    <p className="text-gray-500 font-bold text-lg">Safe sign out from your office account</p>
+/* Helper Components for consistent styling */
+function FormInput({ label, name, value, onChange, icon, placeholder }) {
+    return (
+        <div className="space-y-1.5">
+            <label className="text-[10px] font-black text-gray-400 uppercase tracking-[0.1em] ml-1">{label}</label>
+            <div className="relative group">
+                <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-primary-500 transition-colors">
+                    {icon}
                 </div>
-                <button
-                    onClick={() => logout()}
-                    className="relative z-10 flex items-center gap-4 px-12 py-5 bg-red-500 text-white font-black rounded-3xl hover:bg-red-600 hover:shadow-2xl hover:shadow-red-500/40 hover:-translate-y-1 transition-all group"
-                >
-                    <LogOut size={24} className="group-hover:-translate-x-1 transition-transform" />
-                    <span className="text-lg uppercase tracking-widest font-black">دەرکەفتن</span>
-                </button>
+                <input
+                    name={name}
+                    value={value}
+                    onChange={onChange}
+                    placeholder={placeholder}
+                    className="w-full pl-11 pr-5 py-3.5 bg-gray-50 border border-transparent focus:border-primary-500 focus:bg-white rounded-xl outline-none transition-all font-bold text-gray-700 text-sm shadow-sm"
+                />
+            </div>
+        </div>
+    )
+}
+
+function InfoCard({ label, value, icon }) {
+    return (
+        <div className="p-4 bg-gray-50 rounded-[1.25rem] border border-gray-100/50 hover:bg-white hover:shadow-lg hover:shadow-black/5 transition-all group">
+            <div className="flex items-center gap-3 mb-2 text-primary-500/50">
+                {icon}
+                <span className="text-[9px] font-black uppercase tracking-widest text-gray-400">{label}</span>
+            </div>
+            <p className="text-base font-black text-gray-900 truncate tracking-tight">{value || 'Not Set'}</p>
+        </div>
+    )
+}
+
+function StatusRow({ icon, label, value }) {
+    return (
+        <div className="flex items-center gap-3 group">
+            <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-accent/60 group-hover:bg-white/10 group-hover:text-accent transition-all">
+                {icon}
+            </div>
+            <div>
+                <p className="text-[9px] text-primary-300/50 uppercase tracking-widest font-black leading-none">{label}</p>
+                <p className="text-sm font-bold text-primary-50 leading-tight mt-0.5">{value}</p>
             </div>
         </div>
     )

@@ -275,30 +275,50 @@ export default function SalesArchivePage() {
   }
 
   const handleOpenImageGallery = (propertyId, imageIndex = 0) => {
-    setGalleryView({ propertyId, imageIndex })
+    const property = archivedProperties.find(item => item.propertyId === propertyId)
+      || (selectedBuilding?.items?.find(i => i.propertyId === propertyId))
+      || { propertyData: filteredProperties.find(p => p.propertyData?.id === propertyId)?.propertyData }
+
+    const propData = property?.propertyData || property
+    const images = propData?.images || [propData?.image]
+    setGalleryView({ images, imageIndex, propertyId })
   }
 
   const handlePreviousImage = () => {
     if (!galleryView) return
-    const property = archivedProperties.find(item => item.propertyId === galleryView.propertyId)
-    if (!property) return
-    const propData = property.propertyData
-    const images = propData.images || [propData.image]
+    let images = []
+    if (galleryView.images) {
+      images = galleryView.images
+    } else {
+      const property = archivedProperties.find(item => item.propertyId === galleryView.propertyId)
+      const propData = property?.propertyData || property
+      if (!propData) return
+      images = propData.images || [propData.image]
+    }
+    if (images.length === 0) return
     const newIndex = (galleryView.imageIndex - 1 + images.length) % images.length
     setGalleryView({ ...galleryView, imageIndex: newIndex })
   }
 
   const handleNextImage = () => {
     if (!galleryView) return
-    const property = archivedProperties.find(item => item.propertyId === galleryView.propertyId)
-    if (!property) return
-    const propData = property.propertyData
-    const images = propData.images || [propData.image]
+    let images = []
+    if (galleryView.images) {
+      images = galleryView.images
+    } else {
+      const property = archivedProperties.find(item => item.propertyId === galleryView.propertyId)
+      const propData = property?.propertyData || property
+      if (!propData) return
+      images = propData.images || [propData.image]
+    }
+    if (images.length === 0) return
     const newIndex = (galleryView.imageIndex + 1) % images.length
     setGalleryView({ ...galleryView, imageIndex: newIndex })
   }
 
-  const closeGallery = () => setGalleryView(null)
+  const closeGallery = () => {
+    setGalleryView(null)
+  }
   const closeRestoreModal = () => {
     setShowRestoreModal(false)
     setRestorePropertyId(null)
@@ -337,7 +357,8 @@ export default function SalesArchivePage() {
                   <img
                     src={apt.images[0]}
                     alt={apt.title}
-                    className="w-full h-48 object-cover"
+                    className="w-full h-32 object-cover cursor-zoom-in hover:opacity-90 transition-opacity"
+                    onClick={() => setGalleryView({ images: apt.images, imageIndex: 0 })}
                   />
                   {apt.images.length > 1 && (
                     <span className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded-full">
@@ -366,14 +387,14 @@ export default function SalesArchivePage() {
               </div>
 
               {/* Apartment Details */}
-              <div className="space-y-2 mb-3">
+              <div className="space-y-1 mb-1">
                 {apt.floors > 0 && (
-                  <p className="text-sm text-gray-600">
+                  <p className="text-xs text-gray-600">
                     <span className="font-medium">Floor:</span> {apt.floors}
                   </p>
                 )}
                 {apt.price > 0 && (
-                  <p className="text-lg font-bold text-gray-900">
+                  <p className="text-base font-bold text-gray-900">
                     ${apt.price.toLocaleString()}
                   </p>
                 )}
@@ -544,38 +565,38 @@ export default function SalesArchivePage() {
         </div>
 
         {/* Content Section */}
-        <div className="p-2 sm:p-3 flex flex-col flex-1 bg-white">
+        <div className="p-2 flex flex-col flex-1 bg-white">
           {/* Price & Type */}
-          <div className="flex items-baseline justify-between mb-1.5 flex-wrap gap-1">
+          <div className="flex items-baseline justify-between mb-0.5 flex-wrap gap-1">
             <div className="flex items-baseline gap-1">
-              <span className="text-base sm:text-[17px] 2xl:text-xl font-bold text-gray-900 leading-tight">
+              <span className="text-[15px] 2xl:text-lg font-bold text-gray-900 leading-tight">
                 ${(latestSale ? parseFloat(latestSale.soldPrice) : (propData.price || 0)).toLocaleString()}
               </span>
             </div>
-            <span className="text-[9px] 2xl:text-[11px] font-semibold text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded border border-gray-100 uppercase tracking-tight">
+            <span className="text-[8px] 2xl:text-[10px] font-semibold text-gray-400 bg-gray-50 px-1 py-0.5 rounded border border-gray-100 uppercase tracking-tight">
               {t(`property.${propData.type?.toLowerCase()}`)}
             </span>
           </div>
 
           {/* Title */}
-          <h3 className="text-[13px] 2xl:text-base font-bold text-gray-900 mb-1 line-clamp-1 leading-tight">{propData.title}</h3>
+          <h3 className="text-[12px] 2xl:text-sm font-bold text-gray-900 mb-0.5 line-clamp-1 leading-tight">{propData.title}</h3>
 
           {/* Apartment Parent Building Info */}
           {propData.parentListing && (
-            <div className="mb-1.5 px-2 py-0.5 bg-blue-50/50 border border-blue-100 rounded text-[10px] text-blue-600 flex items-center gap-1">
-              <Building size={10} />
+            <div className="mb-1 px-1.5 py-0.5 bg-blue-50/50 border border-blue-100 rounded text-[9px] text-blue-600 flex items-center gap-1">
+              <Building size={9} />
               <span>In: {propData.parentListing.title}</span>
             </div>
           )}
 
           {/* Location */}
-          <div className="flex items-center text-[11px] 2xl:text-[13px] text-gray-500 mb-2 truncate">
-            <MapPin className="mr-1 flex-shrink-0 text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
+          <div className="flex items-center text-[10px] 2xl:text-[12px] text-gray-500 mb-1 truncate">
+            <MapPin className="mr-0.5 flex-shrink-0 text-gray-400 w-2.5 h-2.5 2xl:w-3.5 2xl:h-3.5" />
             <span className="truncate">{propData.city || 'Location N/A'}</span>
           </div>
 
           {/* Quick Stats */}
-          <div className="flex items-center gap-2 text-[11px] 2xl:text-[13px] text-gray-600 mb-2.5 pb-2 border-b border-gray-50">
+          <div className="flex items-center gap-1.5 text-[10px] 2xl:text-[12px] text-gray-600 mb-1 pb-1 border-b border-gray-50">
             {propData.type !== 'Building' && propData.bedrooms > 0 && (
               <div className="flex items-center gap-0.5">
                 <Bed className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
@@ -598,15 +619,15 @@ export default function SalesArchivePage() {
 
           {/* Latest Owner Info */}
           {latestSale && (
-            <div className="mb-3 bg-gray-50 p-2 rounded-lg border border-gray-100">
-              <div className="flex items-center justify-between mb-1">
-                <div className="flex items-center gap-1.5">
-                  <div className="w-2 h-2 rounded-full bg-primary/60"></div>
-                  <p className="text-[12px] 2xl:text-[14px] font-bold text-gray-900 truncate">{latestSale.ownerName}</p>
+            <div className="mb-2 bg-gray-50 p-1.5 rounded-lg border border-gray-100">
+              <div className="flex items-center justify-between mb-0.5">
+                <div className="flex items-center gap-1">
+                  <div className="w-1.5 h-1.5 rounded-full bg-primary/60"></div>
+                  <p className="text-[11px] 2xl:text-[13px] font-bold text-gray-900 truncate">{latestSale.ownerName}</p>
                 </div>
-                <span className="text-[9px] text-gray-400">{formatDate(latestSale.soldDate)}</span>
+                <span className="text-[8px] text-gray-400">{formatDate(latestSale.soldDate)}</span>
               </div>
-              <p className="text-[11px] 2xl:text-[13px] text-primary font-semibold ps-3">{latestSale.ownerPhone}</p>
+              <p className="text-[10px] 2xl:text-[12px] text-primary font-semibold ps-2">{latestSale.ownerPhone}</p>
             </div>
           )}
 
@@ -935,17 +956,17 @@ export default function SalesArchivePage() {
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
       <div className="bg-white border-b border-gray-200">
-        <div className="max-w-[1920px] mx-auto px-4 sm:px-6 py-6">
+        <div className="max-w-[1920px] mx-auto px-4 sm:px-6 py-2">
           {/* Title */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
-                  <ShoppingBag className="w-5 h-5 text-white" />
+              <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
+                  <ShoppingBag className="w-4 h-4 text-white" />
                 </div>
                 {t('archive.title')}
               </h1>
-              <p className="text-gray-500 mt-1">
+              <p className="text-xs text-gray-500 mt-0.5">
                 {filteredProperties.length === 1
                   ? t('archive.singleSoldCount')
                   : t('archive.soldCount', { count: filteredProperties.length })}
@@ -970,9 +991,9 @@ export default function SalesArchivePage() {
           </div>
 
           {/* Search + Type Filter Row */}
-          <div className="flex flex-col sm:flex-row gap-3 pt-4">
+          <div className="flex flex-col sm:flex-row gap-2 pt-1">
             <div className="relative flex-1">
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
                 placeholder={t('archive.searchPlaceholder')}
@@ -1003,7 +1024,7 @@ export default function SalesArchivePage() {
       </div>
 
       {/* Content */}
-      <div className="max-w-[1920px] mx-auto px-4 sm:px-6 py-6">
+      <div className="max-w-[1920px] mx-auto px-4 sm:px-6 py-2">
         {groupedData.length === 0 ? (
           <div className="bg-white rounded-2xl shadow-sm p-12 text-center">
             <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center bg-emerald-100 rounded-full">
@@ -1193,35 +1214,45 @@ export default function SalesArchivePage() {
 
       {/* Image Gallery Modal */}
       {galleryView && (() => {
-        const archived = archivedProperties.find(item => item.propertyId === galleryView.propertyId)
-        if (!archived) return null
-        const propData = archived.propertyData
-        const images = propData.images || [propData.image]
+        let images = []
+        if (galleryView.images) {
+          images = galleryView.images
+        } else {
+          const archived = archivedProperties.find(item => item.propertyId === galleryView.propertyId)
+            || (selectedBuilding?.items?.find(i => i.propertyId === galleryView.propertyId))
+            || { propertyData: filteredProperties.find(p => p.propertyData?.id === galleryView.propertyId)?.propertyData }
+
+          const propData = archived?.propertyData || archived
+          if (!propData) return null
+          images = propData.images || [propData.image]
+        }
+
+        if (!images || images.length === 0 || !images[0]) return null
         const currentImage = images[galleryView.imageIndex]
 
         return (
-          <div className="fixed inset-0 bg-black/95 flex items-center justify-center z-50" onClick={closeGallery}>
+          <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-[5000] p-4 animate-in fade-in" onClick={closeGallery}>
             <button
               onClick={closeGallery}
-              className="absolute top-4 right-4 w-10 h-10 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors"
+              className="absolute top-6 right-6 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50"
             >
-              <X size={20} />
+              <X size={24} />
             </button>
 
-            <div className="relative max-w-5xl w-full px-16">
+            <div className="relative w-full h-full flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
               {images.length > 1 && (
                 <>
                   <button
                     onClick={(e) => { e.stopPropagation(); handlePreviousImage() }}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors"
+                    className="absolute left-4 top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50"
                   >
-                    <ChevronLeft size={24} />
+                    <ChevronLeft size={32} />
                   </button>
                   <button
                     onClick={(e) => { e.stopPropagation(); handleNextImage() }}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50"
                   >
-                    <ChevronRight size={24} />
+                    <ChevronRight size={32} />
                   </button>
                 </>
               )}
@@ -1229,11 +1260,10 @@ export default function SalesArchivePage() {
               <img
                 src={currentImage}
                 alt="Gallery"
-                className="max-h-[85vh] w-full object-contain"
-                onClick={(e) => e.stopPropagation()}
+                className="max-h-[90vh] max-w-full object-contain shadow-2xl rounded-sm"
               />
 
-              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 bg-black/50 text-white text-sm rounded-full">
+              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 px-5 py-2.5 bg-black/60 backdrop-blur-md text-white/90 text-sm font-bold rounded-full border border-white/10">
                 {galleryView.imageIndex + 1} / {images.length}
               </div>
             </div>
@@ -1243,19 +1273,22 @@ export default function SalesArchivePage() {
 
       {/* Apartments Modal */}
       {showApartmentsModal && selectedBuilding && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[2000] p-4" onClick={() => setShowApartmentsModal(false)}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between z-10">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[2000] p-4" onClick={() => setShowApartmentsModal(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
+            <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between z-10 shrink-0">
               <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
                 <Building size={24} className="text-blue-600" />
-                {selectedBuilding.title} - Departments ({apartmentCount !== null ? apartmentCount : '...'})
+                {selectedBuilding.title} - Apartments ({apartmentCount !== null ? apartmentCount : '...'})
               </h2>
-              <button onClick={() => setShowApartmentsModal(false)} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
+              <button
+                onClick={() => setShowApartmentsModal(false)}
+                className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+              >
                 <X size={20} />
               </button>
             </div>
 
-            <div className="p-6">
+            <div className="p-6 overflow-y-auto scrollbar-hide">
               <ApartmentsModalContent building={selectedBuilding} onCountUpdate={setApartmentCount} />
             </div>
           </div>
