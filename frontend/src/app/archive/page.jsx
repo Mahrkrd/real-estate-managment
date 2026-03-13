@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useEffect, useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
@@ -34,7 +34,8 @@ import {
   CheckCircle2,
   Layers,
   Heart,
-  Eye
+  Eye,
+  Users
 } from 'lucide-react'
 
 export default function SalesArchivePage() {
@@ -394,7 +395,7 @@ export default function SalesArchivePage() {
                 )}
                 {apt.area > 0 && (
                   <p className="text-sm text-gray-600">
-                    <span className="font-medium">Area:</span> {apt.area}m²
+                    <span className="font-medium">Area:</span> {apt.area}mÃ‚Â²
                   </p>
                 )}
                 <div className="flex items-center gap-4 text-sm text-gray-600">
@@ -522,11 +523,11 @@ export default function SalesArchivePage() {
           <div className="absolute top-3 left-3 flex flex-col gap-2">
             {isRent ? (
               <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-blue-700 text-white flex items-center gap-1 shadow">
-                🏠 RENTED
+                Ã°Å¸ÂÂ  RENTED
               </span>
             ) : (
               <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-red-600 text-white flex items-center gap-1 shadow">
-                🏷️ SOLD
+                Ã°Å¸ÂÂ·Ã¯Â¸Â SOLD
               </span>
             )}
             {hasMutipleSales && (
@@ -589,6 +590,16 @@ export default function SalesArchivePage() {
             <span className="truncate">{propData.city || 'Location N/A'}</span>
           </div>
 
+          {/* Managed By Info (Super Admin ONLY) */}
+          {user?.role === 'super_admin' && (
+            <div className="mb-2 px-1.5 py-1 bg-blue-50/50 rounded-lg border border-blue-100/50 flex items-center gap-1.5">
+              <Users size={12} className="text-blue-500" />
+              <span className="text-[10px] 2xl:text-xs font-black text-blue-700 uppercase tracking-tight truncate">
+                {propData.added_by_name || 'SYSTEM'}
+              </span>
+            </div>
+          )}
+
           {/* Quick Stats */}
           <div className="flex items-center gap-1.5 text-[10px] 2xl:text-[12px] text-gray-600 mb-1 pb-1 border-b border-gray-50">
             {propData.type !== 'Building' && propData.bedrooms > 0 && (
@@ -606,7 +617,7 @@ export default function SalesArchivePage() {
             {propData.area > 0 && (
               <div className="flex items-center gap-0.5 pl-1 border-l border-gray-100 ml-1">
                 <Square className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
-                <span>{propData.area}m²</span>
+                <span>{propData.area}mÃ‚Â²</span>
               </div>
             )}
           </div>
@@ -719,7 +730,7 @@ export default function SalesArchivePage() {
           <div className="absolute top-3 left-3 right-3 flex justify-between items-start">
             <div className="flex flex-col gap-1">
               <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-red-600 text-white flex items-center gap-1 shadow">
-                🏷️ ARCHIVED
+                Ã°Å¸ÂÂ·Ã¯Â¸Â ARCHIVED
               </span>
             </div>
 
@@ -765,12 +776,22 @@ export default function SalesArchivePage() {
             <span className="truncate">{group.address || group.city}</span>
           </div>
 
+          {/* Managed By Info (Super Admin ONLY) */}
+          {user?.role === 'super_admin' && (
+            <div className="mb-2 px-2 py-1.5 bg-blue-50/50 rounded-lg border border-blue-100/50 flex items-center gap-2">
+              <Users size={14} className="text-blue-500" />
+              <span className="text-[11px] 2xl:text-xs font-black text-blue-700 uppercase tracking-tight truncate">
+                {group.items?.[0]?.propertyData?.added_by_name || 'SYSTEM'}
+              </span>
+            </div>
+          )}
+
           {/* Quick Stats - Area only for Building group */}
           <div className="flex items-center gap-2 text-[11px] 2xl:text-[13px] text-gray-600 mb-2.5 pb-2 border-b border-gray-50">
             {group.area > 0 && (
               <div className="flex items-center gap-0.5 ml-0">
                 <Square className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
-                <span>{group.area}m²</span>
+                <span>{group.area}mÃ‚Â²</span>
               </div>
             )}
           </div>
@@ -873,11 +894,11 @@ export default function SalesArchivePage() {
           {propData.type !== 'Building' && (
             propData.listingStatus === 'rented' ? (
               <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
-                🏠 کرێ
+                Ã°Å¸ÂÂ  ÃšÂ©Ã˜Â±Ã›Å½
               </span>
             ) : (
               <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-600 text-white">
-                فروتن
+                Ã™ÂÃ˜Â±Ã™Ë†Ã˜ÂªÃ™â€ 
               </span>
             )
           )}
@@ -895,6 +916,15 @@ export default function SalesArchivePage() {
               <h3 className="font-semibold text-gray-900 truncate">{propData.title}</h3>
               <p className="text-sm text-gray-500 flex items-center gap-1 mt-0.5">
                 <MapPin size={12} /> {propData.city}
+              {/* Managed By Info (Super Admin ONLY) */}
+              {user?.role === 'super_admin' && (
+                <div className="flex items-center gap-1.5 mt-1">
+                  <Users size={11} className="text-blue-500" />
+                  <span className="text-[10px] font-black text-blue-700 uppercase tracking-tight truncate">
+                    {propData.added_by_name || 'SYSTEM'}
+                  </span>
+                </div>
+              )}
               </p>
               {/* Apartment Parent Building Info */}
               {propData.parentListing && (
@@ -1000,8 +1030,8 @@ export default function SalesArchivePage() {
             <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl flex-shrink-0">
               {[
                 { value: 'all', label: 'All', cls: 'bg-white text-gray-700' },
-                { value: 'sold', label: '🏷️ Sold', cls: 'bg-emerald-500 text-white' },
-                { value: 'rent', label: '🏠 Rent', cls: 'bg-blue-500 text-white' },
+                { value: 'sold', label: 'Ã°Å¸ÂÂ·Ã¯Â¸Â Sold', cls: 'bg-emerald-500 text-white' },
+                { value: 'rent', label: 'Ã°Å¸ÂÂ  Rent', cls: 'bg-blue-500 text-white' },
               ].map(opt => (
                 <button
                   key={opt.value}
@@ -1032,7 +1062,7 @@ export default function SalesArchivePage() {
         ) : (
           <div className="space-y-12">
             <div className={viewMode === 'grid'
-              ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6"
+              ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8"
               : "space-y-4"}>
               {(() => {
                 const paginatedItems = groupedData
@@ -1088,6 +1118,15 @@ export default function SalesArchivePage() {
                 <h3 className="font-bold text-gray-900 line-clamp-1">{propData.title}</h3>
                 <p className="text-sm text-gray-500 flex items-center gap-1 mt-1">
                   <MapPin size={12} /> {propData.city}
+              {/* Managed By Info (Super Admin ONLY) */}
+              {user?.role === 'super_admin' && (
+                <div className="flex items-center gap-1.5 mt-1">
+                  <Users size={11} className="text-blue-500" />
+                  <span className="text-[10px] font-black text-blue-700 uppercase tracking-tight truncate">
+                    {propData.added_by_name || 'SYSTEM'}
+                  </span>
+                </div>
+              )}
                 </p>
                 {ownerHistory.length > 1 && (
                   <div className="mt-2 pt-2 border-t border-gray-200 flex items-center justify-between">

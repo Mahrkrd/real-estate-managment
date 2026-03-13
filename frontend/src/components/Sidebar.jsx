@@ -29,6 +29,7 @@ const Sidebar = () => {
   const isRtl = dir === 'rtl'
 
   const navigation = [
+    ...(user?.role === 'super_admin' ? [{ name: t('navigation.admins') || 'Admins', id: 'admin-management', icon: Users, href: '/super-admin/admins' }] : []),
     { name: t('navigation.dashboard') || 'Dashboard', id: 'dashboard', icon: LayoutDashboard, href: '/dashboard' },
     { name: t('navigation.map') || 'Map', id: 'map', icon: Map, href: '/map' },
     { name: t('navigation.listings') || 'Listings', id: 'listings', icon: Building, href: '/listings' },
@@ -37,12 +38,14 @@ const Sidebar = () => {
     { name: t('navigation.contracts-archive') || 'Contracts', id: 'contracts', icon: FileText, href: '/contracts-archive' },
     { name: t('navigation.favorites') || 'Favorites', id: 'favorites', icon: Heart, href: '/favorites' },
     { name: 'پێزانینێن نڤیسینگەهێ', id: 'settings', icon: Settings, href: '/settings' },
-    ...(user?.role === 'super_admin' ? [{ name: t('navigation.admins') || 'Admins', id: 'admin-management', icon: Users, href: '/super-admin/admins' }] : []),
   ].filter(item => {
-    // Super Admin sees everything
-    if (user?.role === 'super_admin') return true
+    // Super Admin sees everything EXCEPT personal settings
+    if (user?.role === 'super_admin') {
+      if (item.id === 'settings') return false
+      return true
+    }
 
-    // Admin management is handled specially
+    // Admin management is only for super admins (already handled by role check above, but for clarity)
     if (item.id === 'admin-management') return false
 
     // Settings available to all logged in admins
@@ -116,8 +119,8 @@ const Sidebar = () => {
                     }
                   `}
                 >
-                   <Icon size={18} className="me-3" />
-                  <span className="tracking-tight">{item.name}</span>
+                    <Icon size={18} className="me-3 flex-shrink-0" />
+                    <span className="tracking-tight truncate">{item.name}</span>
                 </button>
               )
             })}
@@ -134,7 +137,7 @@ const Sidebar = () => {
                 )}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-black text-white truncate text-start">
+                <p className="text-sm font-black text-white truncate">
                   {user?.manager_name || 'Office Manager'}
                 </p>
                 <div className="flex items-center gap-2">

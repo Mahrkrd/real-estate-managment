@@ -36,7 +36,7 @@ export default function ListingsPage() {
   const { user, can } = useAuthStore()
   const { t } = useLanguageStore()
   const { fetchProperties, isLoading, properties: storeProperties, getProperties, deleteProperty, toggleFavorite, isFavorite, archiveProperty, updateProperty } = usePropertyStore()
-  const { getAdminById } = useAdminStore()
+  const { fetchAdmins, getAdminById } = useAdminStore()
   const [properties, setProperties] = useState([])
   const [filteredProperties, setFilteredProperties] = useState([])
   const [viewMode, setViewMode] = useState('grid')
@@ -75,8 +75,8 @@ export default function ListingsPage() {
       search: searchTerm,
       type: filters.type === 'all' ? undefined : filters.type,
       status: filters.status === 'all' ? undefined : filters.status,
-      listing_status: 'available',
-      root_only: true, // Only fetch top-level entries (Buildings, Houses, Lands)
+      // listing_status is NOT sent to allow backend to default to all non-archived items
+      root_only: true, 
       sort_by: 'created_at',
       sort_order: 'desc'
     }
@@ -110,7 +110,13 @@ export default function ListingsPage() {
 
   useEffect(() => {
     fetchData()
-  }, [user, currentPage, itemsPerPage, searchTerm, filters, refreshListings])
+  }, [user, currentPage, searchTerm, filters, itemsPerPage, refreshListings])
+
+  useEffect(() => {
+    if (user?.role === 'super_admin') {
+      fetchAdmins()
+    }
+  }, [user, fetchAdmins])
 
   // NOTE: We intentionally do NOT sync with storeProperties here because storeProperties
   // may contain ALL properties (including archived/rented) from other fetch operations.
@@ -215,7 +221,7 @@ export default function ListingsPage() {
                 )}
                 {apt.area > 0 && (
                   <p className="text-sm text-gray-600">
-                    <span className="font-medium">Area:</span> {apt.area}m²
+                    <span className="font-medium">Area:</span> {apt.area}mÂ²
                   </p>
                 )}
                 <div className="flex items-center gap-4 text-sm text-gray-600">
@@ -422,8 +428,7 @@ export default function ListingsPage() {
       }
 
       await updateProperty(editProperty.id, updates)
-      setProperties(getProperties(user))
-      setFilteredProperties(getProperties(user))
+      usePropertyStore.getState().triggerListingsRefresh()
       closeEditModal()
     } catch (error) {
       alert('Failed to save listing: ' + error.message)
@@ -434,7 +439,7 @@ export default function ListingsPage() {
     if (window.confirm('Are you sure you want to delete this property?')) {
       try {
         await deleteProperty(propertyId)
-        setProperties(getProperties(user))
+        usePropertyStore.getState().triggerListingsRefresh()
       } catch (error) {
         alert('Failed to delete listing: ' + error.message)
       }
@@ -521,15 +526,15 @@ export default function ListingsPage() {
                   {property.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
                 </span>
               )}
-              {/* RENTED / SOLD status overlay — shown when listing has been contracted */}
+              {/* RENTED / SOLD status overlay â€” shown when listing has been contracted */}
               {property.listingStatus === 'rented' && (
                 <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-blue-700 text-white flex items-center gap-1 shadow">
-                  🏠 RENTED
+                  ðŸ  RENTED
                 </span>
               )}
               {property.listingStatus === 'archived' && (
                 <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-red-600 text-white flex items-center gap-1 shadow">
-                  🏷️ SOLD
+                  ðŸ·ï¸ SOLD
                 </span>
               )}
             </div>
@@ -600,10 +605,20 @@ export default function ListingsPage() {
             {property.area > 0 && (
               <div className="flex items-center gap-0.5 ps-1 border-is border-gray-100 ms-1">
                 <Square className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
-                <span>{property.area}m²</span>
+                <span>{property.area}mÂ²</span>
               </div>
             )}
           </div>
+
+          {/* Managed By Info (Super Admin ONLY) */}
+          {user?.role === 'super_admin' && (
+            <div className="mb-2 px-1.5 py-1 bg-blue-50/50 rounded-lg border border-blue-100/50 flex items-center gap-1.5">
+              <Users size={12} className="text-blue-500" />
+              <span className="text-[10px] 2xl:text-xs font-black text-blue-700 uppercase tracking-tight truncate">
+                {adminMap[property.addedBy] || 'SYSTEM'}
+              </span>
+            </div>
+          )}
 
           {/* Owner Info - High Visibility */}
           <div className="mb-3 bg-gray-50/50 p-1.5 rounded-lg border border-gray-100/50">
@@ -630,7 +645,7 @@ export default function ListingsPage() {
                 >
                   <Building size={15} />
                   <span className="absolute -top-1 -end-1 w-3.5 h-3.5 bg-blue-600 text-white text-[8px] font-bold rounded-full flex items-center justify-center">
-                    {property.apartment_listings_count || 0}
+                    {property.activeApartmentCount || 0}
                   </span>
                 </button>
               )}
@@ -739,10 +754,10 @@ export default function ListingsPage() {
             <span className="px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-600 rounded">{t(`property.${property.type?.toLowerCase()}`)}</span>
             {/* RENTED / SOLD badge for list view */}
             {property.listingStatus === 'rented' && (
-              <span className="px-2 py-0.5 text-xs font-bold rounded bg-blue-700 text-white">🏠 RENTED</span>
+              <span className="px-2 py-0.5 text-xs font-bold rounded bg-blue-700 text-white">ðŸ  RENTED</span>
             )}
             {property.listingStatus === 'archived' && (
-              <span className="px-2 py-0.5 text-xs font-bold rounded bg-red-600 text-white">🏷️ SOLD</span>
+              <span className="px-2 py-0.5 text-xs font-bold rounded bg-red-600 text-white">ðŸ·ï¸ SOLD</span>
             )}
           </div>
 
@@ -751,7 +766,7 @@ export default function ListingsPage() {
           <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500 mb-2">
             {property.type !== 'Building' && property.bedrooms > 0 && <span className="flex items-center gap-1"><Bed size={14} /> {property.bedrooms} bed</span>}
             {property.type !== 'Building' && property.bathrooms > 0 && <span className="flex items-center gap-1"><Bath size={14} /> {property.bathrooms} bath</span>}
-            {property.area > 0 && <span className="flex items-center gap-1"><Square size={14} /> {property.area}m²</span>}
+            {property.area > 0 && <span className="flex items-center gap-1"><Square size={14} /> {property.area}mÂ²</span>}
             {property.yearBuilt && <span className="flex items-center gap-1"><Calendar size={14} /> {property.yearBuilt}</span>}
           </div>
 
@@ -827,7 +842,7 @@ export default function ListingsPage() {
           {user?.role === 'super_admin' && (
             <div className="flex items-center gap-2 text-sm text-gray-500 mb-4">
               <span className="text-primary font-medium">{t('listings.globalView')}</span>
-              <span>·</span>
+              <span>Â·</span>
               <button
                 onClick={() => router.push('/super-admin/admins')}
                 className="text-primary hover:underline flex items-center gap-1"
@@ -1248,7 +1263,7 @@ export default function ListingsPage() {
             <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between z-10 shrink-0">
               <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
                 <Building size={24} className="text-blue-600" />
-                {selectedBuilding.title} - Apartments ({apartmentCount !== null ? apartmentCount : selectedBuilding.apartment_listings_count})
+                {selectedBuilding.title} - Apartments ({apartmentCount !== null ? apartmentCount : selectedBuilding.activeApartmentCount})
               </h2>
               <button 
                 onClick={() => setShowApartmentsModal(false)} 

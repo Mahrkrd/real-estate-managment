@@ -27,37 +27,40 @@ class ListingController extends Controller
         // OR if the user is explicitly searching for children of a listing/building
         $query = Listing::with(['admin', 'salesHistory' => function($q) {
             $q->orderBy('sold_date', 'desc');
-        }, 'parentListing'])->withCount(['apartmentListings' => function($q) {
-            $q->whereNotIn('listing_status', ['archived', 'rented']);
+        }, 'parentListing'])->withCount(['apartmentListings', 'apartmentListings as active_apartment_listings_count' => function($q) {
+            $q->whereNotIn('listing_status', ['archived', 'rented'])->orWhereNull('listing_status');
         }]);
 
-        if ($request->filled('parent_listing_id')) {
-            $query->where('parent_listing_id', $request->parent_listing_id);
-        } elseif ($request->filled('building_id')) {
-            $query->where('building_id', $request->building_id);
+        if ($request->has('include_all') || $request->has('parent_listing_id') || $request->has('building_id')) {
+            // No orphan filter if specifically requested or searching children
         } else {
-            // Handle global listings (Main page or Archive page)
-            $listingStatus = $request->input('listing_status');
-            $isSearching = $request->filled('search');
+            // Always show only top-level (non-child) listings in the main list by default
+            $query->whereNull('parent_listing_id');
 
-            if (!$isSearching && ($listingStatus === 'available' || $request->boolean('root_only') || !$request->filled('listing_status'))) {
-                // RULE: Apartments MUST NOT appear in the main listings page as independent items by default.
-                // This ensures that when a listing is restored (becomes available), it stays within its building dashboard.
-                $query->whereNull('parent_listing_id')->whereNull('building_id');
-                
-                if (!$request->filled('listing_status')) {
-                    $query->whereNotIn('listing_status', ['archived', 'rented']);
-                }
+            // If listing_status is NOT explicitly provided, default to hiding archived/rented
+            if (!$request->filled('listing_status')) {
+                $query->whereNotIn('listing_status', ['archived', 'rented']);
             }
         }
 
         $query->orderByDesc('id');
 
-        // Regular admins only see their own listings, UNLESS they are specifically searching
-        // for something (to prevent double-entries) or looking for children of a known building.
+        // Regular admins only see their own listings
+        // Use a more robust check: skip admin_id filter if we are specifically looking for children
+        // of a building or parent listing, as we already have the specific IDs.
         if ($user && $user->role !== 'super_admin') {
-            if (!$isSearching && !$request->has('parent_listing_id') && !$request->has('building_id')) {
+            // Regular admins only see their own listings, unless viewing children of a building
+            if (!$request->has('parent_listing_id') && !$request->has('building_id')) {
                 $query->where('admin_id', $user->id);
+            }
+        }
+
+        // Parent filter if not include_all
+        if (!$request->has('include_all')) {
+            if ($request->filled('parent_listing_id')) {
+                $query->where('parent_listing_id', $request->parent_listing_id);
+            } elseif ($request->filled('building_id')) {
+                $query->where('building_id', $request->building_id);
             }
         }
 
@@ -78,11 +81,11 @@ class ListingController extends Controller
             $query->where('price', '<=', (float) $request->max_price);
         }
         if ($request->filled('listing_status')) {
-            $statusInput = $request->listing_status;
-            if (str_contains($statusInput, ',')) {
-                $query->whereIn('listing_status', explode(',', $statusInput));
+            $statuses = explode(',', $request->listing_status);
+            if (count($statuses) > 1) {
+                $query->whereIn('listing_status', $statuses);
             } else {
-                $query->where('listing_status', $statusInput);
+                $query->where('listing_status', $statuses[0]);
             }
         }
         if ($request->filled('search')) {
@@ -268,31 +271,6 @@ class ListingController extends Controller
         $listing->update($validatedData);
         $listing->refresh();
 
-        // ──────────────────────────────────────────────
-        // BUILDING APARTMENT STATUS SYNCRONIZATION
-        // ──────────────────────────────────────────────
-        if (isset($validatedData['listing_status']) && $listing->parent_listing_id) {
-            $parent = \App\Models\Listing::find($listing->parent_listing_id);
-            if ($parent) {
-                if ($validatedData['listing_status'] === 'available') {
-                    // If an apartment is restored to 'available', ensure the building is 'available' too
-                    if (in_array($parent->listing_status, ['archived', 'rented'])) {
-                        $parent->update(['listing_status' => 'available']);
-                    }
-                } else if (in_array($validatedData['listing_status'], ['archived', 'rented'])) {
-                    // If an apartment is archived/rented, check if ALL apartments are now archived/rented
-                    $activeCount = \App\Models\Listing::where('parent_listing_id', $parent->id)
-                        ->whereNotIn('listing_status', ['archived', 'rented'])
-                        ->count();
-                    
-                    if ($activeCount === 0) {
-                        // All apartments are sold/rented. Archive the building.
-                        $parent->update(['listing_status' => 'archived']);
-                    }
-                }
-            }
-        }
-
         return response()->json($listing);
     }
 
@@ -380,12 +358,6 @@ class ListingController extends Controller
             'listing_status'    => 'available',
         ]);
 
-        // If the parent building was archived, adding a new available apartment must restore the building
-        if (in_array($listing->listing_status, ['archived', 'rented'])) {
-            $listing->update(['listing_status' => 'available']);
-            $listing->refresh();
-        }
-
         // Return the building with all its apartment listings
         $listing->load(['apartmentListings.contracts', 'apartmentListings.salesHistory']);
         return response()->json($listing, 201);
@@ -422,19 +394,6 @@ class ListingController extends Controller
 
         $apartment->delete();
 
-        // If removing this apartment leaves the building with 0 active apartments, archive the building
-        $activeCount = Listing::where('parent_listing_id', $listing->id)
-            ->whereNotIn('listing_status', ['archived', 'rented'])
-            ->count();
-            
-        if ($activeCount === 0) {
-            $listing->update(['listing_status' => 'archived']);
-        }
-
-        $listing->load(['apartmentListings.contracts', 'apartmentListings.salesHistory']);
-        return response()->json($listing);
-    }
-}
         $listing->load(['apartmentListings.contracts', 'apartmentListings.salesHistory']);
         return response()->json($listing);
     }

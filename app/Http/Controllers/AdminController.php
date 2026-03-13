@@ -13,7 +13,12 @@ class AdminController extends Controller
 
     public function index(Request $request)
     {
-        \Illuminate\Support\Facades\DB::statement('SET SESSION sort_buffer_size = 67108864');
+        try {
+            \Illuminate\Support\Facades\DB::statement('SET SESSION sort_buffer_size = 67108864');
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::warning('Could not set sort_buffer_size: ' . $e->getMessage());
+        }
+
         $query = Admin::orderByDesc('id');
 
         if ($request->filled('search')) {
@@ -34,6 +39,8 @@ class AdminController extends Controller
             $admin->is_expired = $admin->isPlanExpired();
             $admin->days_remaining = $admin->daysRemaining();
         });
+
+        \Illuminate\Support\Facades\Log::debug('Admin list fetched', ['count' => $items->count(), 'total' => $total]);
 
         return response()->json([
             'data'         => $items,

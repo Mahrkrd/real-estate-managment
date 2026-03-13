@@ -123,7 +123,8 @@
     "adminUsers": "مستخدمو المسؤول",
     "quickActions": "إجراءات سريعة",
     "portfolioSummary": "ملخص المحفظة",
-    "totalListings": "إجمالي القوائم"
+    "totalListings": "إجمالي القوائم",
+    "expiringAdmins": "حسابات المسؤولين المنتهية"
   },
   "listings": {
     "title": "القوائم العقارية",

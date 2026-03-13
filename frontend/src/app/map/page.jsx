@@ -78,40 +78,40 @@ function MapControls({ onZoomIn, onZoomOut, onLocate, onAddMarker, isAddMode, ca
   const { t } = useLanguageStore()
 
   return (
-    <div className="absolute right-4 top-4 z-[1000] flex flex-col space-y-2">
-      {/* Zoom Controls */}
-      <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
+    <div className="absolute right-8 top-8 z-[1000]">
+      <div className="flex items-center gap-1.5 bg-white/90 backdrop-blur-md p-1.5 rounded-2xl shadow-2xl border border-white/50">
+        {/* Zoom In */}
         <button
           onClick={onZoomIn}
-          className="p-3 hover:bg-gray-100 transition-colors block border-b border-gray-100 touch-manipulation"
+          className="p-2.5 hover:bg-gray-100 rounded-xl transition-colors text-primary-600 flex items-center justify-center"
           title={t('map.zoomIn')}
         >
-          <ZoomIn size={20} className="text-primary" />
+          <ZoomIn size={20} />
         </button>
-      </div>
 
-      {/* Location Button */}
-      <button
-        onClick={onLocate}
-        className="p-3 bg-white rounded-2xl shadow-lg hover:bg-gray-100 transition-colors touch-manipulation"
-        title={t('map.center')}
-      >
-        <Crosshair size={20} className="text-primary" />
-      </button>
-
-      {/* Add Marker Button */}
-      {canAdd && (
+        {/* Location Button */}
         <button
-          onClick={onAddMarker}
-          className={`p-4 rounded-2xl shadow-lg transition-all duration-300 touch-manipulation ${isAddMode
-            ? 'bg-accent text-white scale-110'
-            : 'bg-primary text-white hover:bg-primary-700'
-            }`}
-          title={isAddMode ? t('map.clickToPlace') : t('map.addMarker')}
+          onClick={onLocate}
+          className="p-2.5 hover:bg-gray-100 rounded-xl transition-colors text-primary-600 border-x border-gray-100 flex items-center justify-center px-3"
+          title={t('map.center')}
         >
-          <Plus size={24} />
+          <Crosshair size={20} />
         </button>
-      )}
+
+        {/* Add Marker Button */}
+        {canAdd && (
+          <button
+            onClick={onAddMarker}
+            className={`p-2.5 rounded-xl transition-all duration-300 flex items-center justify-center ${isAddMode
+              ? 'bg-accent text-white shadow-lg shadow-accent/30 scale-105'
+              : 'bg-primary text-white hover:bg-primary-900 shadow-lg shadow-primary/20'
+              }`}
+            title={isAddMode ? t('map.clickToPlace') : t('map.addMarker')}
+          >
+            <Plus size={20} />
+          </button>
+        )}
+      </div>
     </div>
   )
 }
@@ -283,16 +283,19 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
   const { fetchApartmentsPaginated } = usePropertyStore()
   const [listings, setListings] = useState([])
   const [loading, setLoading] = useState(true)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [perPage, setPerPage] = useState(16)
+  const [total, setTotal] = useState(building.listings_count || 0)
 
   useEffect(() => {
     let isMounted = true
     const loadData = async () => {
       setLoading(true)
       try {
-        // Only fetch ACTIVE apartments for the map, sold/rented belong strictly to archive
-        const res = await fetchApartmentsPaginated(building.id, 1, 10000, true, true)
+        const res = await fetchApartmentsPaginated(building.id, currentPage, perPage, true)
         if (isMounted) {
           setListings(res.data)
+          setTotal(res.total)
         }
       } catch (err) {
         console.error('Failed to load building listings:', err)
@@ -302,7 +305,11 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
     }
     loadData()
     return () => { isMounted = false }
-  }, [building.id, fetchApartmentsPaginated])
+  }, [building.id, currentPage, perPage, fetchApartmentsPaginated])
+
+  const handlePageChange = (newPage) => {
+    setCurrentPage(newPage)
+  }
 
   if (loading && listings.length === 0) {
     return (
@@ -312,134 +319,140 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
     )
   }
 
-  if (listings.length === 0) {
+  if (total === 0) {
     return <p className="text-xs text-gray-400 italic py-2">No listings in this building yet</p>
-  }
-
-  // Split into active and sold/rented
-  const activeListings = listings.filter(l => l.listingStatus !== 'archived' && l.listingStatus !== 'rented')
-  const archivedListings = listings.filter(l => l.listingStatus === 'archived' || l.listingStatus === 'rented')
-
-  const renderListing = (listing, isArchivedSection) => {
-    const isExpanded = expandedBuildingListing === listing.id
-    const isSold = listing.listingStatus === 'archived'
-    const isRented = listing.listingStatus === 'rented'
-    const isInactive = isSold || isRented
-
-    const listingStatusBadge = isRented
-      ? <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">RENTED</span>
-      : isSold
-        ? <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-red-100 text-red-700">SOLD</span>
-        : null
-
-    const typeColor = listing.status === 'Sale' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'
-
-    return (
-      <div key={listing.id} className={`border rounded-lg overflow-hidden transition-colors ${isInactive ? 'border-gray-100 bg-gray-50/60 opacity-75' : 'border-gray-200 bg-white'}`}>
-        <button
-          onClick={(e) => {
-            e.stopPropagation()
-            setExpandedBuildingListing(isExpanded ? null : listing.id)
-          }}
-          className="w-full flex items-center justify-between p-2 hover:bg-gray-50 transition-colors text-left"
-        >
-          <div className="flex items-center gap-2 flex-1 min-w-0">
-            {listing.images && listing.images[0] && (
-              <div className="relative flex-shrink-0">
-                <img src={listing.images[0]} alt="" className="w-8 h-8 rounded object-cover" />
-                {isInactive && (
-                  <div className="absolute inset-0 bg-gray-500/40 rounded flex items-center justify-center">
-                    <span className="text-white text-[6px] font-bold">{isSold ? '✓' : '🔑'}</span>
-                  </div>
-                )}
-              </div>
-            )}
-            <div className="min-w-0">
-              <p className={`text-xs font-semibold truncate ${isInactive ? 'text-gray-400' : 'text-text'}`}>
-                {listing.unit_number ? `Unit ${listing.unit_number}` : listing.title}
-              </p>
-              <p className="text-[10px] text-gray-400">{listing.type} · {listing.rooms || 0}R · {listing.area}m²</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-1 flex-shrink-0">
-            {listingStatusBadge || <span className={`text-[9px] font-medium px-1.5 py-0.5 rounded ${typeColor}`}>{listing.status}</span>}
-            <span className={`text-xs font-bold ${isInactive ? 'text-gray-400' : 'text-primary'}`}>${(listing.price || 0).toLocaleString()}</span>
-            <ChevronRight size={12} className={`text-gray-400 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
-          </div>
-        </button>
-
-        {isExpanded && (
-          <div className="p-2 pt-0 border-t bg-gray-50 space-y-1.5">
-            {(() => {
-              const stats = [
-                { label: 'Rooms', value: listing.rooms },
-                { label: 'Beds', value: listing.bedrooms },
-                { label: 'Baths', value: listing.bathrooms },
-                { label: 'Floors', value: listing.floors }
-              ].filter(s => s.value > 0)
-              if (stats.length === 0) return null
-              return (
-                <div className="flex flex-wrap gap-1">
-                  {stats.map((stat, idx) => (
-                    <span key={idx} className="inline-flex items-center gap-1 text-[10px] bg-white text-gray-600 px-1.5 py-0.5 rounded-full border border-gray-200">
-                      <span className="text-gray-400">{stat.label}</span>
-                      <span className="font-bold text-gray-800">{stat.value}</span>
-                    </span>
-                  ))}
-                </div>
-              )
-            })()}
-            <div className="flex flex-wrap gap-1 mt-1">
-              {listing.balcony && <span className="text-[9px] bg-indigo-50 text-indigo-600 px-1 py-0.5 rounded">Balcony</span>}
-              {listing.furnished && <span className="text-[9px] bg-purple-50 text-purple-600 px-1 py-0.5 rounded">Furnished</span>}
-            </div>
-            <div className="flex items-center gap-1 text-xs mt-1">
-              <Phone size={10} className="text-gray-400" />
-              <span className="font-medium text-text truncate max-w-[80px]">
-                {listing.ownerName || listing.owner_name || building.owner_name || building.ownerName || 'Unknown Owner'}
-              </span>
-              <span className="text-primary text-[10px]">
-                {listing.ownerPhone || listing.owner_phone || building.owner_phone || building.ownerPhone}
-              </span>
-            </div>
-            {listing.facing && <p className="text-[10px] text-gray-500">Facing: {listing.facing}</p>}
-
-            {/* Only show contract action for ACTIVE apartments belonging to this user */}
-            {!isInactive && listing.addedBy === user?.id && (
-              <div className="flex gap-1.5 pt-1">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    handleArchiveClick(listing.id)
-                  }}
-                  className={`flex items-center gap-0.5 text-[10px] px-2 py-0.5 rounded transition-colors ${listing.status === 'Rent' ? 'bg-blue-500 hover:bg-blue-600 text-white' : 'bg-emerald-500 hover:bg-emerald-600 text-white'}`}
-                >
-                  <FileText size={8} />
-                  {listing.status === 'Rent' ? 'Create Rent Contract' : 'Create Sale Contract'}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    )
   }
 
   return (
     <div className="space-y-2">
-      {/* ── Active Departments ── */}
-      {activeListings.length > 0 && (
-        <div>
-          <p className="text-[10px] font-bold text-emerald-700 uppercase tracking-wide mb-1.5 flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
-            Active ({activeListings.length})
-          </p>
-          <div className={`space-y-1.5 max-h-48 overflow-y-auto ${loading ? 'opacity-50' : ''}`}>
-            {activeListings.map(l => renderListing(l, false))}
+      <div className="flex items-center justify-between mb-1">
+        <p className="text-xs font-semibold text-gray-600">Listings / Apartments:</p>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              setPerPage(perPage === 10000 ? 16 : 10000)
+              setCurrentPage(1)
+            }}
+            className="text-[10px] font-bold text-primary hover:bg-primary/5 px-2 py-0.5 rounded transition-colors"
+          >
+            {perPage === 10000 ? 'Show Pagination' : 'No Limit'}
+          </button>
+        </div>
+      </div>
+
+      <div className={`space-y-1.5 max-h-60 overflow-y-auto ${loading ? 'opacity-50' : ''}`}>
+        {listings.map(listing => {
+          const isExpanded = expandedBuildingListing === listing.id
+          const statusColor = {
+            'Sale': 'bg-green-100 text-green-700',
+            'Rent': 'bg-blue-100 text-blue-700',
+            'Sold': 'bg-red-100 text-red-700',
+            'Rented': 'bg-purple-100 text-purple-700',
+          }[listing.status] || 'bg-gray-100 text-gray-700'
+
+          return (
+            <div key={listing.id} className="border border-gray-200 rounded-lg overflow-hidden">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setExpandedBuildingListing(isExpanded ? null : listing.id)
+                }}
+                className="w-full flex items-center justify-between p-2 hover:bg-gray-50 transition-colors text-left"
+              >
+                <div className="flex items-center gap-2 flex-1 min-w-0">
+                  {listing.images && listing.images[0] && (
+                    <img src={listing.images[0]} alt="" className="w-8 h-8 rounded object-cover flex-shrink-0" />
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-text truncate">
+                      {listing.unit_number ? `Unit ${listing.unit_number}` : listing.title}
+                    </p>
+                    <p className="text-[10px] text-gray-500">{listing.type} · {listing.rooms || 0}R · {listing.area}m²</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 flex-shrink-0">
+                  <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${statusColor}`}>{listing.status}</span>
+                  <span className="text-xs font-bold text-primary">${(listing.price || 0).toLocaleString()}</span>
+                  <ChevronRight size={12} className={`text-gray-400 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
+                </div>
+              </button>
+
+              {isExpanded && (
+                <div className="p-2 pt-0 border-t bg-gray-50 space-y-1.5">
+                  {(() => {
+                    const stats = [
+                      { label: 'Rooms', value: listing.rooms },
+                      { label: 'Beds', value: listing.bedrooms },
+                      { label: 'Baths', value: listing.bathrooms },
+                      { label: 'Floors', value: listing.floors }
+                    ].filter(s => s.value > 0);
+
+                    if (stats.length === 0) return null;
+
+                    return (
+                      <div className="flex flex-wrap gap-1">
+                        {stats.map((stat, idx) => (
+                          <span key={idx} className="inline-flex items-center gap-1 text-[10px] bg-white text-gray-600 px-1.5 py-0.5 rounded-full border border-gray-200">
+                            <span className="text-gray-400">{stat.label}</span>
+                            <span className="font-bold text-gray-800">{stat.value}</span>
+                          </span>
+                        ))}
+                      </div>
+                    );
+                  })()}
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {listing.balcony && <span className="text-[9px] bg-indigo-50 text-indigo-600 px-1 py-0.5 rounded">Balcony</span>}
+                    {listing.furnished && <span className="text-[9px] bg-purple-50 text-purple-600 px-1 py-0.5 rounded">Furnished</span>}
+                  </div>
+                  <div className="flex items-center gap-1 text-xs mt-1">
+                    <Phone size={10} className="text-gray-400" />
+                    <span className="font-medium text-text truncate max-w-[80px]">
+                      {listing.ownerName || listing.owner_name || building.owner_name || building.ownerName || 'Unknown Owner'}
+                    </span>
+                    <span className="text-primary text-[10px]">
+                      {listing.ownerPhone || listing.owner_phone || building.owner_phone || building.ownerPhone}
+                    </span>
+                  </div>
+                  {listing.facing && <p className="text-[10px] text-gray-500">Facing: {listing.facing}</p>}
+                  <div className="flex gap-1.5 pt-1">
+                    {listing.addedBy === user?.id && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleArchiveClick(listing.id)
+                        }}
+                        className="flex items-center gap-0.5 text-[10px] bg-purple-500 hover:bg-purple-600 text-white px-2 py-0.5 rounded transition-colors"
+                      >
+                        <FileText size={8} /> Archive
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+
+      {total > 16 && (
+        <div className="mt-2 pt-2 border-t border-gray-100">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[10px] text-gray-500 font-medium italic">
+              {perPage === 10000 ? `Showing all ${total}` : `Showing ${Math.min(total, (currentPage - 1) * perPage + 1)}-${Math.min(total, currentPage * perPage)} of ${total}`}
+            </span>
           </div>
+
+          {perPage !== 10000 && (
+            <Pagination
+              currentPage={currentPage}
+              totalItems={total}
+              itemsPerPage={perPage}
+              onPageChange={handlePageChange}
+            />
+          )}
         </div>
       )}
-
     </div>
   )
 }
@@ -577,9 +590,7 @@ export default function MapPage() {
           district,
           fullAddress,
           displayName: data.display_name || fullAddress,
-          raw: addr,
-          lat,
-          lng
+          raw: addr
         }
 
         setDetectedLocation(locationResult)
@@ -865,8 +876,6 @@ export default function MapPage() {
       district: property.district,
       fullAddress: property.fullAddress,
       displayName: property.fullAddress || `${property.city || ''}, ${property.country || ''}`,
-      lat,
-      lng,
     })
     setShowAddModal(true)
   }, [user])
@@ -1009,8 +1018,8 @@ export default function MapPage() {
     try {
       await addBuilding({
         ...buildingFormData,
-        lat: newMarkerPosition?.[0] || detectedLocation.lat,
-        lng: newMarkerPosition?.[1] || detectedLocation.lng,
+        lat: detectedLocation.lat,
+        lng: detectedLocation.lng,
         images: buildingImages.map(img => img.url)
       })
       setShowBuildingModal(false)
@@ -1294,9 +1303,9 @@ export default function MapPage() {
               spiderfyOnMaxZoom={true}
               showCoverageOnHover={false}
               zoomToBoundsOnClick={true}
-              maxClusterRadius={80}
+              maxClusterRadius={200}
               spiderfyDistanceMultiplier={2}
-              disableClusteringAtZoom={15}
+              disableClusteringAtZoom={13}
               iconCreateFunction={(cluster) => {
                 const count = cluster.getChildCount()
                 const iconSize = 32
@@ -1638,10 +1647,7 @@ export default function MapPage() {
                   L = require('leaflet')
                 }
 
-                // Count only ACTIVE (not sold/rented) apartments for the badge
-                const allListings = building.listings || []
-                const activeListingsCount = allListings.filter(l => l.listing_status !== 'archived' && l.listing_status !== 'rented').length
-                const listingsCount = activeListingsCount
+                const listingsCount = (building.listings || []).length
 
                 const buildingMarkerHtml = `
                 <div style="position: relative; width: 50px; height: 70px; transition: all 0.3s ease; transform-origin: bottom center;" class="hover:scale-110">

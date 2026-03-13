@@ -7,9 +7,11 @@
     "favorites": "پەسەندکری",
     "sold": "فروتن",
     "admins": "رێڤەبەر",
-    "clients": "بکرهێنەر (کڕیار)",
+    "clients": "بکارهێنەر (کڕیار)",
     "archive": "ئەرشیف",
-    "contracts-archive": "ئەرشیفا هەڤبەستا"
+    "contracts-archive": "ئەرشیفا هەڤبەستا",
+    "super-admin/admins": "رێڤەبرنا رێڤەبەران",
+    "settings": "رێکخستنێن نڤیسینگەهێ"
   },
   "sidebar": {
     "logo": "خانوبەر",
@@ -120,14 +122,15 @@
     "totalAdmins": "کۆما رێڤەبەران",
     "activeAdmins": "رێڤەبەرێن چالاک",
     "systemUsers": "بکارهێنەرێن سیستەمی",
-    "adminUsers": "بکرهێنەرێن رێڤەبەر",
+    "adminUsers": "بکارهێنەرێن رێڤەبەر",
     "quickActions": "کارێن ب خێرا",
     "portfolioSummary": "کورتیا پۆرتفۆلیۆی",
     "totalListings": "کۆما لیستەیا",
     "manageClients": "رێڤەبرنا مشتەریان",
     "manageClientsDesc": "داتایێن مشتەریێن تۆمارکری",
     "soldArchive": "ئەرشیف",
-    "soldArchiveDesc": "مولکێن فروتی و ب کرێ دای"
+    "soldArchiveDesc": "مولکێن فروتی و ب کرێ دای",
+    "expiringAdmins": "ئەکاونتێن بەرەف دوماهیێ دچن"
   },
   "listings": {
     "title": "لیستا مولکان",
@@ -527,19 +530,19 @@
     "validityNote": "ئەڤ هەڤبەست بۆ ماوەیا کرێ کارابووە. هەر درێژکردنەکی پێتڤی دکەت ب لێکهاتنا هەردوو لایەنان ب نووسین."
   },
   "clients": {
-    "title": "بکرهێنەر",
+    "title": "بکارهێنەر",
     "subtitle": "هەڤبەستێن مشتەریان",
-    "addClient": "زێدەکرنا بکرهێنەری",
+    "addClient": "زێدەکرنا بکارهێنەری",
     "totalContracts": "کۆما هەڤبەستان",
     "totalValue": "کۆما بهای",
     "searchPlaceholder": "ل بکرهێنەری بگەرە ب ناڤ یان موبایلێ...",
-    "noClients": "چ بکرهێنەر نەهاتنە دیتن",
+    "noClients": "چ بکارهێنەر نەهاتنە دیتن",
     "contractSearch": "ل هەڤبەستان بگەرە ب فرۆشیار، بکری، مولک...",
     "noContracts": "چ هەڤبەست نەهاتنە دیتن",
-    "noContractsDesc": "هێشتا چ هەڤبەست ب ڤێ بکرهێنەری ڤە نەهاتینە گرێدان",
-    "filterAll": "هەمی بکرهێنەر",
-    "filterRent": "بکرهێنەرێن کرێ",
-    "filterSold": "بکرهێنەرێن فروتن",
+    "noContractsDesc": "هێشتا چ هەڤبەست ب ڤێ بکارهێنەری ڤە نەهاتینە گرێدان",
+    "filterAll": "هەمی بکارهێنەر",
+    "filterRent": "بکارهێنەرێن کرێ",
+    "filterSold": "بکارهێنەرێن فروتن",
     "contractType": "جۆرێ هەڤبەستۜ",
     "rentLabel": "کرێ",
     "soldLabel": "فرۆتن",

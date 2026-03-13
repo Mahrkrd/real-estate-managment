@@ -41,6 +41,11 @@ export default function SettingsPage() {
     const [message, setMessage] = useState({ type: '', text: '' })
 
     useEffect(() => {
+        if (user?.role === 'super_admin') {
+            router.push('/dashboard')
+            return
+        }
+
         if (user) {
             setFormData({
                 office_name: user.office_name || '',
@@ -51,7 +56,7 @@ export default function SettingsPage() {
             })
             setLogoPreview(user.office_logo || '')
         }
-    }, [user])
+    }, [user, router])
 
     const handleInputChange = (e) => {
         const { name, value } = e.target

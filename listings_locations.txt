@@ -1,0 +1,5 @@
+ID: 4 | Title: maya building | Lat: 36.866670746754 | Lng: 42.941610919187
+ID: 5 | Title: dsfs | Lat: 36.869555889484 | Lng: 42.963068775797
+ID: 6 | Title: fdgfdg | Lat: 36.876150092292 | Lng: 42.919638074018
+ID: 7 | Title: sakjbdlksaufgsekuf | Lat: 36.869555889484 | Lng: 42.963068775797
+ID: 8 | Title: Unit bfjsdhlyfg | Lat: 36.869555889484 | Lng: 42.963068775797

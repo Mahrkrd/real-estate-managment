@@ -124,7 +124,8 @@
     "adminUsers": "بەکارهێنەرانی بەڕێوەبەر",
     "quickActions": "کردارە خێراکان",
     "portfolioSummary": "کورتەی پۆرتفۆلیۆ",
-    "totalListings": "کۆی لیستەکان"
+    "totalListings": "کۆی لیستەکان",
+    "expiringAdmins": "هەژمارە بەسەرچووەکانی بەڕێوەبەر"
   },
   "listings": {
     "title": "لیستەی موڵک",

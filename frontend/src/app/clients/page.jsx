@@ -13,15 +13,12 @@ import Pagination from '../../components/Pagination'
 
 export default function Page() {
   const clients = useClientStore(s => s.clients)
-  const addClient = useClientStore(s => s.addClient)
-  const getClientByPhone = useClientStore(s => s.getClientByPhone)
   const fetchClients = useClientStore(s => s.fetchClients)
   const allContracts = useContractStore(s => s.contracts)
   const fetchContracts = useContractStore(s => s.fetchContracts)
   const activeContracts = useMemo(() => allContracts.filter(c => c.status !== 'hidden'), [allContracts])
   const { canUseContractLanguage, can, user } = useAuthStore()
 
-  const [form, setForm] = useState({ name: '', phone: '' })
   const [query, setQuery] = useState('')
   const [selectedClient, setSelectedClient] = useState(null)
   const [selectedContract, setSelectedContract] = useState(null)
@@ -160,20 +157,6 @@ export default function Page() {
     }
   }, [selectedClient, allContracts])
 
-  const handleChange = (k, v) => setForm(prev => ({ ...prev, [k]: v }))
-
-  const handleAdd = async (e) => {
-    e.preventDefault()
-    if (!form.phone) { alert('Phone is required'); return }
-    const existing = getClientByPhone(form.phone)
-    if (existing) {
-      setSelectedClient(existing)
-      setForm({ name: '', phone: '' })
-      return
-    }
-    const newClient = await addClient({ name: form.name, phone: form.phone, purchases: [] })
-    setForm({ name: '', phone: '' })
-  }
 
   const formatCurrency = (amount) => new Intl.NumberFormat('en-US').format(amount || 0)
   const formatDate = (dateString) => {
@@ -1057,18 +1040,6 @@ export default function Page() {
               ))}
             </div>
 
-            {/* Add client form — only shown to admins with create_contracts permission */}
-            {can('create_contracts') && (
-              <form onSubmit={handleAdd} className="flex items-center gap-3">
-                <input value={form.phone} onChange={e => handleChange('phone', e.target.value)}
-                  placeholder="Phone" className="px-5 py-4 bg-gray-50 border border-transparent rounded-2xl focus:bg-white focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none text-sm font-bold w-36 transition-all" />
-                <input value={form.name} onChange={e => handleChange('name', e.target.value)}
-                  placeholder="Full name" className="px-5 py-4 bg-gray-50 border border-transparent rounded-2xl focus:bg-white focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none text-sm font-bold w-44 transition-all" />
-                <button type="submit" className="px-8 py-4 bg-gray-900 text-white rounded-2xl hover:bg-black transition-all text-sm font-black shadow-lg shadow-black/10 active:scale-95">
-                  {t('clients.addClient')}
-                </button>
-              </form>
-            )}
           </div>
         </div>
 
