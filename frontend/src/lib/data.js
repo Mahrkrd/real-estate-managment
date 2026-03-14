@@ -159,9 +159,9 @@ const normalizeProperty = (item) => {
 
   // Auto-sync sold properties state if history exists
   if (normalized.listingStatus === 'archived' && normalized.salesHistory.length > 0) {
-     const lastSale = normalized.salesHistory[normalized.salesHistory.length - 1];
-     // We can't use set() here directly as this is a helper, 
-     // but the caller functions handle updating the state arrays.
+    const lastSale = normalized.salesHistory[normalized.salesHistory.length - 1];
+    // We can't use set() here directly as this is a helper, 
+    // but the caller functions handle updating the state arrays.
   }
 
   return normalized
@@ -233,7 +233,7 @@ export const usePropertyStore = create((set, get) => ({
         normalizedData = (body.data || []).map(normalizeProperty);
         total = body.total || normalizedData.length;
       }
-      
+
       // Sync soldProperties from sales history
       const soldInfo = normalizedData
         .filter(p => (p.listingStatus === 'archived' || p.listingStatus === 'rented') && p.salesHistory.length > 0)
@@ -246,11 +246,11 @@ export const usePropertyStore = create((set, get) => ({
           };
         });
 
-      set(state => ({ 
-        properties: normalizedData, 
+      set(state => ({
+        properties: normalizedData,
         soldProperties: [...state.soldProperties, ...soldInfo].filter((v, i, a) => a.findLastIndex(t => t.propertyId === v.propertyId) === i),
         totalProperties: total,
-        isLoading: false 
+        isLoading: false
       }));
       return {
         data: normalizedData,
@@ -266,15 +266,15 @@ export const usePropertyStore = create((set, get) => ({
   fetchAllProperties: async () => {
     set({ isLoading: true });
     try {
-      const normalizedData = await get()._fetchAllPages('/listings', { 
+      const normalizedData = await get()._fetchAllPages('/listings', {
         include_all: 'true',
-        listing_status: 'available,archived,rented' 
+        listing_status: 'available,archived,rented'
       });
       const normalized = normalizedData.map(normalizeProperty);
-      set({ 
-        properties: normalized, 
+      set({
+        properties: normalized,
         totalProperties: normalized.length,
-        isLoading: false 
+        isLoading: false
       });
       return normalized;
     } catch (error) {
@@ -287,11 +287,11 @@ export const usePropertyStore = create((set, get) => ({
     set({ isLoading: true });
     try {
       // Use consolidated listing_status call
-      const updatedParams = { 
-        ...params, 
-        listing_status: 'archived,rented' 
+      const updatedParams = {
+        ...params,
+        listing_status: 'archived,rented'
       };
-      
+
       let normalizedData = [];
       let total = 0;
 
@@ -304,7 +304,7 @@ export const usePropertyStore = create((set, get) => ({
         normalizedData = (body.data || []).map(normalizeProperty);
         total = body.total || normalizedData.length;
       }
-      
+
       // Sync soldProperties from sales history
       const soldInfo = normalizedData
         .filter(p => (p.listingStatus === 'archived' || p.listingStatus === 'rented') && p.salesHistory.length > 0)
@@ -317,13 +317,13 @@ export const usePropertyStore = create((set, get) => ({
           };
         });
 
-      set(state => ({ 
-        archivedProperties: normalizedData, 
+      set(state => ({
+        archivedProperties: normalizedData,
         soldProperties: [...state.soldProperties, ...soldInfo].filter((v, i, a) => a.findLastIndex(t => t.propertyId === v.propertyId) === i),
         totalArchived: total,
-        isLoading: false 
+        isLoading: false
       }));
-      
+
       return {
         data: normalizedData,
         total: total
@@ -485,7 +485,7 @@ export const usePropertyStore = create((set, get) => ({
   getProperties: (user, targetAdminId = null) => {
     const { properties } = get();
     if (!user) return [];
-    
+
     let base;
     if (user.role === 'super_admin') {
       if (targetAdminId) {
@@ -670,7 +670,7 @@ export const usePropertyStore = create((set, get) => ({
   getArchivedProperties: (user, targetAdminId = null) => {
     const { properties } = get();
     if (!user) return [];
-    
+
     let base;
     if (user.role === 'super_admin') {
       if (targetAdminId) {
@@ -739,12 +739,12 @@ export const useContractStore = create((set, get) => ({
         normalizedData = items.map(c => get()._normalizeContract(c));
         total = body.total || normalizedData.length;
         last = body.last_page || 1;
-        set({ 
-          contracts: normalizedData, 
-          totalItems: total, 
+        set({
+          contracts: normalizedData,
+          totalItems: total,
           lastPage: last,
           currentPage: body.current_page || params.page,
-          isLoading: false 
+          isLoading: false
         });
       } else {
         // Fetch all pages (Legacy/All-mode)
@@ -758,11 +758,11 @@ export const useContractStore = create((set, get) => ({
           page++;
         } while (page <= lastPage && page <= 50); // safety cap
         normalizedData = allItems.map(c => get()._normalizeContract(c));
-        set({ 
-          contracts: normalizedData, 
+        set({
+          contracts: normalizedData,
           totalItems: normalizedData.length,
           lastPage: 1,
-          isLoading: false 
+          isLoading: false
         });
       }
       return normalizedData;
@@ -912,7 +912,7 @@ export const useContractStore = create((set, get) => ({
     const { contracts } = get()
     if (!user) return []
     const baseContracts = includeHidden ? contracts : contracts.filter(c => !c.is_hidden && !c.isHidden)
-    
+
     let filtered;
     if (user.role === 'super_admin') {
       if (targetAdminId) {
@@ -1229,7 +1229,7 @@ export const useClientStore = create((set, get) => ({
   getClients: (user, targetAdminId = null) => {
     const { clients } = get();
     if (!user) return [];
-    
+
     if (user.role === 'super_admin') {
       if (targetAdminId) {
         // Find contracts associated with this targetAdminId and extract clientIds
@@ -1239,7 +1239,7 @@ export const useClientStore = create((set, get) => ({
       }
       return clients;
     }
-    
+
     // For normal admins, return clients they have contracts with
     const contracts = useContractStore.getState().contracts.filter(c => String(c.createdBy) === String(user.id));
     const clientIds = new Set(contracts.map(c => String(c.client_id || c.clientId)));
@@ -1343,14 +1343,14 @@ export const useBuildingStore = create((set, get) => ({
   getBuildings: (user, targetAdminId = null) => {
     const { buildings } = get();
     if (!user) return [];
-    
+
     if (user.role === 'super_admin') {
       if (targetAdminId) {
         return buildings.filter(b => String(b.addedBy) === String(targetAdminId));
       }
       return buildings;
     }
-    
+
     return buildings.filter(b => String(b.addedBy) === String(user.id));
   }
 }))

@@ -9,7 +9,10 @@
         "admins": "Yöneticiler",
         "clients": "Müşteriler",
         "archive": "Arşiv",
-        "contracts-archive": "Sözleşme Arşivi"
+        "contracts-archive": "Sözleşme Arşivi",
+        "super-admin/admins": "Yöneticileri Yönet",
+        "settings": "Ofis Ayarları",
+        "all": "Hepsi"
     },
     "sidebar": {
         "logo": "Emlak",
@@ -133,6 +136,7 @@
         "noSold": "Satılan emlak yok",
         "grid": "Izgara Görünümü",
         "list": "Liste Görünümü",
+        "soldTitle": "Satıldı",
         "sortBy": "Sırala",
         "filterBy": "Filtrele",
         "countHeader": "Emlaklar",

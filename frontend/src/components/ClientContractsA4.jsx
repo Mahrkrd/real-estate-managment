@@ -54,27 +54,44 @@ export default function ClientContractsA4({ clientId }) {
           }
           return (
             <div key={ct.id} className="contract-preview bg-white mx-auto shadow-lg overflow-hidden relative mb-6 p-6" style={{ width: '210mm', height: '297mm' }}>
-              <div className="flex items-start justify-between mb-4">
-                <div>
-                  <div className="text-sm font-bold">{ct.companyName || 'Company'}</div>
-                  <div className="text-lg font-bold">Contract #{ct.contractNumber || ct.id}</div>
-                  <div className="text-sm text-gray-600">{ct.contractDate ? new Date(ct.contractDate).toLocaleDateString() : ''}</div>
-                </div>
-                <div className="text-right">
-                  <div className="mb-2 h-16 w-16 float-right flex items-center justify-center rounded-md border border-gray-200">
-                    {(ct.companyLogo || client.office_logo || client.logo) ? (
-                      <img
-                        src={ct.companyLogo || client.office_logo || client.logo}
-                        alt="Company Logo"
-                        crossOrigin="anonymous"
-                        className="h-full w-full object-contain rounded-md"
-                      />
-                    ) : (
-                      <Building2 className="text-gray-400 w-8 h-8" />
-                    )}
+              {/* Header - Premium 3-Column Letterhead Design */}
+              <div className="bg-white text-black border-b-2 border-black -mx-6 -mt-6 mb-4 px-6 pt-4 pb-2" dir={detectTextDirection(ct.companyName)}>
+                <div className="flex items-center justify-between gap-4">
+                  {/* Right Side - Contact Info (Now Right in RTL) */}
+                  <div className="flex-1 text-right space-y-0.5">
+                    <div className="text-[12pt] font-black tracking-widest font-mono text-gray-900 leading-tight">
+                      {ct.companyPhone1 || '075# ### ####'}
+                    </div>
+                    <div className="text-[12pt] font-black tracking-widest font-mono text-gray-900 leading-tight">
+                      {ct.companyPhone2 || '075# ### ####'}
+                    </div>
+                    <div className="text-[10.5pt] font-bold text-gray-700 pt-1">
+                      {ct.companyAddress || 'دەهوك - قەسارا'}
+                    </div>
+                    <div className="text-[10.5pt] font-black text-blue-900/80 uppercase">
+                      ژ. {ct.contractNumber || ct.id}
+                    </div>
                   </div>
-                  <div className="text-sm">Buyer: <strong>{ct.buyerName || '-'}</strong></div>
-                  <div className="text-sm">Phone: <strong>{ct.buyerPhone || '-'}</strong></div>
+
+                  {/* Center - Logo Section */}
+                  <div className="flex-shrink-0 mx-6">
+                    <div className="w-[26mm] h-[26mm] border border-gray-200 flex flex-col items-center justify-center bg-gray-50/50 rounded-sm shadow-inner overflow-hidden">
+                      <span className="text-[8pt] text-gray-400 font-bold uppercase tracking-widest">Logo</span>
+                    </div>
+                  </div>
+
+                  {/* Left Side - Branding (Now Left in RTL) */}
+                  <div className="flex-1 text-left space-y-0.5">
+                    <div className="text-[18pt] font-black text-blue-900 leading-none py-1">
+                      {ct.companyName || 'ناڤئ مەکتەبئ'}
+                    </div>
+                    <div className="text-[10.5pt] font-bold text-gray-700">
+                      بو کرین و فروتنا ئەرد و خانیا و شقە
+                    </div>
+                    <div className="text-[10.5pt] font-bold text-gray-800 pt-0.5">
+                      ڕێڤەبەریا : <span className="text-blue-900 font-black">{ct.companyManager || 'ناڤئ رئڤەبەری'}</span>
+                    </div>
+                  </div>
                 </div>
               </div>
 

@@ -405,7 +405,7 @@ export default function ClientProfileDetail({ clientId }) {
       </div>
       {/* QUICK VIEW MODAL */}
       {selectedContract && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[100] p-4 animate-in fade-in duration-200">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[99999] p-4 animate-in fade-in duration-200">
           <div className="bg-white rounded-[2.5rem] shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto scale-in-center">
             {/* Modal Header */}
             <div className="bg-gradient-to-r from-blue-600 to-indigo-700 px-8 py-6 text-white flex items-center justify-between sticky top-0 z-10">
@@ -525,7 +525,7 @@ export default function ClientProfileDetail({ clientId }) {
 
       {/* FULL CONTRACT PREVIEW MODAL */}
       {showFullPreview && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-[200] p-4 overflow-y-auto">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-[99999] p-4 overflow-y-auto">
           <div className="bg-white rounded-[2.5rem] shadow-2xl max-w-4xl w-full my-4 overflow-hidden border border-gray-100 scale-in-center">
             {/* Modal Header */}
             <div className="bg-gradient-to-r from-emerald-600 to-teal-700 px-8 py-6 text-white flex items-center justify-between sticky top-0 z-10">

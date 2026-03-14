@@ -99,34 +99,59 @@ export default function FinancialReceiptA5({ contract, lang }) {
                     </div>
                 </div>
 
-                {/* Center: Logo, Company Name, Phones */}
-                <div style={{ flex: 1.5, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-                    <div style={{
-                        width: '20mm',
-                        height: '20mm',
-                        border: contract.companyLogo ? 'none' : '1px solid #ccc',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        marginBottom: '2px'
-                    }}>
-                        {contract.companyLogo ? (
-                            <img src={contract.companyLogo} alt="Logo" crossOrigin="anonymous" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-                        ) : (
-                            <Building2 style={{ width: '18mm', height: '18mm', color: '#000' }} />
-                        )}
-                    </div>
-                    <div style={{ fontSize: '19px', fontWeight: '900', color: '#B91C1C', marginBottom: '1px', direction: detectTextDirection(contract.companyName), textAlign: 'center' }}>
-                        {contract.companyName || ''}
-                    </div>
-                    {contract.companySubtitle && (
-                        <div style={{ fontSize: '12px', fontWeight: 'bold', color: '#1E3A8A', marginBottom: '2px', direction: detectTextDirection(contract.companySubtitle), textAlign: 'center' }}>
-                            {contract.companySubtitle}
+                {/* Header - Premium 3-Column Letterhead (A5) */}
+                <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    borderBottom: '2px solid #000',
+                    paddingBottom: '8px',
+                    marginBottom: '10px'
+                }} dir="rtl">
+                    {/* Right Side - Contact Info (Now Right in RTL) */}
+                    <div style={{ flex: 1, textAlign: 'right', display: 'flex', flexDirection: 'column', gap: '1px' }}>
+                        <div style={{ fontSize: '11px', fontWeight: '900', fontFamily: 'monospace', color: '#000' }}>
+                            {contract.companyPhone1 || '075# ### ####'}
                         </div>
-                    )}
-                    <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#B91C1C', direction: 'ltr', lineHeight: '1.3' }}>
-                        {contract.companyPhone1 && <span>{contract.companyPhone1}</span>}
-                        {contract.companyPhone2 && <span>{contract.companyPhone1 ? ' / ' : ''}{contract.companyPhone2}</span>}
+                        <div style={{ fontSize: '11px', fontWeight: '900', fontFamily: 'monospace', color: '#000' }}>
+                            {contract.companyPhone2 || '075# ### ####'}
+                        </div>
+                        <div style={{ fontSize: '10px', fontWeight: 'bold', color: '#555', marginTop: '2px' }}>
+                            {contract.companyAddress || 'ناڤ و نیشان'}
+                        </div>
+                        <div style={{ fontSize: '10px', fontWeight: '900', color: '#1E3A8A' }}>
+                            ژ. {contract.contractNumber || contract.id || '---'}
+                        </div>
+                    </div>
+
+                    {/* Center - Logo Placeholder */}
+                    <div style={{ flex: '0 0 auto', margin: '0 12px' }}>
+                        <div style={{
+                            width: '20mm',
+                            height: '20mm',
+                            border: '1px solid #ddd',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: '#f9f9f9',
+                            borderRadius: '2px'
+                        }}>
+                            <span style={{ fontSize: '7px', color: '#aaa', fontWeight: 'bold', letterSpacing: '1px' }}>LOGO</span>
+                        </div>
+                    </div>
+
+                    {/* Left Side - Office Branding (Now Left in RTL) */}
+                    <div style={{ flex: 1, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '1px' }}>
+                        <div style={{ fontSize: '16px', fontWeight: '900', color: '#1E3A8A', lineHeight: '1.1' }}>
+                            {contract.companyName || 'ناڤئ مەکتەبئ'}
+                        </div>
+                        <div style={{ fontSize: '10px', fontWeight: 'bold', color: '#444' }}>
+                            بو کرین و فروتنا ئەرد و خانیا و شقە
+                        </div>
+                        <div style={{ fontSize: '10px', fontWeight: 'bold', color: '#333', marginTop: '1px' }}>
+                            ڕێڤەبەریا : <span style={{ color: '#1E3A8A' }}>{contract.companyManager || ''}</span>
+                        </div>
                     </div>
                 </div>
 

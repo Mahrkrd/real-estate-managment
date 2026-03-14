@@ -76,12 +76,53 @@ export default function ClientContractDetail({ clientId, contractId }) {
           {isReceipt ? (
             <FinancialReceiptA5 contract={contract} />
           ) : (
-            <div className="p-10" style={{ width: '210mm', minHeight: '297mm', boxSizing: 'border-box' }}>
-              <div className="mb-4">
-                <div className="text-sm font-semibold">Company: {contract.companyName || ''}</div>
-                <div className="text-lg font-bold">{t('contracts.title')} #{contract.contractNumber || contract.id}</div>
-                <div className="text-sm text-gray-600">Date: {contract.contractDate ? new Date(contract.contractDate).toLocaleDateString() : ''}</div>
+            <div className="bg-white" style={{ width: '210mm', minHeight: '297mm', boxSizing: 'border-box' }}>
+              {/* Header - Premium 3-Column Letterhead Design */}
+              <div className="bg-white text-black border-b-2 border-black mb-6 px-10 pt-8 pb-4" dir={language === 'en' ? 'ltr' : 'rtl'}>
+                <div className="flex items-center justify-between gap-6">
+                  {/* Right Side - Contact Info (Now Right in RTL) */}
+                  <div className="flex-1 text-right space-y-1">
+                    <div className="text-[13pt] font-black tracking-widest font-mono text-gray-900 leading-tight">
+                      {contract.companyPhone1 || '075# ### ####'}
+                    </div>
+                    <div className="text-[13pt] font-black tracking-widest font-mono text-gray-900 leading-tight">
+                      {contract.companyPhone2 || '075# ### ####'}
+                    </div>
+                    <div className="text-[11pt] font-bold text-gray-700 pt-2">
+                      {contract.companyAddress || 'دەهوك - قەسارا'}
+                    </div>
+                    <div className="text-[11pt] font-black text-blue-900/80 uppercase mt-1">
+                      Ref: {contract.contractNumber || contract.id}
+                    </div>
+                  </div>
+
+                  {/* Center - Logo Section */}
+                  <div className="flex-shrink-0 px-4">
+                    <div className="w-[30mm] h-[30mm] border border-gray-200 flex flex-col items-center justify-center bg-gray-50/50 rounded-sm shadow-inner overflow-hidden">
+                      <span className="text-[9pt] text-gray-400 font-bold uppercase tracking-[0.4em]">Logo</span>
+                    </div>
+                  </div>
+
+                  {/* Left Side - Branding (Now Left in RTL) */}
+                  <div className="flex-1 text-left space-y-1">
+                    <div className="text-[20pt] font-black text-blue-900 leading-none py-1">
+                      {contract.companyName || 'ناڤئ مەکتەبئ'}
+                    </div>
+                    <div className="text-[11pt] font-bold text-gray-700 leading-tight">
+                      بو کرین و فروتنا ئەرد و خانیا و شقە
+                    </div>
+                    <div className="text-[11pt] font-bold text-gray-800 pt-1">
+                      {t('contracts.template.manager')} : <span className="text-blue-900 font-black">{contract.companyManager || 'ناڤئ رئڤەبەری'}</span>
+                    </div>
+                  </div>
+                </div>
               </div>
+
+              <div className="px-10 pb-10">
+                <div className="mb-6 flex justify-between items-center border-b border-gray-100 pb-4">
+                  <h2 className="text-2xl font-black text-gray-900 uppercase tracking-tight">{t('contracts.title')}</h2>
+                  <div className="text-lg font-bold text-blue-900">{contract.contractDate ? new Date(contract.contractDate).toLocaleDateString(language === 'ar' ? 'ar-EG' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' }) : ''}</div>
+                </div>
 
               <div className="mb-3">
                 <div className="text-sm">Seller: <strong>{contract.sellerName || ''}</strong></div>
@@ -120,7 +161,8 @@ export default function ClientContractDetail({ clientId, contractId }) {
                 </div>
               </div>
             </div>
-          )}
+          </div>
+        )}
         </div>
       </div>
     </div>

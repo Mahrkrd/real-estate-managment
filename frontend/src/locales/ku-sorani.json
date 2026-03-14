@@ -9,7 +9,10 @@
     "admins": "بەڕێوەبەران",
     "clients": "کڕیارەکان",
     "archive": "ئەرشیف",
-    "contracts-archive": "ئەرشیفی گرێبەستەکان"
+    "contracts-archive": "ئەرشیفی گرێبەستەکان",
+    "super-admin/admins": "بەڕێوەبردنی بەڕێوەبەران",
+    "settings": "ڕێکخستنەکانی نووسینگە",
+    "all": "هەموو"
   },
   "sidebar": {
     "logo": "موڵک",
@@ -134,6 +137,7 @@
     "noSold": "موڵکی فرۆشراو نیە",
     "grid": "دیمەنی جڕ",
     "list": "دیمەنی لیست",
+    "soldTitle": "فرۆتراو",
     "sortBy": "ڕیزکردن لە پێی",
     "filterBy": "فلتەر لە پێی",
     "countHeader": "موڵک",

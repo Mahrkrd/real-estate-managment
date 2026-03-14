@@ -106,7 +106,7 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
       forSale,
       forRent,
       totalTransactions,
-      recentProperties: []
+      recentProperties: allActiveProperties
     })
 
     if (user.role === 'super_admin' && !targetAdminId) {
@@ -211,54 +211,52 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
   )
 
   return (
-    <div className={`h-screen flex flex-col overflow-hidden transition-colors duration-700 ${isSuperAdminGlobal ? 'bg-slate-50' : 'bg-gray-50'}`}>
+    <div className={`min-h-screen lg:h-screen flex flex-col overflow-y-auto lg:overflow-hidden transition-colors duration-700 ${isSuperAdminGlobal ? 'bg-slate-50' : 'bg-gray-50'}`}>
       {/* Monitoring Header Indicator */}
       {isMonitoring && targetAdmin && (
-        <div className="bg-orange-600 text-white px-4 py-1.5 text-xs font-bold flex items-center justify-between shadow-lg z-40">
+        <div className="bg-orange-600 text-white px-4 py-1.5 text-xs font-bold flex items-center justify-between shadow-lg z-40 sticky top-0">
           <div className="flex items-center gap-2">
-            <Activity size={14} className="animate-pulse" />
-            <span>MONITORING MODE: Viewing {targetAdmin.name}'s Dashboard</span>
+            <Activity size={14} className="animate-pulse flex-shrink-0" />
+            <span className="truncate">MONITORING MODE: {targetAdmin.name}</span>
           </div>
           <button
             onClick={() => router.push('/super-admin/admins')}
-            className="bg-white/20 hover:bg-white/30 px-2 py-0.5 rounded flex items-center gap-1 transition-all"
+            className="bg-white/20 hover:bg-white/30 px-2 py-0.5 rounded flex items-center gap-1 transition-all flex-shrink-0"
           >
             <ArrowLeft size={12} />
-            Back to List
+            <span className="hidden sm:inline">Back</span>
           </button>
         </div>
       )}
 
       {/* Header */}
-      <div className={`${isSuperAdminGlobal ? 'bg-slate-900 border-slate-800' : 'bg-white/80 border-gray-200'} backdrop-blur-md border-b sticky top-0 z-30 transition-all duration-700`}>
-        <div className="max-w-[1920px] mx-auto px-4 sm:px-6 py-3">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center overflow-hidden border transition-all duration-700 ${isSuperAdminGlobal ? 'bg-white/10 border-white/10 text-blue-400' : 'bg-primary/10 border-primary/5 text-primary'}`}>
-                  {displayUser?.office_logo ? (
-                    <img src={displayUser.office_logo} alt="Office Logo" className="w-full h-full object-cover" />
-                  ) : (
-                    <LayoutGrid size={24} />
-                  )}
-                </div>
-                <div>
-                  <h1 className={`text-3xl font-black tracking-tighter leading-none transition-colors duration-700 ${isSuperAdminGlobal ? 'text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-300' : 'text-gray-900'}`}>
-                    {isMonitoring ? targetAdmin?.name : t('dashboard.welcomeBack')}
-                  </h1>
-                  <p className={`text-[10px] mt-2 uppercase font-black tracking-[0.3em] transition-colors duration-700 ${isSuperAdminGlobal ? 'text-blue-400/60' : 'text-gray-500'}`}>
-                    {displayUser?.office_name || (isSuperAdminGlobal ? 'TERMINAL :: SYSTEM ALPHA' : 'REAL ESTATE MANAGEMENT')}
-                  </p>
-                </div>
+      <div className={`${isSuperAdminGlobal ? 'bg-slate-900 border-slate-800' : 'bg-white/80 border-gray-200'} backdrop-blur-md border-b sticky top-0 md:relative md:top-auto z-30 transition-all duration-700`}>
+        <div className="max-w-[1920px] mx-auto px-4 sm:px-6 py-4 md:py-3">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className={`w-12 h-12 rounded-2xl flex-shrink-0 flex items-center justify-center overflow-hidden border transition-all duration-700 ${isSuperAdminGlobal ? 'bg-white/10 border-white/10 text-blue-400' : 'bg-primary/10 border-primary/5 text-primary'}`}>
+                {displayUser?.office_logo ? (
+                  <img src={displayUser.office_logo} alt="Office Logo" className="w-full h-full object-cover" />
+                ) : (
+                  <LayoutGrid size={24} />
+                )}
+              </div>
+              <div className="min-w-0">
+                <h1 className={`text-2xl md:text-4xl font-black tracking-tighter leading-none transition-colors duration-700 truncate ${isSuperAdminGlobal ? 'text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-300' : 'text-gray-900'}`}>
+                  {isMonitoring ? targetAdmin?.name : t('dashboard.welcomeBack')}
+                </h1>
+                <p className={`text-[10px] md:text-[11px] mt-2 uppercase font-black tracking-[0.4em] transition-colors duration-700 truncate ${isSuperAdminGlobal ? 'text-blue-400/60' : 'text-primary/60'}`}>
+                  {displayUser?.office_name || (isSuperAdminGlobal ? 'TERMINAL :: SYSTEM ALPHA' : 'REAL ESTATE MANAGEMENT SYSTEM')}
+                </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto pb-1 md:pb-0 scrollbar-hide">
               {!isMonitoring && (
                 <>
                   <button
                     onClick={() => router.push('/listings')}
-                    className={`flex items-center gap-2 px-5 py-2.5 rounded-xl transition-all duration-300 font-bold text-xs shadow-sm active:scale-95 border ${isSuperAdminGlobal
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all duration-300 font-bold text-xs shadow-sm active:scale-95 border whitespace-nowrap ${isSuperAdminGlobal
                       ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white'
                       : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-50'}`}
                   >
@@ -267,7 +265,7 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
                   </button>
                   <button
                     onClick={() => router.push('/map')}
-                    className={`flex items-center gap-2 px-5 py-2.5 rounded-xl transition-all duration-300 font-bold text-xs shadow-lg active:scale-95 border ${isSuperAdminGlobal
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all duration-300 font-bold text-xs shadow-lg active:scale-95 border whitespace-nowrap ${isSuperAdminGlobal
                       ? 'bg-blue-600 border-blue-500 text-white hover:bg-blue-500 shadow-blue-900/40'
                       : 'bg-primary border-primary-600 text-white hover:bg-primary-700 shadow-primary/20'}`}
                   >
@@ -285,13 +283,13 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
                       router.push('/login')
                     }
                   }}
-                  className={`flex items-center gap-2 px-5 py-2.5 rounded-xl transition-all duration-300 font-bold text-xs shadow-sm active:scale-95 border ${isSuperAdminGlobal 
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all duration-300 font-bold text-xs shadow-sm active:scale-95 border whitespace-nowrap ${isSuperAdminGlobal 
                     ? 'bg-red-500/10 border-red-500/20 text-red-400 hover:bg-red-500 hover:text-white' 
                     : 'bg-white border-gray-200 text-red-600 hover:bg-red-50'}`}
                   title="Logout"
                 >
                   <LogOut size={18} />
-                  <span className="hidden sm:inline">Logout</span>
+                  <span className="hidden lg:inline">Logout</span>
                 </button>
               )}
             </div>
@@ -299,38 +297,38 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
         </div>
       </div>
 
-      <div className="flex-1 max-w-[1920px] mx-auto px-4 sm:px-6 py-5 w-full flex flex-col gap-6 overflow-hidden">
+      <div className="flex-1 max-w-[1920px] mx-auto px-4 sm:px-6 py-5 w-full flex flex-col gap-6 lg:overflow-hidden overflow-y-visible">
 
         {/* Account Plan Warning for Admin Users */}
         {!isSuperAdminGlobal && displayUser?.days_remaining !== null && displayUser?.days_remaining !== undefined && displayUser?.days_remaining <= 30 && (
-          <div className="rounded-2xl px-5 py-3 flex items-center gap-4 shadow-sm border bg-gradient-to-r from-red-50 to-orange-50 border-red-200 text-red-900 flex-shrink-0 animate-in fade-in duration-500">
-            <div className="w-10 h-10 rounded-full bg-red-600 text-white flex items-center justify-center shadow-lg shadow-red-200">
+          <div className="rounded-2xl px-5 py-3 flex items-center gap-4 shadow-sm border bg-gradient-to-r from-red-50 to-orange-50 border-red-200 text-red-900 flex-shrink-0">
+            <div className="w-10 h-10 rounded-full bg-red-600 text-white flex-shrink-0 flex items-center justify-center shadow-lg shadow-red-200">
               <AlertTriangle size={20} />
             </div>
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <h3 className="font-black text-xs uppercase tracking-tight">Access Period Ending Soon</h3>
-              <p className="text-xs opacity-80 font-bold">Your subscription expires in <span className="text-red-600">{displayUser.days_remaining} days</span>. Please contact the administrator for renewal.</p>
+              <p className="text-xs opacity-80 font-bold truncate sm:whitespace-normal">Your subscription expires in <span className="text-red-600">{displayUser.days_remaining} days</span>. Please contact the administrator for renewal.</p>
             </div>
           </div>
         )}
 
         {/* Super Admin Global: Show admins approaching expiry */}
         {isSuperAdminGlobal && expiringAdmins.length > 0 && (
-          <div className="bg-white rounded-2xl p-4 shadow-sm border border-orange-100 flex-shrink-0">
+          <div className="bg-white rounded-2xl p-4 shadow-sm border border-orange-100 flex-shrink-0 overflow-hidden">
             <div className="flex items-center justify-between mb-3 px-1">
-              <div className="flex items-center gap-2">
-                <AlertTriangle size={16} className="text-orange-500" />
-                <h3 className="font-black text-[11px] text-gray-900 uppercase tracking-widest">Action Required: Expiring Accounts</h3>
+              <div className="flex items-center gap-2 min-w-0">
+                <AlertTriangle size={16} className="text-orange-500 flex-shrink-0" />
+                <h3 className="font-black text-[11px] text-gray-900 uppercase tracking-widest truncate">Action Required: Expiring Accounts</h3>
               </div>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {expiringAdmins.slice(0, 4).map(admin => (
                 <div key={admin.id} className="p-3 rounded-xl border bg-orange-50/50 border-orange-100 flex items-center justify-between group hover:bg-orange-100/50 transition-colors cursor-pointer" onClick={() => router.push(`/super-admin/admins/${admin.id}`)}>
                   <div className="min-w-0">
                     <span className="text-[11px] font-black group-hover:text-orange-700 transition-colors block truncate">{admin.name}</span>
-                    <span className="text-[9px] font-bold text-gray-400 uppercase tracking-tighter">{admin.account_plan}</span>
+                    <span className="text-[9px] font-bold text-gray-400 uppercase tracking-tighter truncate block">{admin.account_plan}</span>
                   </div>
-                  <span className="text-[10px] font-black bg-orange-600 text-white px-2 py-0.5 rounded-lg shadow-sm shadow-orange-200">{admin.days_remaining}D</span>
+                  <span className="text-[10px] font-black bg-orange-600 text-white px-2 py-0.5 rounded-lg shadow-sm shadow-orange-200 flex-shrink-0 ms-2">{admin.days_remaining}D</span>
                 </div>
               ))}
             </div>
@@ -338,24 +336,26 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
         )}
 
         {/* Stats Section */}
-        {isSuperAdminGlobal ? renderSuperAdminStats() : renderAdminStats()}
+        <div className="flex-shrink-0">
+          {isSuperAdminGlobal ? renderSuperAdminStats() : renderAdminStats()}
+        </div>
 
         {/* Middle Section: Quick Actions & Map */}
-        <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-12 gap-8 min-h-0">
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-12 gap-8 lg:min-h-0">
 
           {/* Dashboard Left Column: Insights & Actions */}
-          <div className="xl:col-span-4 flex flex-col gap-8 min-h-0">
+          <div className="xl:col-span-4 flex flex-col gap-6 lg:min-h-0">
 
             {/* Quick Links Section */}
             <div className="flex flex-col gap-4 flex-shrink-0">
               <div className="flex items-center justify-between px-2">
                 <h2 className={`text-[11px] font-black uppercase tracking-[0.5em] flex items-center gap-3 ${isSuperAdminGlobal ? 'text-slate-400' : 'text-gray-900'}`}>
-                  <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
-                  {t('dashboard.quickActions')}
+                  <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse flex-shrink-0" />
+                  <span className="truncate">{t('dashboard.quickActions')}</span>
                 </h2>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 {[
                   { label: t('navigation.map') || 'System Map', sub: 'Interactive', icon: MapIcon, color: 'bg-blue-600', href: '/map' },
                   { label: t('dashboard.browseListings'), sub: 'Inventory', icon: LayoutGrid, color: 'bg-emerald-500', href: '/listings' },
@@ -365,82 +365,76 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
                   <button
                     key={i}
                     onClick={() => router.push(action.href)}
-                    className={`group relative rounded-3xl p-5 shadow-sm border transition-all flex flex-col items-center justify-center text-center gap-4 hover:shadow-2xl hover:-translate-y-1 active:scale-95 ${isSuperAdminGlobal ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-100'}`}
+                    className={`group relative rounded-3xl p-4 sm:p-5 shadow-sm border transition-all flex flex-col items-center justify-center text-center gap-3 sm:gap-4 hover:shadow-2xl hover:-translate-y-1 active:scale-95 ${isSuperAdminGlobal ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-100'}`}
                   >
-                    <div className={`w-14 h-14 rounded-2xl ${action.color} flex items-center justify-center text-white shadow-xl shadow-${action.color}/20 group-hover:scale-110 group-hover:rotate-3 transition-all duration-500`}>
-                      <action.icon size={28} />
+                    <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl ${action.color} flex items-center justify-center text-white shadow-xl shadow-${action.color}/20 group-hover:scale-110 group-hover:rotate-3 transition-all duration-500`}>
+                      <action.icon size={24} />
                     </div>
                     <div className="min-w-0">
-                      <h3 className={`text-[11px] font-black uppercase tracking-wider leading-tight ${isSuperAdminGlobal ? 'text-white' : 'text-gray-900'}`}>{action.label}</h3>
-                      <p className="text-[9px] font-bold text-gray-400 uppercase mt-1 opacity-0 group-hover:opacity-100 transition-opacity">Launch App</p>
+                      <h3 className={`text-[10px] sm:text-[11px] font-black uppercase tracking-wider leading-tight break-words ${isSuperAdminGlobal ? 'text-white' : 'text-gray-900'}`}>{action.label}</h3>
                     </div>
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Performance Widget (Static, No List) */}
-            <div className="flex-1 min-h-0 hidden xl:flex flex-col">
-              <div className={`h-full rounded-[2rem] p-8 border shadow-xl relative overflow-hidden group transition-all duration-700 ${isSuperAdminGlobal ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-50'}`}>
-                <div className="relative z-10 h-full flex flex-col">
-                  <div className="flex items-center justify-between mb-8">
-                    <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 bg-blue-500/10 rounded-2xl flex items-center justify-center text-blue-500">
-                        <Activity size={24} />
-                      </div>
-                      <div>
-                        <h4 className={`text-xl font-black tracking-tight ${isSuperAdminGlobal ? 'text-white' : 'text-gray-900'}`}>{isSuperAdminGlobal ? "System Analytics" : "Business Health"}</h4>
-                        <p className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">Real-time Metrics</p>
-                      </div>
+            {/* Recent Activity / Listings Section */}
+            <div className={`flex-1 lg:min-h-0 flex flex-col rounded-[2.5rem] p-6 border shadow-xl relative overflow-hidden transition-all duration-700 ${isSuperAdminGlobal ? 'bg-slate-900 border-slate-800' : 'bg-white border-gray-50'}`}>
+              <div className="relative z-10 flex flex-col h-full">
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 bg-blue-500/10 rounded-xl flex items-center justify-center text-blue-500">
+                      <Activity size={20} />
+                    </div>
+                    <div>
+                      <h4 className={`text-md font-black uppercase tracking-wider ${isSuperAdminGlobal ? 'text-white' : 'text-gray-900'}`}>{t('dashboard.recentActivity') || 'Recent Feed'}</h4>
+                      <p className="text-[9px] text-gray-400 font-bold uppercase tracking-[0.2em]">Latest Updates</p>
                     </div>
                   </div>
-
-                  <div className="flex-1 flex flex-col justify-center gap-8">
-                    <div className="space-y-2">
-                      <div className="flex justify-between text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">
-                        <span>Core Server Load</span>
-                        <span className="text-emerald-500">Optimal</span>
-                      </div>
-                      <div className="h-1.5 w-full bg-black/5 dark:bg-white/5 rounded-full overflow-hidden">
-                        <div className="h-full bg-gradient-to-r from-blue-500 to-indigo-500 w-[12%] animate-pulse" />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-6">
-                      <div>
-                        <p className="text-[10px] font-black text-gray-400 uppercase mb-2">Network Ping</p>
-                        <p className={`text-2xl font-black ${isSuperAdminGlobal ? 'text-white' : 'text-gray-900'}`}>14ms</p>
-                      </div>
-                      <div>
-                        <p className="text-[10px] font-black text-gray-400 uppercase mb-2">Sync Status</p>
-                        <p className="text-2xl font-black text-emerald-500">100%</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="pt-6 border-t border-gray-100/5 mt-auto">
-                    <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 uppercase italic tracking-tighter">
-                      <CheckCircle size={14} className="text-emerald-500" />
-                      Security Protocol Alpha Active
-                    </div>
-                  </div>
+                  <button onClick={() => router.push('/archive')} className="text-[10px] font-black uppercase tracking-widest text-blue-500 hover:text-blue-600 transition-colors">
+                    View All
+                  </button>
                 </div>
-                {/* Background Decorative element */}
-                <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 blur-[100px] -mr-32 -mt-32 rounded-full opacity-50" />
+
+                <div className="flex-1 overflow-y-auto scrollbar-hide space-y-4">
+                  {(stats.recentProperties.slice(0, 5).length > 0) ? (
+                    stats.recentProperties.slice(0, 5).map((p, i) => (
+                      <div key={i} className={`p-4 rounded-2xl border transition-all hover:scale-[1.01] cursor-pointer group flex items-center gap-4 ${isSuperAdminGlobal ? 'bg-slate-800/50 border-slate-700/50 hover:bg-slate-800' : 'bg-gray-50/50 border-gray-100 hover:bg-white hover:shadow-md'}`}>
+                        <div className="w-12 h-12 rounded-xl overflow-hidden flex-shrink-0 bg-gray-200">
+                          <img src={p.image || p.images?.[0]} alt={p.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h5 className={`text-[13px] font-black truncate mb-0.5 ${isSuperAdminGlobal ? 'text-white' : 'text-gray-900'}`}>{p.title}</h5>
+                          <p className="text-[10px] text-gray-400 font-bold uppercase truncate">{p.city} • ${p.price?.toLocaleString()}</p>
+                        </div>
+                        <div className={`px-2 py-1 rounded-lg text-[9px] font-black uppercase ${p.status === 'Sale' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-blue-500/10 text-blue-500'}`}>
+                          {p.status}
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="flex flex-col items-center justify-center h-full text-center py-12">
+                      <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4 text-gray-300">
+                        <Archive size={32} />
+                      </div>
+                      <p className="text-sm font-bold text-gray-400 italic">No recent activity found</p>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Map Column: Hero Perspective */}
-          <div className="xl:col-span-8 flex flex-col gap-6 min-h-0">
+          {/* Map Column */}
+          <div className="xl:col-span-8 flex flex-col gap-6 lg:min-h-0">
             <div className="flex items-center justify-between px-2 flex-shrink-0">
               <h2 className={`text-[11px] font-black uppercase tracking-[0.5em] flex items-center gap-3 ${isSuperAdminGlobal ? 'text-slate-400' : 'text-gray-900'}`}>
-                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                {t('navigation.map')}
+                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
+                <span className="truncate">{t('navigation.map')}</span>
               </h2>
             </div>
 
-            <div className="flex-1 bg-white rounded-[2.5rem] shadow-2xl border border-gray-100 p-3 relative group min-h-0 overflow-hidden transition-all duration-700 hover:shadow-primary/5">
+            <div className="flex-1 min-h-[400px] lg:min-h-0 bg-white rounded-[2.5rem] shadow-2xl border border-gray-100 p-2 sm:p-3 relative group overflow-hidden transition-all duration-700 hover:shadow-primary/5">
               <div className="w-full h-full rounded-[2rem] overflow-hidden border border-gray-50 relative">
                 <MapContainer
                   center={miniMapCenter}
@@ -483,7 +477,6 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
                     )
                   })}
                 </MapContainer>
-
               </div>
             </div>
           </div>

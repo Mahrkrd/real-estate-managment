@@ -271,39 +271,43 @@ export default function Page() {
     return (
       <div className="min-h-screen bg-gray-50">
         {/* ── Sticky Header ── */}
-        <div className="bg-white border-b border-gray-200 sticky top-0 z-10">
-          <div className="max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div className="flex items-center gap-4">
+        <div className="bg-white border-b border-gray-200 sticky top-0 z-40 backdrop-blur-md bg-white/90">
+          <div className="max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 sm:py-5">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+              <div className="flex items-center gap-4 min-w-0">
                 <button onClick={() => { setSelectedClient(null); setContractSearch(''); setSortBy('date'); setSortOrder('desc') }}
-                  className="p-2 hover:bg-gray-100 rounded-xl transition-colors text-gray-500">
+                  className="w-10 h-10 flex-shrink-0 flex items-center justify-center hover:bg-gray-100 rounded-xl transition-all text-gray-500 active:scale-90">
                   <ArrowLeft className="w-5 h-5" />
                 </button>
-                <div>
-                  <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-3">
-                    <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl text-white">
-                      <FileText className="w-6 h-6" />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-3 mb-1">
+                    <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl text-white shadow-lg shadow-blue-100 flex-shrink-0">
+                      <FileText className="w-5 h-5" />
                     </div>
-                    {selectedClient.name || selectedClient.phone}
-                    <span className="text-sm font-normal text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
+                    <h1 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight truncate">
+                      {selectedClient.name || selectedClient.phone}
+                    </h1>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                     <p className="text-xs font-bold text-gray-400 flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5 text-blue-400" /> {selectedClient.phone}
+                    </p>
+                    <span className="text-[10px] font-black text-blue-600 bg-blue-50 px-2 py-0.5 rounded-lg border border-blue-100 uppercase tracking-widest">
                       {t('clients.subtitle')}
                     </span>
-                  </h1>
-                  <p className="mt-1 text-sm text-gray-500 flex items-center gap-2">
-                    <Phone className="w-3.5 h-3.5" /> {selectedClient.phone}
-                  </p>
+                  </div>
                 </div>
               </div>
 
-              {/* Quick Stats */}
-              <div className="flex items-center gap-4">
-                <div className="bg-white rounded-xl px-4 py-2 border border-gray-200 shadow-sm">
-                  <div className="text-xs text-gray-500 font-medium">{t('clients.totalContracts')}</div>
-                  <div className="text-xl font-bold text-gray-900">{clientStats.total}</div>
+              {/* Quick Stats Panel */}
+              <div className="flex items-center gap-3">
+                <div className="flex-1 sm:flex-initial bg-white rounded-2xl px-4 py-2.5 border border-gray-100 shadow-sm transition-all hover:shadow-md group">
+                  <div className="text-[10px] text-gray-400 font-black uppercase tracking-widest leading-none mb-1 group-hover:text-blue-500 transition-colors uppercase">{t('clients.totalContracts')}</div>
+                  <div className="text-xl font-black text-gray-900 leading-none">{clientStats.total}</div>
                 </div>
-                <div className="bg-white rounded-xl px-4 py-2 border border-gray-200 shadow-sm">
-                  <div className="text-xs text-gray-500 font-medium">{t('clients.totalValue')}</div>
-                  <div className="text-xl font-bold text-gray-900">${formatCurrency(clientStats.value)}</div>
+                <div className="flex-1 sm:flex-initial bg-emerald-50 rounded-2xl px-4 py-2.5 border border-emerald-100 shadow-sm transition-all hover:shadow-md group">
+                  <div className="text-[10px] text-emerald-600/60 font-black uppercase tracking-widest leading-none mb-1 group-hover:text-emerald-500 transition-colors uppercase">{t('clients.totalValue')}</div>
+                  <div className="text-xl font-black text-emerald-600 leading-none">${formatCurrency(clientStats.value)}</div>
                 </div>
               </div>
             </div>
@@ -359,104 +363,89 @@ export default function Page() {
 
           {/* ── Contract Table ── */}
           {clientContracts.length === 0 ? (
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-12 text-center">
-              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <FileText className="w-8 h-8 text-gray-400" />
+            <div className="bg-white rounded-3xl shadow-xl shadow-black/5 border border-gray-200 p-12 sm:p-24 text-center">
+              <div className="w-20 h-20 bg-gray-50 rounded-[2rem] flex items-center justify-center mx-auto mb-6 border border-gray-100 group hover:rotate-6 transition-transform">
+                <FileText className="w-10 h-10 text-gray-300 group-hover:text-blue-500 transition-colors" />
               </div>
-              <h3 className="text-lg font-semibold text-gray-700 mb-2">{t('clients.noContracts')}</h3>
-              <p className="text-gray-500 text-sm">
+              <h3 className="text-xl font-black text-gray-900 mb-2 uppercase tracking-tight">{t('clients.noContracts')}</h3>
+              <p className="text-gray-500 text-sm font-medium max-w-sm mx-auto">
                 {contractSearch ? t('actions.noResults') : t('clients.noContractsDesc')}
               </p>
             </div>
           ) : (
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead className="bg-gradient-to-r from-gray-50 to-gray-100 border-b border-gray-200">
-                    <tr>
-                      <th className="px-4 py-4 text-start text-xs font-semibold text-gray-600 uppercase tracking-wider">{t('contracts.metadata')} #</th>
-                      <th className="px-4 py-4 text-start text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                        <div className="flex items-center gap-1"><User className="w-3 h-3" /> {t('contracts.seller')}</div>
-                      </th>
-                      <th className="px-4 py-4 text-start text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                        <div className="flex items-center gap-1"><Phone className="w-3 h-3" /> {t('property.phone')}</div>
-                      </th>
-                      <th className="px-4 py-4 text-start text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                        <div className="flex items-center gap-1"><Calendar className="w-3 h-3" /> {t('contracts.template.date')}</div>
-                      </th>
-                      <th className="px-4 py-4 text-start text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                        <div className="flex items-center gap-1"><Building2 className="w-3 h-3" /> {t('contracts.template.propertyTable.type')}</div>
-                      </th>
-                      <th className="px-4 py-4 text-start text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                        <div className="flex items-center gap-1"><DollarSign className="w-3 h-3" /> {t('property.price')}</div>
-                      </th>
-                      <th className="px-4 py-4 text-start text-xs font-semibold text-gray-600 uppercase tracking-wider">{t('contracts.steps')}</th>
-                      <th className="px-4 py-4 text-start text-xs font-semibold text-gray-600 uppercase tracking-wider">Contract Type</th>
-                      <th className="px-4 py-4 text-end text-xs font-semibold text-gray-600 uppercase tracking-wider">{t('actions.view')}</th>
+            <div className="bg-white rounded-3xl shadow-xl shadow-black/5 border border-gray-100 overflow-hidden">
+              <div className="overflow-x-auto overflow-y-hidden custom-scrollbar">
+                <table className="w-full text-sm leading-normal min-w-[1000px]">
+                  <thead>
+                    <tr className="bg-gray-50/50 border-b border-gray-100">
+                      <th className="px-6 py-5 text-start font-black text-gray-400 uppercase tracking-widest text-[10px]">{t('contracts.metadata')} #</th>
+                      <th className="px-6 py-5 text-start font-black text-gray-400 uppercase tracking-widest text-[10px]">{t('contracts.seller')}</th>
+                      <th className="px-6 py-5 text-start font-black text-gray-400 uppercase tracking-widest text-[10px]">{t('contracts.template.date')}</th>
+                      <th className="px-6 py-5 text-start font-black text-gray-400 uppercase tracking-widest text-[10px]">{t('contracts.template.propertyTable.type')}</th>
+                      <th className="px-6 py-5 text-start font-black text-gray-400 uppercase tracking-widest text-[10px]">{t('property.price')}</th>
+                      <th className="px-6 py-5 text-start font-black text-gray-400 uppercase tracking-widest text-[10px]">{t('contracts.steps')}</th>
+                      <th className="px-6 py-5 text-start font-black text-gray-400 uppercase tracking-widest text-[10px]">Contract Type</th>
+                      <th className="px-6 py-5 text-end font-black text-gray-400 uppercase tracking-widest text-[10px] sticky end-0 bg-gray-50 z-10">{t('actions.view')}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100">
+                  <tbody className="divide-y divide-gray-50">
                     {paginatedClientContracts.map((contract, index) => (
-                      <tr key={contract.id} className={`hover:bg-blue-50/50 transition-colors ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50/30'}`}>
-                        <td className="px-4 py-4">
-                          <span className="inline-flex items-center px-2.5 py-1 bg-blue-100 text-blue-700 rounded-lg text-sm font-medium">
-                            #{contract.contractNumber || contract.id}
-                          </span>
+                      <tr key={contract.id} className="hover:bg-blue-50/30 transition-all group">
+                        <td className="px-6 py-5">
+                          <span className="font-black text-gray-900">#{contract.contractNumber || contract.id}</span>
                         </td>
-                        <td className="px-4 py-4">
-                          <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-white text-xs font-bold">
-                              {String(contract.sellerName || 'U')[0].toUpperCase()}
+                        <td className="px-6 py-5">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center text-white text-xs font-black shadow-lg shadow-blue-100 group-hover:rotate-12 transition-transform uppercase">
+                              {String(contract.sellerName || 'U')[0]}
                             </div>
-                            <div className="font-medium text-gray-900 text-sm">{contract.sellerName || '-'}</div>
+                            <div className="min-w-0">
+                               <p className="font-bold text-gray-900 truncate max-w-[150px]">{contract.sellerName || '-'}</p>
+                               <p className="text-[10px] font-bold text-gray-400 tracking-tight">{contract.sellerPhone}</p>
+                            </div>
                           </div>
                         </td>
-                        <td className="px-4 py-4">
-                          <span className="text-sm text-gray-600 font-mono">{contract.sellerPhone || '-'}</span>
-                        </td>
-                        <td className="px-4 py-4">
-                          <div className="flex items-center gap-2">
-                            <Clock className="w-4 h-4 text-gray-400" />
-                            <span className="text-sm text-gray-600">{formatDate(contract.contractDate)}</span>
+                        <td className="px-6 py-5">
+                          <div className="flex items-center gap-2 font-bold text-gray-600">
+                            <Clock size={16} className="text-gray-300" />
+                            {formatDate(contract.contractDate)}
                           </div>
                         </td>
-                        <td className="px-4 py-4">
-                          <span className="text-sm text-gray-900">{contract.propertyTitle || contract.propertyType || '-'}</span>
+                        <td className="px-6 py-5 font-bold text-gray-700">
+                          {contract.propertyTitle || contract.propertyType || '-'}
                         </td>
-                        <td className="px-4 py-4">
-                          <span className="text-sm font-semibold text-emerald-600">${formatCurrency(contract.salePrice)}</span>
+                        <td className="px-6 py-5">
+                          <div className="text-base font-black text-emerald-600 px-3 py-1 bg-emerald-50 rounded-lg inline-block border border-emerald-100 shadow-sm shadow-emerald-50">${formatCurrency(contract.salePrice)}</div>
                         </td>
-                        <td className="px-4 py-4">
+                        <td className="px-6 py-5">
                           {contract.type === 'rent' ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-[10px] font-bold">
-                              ✅ {t('archive.rented') || t('clients.rentLabel')}
+                            <span className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-100 text-blue-700 rounded-xl text-[10px] font-black uppercase tracking-widest">
+                              <div className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></div>
+                              {t('archive.rented') || t('clients.rentLabel')}
                             </span>
                           ) : contract.financeContract || contract.type === 'financial_receipt' ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded text-[10px] font-bold">
-                              ✅ {t('contracts.completed')}
+                            <span className="inline-flex items-center gap-2 px-3 py-1.5 bg-emerald-100 text-emerald-700 rounded-xl text-[10px] font-black uppercase tracking-widest">
+                              <div className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></div>
+                              {t('contracts.completed')}
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-700 rounded text-[10px] font-bold border border-amber-200">
-                              ⚠️ {t('contracts.pending')}
+                            <span className="inline-flex items-center gap-2 px-3 py-1.5 bg-amber-50 text-amber-700 rounded-xl text-[10px] font-black uppercase tracking-widest border border-amber-200">
+                              <div className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></div>
+                              {t('contracts.pending')}
                             </span>
                           )}
                         </td>
-                        {/* Contract Type: Rent or Sold */}
-                        <td className="px-4 py-4">
-                          {contract.type === 'rent' ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-bold border border-blue-200">
-                              🏠 Rent
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold border border-emerald-200">
-                              🏷️ Sold
-                            </span>
-                          )}
+                        <td className="px-6 py-5">
+                           <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest border shadow-sm ${contract.type === 'rent' ? 'bg-blue-50 text-blue-700 border-blue-100' : 'bg-emerald-50 text-emerald-700 border-emerald-100'}`}>
+                              {contract.type === 'rent' ? '🏠 Rent' : '🏷️ Sold'}
+                           </div>
                         </td>
-                        <td className="px-4 py-4 text-end">
+                        <td className="px-6 py-5 text-end sticky end-0 bg-white group-hover:bg-blue-50/10 z-10">
                           <button onClick={() => setSelectedContract(contract)}
-                            className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors" title="View Details">
-                            <Eye className="w-4 h-4" />
+                            className="w-10 h-10 flex items-center justify-center bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white rounded-xl transition-all shadow-sm active:scale-90"
+                            title="View Details"
+                          >
+                            <Eye className="w-5 h-5" />
                           </button>
                         </td>
                       </tr>
@@ -466,14 +455,14 @@ export default function Page() {
               </div>
 
               {/* Pagination */}
-              {clientContracts.length > 0 && (
+              <div className="p-4 border-t border-gray-50 bg-gray-50/30">
                 <Pagination
                   currentPage={currentPage}
                   totalItems={clientContracts.length}
                   itemsPerPage={itemsPerPage}
                   onPageChange={setCurrentPage}
                 />
-              )}
+              </div>
             </div>
           )}
         </div>
@@ -486,8 +475,8 @@ export default function Page() {
   // ═══════════════════════════════════════════════════════════════
   if (selectedContract && !showContractPreview) {
     return (
-      <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[200] p-4">
-        <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+      <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-[99999] p-4 animate-in fade-in duration-300">
+        <div className="bg-white rounded-[2rem] shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-white animate-in zoom-in-95 duration-500">
           {/* Modal Header */}
           <div className="bg-gradient-to-r from-blue-500 to-indigo-600 px-6 py-4 text-white flex items-center justify-between sticky top-0 z-10 rounded-t-2xl">
             <div>
@@ -677,21 +666,11 @@ export default function Page() {
   // ═══════════════════════════════════════════════════════════════
   if (showContractPreview) {
     return (
-      <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[200] p-4 overflow-y-auto">
-        <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full my-4">
-          {/* Header with actions */}
-          <div className="bg-gradient-to-r from-emerald-600 to-emerald-700 px-4 py-2.5 text-white flex items-center justify-between gap-2 sticky top-0 z-10 rounded-t-2xl flex-wrap">
-            {/* Title - compact */}
-            <div className="flex items-center gap-1.5 min-w-0">
-              <FileText className="w-4 h-4 flex-shrink-0" />
-              <span className="text-xs font-bold truncate max-w-[140px]">
-                #{showContractPreview.contractNumber || showContractPreview.id}
-              </span>
-            </div>
-
-            {/* Language Selector */}
-            <div className="flex items-center gap-1 bg-emerald-800/50 p-0.5 rounded-lg border border-emerald-500/30">
-              <Globe className="w-3 h-3 text-emerald-200 ms-1" />
+      <div className="fixed inset-0 bg-slate-900/90 backdrop-blur-xl flex flex-col z-[99999] animate-in fade-in duration-300">
+        {/* Responsive Control Bar */}
+        <div className="bg-emerald-950/80 border-b border-white/10 px-4 sm:px-8 py-3 flex flex-col sm:flex-row items-center justify-between gap-4 z-50">
+          <div className="flex items-center gap-4 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0 hide-scrollbar">
+            <div className="bg-white/10 p-2 rounded-xl flex items-center gap-2 border border-white/10">
               {[
                 { code: 'badini', name: 'Ba' },
                 { code: 'sorani', name: 'So' },
@@ -702,8 +681,8 @@ export default function Page() {
                 <button
                   key={lang.code}
                   onClick={() => setContractLang(lang.code)}
-                  className={`px-2 py-0.5 text-[10px] font-bold rounded transition-all ${contractLang === lang.code
-                    ? 'bg-white text-emerald-700 shadow-sm'
+                  className={`px-3 py-1.5 text-xs font-black rounded-lg transition-all ${contractLang === lang.code
+                    ? 'bg-white text-emerald-900 shadow-xl scale-105'
                     : 'text-emerald-100 hover:bg-white/10'
                     }`}
                 >
@@ -714,256 +693,249 @@ export default function Page() {
 
             {/* Tab toggles if grouped contract */}
             {showContractPreview.financeContract && (
-              <div className="flex bg-emerald-800/50 p-0.5 rounded-lg">
+              <div className="flex bg-emerald-900/50 p-1 rounded-xl border border-white/5">
                 <button
                   onClick={() => setPreviewTab('land')}
-                  className={`px-3 py-1 text-[10px] font-bold rounded transition-colors ${previewTab === 'land' ? 'bg-white text-emerald-700 shadow' : 'text-emerald-50 hover:bg-emerald-700'}`}
+                  className={`px-4 py-1.5 text-xs font-black rounded-lg transition-all ${previewTab === 'land' ? 'bg-emerald-500 text-white shadow-lg' : 'text-emerald-200/50 hover:bg-emerald-800'}`}
                 >
                   {t('contracts.step1').split(':')[0]}
                 </button>
                 <button
                   onClick={() => setPreviewTab('finance')}
-                  className={`px-3 py-1 text-[10px] font-bold rounded transition-colors ${previewTab === 'finance' ? 'bg-white text-emerald-700 shadow' : 'text-emerald-50 hover:bg-emerald-700'}`}
+                  className={`px-4 py-1.5 text-xs font-black rounded-lg transition-all ${previewTab === 'finance' ? 'bg-emerald-500 text-white shadow-lg' : 'text-emerald-200/50 hover:bg-emerald-800'}`}
                 >
                   {t('contracts.step2').split(':')[0]}
                 </button>
               </div>
             )}
-
-            <div className="flex items-center gap-1">
-              {showContractPreview.contractPdf && previewTab === 'land' ? (
-                <>
-                  <button onClick={() => handleDownloadRawPdf(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title="Download PDF">
-                    <Download className="w-4 h-4" />
-                  </button>
-                  <button onClick={() => handlePrintRawPdf(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title="Print">
-                    <Printer className="w-4 h-4" />
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button onClick={() => handleDownloadPDF(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title="Download PDF">
-                    <Download className="w-4 h-4" />
-                  </button>
-                  <button onClick={() => handlePrintContract(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title="Print">
-                    <Printer className="w-4 h-4" />
-                  </button>
-                </>
-              )}
-              <button onClick={() => setShowContractPreview(null)} className="p-1.5 hover:bg-white/20 rounded-lg transition-colors ms-1">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
           </div>
 
-          {/* Contract Preview - A4 */}
-          <div className="p-6 bg-gray-100 overflow-y-auto max-h-[calc(100vh-135pt)]">
-            {showContractPreview.contractPdf && previewTab === 'land' ? (
-              <div className="bg-white mx-auto shadow-lg overflow-hidden relative" style={{ maxWidth: '100%', minHeight: '60vh' }}>
-                <iframe src={showContractPreview.contractPdf} title="Contract PDF" style={{ width: '100%', height: '80vh', border: 'none' }} />
-              </div>
-            ) : (
-              <div ref={contractPreviewRef} className="bg-white mx-auto shadow-lg overflow-hidden relative shrink-0 flex flex-col items-center"
-                style={{ width: '210mm', minHeight: '297mm', maxWidth: '100%' }}>
-
-                {(showContractPreview.type === 'financial_receipt' || previewTab === 'finance') ? (
-                  <div className="flex flex-col items-center">
-                    {/* Customer Copy */}
-                    <div className="w-[210mm] h-[148.5mm] flex justify-center items-center">
-                      <FinancialReceiptA5
-                        contract={{ ...(getBrandedData(previewTab === 'finance' ? (showContractPreview.financeContract?.receipt_data || showContractPreview.financeContract || {}) : showContractPreview)), isCopy: 'customer' }}
-                        lang={contractLang}
-                      />
-                    </div>
-
-                    {/* Dotted Cut Line */}
-                    <div className="w-full border-b-2 border-dashed border-gray-300 relative my-0">
-                      <div className="absolute start-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-4 py-1 border border-gray-200 rounded-full text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2 z-10">
-                        ✂️ میرەک ببرە (Cut Here)
-                      </div>
-                    </div>
-
-                    {/* Office Copy */}
-                    <div className="w-[210mm] h-[148.5mm] flex justify-center items-center">
-                      <FinancialReceiptA5
-                        contract={{ ...(getBrandedData(previewTab === 'finance' ? (showContractPreview.financeContract?.receipt_data || showContractPreview.financeContract || {}) : showContractPreview)), isCopy: 'office' }}
-                        lang={contractLang}
-                      />
-                    </div>
-                  </div>
-                ) : showContractPreview.type === 'rent' ? (
-                  <RentContractPaperComponent contract={getBrandedData(showContractPreview)} contractLang={contractLang} tForLang={tForLang} formatDate={formatDate} />
-                ) : (
-                  <div className="contract-preview p-[10mm]"
-                    style={{ position: 'relative', fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif", fontSize: '9.5pt', lineHeight: 1.45, color: '#0f172a', width: '210mm', minHeight: '297mm', fontWeight: 600 }}>
-
-                    {/* Header */}
-                    <div className="bg-white text-black border-b-2 border-black" dir={language === 'en' ? 'ltr' : 'rtl'}>
-                      <div className="py-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex-1 text-end">
-                            <div className="flex items-center gap-1.5 mb-1">
-                              <span className="text-[9.5pt] font-bold text-blue-900">{getBrandedData(showContractPreview).companyName || tForLang(contractLang, 'contracts.companyName')}</span>
-                            </div>
-                            <p className="text-[9.5pt] text-black font-medium mt-0.5">{getBrandedData(showContractPreview).companySubtitle}</p>
-                            <p className="text-[9.5pt] text-black mt-0.5">{tForLang(contractLang, 'contracts.template.manager')} <span className="text-blue-900 font-bold">{getBrandedData(showContractPreview).companyManager || tForLang(contractLang, 'contracts.companyManager')}</span></p>
-                            <div className="flex items-center gap-3 mt-1.5">
-                              <span className="text-blue-900 font-bold" dir="ltr">{getBrandedData(showContractPreview).companyPhone1 || ''}</span>
-                              <span className="text-blue-900 font-bold" dir="ltr">{getBrandedData(showContractPreview).companyPhone2 || ''}</span>
-                            </div>
-                            <p className="text-[9.5pt] font-medium text-black mt-1">{tForLang(contractLang, 'contracts.address')} / <span className="text-blue-900 font-bold">{getBrandedData(showContractPreview).companyAddress || ''}</span></p>
-                          </div>
-
-                          <div className="mx-8 flex flex-col items-center flex-shrink-0">
-                            {getBrandedData(showContractPreview).companyLogo ? (
-                              <img src={getBrandedData(showContractPreview).companyLogo} alt="Logo" crossOrigin="anonymous" className="w-24 h-24 object-contain" />
-                            ) : (
-                              <div className="w-24 h-24 border-2 border-black rounded flex items-center justify-center">
-                                <span className="text-[9.5pt] font-bold opacity-30">LOGO</span>
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="flex-1 text-start space-y-3 ps-4 pt-1">
-                            <div className="flex items-center gap-2 justify-end mb-1">
-                              <span className="font-bold">{tForLang(contractLang, 'contracts.receiptNo')} :</span>
-                              <span className="px-2 min-w-[50pt] text-center text-blue-900 font-bold" dir="ltr">{showContractPreview.contractNumber || showContractPreview.id}</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Contract Title Row */}
-                    <div className="pt-2 pb-25 border-gray-300" dir={language === 'en' ? 'ltr' : 'rtl'}>
-                      <div className="flex justify-between items-center">
-                        <div className="flex gap-4 text-xs">
-                          <label className="flex items-center gap-1"><input type="checkbox" checked={showContractPreview.unitType === 'donum'} readOnly className="w-3.5 h-3.5 accent-black" /><span className="font-medium">{tForLang(contractLang, 'contracts.donum')}</span></label>
-                          <label className="flex items-center gap-1"><input type="checkbox" checked={showContractPreview.unitType === 'nolk'} readOnly className="w-3.5 h-3.5 accent-black" /><span className="font-medium">{tForLang(contractLang, 'contracts.nolk')}</span></label>
-                          <label className="flex items-center gap-1"><input type="checkbox" checked={showContractPreview.unitType === 'meter'} readOnly className="w-3.5 h-3.5 accent-black" /><span className="font-medium">{tForLang(contractLang, 'contracts.meter')}</span></label>
-                        </div>
-                        <div className="flex items-center gap-1 text-sm font-medium">
-                          <span>{tForLang(contractLang, 'contracts.template.date')}</span>
-                          <span className="border-b border-gray-400 px-1 min-w-[15pt] text-center text-blue-900 font-bold">{showContractPreview.contractDate ? new Date(showContractPreview.contractDate).getDate() : '....'}</span>
-                          <span>/</span>
-                          <span className="border-b border-gray-400 px-1 min-w-[15pt] text-center text-blue-900 font-bold">{showContractPreview.contractDate ? new Date(showContractPreview.contractDate).getMonth() + 1 : '....'}</span>
-                          <span>/</span>
-                          <span className="text-blue-900 font-bold">202{showContractPreview.contractDate ? new Date(showContractPreview.contractDate).getFullYear().toString().slice(-1) : '...'}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Main Content */}
-                    <div className="py-3 text-[9.5pt] leading-relaxed" dir={language === 'en' ? 'ltr' : 'rtl'}>
-                      <div className="flex items-center gap-2 mb-2">
-                        <span className="font-bold text-sm">{tForLang(contractLang, 'contracts.seller')} :</span>
-                        <span className="flex-1 border-b border-dotted border-gray-500 min-h-[13.5pt] px-1 text-blue-900 font-bold text-sm">{showContractPreview.sellerName || '............................................................'}</span>
-                        <span className="font-medium">{tForLang(contractLang, 'contracts.phone')} :</span>
-                        <span className="w-32 border-b border-dotted border-gray-500 px-1 text-start text-blue-900 font-bold" dir="ltr">{showContractPreview.sellerPhone || '..........................'}</span>
-                      </div>
-                      <div className="flex items-center gap-2 mb-3">
-                        <span className="font-bold text-sm">{tForLang(contractLang, 'contracts.buyer')} :</span>
-                        <span className="flex-1 border-b border-dotted border-gray-500 min-h-[13.5pt] px-1 me-4 text-blue-900 font-bold text-sm">{showContractPreview.buyerName || '............................................................'}</span>
-                        <span className="font-medium">{tForLang(contractLang, 'contracts.phone')} :</span>
-                        <span className="w-32 border-b border-dotted border-gray-500 px-1 text-start text-blue-900 font-bold" dir="ltr">{showContractPreview.buyerPhone || '..........................'}</span>
-                      </div>
-
-                      <div className="text-[11pt] text-gray-600 mb-3 leading-tight">{tForLang(contractLang, 'contracts.template.agreementNotice')}</div>
-
-                      {/* Property Details Table */}
-                      <div className="mb-2">
-                        <p className="text-[9.5pt] font-medium mb-3">{tForLang(contractLang, 'contracts.template.propertyClause')}</p>
-                        <div className="border border-gray-400">
-                          <table className="w-full text-[9.5pt] border-collapse">
-                            <thead className="bg-gray-100">
-                              <tr>
-                                <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.type')}</th>
-                                <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.houseNo')}</th>
-                                <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.chain')}</th>
-                                <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.district')}</th>
-                                <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.parcel')}</th>
-                                <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.sectorNo')}</th>
-                                <th className="pb-3 pt-0 px-1 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.sectorName')}</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              <tr className="border-t border-gray-400 text-blue-900 font-bold">
-                                <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center">{showContractPreview.propertyType || '............'}</td>
-                                <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center" dir="ltr">{showContractPreview.houseNumber || '............'}</td>
-                                <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center" dir="ltr">{showContractPreview.chainNumber || '............'}</td>
-                                <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center">{showContractPreview.district || '............'}</td>
-                                <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center" dir="ltr">{showContractPreview.parcelNumber || '............'}</td>
-                                <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center" dir="ltr">{showContractPreview.sectorNumber || '............'}</td>
-                                <td className="pb-3 pt-0 px-1 text-center">{showContractPreview.sectorName || '............'}</td>
-                              </tr>
-                            </tbody>
-                          </table>
-                        </div>
-                      </div>
-
-                      {/* Contract Terms */}
-                      <div className="text-[9.5pt] leading-[1.6] space-y-1 mb-3">
-                        <p>{tForLang(contractLang, 'contracts.template.term2', { price: showContractPreview.term2Details || '................................', deposit: showContractPreview.term2Currency || '..................' })}</p>
-                        <p className="pe-4">{tForLang(contractLang, 'contracts.template.term2Part2')}</p>
-                        <p>{tForLang(contractLang, 'contracts.template.term3', { penalty: showContractPreview.term3Penalty || '..................' })}</p>
-                        <p>{tForLang(contractLang, 'contracts.template.term4', { penalty: showContractPreview.guarantor || '..............................' })}</p>
-                        <p>{tForLang(contractLang, 'contracts.template.term5', { person: showContractPreview.term5Details || '................................' })}</p>
-                        <p>{tForLang(contractLang, 'contracts.template.term6')}</p>
-                        <p>{tForLang(contractLang, 'contracts.template.term7', { percent: showContractPreview.commissionPercent || '........', name: showContractPreview.brokerName || '.....................' })}</p>
-                        <p>{tForLang(contractLang, 'contracts.template.term8', { date: showContractPreview.vacateDate ? formatDate(showContractPreview.vacateDate) : '......../......../20........' })}</p>
-                        <p>{tForLang(contractLang, 'contracts.template.term9', { rent: showContractPreview.witnessDetails || '..................' })}</p>
-                      </div>
-
-                      {/* Important Notice */}
-                      <div className="text-[9.5pt] mb-1 p-1 pb-2 bg-gray-50 border border-gray-300 rounded flex justify-center flex-col">
-                        <div className="flex gap-1 -mt-2"><span className="font-bold text-black">{tForLang(contractLang, 'contracts.template.noteLabel')}</span>
-                          <span className="text-gray-700">{tForLang(contractLang, 'contracts.template.validityNote')}</span></div>
-                      </div>
-
-                      {/* Notes */}
-                      {showContractPreview.notes && (
-                        <div className="text-[9.5pt] mb-3 p-2.5 pt-1 bg-gray-50 border border-gray-300 rounded">
-                          <div className="-mt-2">
-                            <div className="font-bold text-black mb-1">{tForLang(contractLang, 'contracts.notes')} :</div>
-                            <pre className="text-gray-700 font-sans text-[9.5pt] whitespace-pre-wrap break-words leading-[1.5em] h-[6.2em] overflow-hidden block">{showContractPreview.notes}</pre>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Signatures */}
-                      <table className="w-full mt-6 text-[9.5pt] border-collapse table-fixed" dir={language === 'en' ? 'ltr' : 'rtl'}>
-                        <tbody>
-                          <tr>
-                            <td className="w-1/4 text-end align-top px-2 break-words">
-                              <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.template.sellerSig')}</p>
-                              <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{showContractPreview.sellerSignatureName || ''}</p>
-                            </td>
-                            <td className="w-1/4 text-center align-top px-2 break-words">
-                              <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.template.witness1Sig')}</p>
-                              <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{showContractPreview.witness1 || ''}</p>
-                            </td>
-                            <td className="w-1/4 text-center align-top px-2 break-words">
-                              <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.template.witness2Sig')}</p>
-                              <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{showContractPreview.witness2 || ''}</p>
-                            </td>
-                            <td className="w-1/4 text-start align-top px-2 break-words">
-                              <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.template.buyerSig')}</p>
-                              <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{showContractPreview.buyerSignatureName || ''}</p>
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
+          <div className="flex items-center gap-3 w-full sm:w-auto justify-center sm:justify-end">
+             <button onClick={() => handleDownloadPDF(showContractPreview)}
+               className="flex-1 sm:flex-none px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl transition-all flex items-center justify-center gap-2 text-xs font-black uppercase tracking-widest border border-white/10">
+               <Download className="w-4 h-4" /> {t('actions.download')}
+             </button>
+             <button onClick={() => handlePrintContract(showContractPreview)}
+               className="flex-1 sm:flex-none px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl transition-all flex items-center justify-center gap-2 text-xs font-black uppercase tracking-widest shadow-lg shadow-emerald-500/20">
+               <Printer className="w-4 h-4" /> {t('actions.print')}
+             </button>
+             <button onClick={() => setShowContractPreview(null)}
+               className="p-2.5 bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white rounded-xl transition-all border border-red-500/20">
+               <X className="w-5 h-5" />
+             </button>
           </div>
         </div>
-      </div>
-    )
-  }
+
+        {/* Contract Preview - A4 */}
+        <div className="flex-1 p-4 sm:p-8 bg-slate-800 overflow-y-auto custom-scrollbar flex justify-center">
+            <div className="origin-top transition-transform duration-300 ease-out sm:scale-100" style={{
+              transform: typeof window !== 'undefined' && window.innerWidth < 768 ? `scale(${(window.innerWidth - 32) / 794})` : 'none'
+            }}>
+              {showContractPreview.contractPdf && previewTab === 'land' ? (
+                <div className="bg-white mx-auto shadow-2xl overflow-hidden relative" style={{ width: '210mm', minHeight: '297mm' }}>
+                  <iframe src={showContractPreview.contractPdf} title="Contract PDF" style={{ width: '100%', height: '297mm', border: 'none' }} />
+                </div>
+              ) : (
+                <div ref={contractPreviewRef} className="bg-white mx-auto shadow-2xl overflow-hidden relative shrink-0 flex flex-col items-center"
+                  style={{ width: '210mm', minHeight: '297mm' }}>
+
+                  {(showContractPreview.type === 'financial_receipt' || previewTab === 'finance') ? (
+                    <div className="flex flex-col items-center">
+                      {/* Customer Copy */}
+                      <div className="w-[210mm] h-[148.5mm] flex justify-center items-center">
+                        <FinancialReceiptA5
+                          contract={{ ...(getBrandedData(previewTab === 'finance' ? (showContractPreview.financeContract?.receipt_data || showContractPreview.financeContract || {}) : showContractPreview)), isCopy: 'customer' }}
+                          lang={contractLang}
+                        />
+                      </div>
+
+                      {/* Dotted Cut Line */}
+                      <div className="w-full border-b-2 border-dashed border-gray-300 relative my-0">
+                        <div className="absolute start-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-4 py-1 border border-gray-200 rounded-full text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2 z-10">
+                          ✂️ میرەک ببرە (Cut Here)
+                        </div>
+                      </div>
+
+                      {/* Office Copy */}
+                      <div className="w-[210mm] h-[148.5mm] flex justify-center items-center">
+                        <FinancialReceiptA5
+                          contract={{ ...(getBrandedData(previewTab === 'finance' ? (showContractPreview.financeContract?.receipt_data || showContractPreview.financeContract || {}) : showContractPreview)), isCopy: 'office' }}
+                          lang={contractLang}
+                        />
+                      </div>
+                    </div>
+                  ) : showContractPreview.type === 'rent' ? (
+                    <RentContractPaperComponent contract={getBrandedData(showContractPreview)} contractLang={contractLang} tForLang={tForLang} formatDate={formatDate} />
+                  ) : (
+                    <div className="contract-preview p-[10mm]"
+                      style={{ position: 'relative', fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif", fontSize: '9.5pt', lineHeight: 1.45, color: '#0f172a', width: '210mm', minHeight: '297mm', fontWeight: 600 }}>
+
+                      {/* Header */}
+                      <div className="bg-white text-black border-b-2 border-black" dir={language === 'en' ? 'ltr' : 'rtl'}>
+                        <div className="py-3">
+                          <div className="flex items-center justify-between">
+                            <div className="flex-1 text-end">
+                              <div className="flex items-center gap-1.5 mb-1">
+                                <span className="text-[9.5pt] font-bold text-blue-900">{getBrandedData(showContractPreview).companyName || tForLang(contractLang, 'contracts.companyName')}</span>
+                              </div>
+                              <p className="text-[9.5pt] text-black font-medium mt-0.5">{getBrandedData(showContractPreview).companySubtitle}</p>
+                              <p className="text-[9.5pt] text-black mt-0.5">{tForLang(contractLang, 'contracts.template.manager')} <span className="text-blue-900 font-bold">{getBrandedData(showContractPreview).companyManager || tForLang(contractLang, 'contracts.companyManager')}</span></p>
+                              <div className="flex items-center gap-3 mt-1.5">
+                                <span className="text-blue-900 font-bold" dir="ltr">{getBrandedData(showContractPreview).companyPhone1 || ''}</span>
+                                <span className="text-blue-900 font-bold" dir="ltr">{getBrandedData(showContractPreview).companyPhone2 || ''}</span>
+                              </div>
+                              <p className="text-[9.5pt] font-medium text-black mt-1">{tForLang(contractLang, 'contracts.address')} / <span className="text-blue-900 font-bold">{getBrandedData(showContractPreview).companyAddress || ''}</span></p>
+                            </div>
+
+                            <div className="mx-8 flex flex-col items-center flex-shrink-0">
+                              {getBrandedData(showContractPreview).companyLogo ? (
+                                <img src={getBrandedData(showContractPreview).companyLogo} alt="Logo" crossOrigin="anonymous" className="w-24 h-24 object-contain" />
+                              ) : (
+                                <div className="w-24 h-24 border-2 border-black rounded flex items-center justify-center">
+                                  <span className="text-[9.5pt] font-bold opacity-30">LOGO</span>
+                                </div>
+                              )}
+                            </div>
+
+                            <div className="flex-1 text-start space-y-3 ps-4 pt-1">
+                              <div className="flex items-center gap-2 justify-end mb-1">
+                                <span className="font-bold">{tForLang(contractLang, 'contracts.receiptNo')} :</span>
+                                <span className="px-2 min-w-[50pt] text-center text-blue-900 font-bold" dir="ltr">{showContractPreview.contractNumber || showContractPreview.id}</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Contract Title Row */}
+                      <div className="pt-2 pb-25 border-gray-300" dir={language === 'en' ? 'ltr' : 'rtl'}>
+                        <div className="flex justify-between items-center">
+                          <div className="flex gap-4 text-xs">
+                            <label className="flex items-center gap-1"><input type="checkbox" checked={showContractPreview.unitType === 'donum'} readOnly className="w-3.5 h-3.5 accent-black" /><span className="font-medium">{tForLang(contractLang, 'contracts.donum')}</span></label>
+                            <label className="flex items-center gap-1"><input type="checkbox" checked={showContractPreview.unitType === 'nolk'} readOnly className="w-3.5 h-3.5 accent-black" /><span className="font-medium">{tForLang(contractLang, 'contracts.nolk')}</span></label>
+                            <label className="flex items-center gap-1"><input type="checkbox" checked={showContractPreview.unitType === 'meter'} readOnly className="w-3.5 h-3.5 accent-black" /><span className="font-medium">{tForLang(contractLang, 'contracts.meter')}</span></label>
+                          </div>
+                          <div className="flex items-center gap-1 text-sm font-medium">
+                            <span>{tForLang(contractLang, 'contracts.template.date')}</span>
+                            <span className="border-b border-gray-400 px-1 min-w-[15pt] text-center text-blue-900 font-bold">{showContractPreview.contractDate ? new Date(showContractPreview.contractDate).getDate() : '....'}</span>
+                            <span>/</span>
+                            <span className="border-b border-gray-400 px-1 min-w-[15pt] text-center text-blue-900 font-bold">{showContractPreview.contractDate ? new Date(showContractPreview.contractDate).getMonth() + 1 : '....'}</span>
+                            <span>/</span>
+                            <span className="text-blue-900 font-bold">202{showContractPreview.contractDate ? new Date(showContractPreview.contractDate).getFullYear().toString().slice(-1) : '...'}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Main Content */}
+                      <div className="py-3 text-[9.5pt] leading-relaxed" dir={language === 'en' ? 'ltr' : 'rtl'}>
+                        <div className="flex items-center gap-2 mb-2">
+                          <span className="font-bold text-sm">{tForLang(contractLang, 'contracts.seller')} :</span>
+                          <span className="flex-1 border-b border-dotted border-gray-500 min-h-[13.5pt] px-1 text-blue-900 font-bold text-sm">{showContractPreview.sellerName || '............................................................'}</span>
+                          <span className="font-medium">{tForLang(contractLang, 'contracts.phone')} :</span>
+                          <span className="w-32 border-b border-dotted border-gray-500 px-1 text-start text-blue-900 font-bold" dir="ltr">{showContractPreview.sellerPhone || '..........................'}</span>
+                        </div>
+                        <div className="flex items-center gap-2 mb-3">
+                          <span className="font-bold text-sm">{tForLang(contractLang, 'contracts.buyer')} :</span>
+                          <span className="flex-1 border-b border-dotted border-gray-500 min-h-[13.5pt] px-1 me-4 text-blue-900 font-bold text-sm">{showContractPreview.buyerName || '............................................................'}</span>
+                          <span className="font-medium">{tForLang(contractLang, 'contracts.phone')} :</span>
+                          <span className="w-32 border-b border-dotted border-gray-500 px-1 text-start text-blue-900 font-bold" dir="ltr">{showContractPreview.buyerPhone || '..........................'}</span>
+                        </div>
+
+                        <div className="text-[11pt] text-gray-600 mb-3 leading-tight">{tForLang(contractLang, 'contracts.template.agreementNotice')}</div>
+
+                        {/* Property Details Table */}
+                        <div className="mb-2">
+                          <p className="text-[9.5pt] font-medium mb-3">{tForLang(contractLang, 'contracts.template.propertyClause')}</p>
+                          <div className="border border-gray-400">
+                            <table className="w-full text-[9.5pt] border-collapse">
+                              <thead className="bg-gray-100">
+                                <tr>
+                                  <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.type')}</th>
+                                  <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.houseNo')}</th>
+                                  <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.chain')}</th>
+                                  <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.district')}</th>
+                                  <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.parcel')}</th>
+                                  <th className="pb-3 pt-0 px-1 border-is border-gray-400 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.sectorNo')}</th>
+                                  <th className="pb-3 pt-0 px-1 font-bold">{tForLang(contractLang, 'contracts.template.propertyTable.sectorName')}</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                <tr className="border-t border-gray-400 text-blue-900 font-bold">
+                                  <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center">{showContractPreview.propertyType || '............'}</td>
+                                  <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center" dir="ltr">{showContractPreview.houseNumber || '............'}</td>
+                                  <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center" dir="ltr">{showContractPreview.chainNumber || '............'}</td>
+                                  <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center">{showContractPreview.district || '............'}</td>
+                                  <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center" dir="ltr">{showContractPreview.parcelNumber || '............'}</td>
+                                  <td className="pb-3 pt-0 px-1 border-is border-gray-400 text-center" dir="ltr">{showContractPreview.sectorNumber || '............'}</td>
+                                  <td className="pb-3 pt-0 px-1 text-center">{showContractPreview.sectorName || '............'}</td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+
+                        {/* Contract Terms */}
+                        <div className="text-[9.5pt] leading-[1.6] space-y-1 mb-3">
+                          <p>{tForLang(contractLang, 'contracts.template.term2', { price: showContractPreview.term2Details || '................................', deposit: showContractPreview.term2Currency || '..................' })}</p>
+                          <p className="pe-4">{tForLang(contractLang, 'contracts.template.term2Part2')}</p>
+                          <p>{tForLang(contractLang, 'contracts.template.term3', { penalty: showContractPreview.term3Penalty || '..................' })}</p>
+                          <p>{tForLang(contractLang, 'contracts.template.term4', { penalty: showContractPreview.guarantor || '..............................' })}</p>
+                          <p>{tForLang(contractLang, 'contracts.template.term5', { person: showContractPreview.term5Details || '................................' })}</p>
+                          <p>{tForLang(contractLang, 'contracts.template.term6')}</p>
+                          <p>{tForLang(contractLang, 'contracts.template.term7', { percent: showContractPreview.commissionPercent || '........', name: showContractPreview.brokerName || '.....................' })}</p>
+                          <p>{tForLang(contractLang, 'contracts.template.term8', { date: showContractPreview.vacateDate ? formatDate(showContractPreview.vacateDate) : '......../......../20........' })}</p>
+                          <p>{tForLang(contractLang, 'contracts.template.term9', { rent: showContractPreview.witnessDetails || '..................' })}</p>
+                        </div>
+
+                        {/* Important Notice */}
+                        <div className="text-[9.5pt] mb-1 p-1 pb-2 bg-gray-50 border border-gray-300 rounded flex justify-center flex-col">
+                          <div className="flex gap-1 -mt-2"><span className="font-bold text-black">{tForLang(contractLang, 'contracts.template.noteLabel')}</span>
+                            <span className="text-gray-700">{tForLang(contractLang, 'contracts.template.validityNote')}</span></div>
+                        </div>
+
+                        {/* Notes */}
+                        {showContractPreview.notes && (
+                          <div className="text-[9.5pt] mb-3 p-2.5 pt-1 bg-gray-50 border border-gray-300 rounded">
+                            <div className="-mt-2">
+                              <div className="font-bold text-black mb-1">{tForLang(contractLang, 'contracts.notes')} :</div>
+                              <pre className="text-gray-700 font-sans text-[9.5pt] whitespace-pre-wrap break-words leading-[1.5em] h-[6.2em] overflow-hidden block">{showContractPreview.notes}</pre>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Signatures */}
+                        <table className="w-full mt-6 text-[9.5pt] border-collapse table-fixed" dir={language === 'en' ? 'ltr' : 'rtl'}>
+                          <tbody>
+                            <tr>
+                              <td className="w-1/4 text-end align-top px-2 break-words">
+                                <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.template.sellerSig')}</p>
+                                <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{showContractPreview.sellerSignatureName || ''}</p>
+                              </td>
+                              <td className="w-1/4 text-center align-top px-2 break-words">
+                                <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.template.witness1Sig')}</p>
+                                <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{showContractPreview.witness1 || ''}</p>
+                              </td>
+                              <td className="w-1/4 text-center align-top px-2 break-words">
+                                <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.template.witness2Sig')}</p>
+                                <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{showContractPreview.witness2 || ''}</p>
+                              </td>
+                              <td className="w-1/4 text-start align-top px-2 break-words">
+                                <p className="font-bold mb-1">{tForLang(contractLang, 'contracts.template.buyerSig')}</p>
+                                <p className="border-b border-dotted border-gray-500 pb-1 mb-2 min-h-[15pt] text-blue-900 font-bold break-words">{showContractPreview.buyerSignatureName || ''}</p>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )
+    }
 
   // ═══════════════════════════════════════════════════════════════
   // CLIENT LIST (default view)

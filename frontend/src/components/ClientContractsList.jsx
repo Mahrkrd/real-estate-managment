@@ -236,7 +236,7 @@ export default function ClientContractsList({ clientId }) {
 
       {/* ─── Contract Details Modal (matches Contract Archive page exactly) ─── */}
       {selectedContract && !showContractPreview && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             {/* Modal Header */}
             <div className={`px-6 py-4 text-white flex items-center justify-between sticky top-0 z-10 rounded-t-2xl bg-gradient-to-r ${selectedContract.type === 'rent' ? 'from-blue-500 to-blue-700' : 'from-emerald-500 to-teal-600'
@@ -361,7 +361,7 @@ export default function ClientContractsList({ clientId }) {
 
       {/* ─── Full Contract Preview Modal with PDF/Print — EXACT copy of Contract Archive ─── */}
       {showContractPreview && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full my-4">
             {/* Modal Header with Actions */}
             <div className="bg-gradient-to-r from-emerald-600 to-emerald-700 px-6 py-4 text-white flex items-center justify-between sticky top-0 z-10 rounded-t-2xl">
@@ -422,37 +422,42 @@ export default function ClientContractsList({ clientId }) {
 
                     {/* Header - Simple White Design */}
                     <div className="bg-white text-black border-b-2 border-black" dir={language === 'en' ? 'ltr' : 'rtl'}>
-                      <div className="py-3">
-                        <div className="flex items-center justify-between">
-                          {/* Right Side - Company Info */}
-                          <div className="flex-1 text-right">
-                            <div className="flex items-center gap-1.5 mb-1">
-                              <span className="text-[9.5pt] font-medium text-black">مکتب</span>
-                              <span className="text-[9.5pt] font-bold text-blue-900">{showContractPreview.companyName || 'ناڤئ مەکتەبئ داخلبلکە'}</span>
+                      <div className="py-2 px-1">
+                        <div className="flex items-center justify-between gap-4">
+                          {/* Right Side - Contact Info (Now Right in RTL) */}
+                          <div className="flex-1 text-right space-y-0.5">
+                            <div className="text-[11pt] font-black tracking-widest font-mono text-gray-900 leading-tight">
+                              {showContractPreview.companyPhone1 || '075# ### ####'}
                             </div>
-                            <p className="text-[9.5pt] text-black font-medium mt-0.5">بو کرین و فروتنا ئەرد و خانیا و شقە</p>
-                            <p className="text-[9.5pt] text-black mt-0.5">ڕیقەبەڕیا : <span className="text-blue-900 font-bold">{showContractPreview.companyManager || 'ناڤئ رئڤەبەری'}</span></p>
+                            <div className="text-[11pt] font-black tracking-widest font-mono text-gray-900 leading-tight">
+                              {showContractPreview.companyPhone2 || '075# ### ####'}
+                            </div>
+                            <div className="text-[10.5pt] font-bold text-gray-700 pt-1">
+                              {showContractPreview.companyAddress || 'ناڤ و نیشان'}
+                            </div>
+                            <div className="text-[10.5pt] font-black text-blue-900/80 uppercase">
+                              ژ. {showContractPreview.contractNumber || '2026-000'}
+                            </div>
                           </div>
 
-                          {/* Center - Logo Space */}
-                          <div className="flex-shrink-0 mx-6">
-                            {showContractPreview.companyLogo ? (
-                              <div style={{ width: '60pt', height: '60pt' }} className="overflow-hidden bg-white flex items-center justify-center">
-                                <img src={showContractPreview.companyLogo} alt="Logo" crossOrigin="anonymous" className="w-full h-full object-contain" />
-                              </div>
-                            ) : (
-                              <div style={{ width: '60pt', height: '60pt' }} className="border border-gray-300 flex items-center justify-center bg-gray-50 text-black">
-                                <Building2 className="w-8 h-8" />
-                              </div>
-                            )}
+                          {/* Center - Logo Placeholder */}
+                          <div className="flex-shrink-0 mx-8">
+                            <div className="w-[26mm] h-[26mm] border border-gray-200 flex flex-col items-center justify-center bg-gray-50/50 rounded-sm shadow-inner">
+                              <span className="text-[8pt] text-gray-400 font-bold uppercase tracking-widest">Logo</span>
+                            </div>
                           </div>
 
-                          {/* Left Side - Phone Numbers & Info */}
-                          <div className="flex-1 text-left">
-                            <div className="text-blue-900 font-bold text-sm tracking-wide font-mono leading-tight mb-1">{showContractPreview.companyPhone1 || ''}</div>
-                            <div className="text-blue-900 font-bold text-sm tracking-wide font-mono leading-tight mb-1">{showContractPreview.companyPhone2 || ''}</div>
-                            <div className="text-blue-900 text-[9.5pt] mt-1 font-medium">{showContractPreview.companyAddress || 'ناڤ و نیشان'}</div>
-                            <div className="text-blue-900 text-[9.5pt] mt-0.5 font-mono">ژ. {showContractPreview.contractNumber || '2026-834'}</div>
+                          {/* Left Side - Branding (Now Left in RTL) */}
+                          <div className="flex-1 text-left space-y-0.5">
+                            <div className="text-[18pt] font-black text-blue-900 leading-none py-1">
+                              {showContractPreview.companyName || 'ناڤئ مەکتەبئ'}
+                            </div>
+                            <div className="text-[10.5pt] font-bold text-gray-700">
+                              بو کرین و فروتنا ئەرد و خانیا و شقە
+                            </div>
+                            <div className="text-[10.5pt] font-bold text-gray-800 pt-0.5">
+                              ڕێڤەبەریا : <span className="text-blue-900">{showContractPreview.companyManager || 'ناڤئ رئڤەبەری'}</span>
+                            </div>
                           </div>
                         </div>
                       </div>

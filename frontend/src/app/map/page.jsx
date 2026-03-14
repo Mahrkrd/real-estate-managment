@@ -78,37 +78,37 @@ function MapControls({ onZoomIn, onZoomOut, onLocate, onAddMarker, isAddMode, ca
   const { t } = useLanguageStore()
 
   return (
-    <div className="absolute right-8 top-8 z-[1000]">
+    <div className="absolute right-4 sm:right-8 top-4 sm:top-8 z-[1000]">
       <div className="flex items-center gap-1.5 bg-white/90 backdrop-blur-md p-1.5 rounded-2xl shadow-2xl border border-white/50">
         {/* Zoom In */}
         <button
           onClick={onZoomIn}
-          className="p-2.5 hover:bg-gray-100 rounded-xl transition-colors text-primary-600 flex items-center justify-center"
+          className="p-2 sm:p-2.5 hover:bg-gray-100 rounded-xl transition-colors text-primary-600 flex items-center justify-center"
           title={t('map.zoomIn')}
         >
-          <ZoomIn size={20} />
+          <ZoomIn size={18} className="sm:w-5 sm:h-5" />
         </button>
 
         {/* Location Button */}
         <button
           onClick={onLocate}
-          className="p-2.5 hover:bg-gray-100 rounded-xl transition-colors text-primary-600 border-x border-gray-100 flex items-center justify-center px-3"
+          className="p-2 sm:p-2.5 hover:bg-gray-100 rounded-xl transition-colors text-primary-600 border-x border-gray-100 flex items-center justify-center px-2.5 sm:px-3"
           title={t('map.center')}
         >
-          <Crosshair size={20} />
+          <Crosshair size={18} className="sm:w-5 sm:h-5" />
         </button>
 
         {/* Add Marker Button */}
         {canAdd && (
           <button
             onClick={onAddMarker}
-            className={`p-2.5 rounded-xl transition-all duration-300 flex items-center justify-center ${isAddMode
+            className={`p-2 sm:p-2.5 rounded-xl transition-all duration-300 flex items-center justify-center ${isAddMode
               ? 'bg-accent text-white shadow-lg shadow-accent/30 scale-105'
               : 'bg-primary text-white hover:bg-primary-900 shadow-lg shadow-primary/20'
               }`}
             title={isAddMode ? t('map.clickToPlace') : t('map.addMarker')}
           >
-            <Plus size={20} />
+            <Plus size={18} className="sm:w-5 sm:h-5" />
           </button>
         )}
       </div>
@@ -1182,7 +1182,7 @@ export default function MapPage() {
   }
 
   return (
-    <div className="h-full space-y-4">
+    <div className="h-[calc(100vh-140px)] md:h-[calc(100vh-160px)] flex flex-col gap-4">
       {/* Breadcrumb / View Mode Indicator */}
       {(() => {
         const urlAdminId = searchParams.get('adminId')
@@ -1216,14 +1216,16 @@ export default function MapPage() {
         return null
       })()}
 
-      {/* Header */}
-      <div className="bg-white rounded-2xl shadow-lg p-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Header - Hidden on small mobile to save space, but kept for context if enough height */}
+      <div className="bg-white rounded-2xl shadow-lg p-3 sm:p-4 hidden sm:block flex-shrink-0">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
           <div className="flex items-center space-x-3">
-            <MapPin className="h-6 w-6 text-primary flex-shrink-0" />
+            <div className={`p-2 rounded-xl flex-shrink-0 ${isAddMode ? 'bg-accent/10 border border-accent/20' : 'bg-primary/10 border border-primary/20'}`}>
+              <MapPin className={`h-5 w-5 ${isAddMode ? 'text-accent' : 'text-primary'}`} />
+            </div>
             <div>
-              <h1 className="text-lg sm:text-xl font-bold text-text">{t('map.title')}</h1>
-              <p className="text-gray-600 text-xs sm:text-sm">
+              <h1 className="text-base sm:text-xl font-bold text-text mb-0.5 leading-tight">{t('map.title')}</h1>
+              <p className="text-gray-400 text-[10px] sm:text-xs font-semibold uppercase tracking-wider">
                 {isAddMode
                   ? t('map.clickToPlace')
                   : user?.role === 'admin'
@@ -1233,15 +1235,15 @@ export default function MapPage() {
               </p>
             </div>
           </div>
-          <div className="flex items-center justify-between sm:justify-end space-x-4">
-            <div className="text-left sm:text-right text-sm">
-              <p className="text-text font-medium">{properties.length === 1 ? t('listings.singlePropertyCount') : t('listings.countSummary', { count: properties.length })}</p>
-              <p className="text-gray-500 text-xs">
+          <div className="flex items-center justify-between sm:justify-end space-x-4 border-t sm:border-t-0 pt-2 sm:pt-0">
+            <div className="text-left sm:text-right">
+              <p className="text-text font-bold text-sm leading-none mb-1">{properties.length === 1 ? t('listings.singlePropertyCount') : t('listings.countSummary', { count: properties.length })}</p>
+              <p className="text-gray-400 text-[10px] uppercase font-bold tracking-widest">
                 {searchParams.get('adminId') ? t('map.adminsProperties') : user?.role === 'super_admin' ? t('map.allProperties') : t('map.yourProperties')}
               </p>
             </div>
             {isAddMode && (
-              <span className="px-3 py-1 bg-accent text-white text-xs font-medium rounded-full animate-pulse">
+              <span className="px-3 py-1 bg-accent text-white text-[10px] font-black uppercase tracking-widest rounded-full animate-pulse">
                 {t('map.addModeActive')}
               </span>
             )}
@@ -1252,11 +1254,10 @@ export default function MapPage() {
 
 
       {/* Map and Marker List Container */}
-      <div className="flex gap-4 flex-1" style={{ minHeight: '400px' }}>
+      <div className="flex gap-4 flex-1 min-h-0 relative">
         {/* Map Container */}
         <div
-          className="bg-white rounded-2xl shadow-lg p-2 sm:p-4 relative flex-1"
-          style={{ height: 'calc(100vh - 200px)', minHeight: '400px' }}
+          className="bg-white rounded-[2rem] shadow-2xl p-1 sm:p-2 relative flex-1 overflow-hidden"
         >
           {/* Map Controls */}
           <MapControls
@@ -1904,7 +1905,7 @@ export default function MapPage() {
       {/* Add Property Modal */}
       {
         showAddModal && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-2 sm:p-4">
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-2 sm:p-4">
             <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[95vh] overflow-y-auto">
               <div className="p-4 sm:p-6">
                 {/* Header */}
@@ -2279,7 +2280,7 @@ export default function MapPage() {
       {/* Archive Property Modal */}
       {
         showArchiveModal && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4">
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-4">
             <div className="bg-white rounded-2xl max-w-md w-full mx-4 overflow-hidden">
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">
@@ -2376,7 +2377,7 @@ export default function MapPage() {
 
           return (
             <div
-              className="fixed inset-0 bg-black/95 flex items-center justify-center z-[9999] p-4"
+              className="fixed inset-0 bg-black/95 flex items-center justify-center z-[99999] p-4"
               onClick={closeGallery}
             >
               {/* Close Button */}
@@ -2441,7 +2442,7 @@ export default function MapPage() {
       {/* City Land Properties Modal */}
       {
         showCityModal && selectedCity && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-2 sm:p-4">
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-2 sm:p-4">
             <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
               <div className="p-4 sm:p-6">
                 {/* Header */}
@@ -2550,7 +2551,7 @@ export default function MapPage() {
       {/* ── Add Apartment Modal ── */}
       {
         showApartmentModal && (
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-[2000] p-0 sm:p-4" onClick={() => { setShowApartmentModal(false); setApartmentImages([]) }}>
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-[99999] p-0 sm:p-4" onClick={() => { setShowApartmentModal(false); setApartmentImages([]) }}>
             <div className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full sm:max-w-2xl max-h-[95vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
 
               {/* Header */}
@@ -2751,7 +2752,7 @@ export default function MapPage() {
       {/* ── Apartment Detail Modal ── */}
       {
         selectedApartment && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[2000] p-4" onClick={() => setSelectedApartment(null)}>
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-4" onClick={() => setSelectedApartment(null)}>
             <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
               <div className="p-4">
                 {/* Header */}
@@ -2888,7 +2889,7 @@ export default function MapPage() {
       {/* ── Create Building Modal ── */}
       {
         showBuildingModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[1000] p-4">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[99999] p-4">
             <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">
@@ -2983,7 +2984,7 @@ export default function MapPage() {
       {/* ── Add Listing to Building Modal ── */}
       {
         showAddListingToBuildingModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[1000] p-4">
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[99999] p-4">
             <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">

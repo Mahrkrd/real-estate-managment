@@ -132,7 +132,7 @@ export default function SaleContractModal({
     contractData.paidAmount
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[99999] p-4">
       <div className="bg-white rounded-2xl w-full max-w-4xl max-h-[95vh] overflow-hidden shadow-2xl flex flex-col">
         {/* Header */}
         <div className="bg-gradient-to-r from-emerald-600 to-emerald-700 px-6 py-4 flex items-center justify-between">
@@ -508,27 +508,44 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
     <div className="bg-white">
       {/* Print-Ready Contract */}
       <div ref={ref} className="contract-preview mx-auto max-w-3xl border-2 border-gray-300 rounded-lg overflow-hidden">
-        {/* Header */}
-        <div className="bg-gradient-to-r from-emerald-700 to-emerald-800 text-white p-6" dir={language === 'en' ? 'ltr' : 'rtl'}>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 bg-white/20 rounded-lg flex items-center justify-center">
-                <Building2 className="w-10 h-10 text-white" />
+        {/* Header - Premium 3-Column Letterhead Design */}
+        <div className="bg-white text-black border-b-2 border-black" dir={language === 'en' ? 'ltr' : 'rtl'}>
+          <div className="py-2 px-1">
+            <div className="flex items-center justify-between gap-4">
+              {/* Right Side - Contact Info (Now Right in RTL) */}
+              <div className="flex-1 text-right space-y-0.5">
+                <div className="text-[12pt] font-black tracking-widest font-mono text-gray-900 leading-tight">
+                  0751 744 7374
+                </div>
+                <div className="text-[12pt] font-black tracking-widest font-mono text-gray-900 leading-tight">
+                  0750 429 5601
+                </div>
+                <div className="text-[10.5pt] font-bold text-gray-700 pt-1">
+                  دەهوك - قەسارا
+                </div>
+                <div className="text-[10.5pt] font-black text-blue-900/80 uppercase">
+                  ژ. {contractData.contractNumber || '---'}
+                </div>
               </div>
-              <div>
-                <h1 className="text-2xl font-bold">نووسینگەها مکتب</h1>
-                <p className="text-emerald-100">بابی یوسفی</p>
-                <p className="text-sm text-emerald-200 mt-1">بو کرین و فروتنا ئەرد و خانیا و شقە</p>
+
+              {/* Center - Logo Section */}
+              <div className="flex-shrink-0 px-2">
+                <div className="w-[26mm] h-[26mm] border border-gray-200 flex flex-col items-center justify-center bg-gray-50/50 rounded-sm shadow-inner overflow-hidden">
+                  <span className="text-[8pt] text-gray-400 font-bold uppercase tracking-widest">Logo</span>
+                </div>
               </div>
-            </div>
-            <div className="text-left">
-              <div className="flex items-center gap-2 text-sm mb-1">
-                <span>0751 744 7374</span>
-                <Phone className="w-4 h-4" />
-              </div>
-              <div className="flex items-center gap-2 text-sm">
-                <span>0750 429 5601</span>
-                <Phone className="w-4 h-4" />
+
+              {/* Left Side - Branding (Now Left in RTL) */}
+              <div className="flex-1 text-left space-y-0.5">
+                <div className="text-[18pt] font-black text-blue-900 leading-none py-1">
+                  {contractData.companyName || 'نووسینگەها مکتب'}
+                </div>
+                <div className="text-[10.5pt] font-bold text-gray-700 leading-tight">
+                  بو کرین و فروتنا ئەرد و خانیا و شقە
+                </div>
+                <div className="text-[10.5pt] font-bold text-gray-800 pt-0.5">
+                  رێڤەبەریا : <span className="text-blue-900 font-bold">{contractData.companyManager || 'بابی یوسفی'}</span>
+                </div>
               </div>
             </div>
           </div>

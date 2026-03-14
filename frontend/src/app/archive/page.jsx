@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useEffect, useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
@@ -395,7 +395,7 @@ export default function SalesArchivePage() {
                 )}
                 {apt.area > 0 && (
                   <p className="text-sm text-gray-600">
-                    <span className="font-medium">Area:</span> {apt.area}mÃ‚Â²
+                    <span className="font-medium">Area:</span> {apt.area}m²
                   </p>
                 )}
                 <div className="flex items-center gap-4 text-sm text-gray-600">
@@ -523,11 +523,11 @@ export default function SalesArchivePage() {
           <div className="absolute top-3 left-3 flex flex-col gap-2">
             {isRent ? (
               <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-blue-700 text-white flex items-center gap-1 shadow">
-                Ã°Å¸ÂÂ  RENTED
+                🏠 RENTED
               </span>
             ) : (
               <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-red-600 text-white flex items-center gap-1 shadow">
-                Ã°Å¸ÂÂ·Ã¯Â¸Â SOLD
+                🏷️ SOLD
               </span>
             )}
             {hasMutipleSales && (
@@ -617,7 +617,7 @@ export default function SalesArchivePage() {
             {propData.area > 0 && (
               <div className="flex items-center gap-0.5 pl-1 border-l border-gray-100 ml-1">
                 <Square className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
-                <span>{propData.area}mÃ‚Â²</span>
+                <span>{propData.area}m²</span>
               </div>
             )}
           </div>
@@ -730,7 +730,7 @@ export default function SalesArchivePage() {
           <div className="absolute top-3 left-3 right-3 flex justify-between items-start">
             <div className="flex flex-col gap-1">
               <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-red-600 text-white flex items-center gap-1 shadow">
-                Ã°Å¸ÂÂ·Ã¯Â¸Â ARCHIVED
+                🏷️ ARCHIVED
               </span>
             </div>
 
@@ -791,7 +791,7 @@ export default function SalesArchivePage() {
             {group.area > 0 && (
               <div className="flex items-center gap-0.5 ml-0">
                 <Square className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
-                <span>{group.area}mÃ‚Â²</span>
+                <span>{group.area}m²</span>
               </div>
             )}
           </div>
@@ -894,11 +894,11 @@ export default function SalesArchivePage() {
           {propData.type !== 'Building' && (
             propData.listingStatus === 'rented' ? (
               <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white">
-                Ã°Å¸ÂÂ  ÃšÂ©Ã˜Â±Ã›Å½
+                🏠 {t('archive.rented') || 'Rent'}
               </span>
             ) : (
               <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-600 text-white">
-                Ã™ÂÃ˜Â±Ã™Ë†Ã˜ÂªÃ™â€ 
+                🏷️ {t('archive.soldBadge') || 'Sold'}
               </span>
             )
           )}
@@ -1029,9 +1029,9 @@ export default function SalesArchivePage() {
             {/* Sold / Rent filter */}
             <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl flex-shrink-0">
               {[
-                { value: 'all', label: 'All', cls: 'bg-white text-gray-700' },
-                { value: 'sold', label: 'Ã°Å¸ÂÂ·Ã¯Â¸Â Sold', cls: 'bg-emerald-500 text-white' },
-                { value: 'rent', label: 'Ã°Å¸ÂÂ  Rent', cls: 'bg-blue-500 text-white' },
+                { value: 'all', label: t('archive.filterAll') || 'All', cls: 'bg-white text-gray-700' },
+                { value: 'sold', label: '🏷️ ' + (t('archive.filterSold') || 'Sold'), cls: 'bg-emerald-500 text-white' },
+                { value: 'rent', label: '🏠 ' + (t('archive.filterRent') || 'Rent'), cls: 'bg-blue-500 text-white' },
               ].map(opt => (
                 <button
                   key={opt.value}
@@ -1102,7 +1102,7 @@ export default function SalesArchivePage() {
         const ownerHistory = archived.ownerHistory || []
 
         return (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-4">
             <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl max-h-[85vh] flex flex-col">
               <div className="flex items-center justify-between mb-4 flex-shrink-0">
                 <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
@@ -1175,7 +1175,7 @@ export default function SalesArchivePage() {
 
       {/* Restore Modal */}
       {showRestoreModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
@@ -1263,7 +1263,7 @@ export default function SalesArchivePage() {
         const currentImage = images[galleryView.imageIndex]
 
         return (
-          <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-[5000] p-4 animate-in fade-in" onClick={closeGallery}>
+          <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-[99999] p-4 animate-in fade-in" onClick={closeGallery}>
             <button
               onClick={closeGallery}
               className="absolute top-6 right-6 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50"
@@ -1305,7 +1305,7 @@ export default function SalesArchivePage() {
 
       {/* Apartments Modal */}
       {showApartmentsModal && selectedBuilding && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[2000] p-4" onClick={() => setShowApartmentsModal(false)}>
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[99999] p-4" onClick={() => setShowApartmentsModal(false)}>
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
             <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between z-10 shrink-0">
               <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
@@ -1328,7 +1328,7 @@ export default function SalesArchivePage() {
       )}
       {/* Map Modal */}
       {showMapModal && selectedPropertyForMap && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[3000] p-4" onClick={() => setShowMapModal(false)}>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-4" onClick={() => setShowMapModal(false)}>
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
             <div className="p-6 border-b flex items-center justify-between">
               <div>

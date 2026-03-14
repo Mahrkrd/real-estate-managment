@@ -76,7 +76,7 @@ export default function ListingsPage() {
       type: filters.type === 'all' ? undefined : filters.type,
       status: filters.status === 'all' ? undefined : filters.status,
       // listing_status is NOT sent to allow backend to default to all non-archived items
-      root_only: true, 
+      root_only: true,
       sort_by: 'created_at',
       sort_order: 'desc'
     }
@@ -95,10 +95,11 @@ export default function ListingsPage() {
     try {
       const result = await usePropertyStore.getState().fetchPaginatedProperties(params)
       setTotalItems(result.total)
+     
       // Extra safety: Filter out any items that might have a parent on the frontend,
       // UNLESS we are specifically searching for something.
-      const visibleItems = searchTerm 
-        ? (result.data || []) 
+      const visibleItems = searchTerm
+        ? (result.data || [])
         : (result.data || []).filter(p => !p.parent_listing_id && !p.parentListing)
       setFilteredProperties(visibleItems)
     } catch (error) {
@@ -167,124 +168,132 @@ export default function ListingsPage() {
     if (apartments.length === 0) return <p className="text-center text-gray-400 py-12">No apartments added yet</p>
 
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
         {apartments.map((apt) => {
           const isArchived = apt.listingStatus === 'archived' || apt.listingStatus === 'rented'
           return (
-            <div key={apt.id} className={`bg-white border rounded-xl p-4 hover:shadow-md transition-shadow ${isArchived ? 'border-red-200 bg-red-50/30' : 'border-gray-200'}`}>
+            <div key={apt.id} className={`bg-white border rounded-2xl p-4 sm:p-5 hover:shadow-xl transition-all duration-300 group flex flex-col h-full ${isArchived ? 'border-red-100 bg-red-50/20' : 'border-gray-100 hover:border-primary/20'}`}>
               {/* Apartment Images */}
               {apt.images && apt.images.length > 0 && (
-                <div className="relative mb-3 rounded-lg overflow-hidden bg-gray-100">
+                <div className="relative mb-4 rounded-xl overflow-hidden bg-gray-50 aspect-video">
                   <img
                     src={apt.images[0]}
                     alt={apt.title}
-                    className="w-full h-32 object-cover cursor-zoom-in hover:opacity-90 transition-opacity"
+                    className="w-full h-full object-cover cursor-zoom-in group-hover:scale-105 transition-transform duration-500"
                     onClick={() => handleApartmentImageClick(apt)}
                   />
                   {apt.images.length > 1 && (
-                    <span className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded-full">
-                      +{apt.images.length - 1} more
-                    </span>
+                    <div className="absolute top-2 right-2 bg-black/60 backdrop-blur-md text-white text-[10px] font-black px-2 py-1 rounded-lg">
+                      +{apt.images.length - 1}
+                    </div>
                   )}
                 </div>
               )}
 
               {/* Apartment Header */}
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="font-bold text-lg text-gray-900 truncate">{apt.title}</h3>
-                <div className="flex gap-1 shrink-0">
-                  <span className={`text-xs font-medium px-2 py-1 rounded-full ${apt.status === 'Sale' ? 'bg-orange-100 text-orange-700' :
-                    apt.status === 'Rent' ? 'bg-blue-100 text-blue-700' :
-                      'bg-green-100 text-green-700'
+              <div className="flex items-start justify-between mb-3 gap-3">
+                <h3 className="font-black text-gray-900 leading-snug break-words flex-1">{apt.title}</h3>
+                <div className="flex flex-col items-end gap-1.5 shrink-0">
+                  <span className={`text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-lg shadow-sm ${apt.status === 'Sale' ? 'bg-orange-500 text-white shadow-orange-100' :
+                    apt.status === 'Rent' ? 'bg-blue-600 text-white shadow-blue-100' :
+                      'bg-emerald-500 text-white shadow-emerald-100'
                     }`}>
                     {apt.status}
                   </span>
                   {isArchived && (
-                    <span className={`text-xs font-medium px-2 py-1 rounded-full ${apt.listingStatus === 'rented' ? 'bg-indigo-100 text-indigo-700' : 'bg-red-100 text-red-700'}`}>
+                    <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded border ${apt.listingStatus === 'rented' ? 'bg-indigo-50 border-indigo-200 text-indigo-700' : 'bg-red-50 border-red-200 text-red-700'}`}>
                       {apt.listingStatus === 'rented' ? 'Rented' : 'Sold'}
                     </span>
                   )}
                 </div>
               </div>
 
-              {/* Apartment Details */}
-              <div className="space-y-1 mb-1">
-                {apt.floors > 0 && (
-                  <p className="text-xs text-gray-600">
-                    <span className="font-medium">Floor:</span> {apt.floors}
-                  </p>
-                )}
+              {/* Apartment Stats - High Integrity Grid */}
+              <div className="grid grid-cols-2 gap-x-4 gap-y-2 mb-4 bg-gray-50/50 p-3 rounded-xl border border-gray-100/50">
                 {apt.price > 0 && (
-                  <p className="text-base font-bold text-gray-900">
-                    ${apt.price.toLocaleString()}
-                  </p>
+                  <div className="col-span-2 mb-1">
+                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none mb-1">Total Price</p>
+                    <p className="text-xl font-black text-slate-900">${apt.price.toLocaleString()}</p>
+                  </div>
                 )}
                 {apt.area > 0 && (
-                  <p className="text-sm text-gray-600">
-                    <span className="font-medium">Area:</span> {apt.area}mÂ²
-                  </p>
+                  <div>
+                    <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest truncate">Area</p>
+                    <p className="text-sm font-bold text-gray-700 truncate">{apt.area}m&sup2;</p>
+                  </div>
                 )}
-                <div className="flex items-center gap-4 text-sm text-gray-600">
-                  {apt.rooms > 0 && (
-                    <span className="flex items-center gap-1">
-                      <Building size={14} /> {apt.rooms} Rooms
-                    </span>
-                  )}
-                  {apt.bedrooms > 0 && (
-                    <span className="flex items-center gap-1">
-                      <Bed size={14} /> {apt.bedrooms} Beds
+                {apt.floors > 0 && (
+                  <div>
+                    <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest truncate">Level</p>
+                    <p className="text-sm font-bold text-gray-700 truncate">Floor {apt.floors}</p>
+                  </div>
+                )}
+                <div className="col-span-2 pt-1.5 mt-1 border-t border-gray-100 flex items-center gap-3">
+                   {apt.bedrooms > 0 && (
+                    <span className="flex items-center gap-1.5 text-[11px] font-bold text-gray-600">
+                      <Bed size={14} className="text-gray-400" /> {apt.bedrooms}
                     </span>
                   )}
                   {apt.bathrooms > 0 && (
-                    <span className="flex items-center gap-1">
-                      <Bath size={14} /> {apt.bathrooms} Baths
+                    <span className="flex items-center gap-1.5 text-[11px] font-bold text-gray-600">
+                      <Bath size={14} className="text-gray-400" /> {apt.bathrooms}
+                    </span>
+                  )}
+                   {apt.rooms > 0 && (
+                    <span className="flex items-center gap-1.5 text-[11px] font-bold text-gray-600">
+                      <Building size={14} className="text-gray-400" /> {apt.rooms}
                     </span>
                   )}
                 </div>
               </div>
 
-              {/* Owner Info */}
-              {apt.ownerName && (
-                <div className="border-t pt-2 mt-2">
-                  <p className="text-sm font-medium text-gray-900 truncate">{apt.ownerName}</p>
-                  {apt.ownerPhone && (
-                    <p className="text-xs text-gray-500">{apt.ownerPhone}</p>
-                  )}
-                </div>
-              )}
+              <div className="mt-auto">
+                {/* Owner Info */}
+                {apt.ownerName && (
+                  <div className="pt-3 mb-4 border-t border-gray-100">
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <div className="w-1.5 h-1.5 rounded-full bg-primary/30"></div>
+                      <p className="text-sm font-black text-gray-900 break-words leading-tight">{apt.ownerName}</p>
+                    </div>
+                    {apt.ownerPhone && (
+                      <p className="text-xs font-bold text-primary/80 ps-3.5 tracking-tight">{apt.ownerPhone}</p>
+                    )}
+                  </div>
+                )}
 
-              {/* Action Buttons */}
-              {user?.role !== 'super_admin' && apt.addedBy === user?.id && !isArchived && (
-                <div className="border-t pt-3 mt-3 flex gap-2">
-                  <button
-                    onClick={() => {
-                      setShowApartmentsModal(false)
-                      handleEditClick(apt)
-                    }}
-                    className="p-2 border border-gray-200 text-gray-500 hover:text-blue-600 hover:bg-gray-50 rounded-lg transition-colors"
-                    title={t('actions.edit')}
-                  >
-                    <Edit size={16} />
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowApartmentsModal(false)
-                      if (apt.status === 'Rent') {
-                        router.push(`/listings/rent/${apt.id}`)
-                      } else {
-                        router.push(`/listings/sale/${apt.id}`)
-                      }
-                    }}
-                    className={`flex-1 px-3 py-2 border rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2 ${apt.status === 'Rent'
-                      ? 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
-                      : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                      }`}
-                  >
-                    {apt.status === 'Rent' ? <Home size={14} /> : <ShoppingBag size={14} />}
-                    {apt.status === 'Rent' ? t('actions.markRented') || 'Mark as Rented / Create Contract' : t('actions.markSold') || 'Mark as Sold / Create Contract'}
-                  </button>
-                </div>
-              )}
+                {/* Management Action */}
+                {user?.role !== 'super_admin' && apt.addedBy === user?.id && !isArchived && (
+                  <div className="flex gap-2 group-hover:translate-y-0 transition-transform">
+                    <button
+                      onClick={() => {
+                        setShowApartmentsModal(false)
+                        handleEditClick(apt)
+                      }}
+                      className="w-11 h-11 flex-shrink-0 flex items-center justify-center border border-gray-200 text-gray-500 hover:text-blue-600 hover:bg-blue-50 hover:border-blue-100 rounded-xl transition-all"
+                      title={t('actions.edit')}
+                    >
+                      <Edit size={18} />
+                    </button>
+                    <button
+                      onClick={() => {
+                        setShowApartmentsModal(false)
+                        if (apt.status === 'Rent') {
+                          router.push(`/listings/rent/${apt.id}`)
+                        } else {
+                          router.push(`/listings/sale/${apt.id}`)
+                        }
+                      }}
+                      className={`flex-1 px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-sm ${apt.status === 'Rent'
+                        ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-blue-100'
+                        : 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-emerald-100'
+                        }`}
+                    >
+                      {apt.status === 'Rent' ? <Home size={16} /> : <ShoppingBag size={16} />}
+                      <span className="truncate">Manage Contract</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           )
         })}
@@ -299,7 +308,7 @@ export default function ListingsPage() {
   }
 
   const handleOpenImageGallery = (propertyId, imageIndex = 0) => {
-    const property = filteredProperties.find(p => p.id === propertyId) 
+    const property = filteredProperties.find(p => p.id === propertyId)
       || storeProperties.find(p => p.id === propertyId)
     const images = property?.images || [property?.image]
     setGalleryView({ images, imageIndex, propertyId })
@@ -521,20 +530,19 @@ export default function ListingsPage() {
           <div className="absolute top-3 start-3 end-3 flex justify-between items-start">
             <div className="flex flex-col gap-1">
               {property.type !== 'Building' && (
-                <span className={`px-2.5 py-1 text-xs font-medium rounded-full ${property.status === 'Sale' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white'
-                  }`}>
+                <span className={`px-2.5 py-1 text-xs font-medium rounded-full ${property.status === 'Sale' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white'}`}>
                   {property.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
                 </span>
               )}
-              {/* RENTED / SOLD status overlay â€” shown when listing has been contracted */}
+              {/* RENTED / SOLD status overlay */}
               {property.listingStatus === 'rented' && (
                 <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-blue-700 text-white flex items-center gap-1 shadow">
-                  ðŸ  RENTED
+                  🏠 RENTED
                 </span>
               )}
               {property.listingStatus === 'archived' && (
                 <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-red-600 text-white flex items-center gap-1 shadow">
-                  ðŸ·ï¸ SOLD
+                  🏷️ SOLD
                 </span>
               )}
             </div>
@@ -589,42 +597,44 @@ export default function ListingsPage() {
           </div>
 
           {/* Quick Stats */}
-          <div className="flex items-center gap-2 text-[11px] 2xl:text-[13px] text-gray-600 mb-2.5 pb-2 border-b border-gray-50">
+          <div className="flex items-center gap-3 text-[11px] 2xl:text-[13px] text-gray-600 mb-1.5">
             {property.type !== 'Building' && property.bedrooms > 0 && (
-              <div className="flex items-center gap-0.5">
+              <div className="flex items-center gap-1">
                 <Bed className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
                 <span>{property.bedrooms}</span>
               </div>
             )}
             {property.type !== 'Building' && property.bathrooms > 0 && (
-              <div className="flex items-center gap-0.5">
+              <div className="flex items-center gap-1">
                 <Bath className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
                 <span>{property.bathrooms}</span>
               </div>
             )}
-            {property.area > 0 && (
-              <div className="flex items-center gap-0.5 ps-1 border-is border-gray-100 ms-1">
-                <Square className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
-                <span>{property.area}mÂ²</span>
-              </div>
-            )}
           </div>
+
+          {/* Area Row - Dedicated for clarity */}
+          {property.area > 0 && (
+            <div className="flex items-center gap-1 text-[11px] 2xl:text-[13px] text-gray-600 mb-2.5 pb-2 border-b border-gray-50">
+              <Square className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
+              <span className="font-medium">{property.area}m&sup2;</span>
+            </div>
+          )}
 
           {/* Managed By Info (Super Admin ONLY) */}
           {user?.role === 'super_admin' && (
             <div className="mb-2 px-1.5 py-1 bg-blue-50/50 rounded-lg border border-blue-100/50 flex items-center gap-1.5">
-              <Users size={12} className="text-blue-500" />
-              <span className="text-[10px] 2xl:text-xs font-black text-blue-700 uppercase tracking-tight truncate">
+              <span className="text-[10px] 2xl:text-xs font-black text-blue-700 uppercase tracking-tight truncate flex items-center gap-1">
+                <Users size={12} className="text-blue-500" />
                 {adminMap[property.addedBy] || 'SYSTEM'}
               </span>
             </div>
           )}
 
-          {/* Owner Info - High Visibility */}
+          {/* Owner Info - Full Name Visibility */}
           <div className="mb-3 bg-gray-50/50 p-1.5 rounded-lg border border-gray-100/50">
-            <div className="flex items-center gap-1.5 mb-0.5">
-              <div className="w-1.5 h-1.5 2xl:w-2 2xl:h-2 rounded-full bg-primary/40"></div>
-              <p className="text-[11px] 2xl:text-[13px] font-bold text-gray-900 truncate">{property.ownerName}</p>
+            <div className="flex items-start gap-1.5 mb-0.5">
+              <div className="w-1.5 h-1.5 2xl:w-2 2xl:h-2 rounded-full bg-primary/40 mt-1 flex-shrink-0"></div>
+              <p className="text-[11px] 2xl:text-[13px] font-bold text-gray-900 leading-tight break-words">{property.ownerName}</p>
             </div>
             <p className="text-[10px] 2xl:text-xs text-primary font-medium ps-3">{property.ownerPhone}</p>
           </div>
@@ -754,10 +764,10 @@ export default function ListingsPage() {
             <span className="px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-600 rounded">{t(`property.${property.type?.toLowerCase()}`)}</span>
             {/* RENTED / SOLD badge for list view */}
             {property.listingStatus === 'rented' && (
-              <span className="px-2 py-0.5 text-xs font-bold rounded bg-blue-700 text-white">ðŸ  RENTED</span>
+              <span className="px-2 py-0.5 text-xs font-bold rounded bg-blue-700 text-white">🏠 RENTED</span>
             )}
             {property.listingStatus === 'archived' && (
-              <span className="px-2 py-0.5 text-xs font-bold rounded bg-red-600 text-white">ðŸ·ï¸ SOLD</span>
+              <span className="px-2 py-0.5 text-xs font-bold rounded bg-red-600 text-white">🏷️ SOLD</span>
             )}
           </div>
 
@@ -766,7 +776,7 @@ export default function ListingsPage() {
           <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500 mb-2">
             {property.type !== 'Building' && property.bedrooms > 0 && <span className="flex items-center gap-1"><Bed size={14} /> {property.bedrooms} bed</span>}
             {property.type !== 'Building' && property.bathrooms > 0 && <span className="flex items-center gap-1"><Bath size={14} /> {property.bathrooms} bath</span>}
-            {property.area > 0 && <span className="flex items-center gap-1"><Square size={14} /> {property.area}mÂ²</span>}
+            {property.area > 0 && <span className="flex items-center gap-1"><Square size={14} /> {property.area}m²</span>}
             {property.yearBuilt && <span className="flex items-center gap-1"><Calendar size={14} /> {property.yearBuilt}</span>}
           </div>
 
@@ -876,129 +886,131 @@ export default function ListingsPage() {
                 </button>
                 <button
                   onClick={() => setViewMode('list')}
-                  className={`p-2 rounded-md transition-colors ${viewMode === 'list' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}
+                  className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white text-primary shadow-sm ring-1 ring-gray-200' : 'text-gray-400 hover:text-gray-600'}`}
+                  title="List View"
                 >
                   <List size={18} />
                 </button>
               </div>
 
-              {/* Add Property Button */}
-              {can('create_listings') && (
+              {/* Add Button - Visible on larger sm and up */}
+              {user?.role === 'admin' && (
                 <button
                   onClick={() => router.push('/map')}
-                  className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-700 transition-colors font-medium"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-white text-[11px] font-black uppercase tracking-widest rounded-xl hover:bg-primary-600 transition-all shadow-lg shadow-primary/20 active:scale-95 whitespace-nowrap"
                 >
                   <Plus size={18} />
-                  <span className="hidden sm:inline">{t('actions.addProperty')}</span>
+                  <span>{t('actions.addProperty')}</span>
                 </button>
               )}
             </div>
           </div>
 
-          {/* Search & Filters */}
-          <div className="flex flex-col sm:flex-row gap-3">
-            {/* Search */}
-            <div className="relative flex-1">
-              <Search size={18} className="absolute start-3 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input
-                type="text"
-                placeholder={t('listings.searchPlaceholder')}
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full ps-10 pe-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-colors"
-              />
+          <div className="mt-5 pt-5 border-t border-gray-100">
+            <div className="flex flex-col md:flex-row gap-3">
+              {/* Search */}
+              <div className="relative flex-1 group">
+                <Search size={18} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-primary transition-colors" />
+                <input
+                  type="text"
+                  placeholder={t('listings.searchPlaceholder')}
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full ps-11 pe-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-primary/5 focus:border-primary outline-none transition-all font-medium text-sm placeholder:text-gray-400"
+                />
+              </div>
+
+              {/* Filter Toggle */}
+              <button
+                onClick={() => setShowFilters(!showFilters)}
+                className={`flex items-center justify-center gap-2.5 px-6 py-3 rounded-2xl border transition-all font-black text-[11px] uppercase tracking-widest shadow-sm ${showFilters || activeFiltersCount > 0
+                  ? 'bg-primary text-white border-primary shadow-primary/20'
+                  : 'bg-white text-gray-700 border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                  }`}
+              >
+                <SlidersHorizontal size={18} className={showFilters ? 'animate-spin-once' : ''} />
+                <span>{t('listings.filters')}</span>
+                {activeFiltersCount > 0 && (
+                  <span className={`w-5 h-5 flex items-center justify-center text-[10px] rounded-full ring-2 ring-white/20 ${showFilters ? 'bg-white text-primary' : 'bg-primary text-white'}`}>
+                    {activeFiltersCount}
+                  </span>
+                )}
+              </button>
             </div>
 
-            {/* Filter Toggle */}
-            <button
-              onClick={() => setShowFilters(!showFilters)}
-              className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border transition-colors ${showFilters || activeFiltersCount > 0
-                ? 'bg-primary text-white border-primary'
-                : 'bg-white text-gray-700 border-gray-200 hover:border-gray-300'
-                }`}
-            >
-              <SlidersHorizontal size={18} />
-              <span>{t('listings.filters')}</span>
-              {activeFiltersCount > 0 && (
-                <span className={`w-5 h-5 flex items-center justify-center text-xs rounded-full ${showFilters ? 'bg-white/20 text-white' : 'bg-primary text-white'}`}>
-                  {activeFiltersCount}
-                </span>
-              )}
-            </button>
+            {/* Filter Options Panel */}
+            {showFilters && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-5 p-5 bg-gray-50/50 rounded-2xl border border-gray-100 animate-in slide-in-from-top-2 duration-300">
+                <div className="space-y-1.5">
+                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ps-1">{t('listings.typeFilter')}</label>
+                  <select
+                    value={filters.type}
+                    onChange={(e) => setFilters({ ...filters, type: e.target.value })}
+                    className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-primary/5 focus:border-primary outline-none text-sm font-bold shadow-sm"
+                  >
+                    <option value="all">{t('listings.allTypes')}</option>
+                    <option value="House">{t('property.house')}</option>
+                    <option value="Villa">{t('property.villa')}</option>
+                    <option value="Building">{t('property.building')}</option>
+                    <option value="Land">{t('property.land')}</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ps-1">{t('listings.statusFilter')}</label>
+                  <select
+                    value={filters.status}
+                    onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+                    className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-primary/5 focus:border-primary outline-none text-sm font-bold shadow-sm"
+                  >
+                    <option value="all">{t('listings.allStatus')}</option>
+                    <option value="Sale">{t('property.forSale')}</option>
+                    <option value="Rent">{t('property.forRent')}</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
+                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ps-1">{t('listings.priceFilter')}</label>
+                  <select
+                    value={filters.priceRange}
+                    onChange={(e) => setFilters({ ...filters, priceRange: e.target.value })}
+                    className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-primary/5 focus:border-primary outline-none text-sm font-bold shadow-sm"
+                  >
+                    <option value="all">{t('listings.allPrices')}</option>
+                    <option value="under-100k">{t('listings.under100k')}</option>
+                    <option value="100k-300k">{t('listings.100k300k')}</option>
+                    <option value="300k-500k">{t('listings.300k500k')}</option>
+                    <option value="over-500k">{t('listings.over500k')}</option>
+                  </select>
+                </div>
+              </div>
+            )}
           </div>
-
-          {/* Filter Options */}
-          {showFilters && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4 pt-4 border-t border-gray-100">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">{t('listings.typeFilter')}</label>
-                <select
-                  value={filters.type}
-                  onChange={(e) => setFilters({ ...filters, type: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white"
-                >
-                  <option value="all">{t('listings.allTypes')}</option>
-                  <option value="House">{t('property.house')}</option>
-                  <option value="Villa">{t('property.villa')}</option>
-                  <option value="Building">{t('property.building')}</option>
-                  <option value="Land">{t('property.land')}</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">{t('listings.statusFilter')}</label>
-                <select
-                  value={filters.status}
-                  onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white"
-                >
-                  <option value="all">{t('listings.allStatus')}</option>
-                  <option value="Sale">{t('property.forSale')}</option>
-                  <option value="Rent">{t('property.forRent')}</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">{t('listings.priceFilter')}</label>
-                <select
-                  value={filters.priceRange}
-                  onChange={(e) => setFilters({ ...filters, priceRange: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white"
-                >
-                  <option value="all">{t('listings.allPrices')}</option>
-                  <option value="under-100k">{t('listings.under100k')}</option>
-                  <option value="100k-300k">{t('listings.100k300k')}</option>
-                  <option value="300k-500k">{t('listings.300k500k')}</option>
-                  <option value="over-500k">{t('listings.over500k')}</option>
-                </select>
-              </div>
-            </div>
-          )}
         </div>
       </div>
 
       {/* Main Content */}
       <div className="max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {filteredProperties.length === 0 ? (
-          <div className="bg-white rounded-xl shadow-sm p-12 text-center">
-            <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center bg-gray-100 rounded-full">
-              <Building className="w-8 h-8 text-gray-400" />
+          <div className="bg-white rounded-3xl shadow-2xl shadow-gray-200/50 p-16 sm:p-24 text-center border border-gray-100">
+            <div className="w-24 h-24 mx-auto mb-8 flex items-center justify-center bg-gray-50 rounded-[2.5rem] border border-gray-100 group hover:rotate-6 transition-transform">
+              <Building className="w-10 h-10 text-gray-300 group-hover:text-primary transition-colors" />
             </div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-1">
-              {properties.length === 0 ? t('listings.noProperties') : t('pagination.noResults') || 'No matches found'}
+            <h3 className="text-xl sm:text-2xl font-black text-slate-900 mb-3 tracking-tight uppercase">
+              {properties.length === 0 ? t('listings.noProperties') : t('pagination.noResults') || 'No listings match those criteria'}
             </h3>
-            <p className="text-gray-500 mb-6">
+            <p className="text-gray-500 mb-8 max-w-md mx-auto font-medium">
               {properties.length === 0
                 ? t('dashboard.noProperties')
-                : t('dashboard.tryAgain') || 'Try adjusting your search or filters.'
+                : t('dashboard.tryAgain') || 'Try adjusting your search terms or clearing some filters to expand your search results.'
               }
             </p>
             {properties.length === 0 && user?.role === 'admin' && (
               <button
                 onClick={() => router.push('/map')}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-700 transition-colors"
+                className="inline-flex items-center gap-3 px-8 py-3.5 bg-primary text-white text-xs font-black uppercase tracking-widest rounded-2xl hover:bg-primary-600 transition-all shadow-xl shadow-primary/20 active:scale-95"
               >
-                <Plus size={18} />
+                <Plus size={20} />
                 {t('actions.addProperty')}
               </button>
             )}
@@ -1006,14 +1018,18 @@ export default function ListingsPage() {
         ) : (
           <div className={
             viewMode === 'grid'
-              ? 'grid grid-cols-2 md:grid-cols-6 gap-3 sm:gap-4 lg:gap-6'
-              : 'flex flex-col gap-4'
+              ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-6 sm:gap-8'
+              : 'flex flex-col gap-6 max-w-5xl mx-auto'
           }>
             {paginatedProperties.map(property => (
               viewMode === 'grid' ? (
-                <PropertyCard key={property.id} property={property} />
+                <div key={property.id} className="animate-in fade-in slide-in-from-bottom-3 duration-500 h-full">
+                  <PropertyCard property={property} />
+                </div>
               ) : (
-                <PropertyListItem key={property.id} property={property} />
+                <div key={property.id} className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+                   <PropertyListItem property={property} />
+                </div>
               )
             ))}
           </div>
@@ -1034,7 +1050,7 @@ export default function ListingsPage() {
 
       {/* Edit Modal */}
       {showEditModal && editProperty && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[200] p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-4">
           <div className="bg-white rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl">
             <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-gray-900">{t('actions.edit')} {t('property.title')}</h2>
@@ -1211,12 +1227,12 @@ export default function ListingsPage() {
           const property = properties.find(p => p.id === galleryView.propertyId)
           images = property?.images || [property?.image]
         }
-        
+
         if (!images || images.length === 0 || !images[0]) return null
         const currentImage = images[galleryView.imageIndex]
 
         return (
-          <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-[5000] p-4 animate-in fade-in" onClick={closeGallery}>
+          <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-[99999] p-4 animate-in fade-in" onClick={closeGallery}>
             <button
               onClick={closeGallery}
               className="absolute top-6 right-6 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50"
@@ -1258,15 +1274,15 @@ export default function ListingsPage() {
 
       {/* Apartments Modal */}
       {showApartmentsModal && selectedBuilding && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[2000] p-4" onClick={() => setShowApartmentsModal(false)}>
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[99999] p-4" onClick={() => setShowApartmentsModal(false)}>
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
             <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between z-10 shrink-0">
               <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
                 <Building size={24} className="text-blue-600" />
                 {selectedBuilding.title} - Apartments ({apartmentCount !== null ? apartmentCount : selectedBuilding.activeApartmentCount})
               </h2>
-              <button 
-                onClick={() => setShowApartmentsModal(false)} 
+              <button
+                onClick={() => setShowApartmentsModal(false)}
                 className="p-2 hover:bg-gray-100 rounded-full transition-colors"
               >
                 <X size={20} />

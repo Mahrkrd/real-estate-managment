@@ -9,7 +9,10 @@
     "admins": "المسؤولون",
     "clients": "العملاء",
     "archive": "الأرشيف",
-    "contracts-archive": "أرشيف العقود"
+    "contracts-archive": "أرشيف العقود",
+    "super-admin/admins": "إدارة المشرفين",
+    "settings": "إعدادات المكتب",
+    "all": "الكل"
   },
   "sidebar": {
     "logo": "العقارات",
@@ -133,6 +136,7 @@
     "noSold": "لا توجد عقارات مباعة",
     "grid": "عرض الشبكة",
     "list": "عرض القائمة",
+    "soldTitle": "تم البيع",
     "sortBy": "ترتيب حسب",
     "filterBy": "تصفية حسب",
     "countHeader": "العقارات",

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
 import { useContractStore, useClientStore, useLanguageStore, usePropertyStore } from '../../lib/data'
 import {
@@ -30,21 +30,19 @@ import {
     ArrowLeft,
     Receipt,
     Save,
-    Globe,
-    Trash2
+    Globe
 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
+import { useSearchParams } from 'next/navigation'
 import FinancialReceiptA5 from '../../components/FinancialReceiptA5'
 import Pagination from '../../components/Pagination'
 
 export default function ContractsArchivePage() {
     const router = useRouter()
-    const qsParams = useSearchParams()
     const { user, can, canUseContractLanguage } = useAuthStore()
     const { t, language, tForLang } = useLanguageStore()
     const [contractLang, setContractLang] = useState(language || 'en')
-    const [selectedContract, setSelectedContract] = useState(null)
     const [showContractPreview, setShowContractPreview] = useState(null)
-    const [highlightedContractId, setHighlightedContractId] = useState(null)
     const [previewTab, setPreviewTab] = useState('land')
     const [searchQuery, setSearchQuery] = useState('')
     const [dateFilter, setDateFilter] = useState('')
@@ -56,18 +54,14 @@ export default function ContractsArchivePage() {
     const [currentPage, setCurrentPage] = useState(1)
     const itemsPerPage = 15
 
-    const highlightedCardRef = useRef(null)
-    const contractPreviewRef = useRef(null)
-
-    const {
-        contracts,
+    const { 
+        contracts, 
         totalItems,
         isLoading,
-        fetchContracts,
-        deleteContract,
-        updateContract,
-        copyContractGroup,
-        getContractById
+        fetchContracts, 
+        deleteContract, 
+        updateContract, 
+        copyContractGroup 
     } = useContractStore()
 
     const fetchContractData = async () => {
@@ -107,7 +101,6 @@ export default function ContractsArchivePage() {
     const [financeModalContract, setFinanceModalContract] = useState(null)
     const [financialData, setFinancialData] = useState({})
     const [isSavingFinance, setIsSavingFinance] = useState(false)
-    const [showPermanentDeleteConfirm, setShowPermanentDeleteConfirm] = useState(null)
 
     // Helper to inject office branding from user profile if missing in contract
     const getBrandedData = (data) => {
@@ -690,7 +683,7 @@ export default function ContractsArchivePage() {
                             {isLoading ? t('actions.loading') : t('clients.noContracts')}
                         </h3>
                         <p className="text-gray-500 text-sm mb-4">
-                            {isLoading
+                            {isLoading 
                                 ? 'Fetching data...'
                                 : (searchQuery || dateFilter
                                     ? t('actions.noResults')
@@ -820,7 +813,7 @@ export default function ContractsArchivePage() {
                                                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-100 text-blue-800 rounded-lg text-xs font-bold w-fit border border-blue-200">
                                                                 <span>🏠</span> {t('clients.rentLabel')}
                                                             </span>
-                                                        ) : (contract.financeContract || contract.type === 'financial_receipt') && contract.type !== 'rent' ? (
+                                                        ) : contract.financeContract || contract.type === 'financial_receipt' ? (
                                                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg text-xs font-bold w-fit border border-emerald-200">
                                                                 <span>✅</span> {t('contracts.completed')}
                                                             </span>
@@ -884,7 +877,7 @@ export default function ContractsArchivePage() {
                     </div>
                 ) : (
                     /* Cards View */
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {paginatedContracts.map((contract) => {
                             const isNew = contract.id === highlightedContractId
                             return (

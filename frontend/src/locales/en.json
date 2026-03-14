@@ -11,7 +11,8 @@
     "archive": "Archive",
     "contracts-archive": "Contracts Archive",
     "super-admin/admins": "Manage Admins",
-    "settings": "Office Settings"
+    "settings": "Office Settings",
+    "all": "All"
   },
   "sidebar": {
     "logo": "Real Estate",
@@ -139,6 +140,7 @@
     "noSold": "No sold properties",
     "grid": "Grid View",
     "list": "List View",
+    "soldTitle": "Sold",
     "sortBy": "Sort By",
     "filterBy": "Filter By",
     "countHeader": "Properties",

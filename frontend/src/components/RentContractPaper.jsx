@@ -6,34 +6,47 @@ export default function RentContractPaperComponent({ contract, contractLang, tFo
         <div className="contract-preview p-[10mm]"
             style={{ position: 'relative', fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif", fontSize: '9.5pt', lineHeight: 1.45, color: '#0f172a', width: '210mm', minHeight: '297mm', fontWeight: 600 }}>
 
-            {/* Header */}
+            {/* Header - Premium 3-Column Letterhead Design */}
             <div className="bg-white text-black border-b-2 border-black" dir={contractLang === 'en' ? 'ltr' : 'rtl'}>
-                <div className="py-3">
-                    <div className="flex items-center justify-between">
-                        <div className="flex-1 text-right">
-                            <div className="flex items-center gap-1.5 mb-1">
-                                <span className="text-[9.5pt] font-bold text-blue-900">{contract.companyName || tForLang(contractLang, 'contracts.companyName')}</span>
+                <div className="py-2 px-1">
+                    <div className="flex items-center justify-between gap-4">
+                        {/* Right Side - Contact & Document Info (Now Right in RTL) */}
+                        <div className="flex-1 text-right space-y-0.5">
+                            <div className="text-[12pt] font-black tracking-widest font-mono text-gray-900 leading-tight">
+                                {contract.companyPhone1 || '075# ### ####'}
                             </div>
-                            <p className="text-[9.5pt] text-black font-medium mt-0.5">{tForLang(contractLang, 'rentContract.subtitle')}</p>
-                            <p className="text-[9.5pt] text-black mt-0.5">
-                                {tForLang(contractLang, 'contracts.template.manager')}
-                                <span className="text-blue-900 font-bold">{contract.companyManager || tForLang(contractLang, 'contracts.companyManager')}</span>
-                            </p>
+                            <div className="text-[12pt] font-black tracking-widest font-mono text-gray-900 leading-tight">
+                                {contract.companyPhone2 || '075# ### ####'}
+                            </div>
+                            <div className="text-[10.5pt] font-bold text-gray-700 pt-1">
+                                {contract.companyAddress || tForLang(contractLang, 'contracts.address')}
+                            </div>
+                            <div className="text-[10.5pt] font-black text-blue-900/80 uppercase">
+                                {showContractPreview?.id ? `Ref: ${showContractPreview.id}` : (contract.contractNumber ? `ژ. ${contract.contractNumber}` : '')}
+                            </div>
                         </div>
-                        <div className="mx-8 flex flex-col items-center flex-shrink-0">
-                            {contract.companyLogo ? (
-                                <img src={contract.companyLogo} alt="Company Logo" crossOrigin="anonymous" className="w-24 h-24 object-contain" />
-                            ) : (
-                                <div className="w-24 h-24 border-2 border-black rounded flex items-center justify-center text-black">
-                                    <Building2 className="w-12 h-12" />
+
+                        {/* Center - Logo / Identity Section */}
+                        <div className="flex-shrink-0 px-2">
+                            <div className="w-[26mm] h-[26mm] border border-gray-200 flex flex-col items-center justify-center bg-gray-50/50 rounded-sm shadow-inner relative overflow-hidden">
+                                <div className="absolute inset-0 flex items-center justify-center opacity-5">
+                                    <Building2 className="w-16 h-16" />
                                 </div>
-                            )}
+                                <span className="text-[7pt] text-gray-400 font-bold uppercase tracking-[0.2em] relative z-10">Logo</span>
+                            </div>
                         </div>
-                        <div className="flex-1 text-left space-y-1 pl-4">
-                            <div className="text-blue-900 font-bold text-sm tracking-wide font-mono leading-tight">{contract.companyPhone1 || ''}</div>
-                            <div className="text-blue-900 font-bold text-sm tracking-wide font-mono leading-tight">{contract.companyPhone2 || ''}</div>
-                            <div className="text-blue-900 text-[9.5pt] font-medium">{contract.companyAddress || tForLang(contractLang, 'contracts.address')}</div>
-                            <div className="text-blue-900 text-[9.5pt] font-mono">{contract.contractNumber || ''}</div>
+
+                        {/* Left Side - Office Branding (Now Left in RTL) */}
+                        <div className="flex-1 text-left space-y-0.5">
+                            <div className="text-[18pt] font-black text-blue-900 leading-none py-1">
+                                {contract.companyName || tForLang(contractLang, 'contracts.companyName')}
+                            </div>
+                            <div className="text-[10.5pt] font-bold text-gray-700 leading-tight">
+                                {tForLang(contractLang, 'rentContract.subtitle')}
+                            </div>
+                            <div className="text-[10.5pt] font-bold text-gray-800 pt-0.5">
+                                {tForLang(contractLang, 'contracts.template.manager')} : <span className="text-blue-900">{contract.companyManager || tForLang(contractLang, 'contracts.companyManager')}</span>
+                            </div>
                         </div>
                     </div>
                 </div>

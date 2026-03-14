@@ -492,7 +492,7 @@ export default function SoldPage() {
 
       {/* Archive Property Modal */}
       {showArchiveModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[9999] p-4">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-4">
           <div className="bg-white rounded-2xl max-w-md w-full mx-4 overflow-hidden">
             <div className="p-6">
               <div className="flex items-center justify-between mb-4">
@@ -581,7 +581,7 @@ export default function SoldPage() {
 
         return (
           <div
-            className="fixed inset-0 bg-black/95 flex items-center justify-center z-[9999] p-4"
+            className="fixed inset-0 bg-black/95 flex items-center justify-center z-[99999] p-4"
             onClick={closeGallery}
           >
             {/* Close Button */}
