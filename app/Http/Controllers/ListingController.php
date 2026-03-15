@@ -29,10 +29,12 @@ class ListingController extends Controller
             $q->orderBy('sold_date', 'desc');
         }, 'parentListing'])->withCount(['apartmentListings', 'apartmentListings as active_apartment_listings_count' => function($q) {
             $q->whereNotIn('listing_status', ['archived', 'rented'])->orWhereNull('listing_status');
+        }, 'apartmentListings as archived_apartment_listings_count' => function($q) {
+            $q->whereIn('listing_status', ['archived', 'rented']);
         }]);
 
-        if ($request->has('include_all') || $request->has('parent_listing_id') || $request->has('building_id')) {
-            // No orphan filter if specifically requested or searching children
+        if ($request->has('include_all') || $request->has('parent_listing_id') || $request->has('building_id') || $request->filled('listing_status')) {
+            // No orphan filter if specifically requested, searching children, or filtering by status (e.g. archive)
         } else {
             // Always show only top-level (non-child) listings in the main list by default
             $query->whereNull('parent_listing_id');
@@ -270,6 +272,18 @@ class ListingController extends Controller
 
         $listing->update($validatedData);
         $listing->refresh();
+
+        // ──────────────────────────────────────────────
+        // BUILDING SYNC ON RESTORE
+        // ──────────────────────────────────────────────
+        // If an apartment is restored (set to 'available'), ensure its parent building
+        // is also marked as 'available' so it reappears in the active listings.
+        if (isset($validatedData['listing_status']) && $validatedData['listing_status'] === 'available' && $listing->parent_listing_id) {
+            $parent = Listing::find($listing->parent_listing_id);
+            if ($parent && ($parent->listing_status === 'archived' || $parent->listing_status === 'rented')) {
+                $parent->update(['listing_status' => 'available']);
+            }
+        }
 
         return response()->json($listing);
     }

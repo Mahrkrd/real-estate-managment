@@ -15,7 +15,15 @@ import {
   Clock,
   Building2,
   Wallet,
-  Receipt
+  Receipt,
+  X,
+  User,
+  Phone,
+  Search,
+  ArrowUp,
+  ArrowDown,
+  Grid3X3,
+  List
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import FinancialReceiptA5 from './FinancialReceiptA5'
@@ -32,6 +40,10 @@ export default function ClientProfileDetail({ clientId }) {
   const contractPreviewRef = useRef(null)
   const router = useRouter()
   const [contractTypeFilter, setContractTypeFilter] = useState('all') // 'all', 'sold', 'rent'
+  const [searchTerm, setSearchTerm] = useState('')
+  const [sortBy, setSortBy] = useState('date') // 'date', 'price', 'seller'
+  const [sortOrder, setSortOrder] = useState('desc')
+  const [viewMode, setViewMode] = useState('cards') // 'cards', 'table'
 
   // Filter contracts for this client - Single source of truth
   const clientContracts = useMemo(() => {
@@ -39,12 +51,46 @@ export default function ClientProfileDetail({ clientId }) {
     return allContracts.filter(c => String(c.clientId) === String(clientId) || String(c.buyerPhone) === String(clientId))
   }, [clientId, allContracts])
 
-  // Apply type filter on top
+  // Apply all filters and sorting on top
   const displayedContracts = useMemo(() => {
-    if (contractTypeFilter === 'rent') return clientContracts.filter(c => c.type === 'rent')
-    if (contractTypeFilter === 'sold') return clientContracts.filter(c => c.type !== 'rent')
-    return clientContracts
-  }, [clientContracts, contractTypeFilter])
+    let filtered = [...clientContracts]
+
+    // Type filter
+    if (contractTypeFilter === 'rent') filtered = filtered.filter(c => c.type === 'rent')
+    else if (contractTypeFilter === 'sold') filtered = filtered.filter(c => c.type !== 'rent')
+
+    // Search filter
+    if (searchTerm) {
+      const s = searchTerm.toLowerCase()
+      filtered = filtered.filter(c => 
+        (c.contractNumber?.toString().includes(s)) ||
+        (c.sellerName?.toLowerCase().includes(s)) ||
+        (c.tenantName?.toLowerCase().includes(s)) ||
+        (c.propertyTitle?.toLowerCase().includes(s)) ||
+        (c.propertyType?.toLowerCase().includes(s))
+      )
+    }
+
+    // Sorting
+    filtered.sort((a, b) => {
+      let valA, valB
+      if (sortBy === 'date') {
+        valA = new Date(a.contractDate || a.createdAt).getTime()
+        valB = new Date(b.contractDate || b.createdAt).getTime()
+      } else if (sortBy === 'price') {
+        valA = parseFloat(a.salePrice || a.monthlyRent) || 0
+        valB = parseFloat(b.salePrice || b.monthlyRent) || 0
+      } else {
+        valA = (a.sellerName || a.landlordName || '').toLowerCase()
+        valB = (b.sellerName || b.landlordName || '').toLowerCase()
+      }
+
+      if (sortOrder === 'asc') return valA > valB ? 1 : -1
+      return valA < valB ? 1 : -1
+    })
+
+    return filtered
+  }, [clientContracts, contractTypeFilter, searchTerm, sortBy, sortOrder])
 
   useEffect(() => {
     if (!clientId) return
@@ -175,12 +221,21 @@ export default function ClientProfileDetail({ clientId }) {
 
         {/* Contract History - THE CORE SYNCED VIEW */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
             <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
               <Receipt className="w-5 h-5 text-blue-600" />
               {t('clients.contractHistory')}
             </h2>
             <div className="flex items-center gap-2">
+                 {/* View Mode Switcher */}
+                <div className="flex items-center gap-1 bg-white border border-gray-100 p-1 rounded-xl shadow-sm mr-2">
+                    <button onClick={() => setViewMode('cards')} className={`p-1.5 rounded-lg transition-all ${viewMode === 'cards' ? 'bg-blue-50 text-blue-600 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}>
+                        <Grid3X3 size={18} />
+                    </button>
+                    <button onClick={() => setViewMode('table')} className={`p-1.5 rounded-lg transition-all ${viewMode === 'table' ? 'bg-blue-50 text-blue-600 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}>
+                        <List size={18} />
+                    </button>
+                </div>
               {/* Contract type filter tabs */}
               <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
                 {[
@@ -191,7 +246,7 @@ export default function ClientProfileDetail({ clientId }) {
                   <button
                     key={opt.value}
                     onClick={() => setContractTypeFilter(opt.value)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${contractTypeFilter === opt.value
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${contractTypeFilter === opt.value
                       ? opt.value === 'rent' ? 'bg-blue-500 text-white shadow-sm'
                         : opt.value === 'sold' ? 'bg-emerald-500 text-white shadow-sm'
                           : 'bg-white text-gray-700 shadow-sm'
@@ -202,10 +257,41 @@ export default function ClientProfileDetail({ clientId }) {
                   </button>
                 ))}
               </div>
-              <span className="text-xs font-bold text-gray-400 bg-white px-2 py-1 rounded-lg border border-gray-100">
-                {displayedContracts.length} / {clientContracts.length}
-              </span>
             </div>
+          </div>
+
+          {/* Search & Sort Bar */}
+          <div className="bg-white p-4 rounded-3xl border border-gray-100 shadow-sm mb-6 flex flex-col sm:flex-row gap-4">
+              {/* Search */}
+              <div className="flex-1 relative group">
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-blue-500 transition-colors" size={18} />
+                  <input 
+                    type="text" 
+                    placeholder={t('archive.searchPlaceholder') || 'Search contracts...'} 
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="w-full pl-11 pr-4 py-3 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-blue-500/20 text-sm font-medium transition-all"
+                  />
+              </div>
+
+              {/* Sort Controls */}
+              <div className="flex items-center gap-2">
+                  <select 
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                    className="bg-gray-50 border-none rounded-xl px-4 py-3 text-xs font-black uppercase tracking-wider text-gray-600 focus:ring-2 focus:ring-blue-500/20"
+                  >
+                    <option value="date">{t('archive.sortByDate')}</option>
+                    <option value="price">{t('archive.sortByPrice')}</option>
+                    <option value="seller">{t('archive.sortBySeller')}</option>
+                  </select>
+                  <button 
+                    onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')}
+                    className="p-3 bg-gray-50 hover:bg-gray-100 rounded-xl transition-colors text-gray-500"
+                  >
+                    {sortOrder === 'asc' ? <ArrowUp size={18} /> : <ArrowDown size={18} />}
+                  </button>
+              </div>
           </div>
 
           {!clientContracts.length ? (
@@ -222,302 +308,263 @@ export default function ClientProfileDetail({ clientId }) {
               <button onClick={() => setContractTypeFilter('all')} className="mt-2 text-xs text-blue-500 underline">{t('clients.showAll')}</button>
             </div>
           ) : (
-            displayedContracts.map((c) => (
-              <div key={c.id} className="bg-white rounded-[2.5rem] shadow-sm border border-gray-200 overflow-hidden group hover:border-blue-300 transition-all hover:shadow-xl hover:shadow-blue-500/5">
-                {/* Header with Contract ID */}
-                <div className={`bg-gray-50 px-6 py-4 flex items-center justify-between border-b border-gray-100 ${c.type === 'rent' ? 'bg-blue-50 border-blue-100' : ''
-                  }`}>
-                  <div className="flex items-center gap-4">
-                    <div className={`px-3 py-1.5 bg-white border rounded-xl shadow-sm font-black text-sm ${c.type === 'rent' ? 'border-blue-200 text-blue-600' : 'border-gray-200 text-blue-600'
-                      }`}>
-                      #{c.contractNumber || c.id}
-                    </div>
-                    {/* Sold / Rent badge */}
-                    {c.type === 'rent'
-                      ? <span className="px-2 py-0.5 bg-blue-500 text-white rounded-md text-[10px] font-bold uppercase tracking-wide">🏠 {t('clients.rentLabel')}</span>
-                      : <span className="px-2 py-0.5 bg-emerald-500 text-white rounded-md text-[10px] font-bold uppercase tracking-wide">🏷️ {t('clients.soldLabel')}</span>
-                    }
-                    <div className="flex items-center gap-2 text-gray-500 text-[11px] font-bold uppercase tracking-wider">
-                      <Calendar className="w-3.5 h-3.5" />
-                      {formatDate(c.contractDate || c.createdAt)}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {c.type === 'rent' ? (
-                      // Rent contracts are complete in 1 step — no Finance Pending
-                      <span className="flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-[10px] font-black uppercase tracking-tighter border border-blue-200 shadow-sm">
-                        <CheckCircle2 className="w-3 h-3" /> {t('archive.rented') || t('clients.rentLabel')}
-                      </span>
-                    ) : c.financeContract ? (
-                      <span className="flex items-center gap-1 px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-[10px] font-black uppercase tracking-tighter border border-emerald-200 shadow-sm animate-in fade-in">
-                        <CheckCircle2 className="w-3 h-3" /> {t('clients.fullySync')}
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-1 px-3 py-1 bg-amber-50 text-amber-600 rounded-full text-[10px] font-black uppercase tracking-tighter border border-amber-200 flex-shrink-0">
-                        <Clock className="w-3 h-3" /> {t('clients.financePendingBadge')}
-                      </span>
-                    )}
+            <>
+              {viewMode === 'table' ? (
+                /* Table View */
+                <div className="bg-white rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left">
+                      <thead>
+                        <tr className="bg-gray-50/50 border-b border-gray-100">
+                          <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">#</th>
+                          <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('contracts.seller')}</th>
+                          <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('contracts.phone')}</th>
+                          <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('contracts.template.date')}</th>
+                          <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('property.price')}</th>
+                          <th className="px-6 py-4 text-[10px] font-black text-gray-400 uppercase tracking-widest text-right">{t('contracts.actions')}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-50">
+                        {displayedContracts.map((c) => (
+                          <tr key={c.id} className="hover:bg-blue-50/30 transition-colors group">
+                            <td className="px-6 py-4">
+                              <span className="font-mono text-xs font-bold text-blue-600">#{c.contractNumber || c.id}</span>
+                            </td>
+                            <td className="px-6 py-4">
+                              <div className="flex items-center gap-2">
+                                <div className="w-7 h-7 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center text-[10px] font-black uppercase">
+                                  {(c.sellerName || c.landlordName || 'U')[0]}
+                                </div>
+                                <span className="font-bold text-gray-700 text-sm whitespace-nowrap">{c.sellerName || c.landlordName || '-'}</span>
+                              </div>
+                            </td>
+                            <td className="px-6 py-4 text-xs font-bold text-gray-500 font-mono italic">
+                              {c.sellerPhone || c.landlordPhone || '-'}
+                            </td>
+                            <td className="px-6 py-4 text-xs font-bold text-gray-500">
+                              {formatDate(c.contractDate || c.createdAt)}
+                            </td>
+                            <td className="px-6 py-4">
+                              <span className="text-sm font-black text-emerald-600">${formatCurrency(c.salePrice || c.monthlyRent)}</span>
+                            </td>
+                            <td className="px-6 py-4 text-right">
+                              <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <button onClick={() => setSelectedContract(c)} className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors" title="View Details"><Eye size={16}/></button>
+                                <button onClick={() => { setShowFullPreview(c); setPreviewTab('land'); }} className="p-2 text-emerald-600 hover:bg-emerald-100 rounded-lg transition-colors" title="Print/Preview"><Printer size={16}/></button>
+                                <button onClick={() => handleDownloadPDF(c)} className="p-2 text-indigo-600 hover:bg-indigo-100 rounded-lg transition-colors" title="Download PDF"><Download size={16}/></button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 </div>
-
-                <div className="p-6">
-                  {c.type === 'rent' ? (
-                    /* ————— RENT CONTRACT LAYOUT ————— */
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-2 mb-1">
-                        <div className="p-1.5 bg-blue-50 rounded-lg text-blue-600">
-                          <Building2 size={16} />
+              ) : (
+                /* Cards View */
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {displayedContracts.map((c) => (
+                    <div key={c.id} className="rounded-2xl shadow-sm border border-gray-200 bg-white overflow-hidden transition-all hover:shadow-lg group">
+                      {/* Card Header */}
+                      <div className={`px-4 py-3 text-white flex items-center justify-between bg-gradient-to-r ${c.type === 'rent'
+                        ? 'from-blue-500 to-blue-700'
+                        : 'from-emerald-500 to-teal-600'
+                        }`}>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold">#{c.contractNumber || c.id}</span>
+                          {c.type === 'rent'
+                            ? <span className="text-[10px] bg-white/25 px-2 py-0.5 rounded-full font-bold uppercase tracking-wide">🏠 {t('clients.rentLabel')}</span>
+                            : <span className="text-[10px] bg-white/25 px-2 py-0.5 rounded-full font-bold uppercase tracking-wide">🏷️ {t('clients.soldLabel')}</span>
+                          }
                         </div>
-                        <h4 className="font-bold text-gray-900 text-sm">{t('rentContract.rentDetails')}</h4>
+                        <span className="text-xs bg-white/20 px-2 py-1 rounded-full">{formatDate(c.contractDate || c.createdAt)}</span>
                       </div>
-                      <div className="bg-blue-50/60 rounded-2xl p-4 border border-blue-100 space-y-3">
-                        <div className="text-md font-bold text-gray-800 line-clamp-1">
-                          {c.propertyTitle || c.propertyType || t('rentContract.title')}
+
+                      {/* Card Body */}
+                      <div className="p-4 space-y-3">
+                        {/* Seller */}
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-white font-bold shadow-sm group-hover:rotate-12 transition-transform uppercase">
+                            {(c.sellerName || c.landlordName || 'U')[0].toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="text-xs text-gray-500 uppercase font-black tracking-tighter opacity-70">{t('contracts.seller')}</div>
+                            <div className="font-bold text-gray-900 truncate">{c.sellerName || c.landlordName || '-'}</div>
+                          </div>
                         </div>
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="bg-white p-2 rounded-xl border border-blue-100">
-                            <div className="text-[10px] font-bold text-gray-400">{t('rentContract.landlord')}</div>
-                            <div className="text-sm font-black text-gray-800 truncate">{c.landlordName || c.sellerName || '-'}</div>
-                          </div>
-                          <div className="bg-white p-2 rounded-xl border border-blue-100">
-                            <div className="text-[10px] font-bold text-gray-400">{t('rentContract.tenant')}</div>
-                            <div className="text-sm font-black text-gray-800 truncate">{c.tenantName || c.buyerName || '-'}</div>
-                          </div>
-                          <div className="bg-white p-2 rounded-xl border border-blue-100">
-                            <div className="text-[10px] font-bold text-gray-400">{t('rentContract.monthlyRent')}</div>
-                            <div className="text-md font-black text-blue-600">{c.monthlyRent ? `${Number(c.monthlyRent).toLocaleString()} ${c.rentCurrency === 'Dinar' ? t('contracts.dinar') : t('contracts.dollar')}` : '-'}</div>
-                          </div>
-                          <div className="bg-white p-2 rounded-xl border border-blue-100">
-                            <div className="text-[10px] font-bold text-gray-400">{t('rentContract.duration')}</div>
-                            <div className="text-md font-black text-blue-600">{c.rentDurationMonths ? `${c.rentDurationMonths} ${t('rentContract.months')}` : '-'}</div>
-                          </div>
-                          {c.rentStartDate && (
-                            <div className="bg-white p-2 rounded-xl border border-blue-100 col-span-2">
-                              <div className="text-[10px] font-bold text-gray-400">{t('rentContract.startDate')} → {t('rentContract.endDate')}</div>
-                              <div className="text-xs font-black text-gray-700">{formatDate(c.rentStartDate)} → {formatDate(c.rentEndDate)}</div>
+
+                        {/* Info Row (Phone vs Price) */}
+                        <div className="pt-2 border-t border-gray-100 flex items-center justify-between">
+                          <div>
+                            <div className="text-xs text-gray-500 flex items-center gap-1 mb-1 font-black uppercase tracking-tighter opacity-70">
+                              <Phone className="w-3 h-3" /> {t('contracts.phone')}
                             </div>
+                            <div className="text-sm font-bold text-gray-700 font-mono tracking-wider">{c.sellerPhone || c.landlordPhone || '-'}</div>
+                          </div>
+                          <div className="text-right">
+                            <div className="text-xs text-gray-500 flex items-center gap-1 mb-1 font-black uppercase tracking-tighter opacity-70 justify-end">
+                              <DollarSign className="w-3 h-3" /> {c.type === 'rent' ? t('rentContract.monthlyRent') : t('property.price')}
+                            </div>
+                            <div className="text-sm font-black text-emerald-600">
+                              ${formatCurrency(c.salePrice || c.monthlyRent)}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Property */}
+                        {(c.propertyTitle || c.propertyType) && (
+                          <div className="bg-gray-50 rounded-lg px-3 py-2 border border-gray-100">
+                            <div className="text-xs text-gray-400 flex items-center gap-1 font-black uppercase tracking-tighter mb-1">
+                              <Building2 className="w-3 h-3" /> {t('contracts.propertyInfo')}
+                            </div>
+                            <div className="text-sm text-gray-700 font-bold line-clamp-1">{c.propertyTitle || c.propertyType}</div>
+                          </div>
+                        )}
+
+                        {/* Step Status Badges */}
+                        <div className="flex gap-2 pt-1">
+                          {c.type === 'rent' ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-100 text-blue-800 rounded-lg text-[10px] font-black uppercase border border-blue-200">
+                              <span>✅</span> {t('archive.rented') || 'RENTED'}
+                            </span>
+                          ) : c.financeContract ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg text-[10px] font-black uppercase border border-emerald-200 shadow-sm shadow-emerald-50">
+                              <span>✅</span> {t('contracts.completed')}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 text-amber-700 rounded-lg text-[10px] font-black uppercase border border-amber-200">
+                              <span>⚠️</span> {t('contracts.pending')}
+                            </span>
                           )}
                         </div>
                       </div>
-                    </div>
-                  ) : (
-                    /* ————— SOLD CONTRACT LAYOUT ————— */
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                      {/* STEP 1: LAND/SALE */}
-                      <div className="space-y-4">
-                        <div className="flex items-center gap-2 mb-1">
-                          <div className="p-1.5 bg-blue-50 rounded-lg text-blue-600">
-                            <Building2 size={16} />
-                          </div>
-                          <h4 className="font-bold text-gray-900 text-sm">{t('clients.step1Label')}</h4>
-                        </div>
-                        <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100 space-y-3">
-                          <div className="text-md font-bold text-gray-800 line-clamp-1">
-                            {c.propertyTitle || c.propertyType || 'Sale Contract'}
-                          </div>
-                          <div className="grid grid-cols-2 gap-2">
-                            <div className="bg-white p-2 rounded-xl border border-gray-100">
-                              <div className="text-[10px] font-bold text-gray-400">{t('clients.totalPrice')}</div>
-                              <div className="text-md font-black text-emerald-600">${formatCurrency(c.salePrice)}</div>
-                            </div>
-                            <div className="bg-white p-2 rounded-xl border border-gray-100">
-                              <div className="text-[10px] font-bold text-gray-400">{t('clients.propertyHash')}</div>
-                              <div className="text-md font-black text-blue-600">#{c.houseNumber || c.parcelNumber || 'N/A'}</div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
 
-                      {/* STEP 2: FINANCE */}
-                      <div className="space-y-4">
-                        <div className="flex items-center gap-2 mb-1">
-                          <div className="p-1.5 bg-emerald-50 rounded-lg text-emerald-600 font-bold">
-                            <DollarSign size={16} />
-                          </div>
-                          <h4 className="font-bold text-gray-900 text-sm">{t('clients.step2Label')}</h4>
-                        </div>
-                        {c.financeContract ? (
-                          <div className="bg-blue-50/50 rounded-2xl p-4 border border-blue-100 space-y-3">
-                            <div className="text-[11px] font-black text-blue-800 uppercase tracking-wider flex items-center justify-between">
-                              <span>{t('clients.financialReceiptDetails')}</span>
-                              <span className="text-blue-500 font-mono text-[9px]">DATE: {formatDate(c.financeContract.receiptDate)}</span>
-                            </div>
-                            <div className="grid grid-cols-3 gap-2">
-                              <div className="bg-white/80 p-2 rounded-xl text-center">
-                                <div className="text-[9px] font-bold text-blue-400 uppercase">{t('contracts.paid')}</div>
-                                <div className="text-xs font-black text-green-600">${formatCurrency(c.financeContract.cashAmount)}</div>
-                              </div>
-                              <div className="bg-white/80 p-2 rounded-xl text-center">
-                                <div className="text-[9px] font-bold text-blue-400 uppercase">{t('contracts.remain')}</div>
-                                <div className="text-xs font-black text-red-600">${formatCurrency(c.financeContract.remainingAmount)}</div>
-                              </div>
-                              <div className="bg-white/80 p-2 rounded-xl text-center">
-                                <div className="text-[9px] font-bold text-blue-400 uppercase">{t('contracts.total')}</div>
-                                <div className="text-xs font-black text-gray-900">${formatCurrency(c.financeContract.totalAmount)}</div>
-                              </div>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="bg-amber-50/50 rounded-2xl p-4 border border-amber-100 flex flex-col items-center justify-center min-h-[70pt] text-center border-dashed">
-                            <Clock className="w-8 h-8 text-amber-400 mb-2 opacity-50" />
-                            <div className="text-xs font-bold text-amber-700">{t('contracts.financePending')}</div>
-                            <p className="text-[10px] text-amber-500 mt-1 max-w-[120pt]">{t('contracts.financePendingDesc')}</p>
-                          </div>
-                        )}
+                      {/* Card Actions */}
+                      <div className="px-4 py-3 bg-gray-50 border-t border-gray-100 flex justify-end gap-2">
+                        <button onClick={() => setSelectedContract(c)} className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors" title="View Details">
+                          <Eye size={18} />
+                        </button>
+                        <button onClick={() => { setShowFullPreview(c); setPreviewTab('land'); }} className="p-2 text-emerald-600 hover:bg-emerald-100 rounded-lg transition-colors" title="Print/Preview">
+                          <Printer size={18} />
+                        </button>
+                        <button onClick={() => handleDownloadPDF(c)} className="p-2 text-indigo-600 hover:bg-indigo-100 rounded-lg transition-colors" title="Download PDF">
+                          <Download size={18} />
+                        </button>
                       </div>
                     </div>
-                  )}
-
-                  {/* Actions Bar inside Card */}
-                  <div className="mt-8 pt-6 border-t border-gray-100 flex items-center justify-between">
-                    <button
-                      onClick={() => setSelectedContract(c)}
-                      className="px-6 py-2 bg-blue-600 text-white rounded-xl font-black text-xs shadow-lg shadow-blue-500/20 hover:bg-blue-700 transition-all flex items-center gap-2 group"
-                    >
-                      <Eye size={14} className="group-hover:scale-110 transition-transform" />
-                      {t('listings.viewDetails').toUpperCase()}
-                    </button>
-
-                    <button
-                      onClick={() => router.push(`/contracts-archive?contract=${c.id}`)}
-                      className="text-xs font-bold text-gray-400 hover:text-blue-600 transition-colors flex items-center gap-1 group"
-                    >
-                      {t('archive.title')}
-                    </button>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => {
-                          setShowFullPreview(c); setPreviewTab('land')
-                        }}
-                        className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl hover:bg-emerald-100 transition-colors"
-                        title="Print/Download Full Document"
-                      >
-                        <Printer size={16} />
-                      </button>
-                    </div>
-                  </div>
+                  ))}
                 </div>
-              </div>
-            ))
+              )}
+            </>
           )}
         </div>
       </div>
       {/* QUICK VIEW MODAL */}
+      {/* QUICK VIEW MODAL (Matches Archive exactly) */}
       {selectedContract && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[99999] p-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-[2.5rem] shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto scale-in-center">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center z-[99999] p-4 animate-in fade-in duration-300">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-white animate-in zoom-in-95 duration-500">
             {/* Modal Header */}
-            <div className="bg-gradient-to-r from-blue-600 to-indigo-700 px-8 py-6 text-white flex items-center justify-between sticky top-0 z-10">
+            <div className="bg-gradient-to-r from-blue-500 to-indigo-600 px-6 py-4 text-white flex items-center justify-between sticky top-0 z-10 rounded-t-2xl">
               <div>
-                <h3 className="text-xl font-black tracking-tight">{t('contracts.details')}</h3>
-                <p className="text-blue-100 text-sm font-bold opacity-80">#{selectedContract.contractNumber || selectedContract.id}</p>
+                <h3 className="text-lg font-bold">Contract Details</h3>
+                <p className="text-sm text-blue-100">#{selectedContract.contractNumber || selectedContract.id}</p>
               </div>
-              <button
-                onClick={() => setSelectedContract(null)}
-                className="p-3 hover:bg-white/20 rounded-2xl transition-all hover:rotate-90"
-              >
-                <ArrowLeft className="w-6 h-6 rotate-180" />
+              <button onClick={() => setSelectedContract(null)} className="p-2 hover:bg-white/20 rounded-lg transition-colors">
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Modal Body */}
-            <div className="p-8 space-y-8">
-              {/* Step 1 & 2 Badges — only for sold contracts */}
-              {selectedContract.type !== 'rent' && (
-                <div className="flex gap-3">
-                  <div className="flex-1 bg-blue-50 rounded-2xl p-4 border border-blue-100">
-                    <div className="flex items-center gap-2 text-blue-600 font-black text-[10px] uppercase mb-1">
-                      <Building2 size={12} /> {t('clients.step1Label').split(':')[0]}
-                    </div>
-                    <div className="text-sm font-bold text-gray-900">{selectedContract.propertyTitle || "Main Contract"}</div>
-                    <div className="text-xs text-gray-500 mt-1">{t('contracts.salePrice')}: ${formatCurrency(selectedContract.salePrice)}</div>
-                  </div>
-                  <div className={`flex-1 rounded-2xl p-4 border ${selectedContract.financeContract ? 'bg-emerald-50 border-emerald-100' : 'bg-gray-50 border-gray-100'}`}>
-                    <div className={`flex items-center gap-2 font-black text-[10px] uppercase mb-1 ${selectedContract.financeContract ? 'text-emerald-600' : 'text-gray-400'}`}>
-                      <DollarSign size={12} /> {t('clients.step2Label').split(':')[0]}
-                    </div>
-                    <div className={`text-sm font-bold ${selectedContract.financeContract ? 'text-gray-900' : 'text-gray-400'}`}>
-                      {selectedContract.financeContract ? `${t('contracts.total')}: $${formatCurrency(selectedContract.financeContract.totalAmount)}` : t('contracts.pending')}
-                    </div>
-                    <div className={`text-xs mt-1 ${selectedContract.financeContract ? 'text-emerald-600 font-bold' : 'text-gray-300'}`}>
-                      {selectedContract.financeContract ? `${t('contracts.paid')}: $${formatCurrency(selectedContract.financeContract.cashAmount)}` : t('contracts.pending') + '...'}
-                    </div>
-                  </div>
-                </div>
-              )}
-              {/* Rent contract summary badge */}
-              {selectedContract.type === 'rent' && (
-                <div className="flex gap-3">
-                  <div className="flex-1 bg-blue-50 rounded-2xl p-4 border border-blue-100">
-                    <div className="flex items-center gap-2 text-blue-600 font-black text-[10px] uppercase mb-1">
-                      <Building2 size={12} /> {t('rentContract.landlord')}
-                    </div>
-                    <div className="text-sm font-bold text-gray-900">{selectedContract.landlordName || selectedContract.sellerName || '-'}</div>
-                    <div className="text-xs text-gray-500 mt-1">{selectedContract.landlordPhone || selectedContract.sellerPhone || '-'}</div>
-                  </div>
-                  <div className="flex-1 bg-blue-50 rounded-2xl p-4 border border-blue-100">
-                    <div className="flex items-center gap-2 text-blue-700 font-black text-[10px] uppercase mb-1">
-                      <DollarSign size={12} /> {t('rentContract.monthlyRent')}
-                    </div>
-                    <div className="text-sm font-bold text-blue-700">
-                      {selectedContract.monthlyRent ? `${Number(selectedContract.monthlyRent).toLocaleString()} ${selectedContract.rentCurrency === 'Dinar' ? t('contracts.dinar') : t('contracts.dollar')}` : '-'}
-                    </div>
-                    <div className="text-xs mt-1 text-blue-500">
-                      {selectedContract.rentDurationMonths ? `${selectedContract.rentDurationMonths} ${t('rentContract.months')}` : ''}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Parties Section */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="bg-gray-50 rounded-[2rem] p-5 border border-gray-100">
-                  <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">
+            <div className="p-6 space-y-6">
+              {/* Parties */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="bg-blue-50 rounded-xl p-4 border border-blue-200">
+                  <h4 className="text-sm font-semibold text-blue-700 mb-3 flex items-center gap-2">
+                    <User className="w-4 h-4" />
                     {selectedContract.type === 'rent' ? t('rentContract.landlord') : t('contracts.seller')}
                   </h4>
-                  <p className="font-bold text-gray-900">{selectedContract.landlordName || selectedContract.sellerName || '-'}</p>
-                  <p className="text-xs text-blue-600 font-mono mt-1 pt-1 border-t border-gray-200/50">{selectedContract.landlordPhone || selectedContract.sellerPhone || '-'}</p>
+                  <div className="space-y-2">
+                    <div><span className="text-xs text-gray-500">{t('property.owner')}</span><p className="font-medium">{selectedContract.landlordName || selectedContract.sellerName || '-'}</p></div>
+                    <div><span className="text-xs text-gray-500">{t('property.phone')}</span><p className="font-medium font-mono">{selectedContract.landlordPhone || selectedContract.sellerPhone || '-'}</p></div>
+                  </div>
                 </div>
-                <div className="bg-gray-50 rounded-[2rem] p-5 border border-gray-100">
-                  <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3">
+
+                <div className="bg-emerald-50 rounded-xl p-4 border border-emerald-200">
+                  <h4 className="text-sm font-semibold text-emerald-700 mb-3 flex items-center gap-2">
+                    <User className="w-4 h-4" />
                     {selectedContract.type === 'rent' ? t('rentContract.tenant') : t('contracts.buyer')}
                   </h4>
-                  <p className="font-bold text-gray-900">{selectedContract.tenantName || selectedContract.buyerName || '-'}</p>
-                  <p className="text-xs text-blue-600 font-mono mt-1 pt-1 border-t border-gray-200/50">{selectedContract.tenantPhone || selectedContract.buyerPhone || '-'}</p>
+                  <div className="space-y-2">
+                    <div><span className="text-xs text-gray-500">{t('property.owner')}</span><p className="font-medium">{selectedContract.tenantName || selectedContract.buyerName || '-'}</p></div>
+                    <div><span className="text-xs text-gray-500">{t('property.phone')}</span><p className="font-medium font-mono">{selectedContract.tenantPhone || selectedContract.buyerPhone || '-'}</p></div>
+                  </div>
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="pt-6 border-t border-gray-100 flex gap-4">
-                <button
-                  onClick={() => {
-                    if (selectedContract.type === 'rent') {
-                      // For rent contracts, go directly to archive view
-                      router.push(`/contracts-archive?contract=${selectedContract.id}`);
-                      setSelectedContract(null);
-                    } else {
-                      setShowFullPreview(selectedContract);
-                      setSelectedContract(null);
-                      setPreviewTab('land');
-                    }
-                  }}
-                  className="flex-1 py-4 bg-emerald-600 text-white rounded-2xl font-black shadow-xl hover:bg-emerald-700 transition-all flex items-center justify-center gap-2"
-                >
-                  <Printer size={18} />
-                  {t('contracts.print').toUpperCase()}
-                </button>
-                <button
-                  onClick={() => {
-                    setSelectedContract(null);
-                    router.push(`/contracts-archive?contract=${selectedContract.id}`);
-                  }}
-                  className="flex-1 py-4 bg-gray-900 text-white rounded-2xl font-black shadow-xl hover:bg-black transition-all flex items-center justify-center gap-2"
-                >
-                  <Eye size={18} />
-                  {t('navigation.contracts-archive') || t('archive.title')}
-                </button>
+              {/* Info grid */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="bg-gray-50 rounded-xl p-4 border border-gray-200 text-center text-gray-700">
+                  <Calendar className="w-6 h-6 text-gray-400 mx-auto mb-2" />
+                  <span className="text-xs text-gray-500 block">{t('contracts.template.date')}</span>
+                  <p className="font-bold">{formatDate(selectedContract.contractDate)}</p>
+                </div>
+                <div className="bg-gray-50 rounded-xl p-4 border border-gray-200 text-center text-gray-700">
+                  <Building2 className="w-6 h-6 text-blue-500 mx-auto mb-2" />
+                  <span className="text-xs text-gray-500 block">{t('contracts.template.propertyTable.type')}</span>
+                  <p className="font-bold">{selectedContract.propertyType || '-'}</p>
+                </div>
               </div>
+
+              {/* Price/Rent */}
+              <div className="bg-amber-50 rounded-xl p-4 border border-amber-200">
+                  <h4 className="text-sm font-semibold text-amber-700 mb-2">{t('contracts.propertyInfo')}</h4>
+                  <p className="text-gray-700 line-clamp-2">{selectedContract.propertyTitle || selectedContract.propertyType}</p>
+                  <div className="flex justify-between items-center mt-3 pt-3 border-t border-amber-200/50">
+                    <span className="text-xs font-bold text-amber-600 uppercase tracking-wider">
+                        {selectedContract.type === 'rent' ? t('rentContract.monthlyRent') : t('property.price')}
+                    </span>
+                    <span className="text-lg font-black text-amber-700">
+                        ${formatCurrency(selectedContract.salePrice || selectedContract.monthlyRent)}
+                    </span>
+                  </div>
+              </div>
+
+              {/* Financial Summary (Only for sold/pending) */}
+              {selectedContract.type !== 'rent' && selectedContract.financeContract && (
+                <div className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm">
+                  <div className="flex items-center gap-2 text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-4">
+                    <DollarSign size={14} /> {t('contracts.financialDetails')}
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="text-center">
+                        <span className="text-[10px] text-gray-400 font-bold uppercase">{t('contracts.paid')}</span>
+                        <p className="text-sm font-black text-emerald-600">${formatCurrency(selectedContract.financeContract.cashAmount)}</p>
+                    </div>
+                    <div className="text-center">
+                        <span className="text-[10px] text-gray-400 font-bold uppercase">{t('contracts.remain')}</span>
+                        <p className="text-sm font-black text-red-500">${formatCurrency(selectedContract.financeContract.remainingAmount)}</p>
+                    </div>
+                    <div className="text-center">
+                        <span className="text-[10px] text-gray-400 font-bold uppercase">{t('contracts.total')}</span>
+                        <p className="text-sm font-black text-gray-900">${formatCurrency(selectedContract.financeContract.totalAmount)}</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Full Contract Preview Toggle */}
+              <button
+                onClick={() => {
+                  setShowFullPreview(selectedContract)
+                  setPreviewTab('land')
+                  setSelectedContract(null)
+                }}
+                className="w-full py-4 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-xl font-bold shadow-lg shadow-blue-500/20 hover:from-blue-600 hover:to-indigo-700 transition-all flex items-center justify-center gap-2"
+              >
+                <Eye size={18} />
+                {t('contracts.fullContract').toUpperCase()}
+              </button>
             </div>
           </div>
         </div>

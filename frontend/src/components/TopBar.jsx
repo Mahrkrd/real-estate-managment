@@ -46,13 +46,13 @@ const TopBar = () => {
 
   return (
     <header className="bg-white/80 backdrop-blur-md border-b border-gray-200 sticky top-0 z-40">
-      <div className="max-w-[1920px] mx-auto px-4 sm:px-8 py-5">
+      <div className="max-w-[1920px] mx-auto px-4 sm:px-6 py-2.5">
         <div className="flex items-center justify-between" dir={dir}>
           {/* Page title area */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             {/* Mobile spacing for menu button */}
             <div className="w-10 md:w-0 overflow-hidden"></div>
-            <h1 className="text-xl font-black text-gray-900 tracking-tight uppercase">
+            <h1 className="text-base font-bold text-gray-900 tracking-tight uppercase">
               {getPageTitle()}
             </h1>
           </div>
@@ -63,35 +63,33 @@ const TopBar = () => {
             <div className="relative">
               <button
                 onClick={() => setIsLanguageDropdownOpen(!isLanguageDropdownOpen)}
-                className="flex items-center gap-2 p-2.5 text-gray-500 hover:text-primary rounded-2xl hover:bg-primary/5 transition-all outline-none active:scale-95"
+                className="flex items-center gap-1.5 p-2 text-gray-500 hover:text-primary rounded-xl hover:bg-primary/5 transition-all outline-none active:scale-95"
               >
-                <div className="p-2 bg-gray-50 rounded-xl group-hover:bg-primary/10 group-hover:text-primary transition-colors">
-                  <Globe size={20} />
-                </div>
-                <span className="hidden sm:block text-xs font-black uppercase tracking-widest">{currentLanguageName}</span>
-                <ChevronDown size={16} className={`transition-transform duration-500 ${isLanguageDropdownOpen ? 'rotate-180' : ''}`} />
+                <Globe size={18} />
+                <span className="hidden sm:block text-xs font-bold uppercase tracking-wide">{currentLanguageName}</span>
+                <ChevronDown size={14} className={`transition-transform duration-300 ${isLanguageDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
 
               {/* Language Dropdown */}
               {isLanguageDropdownOpen && (
-                <div className="absolute end-0 mt-3 w-64 bg-white rounded-3xl shadow-2xl shadow-black/10 border border-gray-100 p-3 z-50 animate-in fade-in slide-in-from-top-2 duration-500">
-                  <div className="space-y-1.5">
-                    <p className="px-4 py-2 text-[10px] font-black text-gray-400 uppercase tracking-[0.2em]">{t('settings.language_settings') || 'System Language'}</p>
+                <div className="absolute end-0 mt-2 w-52 bg-white rounded-xl shadow-xl shadow-black/10 border border-gray-100 p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+                  <div className="space-y-0.5">
+                    <p className="px-3 py-1.5 text-[9px] font-bold text-gray-400 uppercase tracking-wider">{t('settings.language_settings') || 'System Language'}</p>
                     {languages.map((lang) => (
                       <button
                         key={lang.code}
                         onClick={() => handleLanguageSelect(lang)}
-                        className={`w-full flex items-center justify-between px-4 py-3.5 text-sm rounded-[1.25rem] transition-all duration-300 ${language === lang.code
-                          ? 'bg-primary text-white shadow-xl shadow-primary/30 transform scale-[1.02]'
-                          : 'text-gray-700 hover:bg-gray-50 font-bold'
+                        className={`w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg transition-all duration-200 ${language === lang.code
+                          ? 'bg-primary text-white shadow-md shadow-primary/20'
+                          : 'text-gray-700 hover:bg-gray-50 font-medium'
                           }`}
                       >
-                        <div className="flex items-center gap-4 flex-1">
-                          <span className="text-2xl drop-shadow-sm">{lang.flag}</span>
-                          <span className="tracking-tight">{lang.name}</span>
+                        <div className="flex items-center gap-2.5 flex-1">
+                          <span className="text-lg">{lang.flag}</span>
+                          <span className="text-xs">{lang.name}</span>
                         </div>
                         {language === lang.code && (
-                          <div className="w-2 h-2 bg-white rounded-full animate-pulse"></div>
+                          <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
                         )}
                       </button>
                     ))}

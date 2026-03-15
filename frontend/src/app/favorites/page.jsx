@@ -463,16 +463,16 @@ export default function FavoritesPage() {
     <div className="min-h-screen bg-gray-50">
       {/* Header Section */}
       <div className="bg-white border-b border-gray-200">
-        <div className="max-w-[1920px] mx-auto px-4 sm:px-6 py-6">
+        <div className="max-w-[1920px] mx-auto px-4 sm:px-6 py-3">
           {/* Title Row */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-            <div className="flex items-center gap-3">
-              <div className="p-3 bg-red-50 rounded-2xl">
-                <Heart className="h-8 w-8 text-red-500 fill-red-500" />
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 bg-red-50 rounded-xl">
+                <Heart className="h-6 w-6 text-red-500 fill-red-500" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">{t('favorites.title')}</h1>
-                <p className="text-gray-500 mt-1">
+                <h1 className="text-xl font-bold text-gray-900">{t('favorites.title')}</h1>
+                <p className="text-sm text-gray-500">
                   {favoriteProperties.length === 1
                     ? t('listings.singlePropertyCount')
                     : t('listings.countSummary', { count: favoriteProperties.length })}
@@ -531,19 +531,19 @@ export default function FavoritesPage() {
         </div>
       </div>
 
-      <div className="max-w-[1920px] mx-auto px-4 sm:px-6 py-8">
+      <div className="max-w-[1920px] mx-auto px-4 sm:px-6 py-4">
         {favoriteProperties.length === 0 ? (
-          <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-16 text-center">
-            <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6">
-              <Heart className="h-10 w-10 text-gray-300" />
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-12 text-center">
+            <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Heart className="h-8 w-8 text-gray-300" />
             </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">No Favorites Yet</h2>
-            <p className="text-gray-500 mb-8 max-w-sm mx-auto">
+            <h2 className="text-xl font-bold text-gray-900 mb-2">No Favorites Yet</h2>
+            <p className="text-sm text-gray-500 mb-6 max-w-sm mx-auto">
               Click the heart icon on any property to add it to your favorites and see it here.
             </p>
             <button
               onClick={() => router.push('/listings')}
-              className="px-8 py-3 bg-primary text-white rounded-xl hover:bg-primary-700 transition-all shadow-lg shadow-primary/20 font-bold"
+              className="px-6 py-2.5 bg-primary text-white rounded-xl hover:bg-primary-700 transition-all shadow-lg shadow-primary/20 font-bold text-sm"
             >
               Browse Listings
             </button>
@@ -553,7 +553,7 @@ export default function FavoritesPage() {
 
             {/* Grid View */}
             {viewMode === 'grid' && (
-              <div className="grid grid-cols-2 md:grid-cols-6 gap-3 sm:gap-4 lg:gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-4">
                 {(() => {
                   const indexOfLastItem = currentPage * itemsPerPage
                   const indexOfFirstItem = indexOfLastItem - itemsPerPage
@@ -737,128 +737,84 @@ export default function FavoritesPage() {
 
         {/* Apartments Modal */}
         {showApartmentsModal && selectedBuilding && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-4" onClick={() => setShowApartmentsModal(false)}>
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-              <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between z-10">
-                <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                  <Building size={24} className="text-blue-600" />
-                  {selectedBuilding.title} - Apartments ({(selectedBuilding.apartmentListings || []).length})
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[99999] p-4" onClick={() => setShowApartmentsModal(false)}>
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
+              <div className="sticky top-0 bg-white border-b px-5 py-3 flex items-center justify-between z-10 shrink-0">
+                <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
+                  <Building size={20} className="text-blue-600" />
+                  {selectedBuilding.title}
+                  <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-lg">
+                    {(selectedBuilding.apartmentListings || []).length} units
+                  </span>
                 </h2>
-                <button onClick={() => setShowApartmentsModal(false)} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
-                  <X size={20} />
+                <button onClick={() => setShowApartmentsModal(false)} className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors">
+                  <X size={18} />
                 </button>
               </div>
 
-              <div className="p-6">
+              <div className="p-4 overflow-y-auto">
                 {(selectedBuilding.apartmentListings || []).length === 0 ? (
-                  <p className="text-center text-gray-400 py-12">No apartments added yet</p>
+                  <p className="text-center text-gray-400 py-8">No apartments added yet</p>
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                     {(selectedBuilding.apartmentListings || []).map((apt) => {
                       const isArchived = apt.listingStatus === 'archived'
                       return (
-                        <div key={apt.id} className={`bg-white border rounded-xl p-4 hover:shadow-md transition-shadow ${isArchived ? 'border-red-200 bg-red-50/30' : 'border-gray-200'}`}>
-                          {/* Apartment Images */}
+                        <div key={apt.id} className={`bg-white border rounded-xl p-3 hover:shadow-lg transition-all duration-200 flex flex-col h-full ${isArchived ? 'border-red-100 bg-red-50/20' : 'border-gray-100 hover:border-primary/20'}`}>
                           {apt.images && apt.images.length > 0 && (
-                            <div className="relative mb-3 rounded-lg overflow-hidden bg-gray-100">
-                              <img
-                                src={apt.images[0]}
-                                alt={apt.title}
-                                className="w-full h-48 object-cover"
-                              />
+                            <div className="relative mb-2.5 rounded-lg overflow-hidden bg-gray-50 aspect-[4/3]">
+                              <img src={apt.images[0]} alt={apt.title} className="w-full h-full object-cover" />
                               {apt.images.length > 1 && (
-                                <span className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded-full">
-                                  +{apt.images.length - 1} more
-                                </span>
+                                <div className="absolute top-1.5 right-1.5 bg-black/60 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">
+                                  +{apt.images.length - 1}
+                                </div>
                               )}
                             </div>
                           )}
 
-                          {/* Apartment Header */}
-                          <div className="flex items-center justify-between mb-2">
-                            <h3 className="font-bold text-lg text-gray-900">{apt.title}</h3>
-                            <div className="flex gap-1">
-                              <span className={`text-xs font-medium px-2 py-1 rounded-full ${apt.status === 'Sale' ? 'bg-orange-100 text-orange-700' :
-                                apt.status === 'Rent' ? 'bg-blue-100 text-blue-700' :
-                                  'bg-green-100 text-green-700'
-                                }`}>
+                          <div className="flex items-start justify-between mb-2 gap-2">
+                            <h3 className="text-sm font-bold text-gray-900 leading-snug break-words flex-1">{apt.title}</h3>
+                            <div className="flex flex-col items-end gap-1 shrink-0">
+                              <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${apt.status === 'Sale' ? 'bg-orange-500 text-white' : apt.status === 'Rent' ? 'bg-blue-600 text-white' : 'bg-emerald-500 text-white'}`}>
                                 {apt.status}
                               </span>
                               {isArchived && (
-                                <span className="text-xs font-medium px-2 py-1 rounded-full bg-red-100 text-red-700">
-                                  Sold
-                                </span>
+                                <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border bg-red-50 border-red-200 text-red-700">Sold</span>
                               )}
                             </div>
                           </div>
 
-                          {/* Apartment Details */}
-                          <div className="space-y-2 mb-3">
-                            {apt.floors > 0 && (
-                              <p className="text-sm text-gray-600">
-                                <span className="font-medium">Floor:</span> {apt.floors}
-                              </p>
-                            )}
+                          <div className="grid grid-cols-2 gap-x-3 gap-y-1 mb-2.5 bg-gray-50/60 p-2.5 rounded-lg border border-gray-100/50 text-xs">
                             {apt.price > 0 && (
-                              <p className="text-lg font-bold text-gray-900">
-                                ${apt.price.toLocaleString()}
-                              </p>
+                              <div className="col-span-2">
+                                <p className="text-base font-bold text-slate-900">${apt.price.toLocaleString()}</p>
+                              </div>
                             )}
-                            {apt.area > 0 && (
-                              <p className="text-sm text-gray-600">
-                                <Square size={14} className="inline mr-1" />
-                                {apt.area}m²
-                              </p>
-                            )}
-                            <div className="flex items-center gap-4 text-sm text-gray-600">
-                              {apt.rooms > 0 && (
-                                <span className="flex items-center gap-1">
-                                  <Building size={14} /> {apt.rooms} Rooms
-                                </span>
-                              )}
-                              {apt.bedrooms > 0 && (
-                                <span className="flex items-center gap-1">
-                                  <Bed size={14} /> {apt.bedrooms} Beds
-                                </span>
-                              )}
-                              {apt.bathrooms > 0 && (
-                                <span className="flex items-center gap-1">
-                                  <Bath size={14} /> {apt.bathrooms} Baths
-                                </span>
-                              )}
+                            {apt.area > 0 && <p className="font-semibold text-gray-600">{apt.area}m²</p>}
+                            {apt.floors > 0 && <p className="font-semibold text-gray-600">Floor {apt.floors}</p>}
+                            <div className="col-span-2 pt-1 mt-0.5 border-t border-gray-100 flex items-center gap-2.5">
+                              {apt.bedrooms > 0 && <span className="flex items-center gap-1 text-[11px] font-semibold text-gray-500"><Bed size={12} /> {apt.bedrooms}</span>}
+                              {apt.bathrooms > 0 && <span className="flex items-center gap-1 text-[11px] font-semibold text-gray-500"><Bath size={12} /> {apt.bathrooms}</span>}
+                              {apt.rooms > 0 && <span className="flex items-center gap-1 text-[11px] font-semibold text-gray-500"><Building size={12} /> {apt.rooms}</span>}
                             </div>
                           </div>
 
-                          {/* Owner Info */}
-                          {apt.ownerName && (
-                            <div className="border-t pt-3 mt-3">
-                              <p className="text-sm font-medium text-gray-900">{apt.ownerName}</p>
-                              {apt.ownerPhone && (
-                                <p className="text-xs text-gray-500">{apt.ownerPhone}</p>
-                              )}
-                            </div>
-                          )}
-
-                          {/* Description */}
-                          {apt.description && (
-                            <p className="text-xs text-gray-600 mt-2 line-clamp-2">{apt.description}</p>
-                          )}
-
-                          {/* Action Buttons */}
-                          {user?.role !== 'super_admin' && apt.addedBy === user?.id && !isArchived && (
-                            <div className="border-t pt-3 mt-3">
+                          <div className="mt-auto">
+                            {apt.ownerName && (
+                              <div className="pt-2 mb-2.5 border-t border-gray-100">
+                                <p className="text-xs font-bold text-gray-900">{apt.ownerName}</p>
+                                {apt.ownerPhone && <p className="text-[11px] font-medium text-primary/80">{apt.ownerPhone}</p>}
+                              </div>
+                            )}
+                            {user?.role !== 'super_admin' && apt.addedBy === user?.id && !isArchived && (
                               <button
-                                onClick={() => {
-                                  setShowApartmentsModal(false)
-                                  router.push(`/listings/sale/${apt.id}`)
-                                }}
-                                className="w-full px-4 py-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg transition-colors text-sm font-medium flex items-center justify-center gap-2"
+                                onClick={() => { setShowApartmentsModal(false); router.push(`/listings/sale/${apt.id}`) }}
+                                className="w-full px-3 py-2 bg-emerald-500 text-white hover:bg-emerald-600 rounded-lg transition-colors text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5"
                               >
-                                <ShoppingBag size={16} />
-                                Mark as Sold
+                                <ShoppingBag size={14} /> Contract
                               </button>
-                            </div>
-                          )}
+                            )}
+                          </div>
                         </div>
                       )
                     })}

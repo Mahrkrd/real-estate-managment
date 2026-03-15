@@ -46,147 +46,138 @@ export default function FinancialReceiptA5({ contract, lang }) {
             fontFamily: "'Arial', 'Tahoma', sans-serif",
             margin: '8px auto'
         }}>
-            {/* ── Header ── */}
+            {/* ── Header: Premium 3-Column Letterhead (A5) ── */}
             <div style={{
                 display: 'flex',
-                alignItems: 'flex-start',
+                alignItems: 'center',
                 justifyContent: 'space-between',
-                borderBottom: '1.5px solid #000',
-                paddingBottom: '2mm',
-                marginBottom: '3mm'
-            }}>
-                {/* Right Side: Dinar Box */}
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                borderBottom: '2.5px solid #000',
+                paddingBottom: '8px',
+                marginBottom: '8px',
+                width: '100%',
+                gap: '12px'
+            }} dir="rtl">
+                {/* Right Side - Office Branding */}
+                <div style={{ flex: 1, textAlign: 'right', display: 'flex', flexDirection: 'column', gap: '0px' }}>
+                    <div style={{ paddingTop: '6px' }}></div>
+                    <div style={{ fontSize: '18px', fontWeight: '900', color: '#1E3A8A', lineHeight: '1.1', paddingTop: '1px' }}>
+                        مكتب {contract.companyName || 'ابو یوسف'}
+                    </div>
+                    <div style={{ fontSize: '9px', fontWeight: 'black', color: '#1e293b' }}>
+                        بو کرین و فروتنا ئەرد و خانیا و شقە
+                    </div>
+                    <div style={{ fontSize: '9px', fontWeight: 'bold', color: '#334155', marginTop: '1px' }}>
+                        ڕێڤەبەریا : <span style={{ color: '#1E3A8A' }}>{contract.companyManager || 'ناڤێ رێڤەبەری'}</span>
+                    </div>
+                </div>
+
+                {/* Center - Logo Placeholder */}
+                <div style={{ flex: '0 0 auto', padding: '0 8px' }}>
                     <div style={{
-                        border: '1.5px solid #000',
+                        width: '24mm',
+                        height: '24mm',
+                        border: '1.5px solid #cbd5e1',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: '#ffffff',
+                        borderRadius: '6px',
+                        boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+                        overflow: 'hidden'
+                    }}>
+                        {contract.companyLogo ? (
+                            <img src={contract.companyLogo} alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'contain' }} crossOrigin="anonymous" />
+                        ) : (
+                            <Building2 size={24} style={{ color: '#cbd5e1' }} />
+                        )}
+                    </div>
+                </div>
+
+                {/* Left Side - Contact Info & Receipt No */}
+                <div style={{ flex: 1, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '1px' }}>
+                    <div style={{ fontSize: '11px', fontWeight: '900', fontFamily: 'monospace', color: '#0f172a', letterSpacing: '0.5px' }} dir="ltr">
+                        {contract.companyPhone1 || '0750 000 0000'}
+                    </div>
+                    <div style={{ fontSize: '11px', fontWeight: '900', fontFamily: 'monospace', color: '#0f172a', letterSpacing: '0.5px' }} dir="ltr">
+                        {contract.companyPhone2 || '0751 000 0000'}
+                    </div>
+                    <div style={{ fontSize: '9px', fontWeight: 'bold', color: '#475569', marginTop: '2px' }}>
+                        دەهوك - ناڤ و نیشان
+                    </div>
+                    <div style={{ fontSize: '11px', fontWeight: '900', color: '#1E3A8A', textTransform: 'uppercase', marginTop: '1px' }}>
+                        ژ. {contract.contractNumber || contract.id || '---'}
+                    </div>
+                </div>
+            </div>
+
+            {/* ── Sub-Header: Date, Title, Dinar Box ── */}
+            <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '4px 2px',
+                marginBottom: '10px',
+                borderBottom: '1px solid #e2e8f0'
+            }} dir="rtl">
+                {/* Date Side */}
+                <div style={{ flex: 1, fontSize: '13px', fontWeight: 'bold', textAlign: 'right' }}>
+                    بەروار : <span style={{ color: '#1E3A8A', fontWeight: '900' }}>{formatDate(contract.receiptDate || contract.contractDate)}</span>
+                </div>
+
+                {/* Centered Title */}
+                <div style={{ 
+                    flex: 1, 
+                    textAlign: 'center', 
+                    fontSize: '18px', 
+                    fontWeight: '900', 
+                    color: '#000',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center'
+                }}>
+                    ( {t('contracts.receiptTitle')} )
+                    {contract.isCopy && (
+                        <span style={{ fontSize: '10px', color: '#64748b', fontWeight: 'bold', marginTop: '2px' }}>
+                            {contract.isCopy === 'office' ? `${t('contracts.officeCopy')} / Office Copy` : `${t('contracts.customerCopy')} / Customer Copy`}
+                        </span>
+                    )}
+                </div>
+
+                {/* Dinar/Amount Box Side */}
+                <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
+                    <div style={{
+                        border: '2px solid #000',
                         borderRadius: '4px',
-                        width: '40mm',
-                        marginTop: '1mm',
+                        width: '42mm',
                         display: 'flex',
                         flexDirection: 'column',
                         overflow: 'hidden'
                     }}>
                         <div style={{
-                            fontSize: '13px',
-                            fontWeight: 'bold',
-                            borderBottom: '1px solid #000',
-                            padding: '2px',
+                            fontSize: '11px',
+                            fontWeight: 'black',
+                            borderBottom: '1.5px solid #000',
+                            padding: '1px',
                             textAlign: 'center',
-                            backgroundColor: '#f8fafc',
+                            backgroundColor: '#f1f5f9',
+                            minHeight: '5mm',
                             display: 'flex',
-                            justifyContent: 'center',
                             alignItems: 'center',
-                            minHeight: '6mm',
-                            direction: 'ltr'
+                            justifyContent: 'center'
                         }}>
                             {contract.currencyType || contract.term2Currency || t('contracts.dinar')}
                         </div>
                         <div style={{
                             fontSize: '18px',
-                            fontWeight: 'bold',
+                            fontWeight: '900',
                             padding: '4px',
-                            color: '#B91C1C',
+                            color: '#1E3A8A',
                             textAlign: 'center',
                             backgroundColor: '#fff',
-                            display: 'flex',
-                            justifyContent: 'center',
-                            alignItems: 'center',
-                            minHeight: '10mm',
-                            direction: 'ltr'
+                            minHeight: '8mm'
                         }}>
-                            {contract.totalAmount || ''}
-                        </div>
-                    </div>
-                </div>
-
-                {/* Header - Premium 3-Column Letterhead (A5) */}
-                <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    borderBottom: '2px solid #000',
-                    paddingBottom: '8px',
-                    marginBottom: '10px'
-                }} dir="rtl">
-                    {/* Right Side - Contact Info (Now Right in RTL) */}
-                    <div style={{ flex: 1, textAlign: 'right', display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                        <div style={{ fontSize: '11px', fontWeight: '900', fontFamily: 'monospace', color: '#000' }}>
-                            {contract.companyPhone1 || '075# ### ####'}
-                        </div>
-                        <div style={{ fontSize: '11px', fontWeight: '900', fontFamily: 'monospace', color: '#000' }}>
-                            {contract.companyPhone2 || '075# ### ####'}
-                        </div>
-                        <div style={{ fontSize: '10px', fontWeight: 'bold', color: '#555', marginTop: '2px' }}>
-                            {contract.companyAddress || 'ناڤ و نیشان'}
-                        </div>
-                        <div style={{ fontSize: '10px', fontWeight: '900', color: '#1E3A8A' }}>
-                            ژ. {contract.contractNumber || contract.id || '---'}
-                        </div>
-                    </div>
-
-                    {/* Center - Logo Placeholder */}
-                    <div style={{ flex: '0 0 auto', margin: '0 12px' }}>
-                        <div style={{
-                            width: '20mm',
-                            height: '20mm',
-                            border: '1px solid #ddd',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            backgroundColor: '#f9f9f9',
-                            borderRadius: '2px'
-                        }}>
-                            <span style={{ fontSize: '7px', color: '#aaa', fontWeight: 'bold', letterSpacing: '1px' }}>LOGO</span>
-                        </div>
-                    </div>
-
-                    {/* Left Side - Office Branding (Now Left in RTL) */}
-                    <div style={{ flex: 1, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                        <div style={{ fontSize: '16px', fontWeight: '900', color: '#1E3A8A', lineHeight: '1.1' }}>
-                            {contract.companyName || 'ناڤئ مەکتەبئ'}
-                        </div>
-                        <div style={{ fontSize: '10px', fontWeight: 'bold', color: '#444' }}>
-                            بو کرین و فروتنا ئەرد و خانیا و شقە
-                        </div>
-                        <div style={{ fontSize: '10px', fontWeight: 'bold', color: '#333', marginTop: '1px' }}>
-                            ڕێڤەبەریا : <span style={{ color: '#1E3A8A' }}>{contract.companyManager || ''}</span>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Left Side: Receipt Title, Date, No */}
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', textAlign: 'right' }}>
-                    <div style={{
-                        border: '1.5px solid #000',
-                        borderRadius: '6px',
-                        position: 'relative',
-                        padding: '3px 0',
-                        fontSize: '14px',
-                        fontWeight: 'bold',
-                        marginBottom: '4px',
-                        marginTop: '1mm',
-                        textAlign: 'center',
-                        width: '100%',
-                        display: 'flex',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        minHeight: '8mm',
-                        direction: 'rtl'
-                    }}>
-                        ( {t('contracts.receiptTitle')} )
-                        {contract.isCopy && (
-                            <span style={{ fontSize: '10px', position: 'absolute', top: '-15px', left: '0', color: '#666', fontWeight: 'normal' }}>
-                                {contract.isCopy === 'office' ? `${t('contracts.officeCopy')} (Office Copy)` : `${t('contracts.customerCopy')} (Customer Copy)`}
-                            </span>
-                        )}
-                    </div>
-                    <div style={{ fontSize: '13px', fontWeight: 'bold', lineHeight: '1.6', width: '100%', textAlign: 'right' }}>
-                        <div style={{ borderBottom: '1px dotted #ccc', paddingBottom: '2px' }}>
-                            {t('contracts.date')}: <span style={{ color: '#1E3A8A' }}>{formatDate(contract.receiptDate || contract.contractDate)}</span>
-                        </div>
-                        <div style={{ direction: 'ltr', textAlign: 'right', marginTop: '2px' }}>
-                            No. <span style={{ color: '#1E3A8A', fontWeight: 'bold' }}>{contract.contractNumber || contract.id || '_____'}</span>
+                            {contract.totalAmount || '0.00'}
                         </div>
                     </div>
                 </div>

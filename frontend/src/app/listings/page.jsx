@@ -168,14 +168,14 @@ export default function ListingsPage() {
     if (apartments.length === 0) return <p className="text-center text-gray-400 py-12">No apartments added yet</p>
 
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
         {apartments.map((apt) => {
           const isArchived = apt.listingStatus === 'archived' || apt.listingStatus === 'rented'
           return (
-            <div key={apt.id} className={`bg-white border rounded-2xl p-4 sm:p-5 hover:shadow-xl transition-all duration-300 group flex flex-col h-full ${isArchived ? 'border-red-100 bg-red-50/20' : 'border-gray-100 hover:border-primary/20'}`}>
+            <div key={apt.id} className={`bg-white border rounded-xl p-3 hover:shadow-lg transition-all duration-200 group flex flex-col h-full ${isArchived ? 'border-red-100 bg-red-50/20' : 'border-gray-100 hover:border-primary/20'}`}>
               {/* Apartment Images */}
               {apt.images && apt.images.length > 0 && (
-                <div className="relative mb-4 rounded-xl overflow-hidden bg-gray-50 aspect-video">
+                <div className="relative mb-2.5 rounded-lg overflow-hidden bg-gray-50 aspect-[4/3]">
                   <img
                     src={apt.images[0]}
                     alt={apt.title}
@@ -183,7 +183,7 @@ export default function ListingsPage() {
                     onClick={() => handleApartmentImageClick(apt)}
                   />
                   {apt.images.length > 1 && (
-                    <div className="absolute top-2 right-2 bg-black/60 backdrop-blur-md text-white text-[10px] font-black px-2 py-1 rounded-lg">
+                    <div className="absolute top-1.5 right-1.5 bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">
                       +{apt.images.length - 1}
                     </div>
                   )}
@@ -191,57 +191,50 @@ export default function ListingsPage() {
               )}
 
               {/* Apartment Header */}
-              <div className="flex items-start justify-between mb-3 gap-3">
-                <h3 className="font-black text-gray-900 leading-snug break-words flex-1">{apt.title}</h3>
-                <div className="flex flex-col items-end gap-1.5 shrink-0">
-                  <span className={`text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-lg shadow-sm ${apt.status === 'Sale' ? 'bg-orange-500 text-white shadow-orange-100' :
-                    apt.status === 'Rent' ? 'bg-blue-600 text-white shadow-blue-100' :
-                      'bg-emerald-500 text-white shadow-emerald-100'
+              <div className="flex items-start justify-between mb-2 gap-2">
+                <h3 className="text-sm font-bold text-gray-900 leading-snug break-words flex-1">{apt.title}</h3>
+                <div className="flex flex-col items-end gap-1 shrink-0">
+                  <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${apt.status === 'Sale' ? 'bg-orange-500 text-white' :
+                    apt.status === 'Rent' ? 'bg-blue-600 text-white' :
+                      'bg-emerald-500 text-white'
                     }`}>
                     {apt.status}
                   </span>
                   {isArchived && (
-                    <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded border ${apt.listingStatus === 'rented' ? 'bg-indigo-50 border-indigo-200 text-indigo-700' : 'bg-red-50 border-red-200 text-red-700'}`}>
+                    <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${apt.listingStatus === 'rented' ? 'bg-indigo-50 border-indigo-200 text-indigo-700' : 'bg-red-50 border-red-200 text-red-700'}`}>
                       {apt.listingStatus === 'rented' ? 'Rented' : 'Sold'}
                     </span>
                   )}
                 </div>
               </div>
 
-              {/* Apartment Stats - High Integrity Grid */}
-              <div className="grid grid-cols-2 gap-x-4 gap-y-2 mb-4 bg-gray-50/50 p-3 rounded-xl border border-gray-100/50">
+              {/* Apartment Stats */}
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1 mb-2.5 bg-gray-50/60 p-2.5 rounded-lg border border-gray-100/50 text-xs">
                 {apt.price > 0 && (
-                  <div className="col-span-2 mb-1">
-                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none mb-1">Total Price</p>
-                    <p className="text-xl font-black text-slate-900">${apt.price.toLocaleString()}</p>
+                  <div className="col-span-2">
+                    <p className="text-base font-bold text-slate-900">${apt.price.toLocaleString()}</p>
                   </div>
                 )}
                 {apt.area > 0 && (
-                  <div>
-                    <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest truncate">Area</p>
-                    <p className="text-sm font-bold text-gray-700 truncate">{apt.area}m&sup2;</p>
-                  </div>
+                  <p className="font-semibold text-gray-600">{apt.area}m²</p>
                 )}
                 {apt.floors > 0 && (
-                  <div>
-                    <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest truncate">Level</p>
-                    <p className="text-sm font-bold text-gray-700 truncate">Floor {apt.floors}</p>
-                  </div>
+                  <p className="font-semibold text-gray-600">Floor {apt.floors}</p>
                 )}
-                <div className="col-span-2 pt-1.5 mt-1 border-t border-gray-100 flex items-center gap-3">
+                <div className="col-span-2 pt-1 mt-0.5 border-t border-gray-100 flex items-center gap-2.5">
                    {apt.bedrooms > 0 && (
-                    <span className="flex items-center gap-1.5 text-[11px] font-bold text-gray-600">
-                      <Bed size={14} className="text-gray-400" /> {apt.bedrooms}
+                    <span className="flex items-center gap-1 text-[11px] font-semibold text-gray-500">
+                      <Bed size={12} className="text-gray-400" /> {apt.bedrooms}
                     </span>
                   )}
                   {apt.bathrooms > 0 && (
-                    <span className="flex items-center gap-1.5 text-[11px] font-bold text-gray-600">
-                      <Bath size={14} className="text-gray-400" /> {apt.bathrooms}
+                    <span className="flex items-center gap-1 text-[11px] font-semibold text-gray-500">
+                      <Bath size={12} className="text-gray-400" /> {apt.bathrooms}
                     </span>
                   )}
                    {apt.rooms > 0 && (
-                    <span className="flex items-center gap-1.5 text-[11px] font-bold text-gray-600">
-                      <Building size={14} className="text-gray-400" /> {apt.rooms}
+                    <span className="flex items-center gap-1 text-[11px] font-semibold text-gray-500">
+                      <Building size={12} className="text-gray-400" /> {apt.rooms}
                     </span>
                   )}
                 </div>
@@ -250,29 +243,26 @@ export default function ListingsPage() {
               <div className="mt-auto">
                 {/* Owner Info */}
                 {apt.ownerName && (
-                  <div className="pt-3 mb-4 border-t border-gray-100">
-                    <div className="flex items-center gap-2 mb-0.5">
-                      <div className="w-1.5 h-1.5 rounded-full bg-primary/30"></div>
-                      <p className="text-sm font-black text-gray-900 break-words leading-tight">{apt.ownerName}</p>
-                    </div>
+                  <div className="pt-2 mb-2.5 border-t border-gray-100">
+                    <p className="text-xs font-bold text-gray-900 break-words leading-tight">{apt.ownerName}</p>
                     {apt.ownerPhone && (
-                      <p className="text-xs font-bold text-primary/80 ps-3.5 tracking-tight">{apt.ownerPhone}</p>
+                      <p className="text-[11px] font-medium text-primary/80 tracking-tight">{apt.ownerPhone}</p>
                     )}
                   </div>
                 )}
 
                 {/* Management Action */}
                 {user?.role !== 'super_admin' && apt.addedBy === user?.id && !isArchived && (
-                  <div className="flex gap-2 group-hover:translate-y-0 transition-transform">
+                  <div className="flex gap-1.5">
                     <button
                       onClick={() => {
                         setShowApartmentsModal(false)
                         handleEditClick(apt)
                       }}
-                      className="w-11 h-11 flex-shrink-0 flex items-center justify-center border border-gray-200 text-gray-500 hover:text-blue-600 hover:bg-blue-50 hover:border-blue-100 rounded-xl transition-all"
+                      className="w-9 h-9 flex-shrink-0 flex items-center justify-center border border-gray-200 text-gray-500 hover:text-blue-600 hover:bg-blue-50 hover:border-blue-100 rounded-lg transition-all"
                       title={t('actions.edit')}
                     >
-                      <Edit size={18} />
+                      <Edit size={14} />
                     </button>
                     <button
                       onClick={() => {
@@ -283,13 +273,13 @@ export default function ListingsPage() {
                           router.push(`/listings/sale/${apt.id}`)
                         }
                       }}
-                      className={`flex-1 px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 shadow-sm ${apt.status === 'Rent'
-                        ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-blue-100'
-                        : 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-emerald-100'
+                      className={`flex-1 px-3 py-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${apt.status === 'Rent'
+                        ? 'bg-blue-600 text-white hover:bg-blue-700'
+                        : 'bg-emerald-500 text-white hover:bg-emerald-600'
                         }`}
                     >
-                      {apt.status === 'Rent' ? <Home size={16} /> : <ShoppingBag size={16} />}
-                      <span className="truncate">Manage Contract</span>
+                      {apt.status === 'Rent' ? <Home size={14} /> : <ShoppingBag size={14} />}
+                      <span className="truncate">Contract</span>
                     </button>
                   </div>
                 )}
@@ -847,10 +837,10 @@ export default function ListingsPage() {
     <div className="min-h-screen bg-gray-50">
       {/* Header Section */}
       <div className="bg-white border-b border-gray-200">
-        <div className="max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="max-w-[1920px] mx-auto px-4 sm:px-6 py-3">
           {/* Super Admin Breadcrumb */}
           {user?.role === 'super_admin' && (
-            <div className="flex items-center gap-2 text-sm text-gray-500 mb-4">
+            <div className="flex items-center gap-2 text-sm text-gray-500 mb-2">
               <span className="text-primary font-medium">{t('listings.globalView')}</span>
               <span>Â·</span>
               <button
@@ -864,10 +854,10 @@ export default function ListingsPage() {
           )}
 
           {/* Title Row */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">{t('listings.title')}</h1>
-              <p className="text-gray-500 mt-1">
+              <h1 className="text-xl font-bold text-gray-900">{t('listings.title')}</h1>
+              <p className="text-sm text-gray-500">
                 {filteredProperties.length === 1
                   ? t('listings.singlePropertyCount')
                   : t('listings.countSummary', { count: filteredProperties.length })}
@@ -990,16 +980,16 @@ export default function ListingsPage() {
       </div>
 
       {/* Main Content */}
-      <div className="max-w-[1920px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div className="max-w-[1920px] mx-auto px-4 sm:px-6 py-4">
         {filteredProperties.length === 0 ? (
-          <div className="bg-white rounded-3xl shadow-2xl shadow-gray-200/50 p-16 sm:p-24 text-center border border-gray-100">
-            <div className="w-24 h-24 mx-auto mb-8 flex items-center justify-center bg-gray-50 rounded-[2.5rem] border border-gray-100 group hover:rotate-6 transition-transform">
-              <Building className="w-10 h-10 text-gray-300 group-hover:text-primary transition-colors" />
+          <div className="bg-white rounded-2xl shadow-lg shadow-gray-200/50 p-12 text-center border border-gray-100">
+            <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center bg-gray-50 rounded-2xl border border-gray-100">
+              <Building className="w-8 h-8 text-gray-300" />
             </div>
-            <h3 className="text-xl sm:text-2xl font-black text-slate-900 mb-3 tracking-tight uppercase">
+            <h3 className="text-lg font-bold text-slate-900 mb-2 tracking-tight uppercase">
               {properties.length === 0 ? t('listings.noProperties') : t('pagination.noResults') || 'No listings match those criteria'}
             </h3>
-            <p className="text-gray-500 mb-8 max-w-md mx-auto font-medium">
+            <p className="text-sm text-gray-500 mb-6 max-w-md mx-auto">
               {properties.length === 0
                 ? t('dashboard.noProperties')
                 : t('dashboard.tryAgain') || 'Try adjusting your search terms or clearing some filters to expand your search results.'
@@ -1275,21 +1265,24 @@ export default function ListingsPage() {
       {/* Apartments Modal */}
       {showApartmentsModal && selectedBuilding && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[99999] p-4" onClick={() => setShowApartmentsModal(false)}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
-            <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between z-10 shrink-0">
-              <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                <Building size={24} className="text-blue-600" />
-                {selectedBuilding.title} - Apartments ({apartmentCount !== null ? apartmentCount : selectedBuilding.activeApartmentCount})
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
+            <div className="sticky top-0 bg-white border-b px-5 py-3 flex items-center justify-between z-10 shrink-0">
+              <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
+                <Building size={20} className="text-blue-600" />
+                {selectedBuilding.title}
+                <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-lg">
+                  {apartmentCount !== null ? apartmentCount : selectedBuilding.activeApartmentCount} units
+                </span>
               </h2>
               <button
                 onClick={() => setShowApartmentsModal(false)}
-                className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+                className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors"
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto scrollbar-hide">
+            <div className="p-4 overflow-y-auto scrollbar-hide">
               <ApartmentsModalContent building={selectedBuilding} onCountUpdate={setApartmentCount} />
             </div>
           </div>

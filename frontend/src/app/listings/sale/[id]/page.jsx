@@ -1372,7 +1372,7 @@ export default function SaleContractPage() {
                       </div>
 
                       {/* Contract Title Row - Simple B&W (matches Contract Archive) */}
-                      <div className="pt-2 pb-25 border-gray-300" dir={contractLang === 'en' ? 'ltr' : 'rtl'}>
+                      <div className="pt-2 pb-6 border-gray-300" dir={contractLang === 'en' ? 'ltr' : 'rtl'}>
                         <div className="flex justify-between items-center">
                           {/* Unit Type Checkboxes */}
                           <div className="flex gap-4 text-xs">

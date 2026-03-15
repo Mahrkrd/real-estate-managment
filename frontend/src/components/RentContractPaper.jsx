@@ -1,7 +1,11 @@
 import React from 'react'
 import { Building2 } from 'lucide-react'
 
-export default function RentContractPaperComponent({ contract, contractLang, tForLang, formatDate }) {
+export default function RentContractPaperComponent({ contract, contractLang, tForLang, formatDate, showContractPreview }) {
+    // Determine the ID and contract number from either showContractPreview (if passed) or the main contract object
+    const contractId = showContractPreview?.id || contract?.id;
+    const contractNum = showContractPreview?.contractNumber || contract?.contractNumber;
+
     return (
         <div className="contract-preview p-[10mm]"
             style={{ position: 'relative', fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif", fontSize: '9.5pt', lineHeight: 1.45, color: '#0f172a', width: '210mm', minHeight: '297mm', fontWeight: 600 }}>
@@ -22,7 +26,7 @@ export default function RentContractPaperComponent({ contract, contractLang, tFo
                                 {contract.companyAddress || tForLang(contractLang, 'contracts.address')}
                             </div>
                             <div className="text-[10.5pt] font-black text-blue-900/80 uppercase">
-                                {showContractPreview?.id ? `Ref: ${showContractPreview.id}` : (contract.contractNumber ? `ژ. ${contract.contractNumber}` : '')}
+                                {contractId ? `Ref: ${contractId}` : (contractNum ? `ژ. ${contractNum}` : '')}
                             </div>
                         </div>
 

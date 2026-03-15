@@ -41,10 +41,7 @@ export default function SettingsPage() {
     const [message, setMessage] = useState({ type: '', text: '' })
 
     useEffect(() => {
-        if (user?.role === 'super_admin') {
-            router.push('/dashboard')
-            return
-        }
+        // Super admins are also welcome to manage their office identity
 
         if (user) {
             setFormData({
@@ -82,12 +79,7 @@ export default function SettingsPage() {
             let office_logo = user.office_logo
 
             if (logoFile) {
-                const logoFormData = new FormData()
-                logoFormData.append('image', logoFile)
-                const uploadResponse = await apiClient.post('/upload-listing-image', logoFormData, {
-                    headers: { 'Content-Type': 'multipart/form-data' }
-                })
-                office_logo = uploadResponse.url
+                office_logo = await apiClient.uploadImage(logoFile)
             }
 
             const result = await updateSettings({
@@ -109,22 +101,22 @@ export default function SettingsPage() {
     }
 
     return (
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-8 animate-in fade-in duration-1000">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-4 animate-in fade-in duration-1000">
             {/* Premium Header Card */}
-            <div className="relative mb-8 rounded-[2.5rem] overflow-hidden bg-primary-900 shadow-2xl border border-white/10">
+            <div className="relative mb-6 rounded-2xl overflow-hidden bg-primary-900 shadow-xl border border-white/10">
                 {/* Decorative Elements */}
                 <div className="absolute top-0 right-0 w-96 h-96 bg-accent/10 rounded-full blur-[100px] -mr-32 -mt-32"></div>
                 <div className="absolute bottom-0 left-0 w-64 h-64 bg-primary-400/10 rounded-full blur-[80px] -ml-20 -mb-20"></div>
                 <div className="absolute inset-0 bg-gradient-to-br from-primary-900 via-primary-800 to-black opacity-95"></div>
                 
-                <div className="relative z-10 px-8 py-10 flex flex-col items-center md:flex-row gap-8">
+                <div className="relative z-10 px-6 py-6 flex flex-col items-center md:flex-row gap-6">
                     {/* Logo Section */}
                     <div className="relative group">
-                        <div className="w-32 h-32 rounded-3xl bg-white p-1 shadow-2xl overflow-hidden flex items-center justify-center transform group-hover:scale-105 transition-all duration-500 ring-4 ring-white/10">
+                        <div className="w-24 h-24 rounded-2xl bg-white p-1 shadow-xl overflow-hidden flex items-center justify-center transform group-hover:scale-105 transition-all duration-500 ring-4 ring-white/10">
                             {logoPreview ? (
-                                <img src={logoPreview} alt="Logo" className="w-full h-full object-cover rounded-2xl" />
+                                <img src={logoPreview} alt="Logo" className="w-full h-full object-cover rounded-xl" />
                             ) : (
-                                <Building size={48} className="text-primary-800" />
+                                <Building size={36} className="text-primary-800" />
                             )}
                         </div>
                         {isEditing && (

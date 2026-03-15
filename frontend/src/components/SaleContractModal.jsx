@@ -507,130 +507,158 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
   return (
     <div className="bg-white">
       {/* Print-Ready Contract */}
-      <div ref={ref} className="contract-preview mx-auto max-w-3xl border-2 border-gray-300 rounded-lg overflow-hidden">
+      <div ref={ref} className="contract-preview mx-auto" style={{ width: '210mm', minHeight: '297mm', padding: '10mm', backgroundColor: 'white', color: 'black', fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif" }}>
+        
         {/* Header - Premium 3-Column Letterhead Design */}
-        <div className="bg-white text-black border-b-2 border-black" dir={language === 'en' ? 'ltr' : 'rtl'}>
-          <div className="py-2 px-1">
+        <div className="bg-white text-black border-b-2 border-black mb-4" dir={language === 'en' ? 'ltr' : 'rtl'}>
+          <div className="py-3 px-2">
             <div className="flex items-center justify-between gap-4">
-              {/* Right Side - Contact Info (Now Right in RTL) */}
+              {/* Right Side - Office Info (RTL) */}
               <div className="flex-1 text-right space-y-0.5">
-                <div className="text-[12pt] font-black tracking-widest font-mono text-gray-900 leading-tight">
-                  0751 744 7374
+                <div className="pt-2"></div>
+                <div className="text-[20pt] font-black text-blue-900 leading-none py-1">
+                  مكتب {contractData.companyName || 'ابو یوسف'}
                 </div>
-                <div className="text-[12pt] font-black tracking-widest font-mono text-gray-900 leading-tight">
-                  0750 429 5601
+                <div className="text-[10pt] font-bold text-gray-700 leading-tight">
+                  بو کرین و فروتنا ئەرد و خانیا و شقە
                 </div>
-                <div className="text-[10.5pt] font-bold text-gray-700 pt-1">
-                  دەهوك - قەسارا
-                </div>
-                <div className="text-[10.5pt] font-black text-blue-900/80 uppercase">
-                  ژ. {contractData.contractNumber || '---'}
+                <div className="text-[10pt] font-bold text-gray-800 pt-0.5">
+                  رێڤەبەریا : <span className="text-blue-900 font-bold">{contractData.companyManager || 'ناڤێ رێڤەبەری'}</span>
                 </div>
               </div>
 
               {/* Center - Logo Section */}
-              <div className="flex-shrink-0 px-2">
-                <div className="w-[26mm] h-[26mm] border border-gray-200 flex flex-col items-center justify-center bg-gray-50/50 rounded-sm shadow-inner overflow-hidden">
-                  <span className="text-[8pt] text-gray-400 font-bold uppercase tracking-widest">Logo</span>
+              <div className="flex-shrink-0 px-4">
+                <div className="w-[28mm] h-[28mm] border-2 border-gray-300 flex flex-col items-center justify-center bg-white rounded-lg shadow-sm overflow-hidden">
+                  {contractData.companyLogo ? (
+                    <img src={contractData.companyLogo} alt="Logo" className="w-full h-full object-contain" crossOrigin="anonymous" />
+                  ) : (
+                    <Building2 className="w-12 h-12 text-gray-300" />
+                  )}
                 </div>
               </div>
 
-              {/* Left Side - Branding (Now Left in RTL) */}
-              <div className="flex-1 text-left space-y-0.5">
-                <div className="text-[18pt] font-black text-blue-900 leading-none py-1">
-                  {contractData.companyName || 'نووسینگەها مکتب'}
+              {/* Left Side - Contact Info & Contract No (RTL) */}
+              <div className="flex-1 text-left space-y-1 ps-4">
+                <div className="text-[11.5pt] font-black tracking-widest font-mono text-gray-900 leading-tight" dir="ltr">
+                  {contractData.companyPhone1 || '0750 000 0000'}
                 </div>
-                <div className="text-[10.5pt] font-bold text-gray-700 leading-tight">
-                  بو کرین و فروتنا ئەرد و خانیا و شقە
+                <div className="text-[11.5pt] font-black tracking-widest font-mono text-gray-900 leading-tight" dir="ltr">
+                  {contractData.companyPhone2 || '0751 000 0000'}
                 </div>
-                <div className="text-[10.5pt] font-bold text-gray-800 pt-0.5">
-                  رێڤەبەریا : <span className="text-blue-900 font-bold">{contractData.companyManager || 'بابی یوسفی'}</span>
+                <div className="text-[9.5pt] font-bold text-gray-700 pt-1">
+                  دەهوك - ناڤ و نیشان
+                </div>
+                <div className="text-[11.5pt] font-black text-blue-900/80 uppercase">
+                  ژ. {contractData.contractNumber || '---'}
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-
-        {/* Contract Info */}
-        <div className="p-6" dir={language === 'en' ? 'ltr' : 'rtl'}>
-          <div className="flex justify-between items-center mb-6 text-sm">
-            <div className="flex items-center gap-2">
-              <span className="font-medium">ژمارا:</span>
-              <span className="border-b border-gray-400 px-4">{data.contractNumber || '___________'}</span>
+        {/* Sub-Header: Date, Title, Units */}
+        <div className="py-2 border-b border-gray-200 mb-6" dir={language === 'en' ? 'ltr' : 'rtl'}>
+          <div className="flex justify-between items-center px-2">
+            {/* Date */}
+            <div className="flex items-center gap-1 text-[10pt] font-bold">
+              <span>بەروار :</span>
+              <span className="text-blue-900 font-black">
+                {contractData.contractDate ? new Date(contractData.contractDate).toLocaleDateString('en-GB').replace(/\//g, ' / ') : '../../....'}
+              </span>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="font-medium">بەروار:</span>
-              <span className="border-b border-gray-400 px-4">{formatDate(data.contractDate)}</span>
+
+            {/* Title in Center */}
+            <div className="text-[18pt] font-black text-black">هەڤبەستا فروتنێ</div>
+
+            {/* Units on the right */}
+            <div className="flex gap-4 text-[9.5pt] font-bold">
+              <label className="flex items-center gap-1.5">
+                <input type="checkbox" checked={data.unitType === 'donum'} readOnly className="w-4 h-4 accent-black" />
+                <span>دونەم</span>
+              </label>
+              <label className="flex items-center gap-1.5">
+                <input type="checkbox" checked={data.unitType === 'nolk'} readOnly className="w-4 h-4 accent-black" />
+                <span>نولک</span>
+              </label>
+              <label className="flex items-center gap-1.5">
+                <input type="checkbox" checked={data.unitType === 'meter' || !data.unitType} readOnly className="w-4 h-4 accent-black" />
+                <span>مەتر</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        {/* Main Content */}
+        <div className="py-2 text-[9.5pt] leading-relaxed" dir={language === 'en' ? 'ltr' : 'rtl'}>
+
+          {/* Parties Section */}
+          <div className="space-y-4 mb-4 px-2">
+            <div className="flex items-center gap-4">
+              <div className="flex-[2] flex items-center gap-2">
+                <span className="font-black text-[11pt] whitespace-nowrap">فروشیار :</span>
+                <span className="flex-1 border-b-2 border-dotted border-gray-400 min-h-[22pt] px-2 text-blue-900 font-black text-[12pt]">
+                  {data.sellerName || '................................................'}
+                </span>
+              </div>
+              <div className="flex-1 flex items-center gap-2 justify-end">
+                <span className="font-bold text-[10pt]">تەلەفون :</span>
+                <span className="w-40 border-b-2 border-dotted border-gray-400 px-2 text-blue-900 font-black text-[11pt] text-center" dir="ltr">
+                  {data.sellerPhone || '..............'}
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-4">
+              <div className="flex-[2] flex items-center gap-2">
+                <span className="font-black text-[11pt] whitespace-nowrap">بکر :</span>
+                <span className="flex-1 border-b-2 border-dotted border-gray-400 min-h-[22pt] px-2 text-blue-900 font-black text-[12pt]">
+                  {data.buyerName || '................................................'}
+                </span>
+              </div>
+              <div className="flex-1 flex items-center gap-2 justify-end">
+                <span className="font-bold text-[10pt]">تەلەفون :</span>
+                <span className="w-40 border-b-2 border-dotted border-gray-400 px-2 text-blue-900 font-black text-[11pt] text-center" dir="ltr">
+                  {data.buyerPhone || '..............'}
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* Parties */}
-          <div className="grid grid-cols-2 gap-6 mb-6">
-            {/* Seller */}
-            <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-              <h3 className="font-bold text-blue-700 mb-3 border-b border-blue-200 pb-2">فروشیار (Seller)</h3>
-              <div className="space-y-2 text-sm">
-                <div className="flex gap-2">
-                  <span className="font-medium w-16">ناڤ:</span>
-                  <span className="flex-1 border-b border-gray-300">{data.sellerName || '___________'}</span>
-                </div>
-                <div className="flex gap-2">
-                  <span className="font-medium w-16">تەلەفون:</span>
-                  <span className="flex-1 border-b border-gray-300" dir="ltr">{data.sellerPhone || '___________'}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Buyer */}
-            <div className="bg-emerald-50 rounded-lg p-4 border border-emerald-200">
-              <h3 className="font-bold text-emerald-700 mb-3 border-b border-emerald-200 pb-2">بکر (Buyer)</h3>
-              <div className="space-y-2 text-sm">
-                <div className="flex gap-2">
-                  <span className="font-medium w-16">ناڤ:</span>
-                  <span className="flex-1 border-b border-gray-300">{data.buyerName || '___________'}</span>
-                </div>
-                <div className="flex gap-2">
-                  <span className="font-medium w-16">تەلەفون:</span>
-                  <span className="flex-1 border-b border-gray-300" dir="ltr">{data.buyerPhone || '___________'}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Agreement Statement */}
-          <p className="text-sm text-gray-700 mb-4 leading-relaxed text-center">
+          <div className="text-[10pt] text-gray-700 mb-4 leading-tight ps-2">
             هەردوو لا لسەر ئەڤێ هەڤبەستێ ل دیڤ ئەڤان مەرجێن ل خارێ رێککەفتن
-          </p>
+          </div>
 
           {/* Property Details Table */}
-          <div className="mb-6 border rounded-lg overflow-hidden">
-            <table className="w-full text-sm">
-              <thead className="bg-amber-100">
-                <tr>
-                  <th className="py-2 px-3 border-l border-amber-200 font-medium text-amber-800">جوری ناڤاهی</th>
-                  <th className="py-2 px-3 border-l border-amber-200 font-medium text-amber-800">ژمارا خانی</th>
-                  <th className="py-2 px-3 border-l border-amber-200 font-medium text-amber-800">ناخ</th>
-                  <th className="py-2 px-3 border-l border-amber-200 font-medium text-amber-800">ژ. پارچی</th>
-                  <th className="py-2 px-3 border-l border-amber-200 font-medium text-amber-800">ژ. کەرتی</th>
-                  <th className="py-2 px-3 border-l border-amber-200 font-medium text-amber-800">ناڤی کەرتی</th>
-                  <th className="py-2 px-3 border-l border-amber-200 font-medium text-amber-800">دونەم</th>
-                  <th className="py-2 px-3 font-medium text-amber-800">مەتر</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-t border-amber-200">
-                  <td className="py-3 px-3 border-l border-gray-200 text-center">{data.propertyType}</td>
-                  <td className="py-3 px-3 border-l border-gray-200 text-center">{data.houseNumber || '-'}</td>
-                  <td className="py-3 px-3 border-l border-gray-200 text-center">{data.registrationNumber || '-'}</td>
-                  <td className="py-3 px-3 border-l border-gray-200 text-center">{data.parcelNumber || '-'}</td>
-                  <td className="py-3 px-3 border-l border-gray-200 text-center">{data.sectorNumber || '-'}</td>
-                  <td className="py-3 px-3 border-l border-gray-200 text-center">{data.sectorName || '-'}</td>
-                  <td className="py-3 px-3 border-l border-gray-200 text-center">{data.areaDonum || '-'}</td>
-                  <td className="py-3 px-3 text-center">{data.areaMeter || '-'}</td>
-                </tr>
-              </tbody>
-            </table>
+          <div className="mb-6">
+            <p className="text-[10pt] font-black mb-3 ps-2">
+              ل دیڤ ئەڤان زانیاریێن ل خوارێ دیارکری :
+            </p>
+            <div className="border-2 border-black overflow-hidden rounded-sm mx-2">
+              <table className="w-full text-[10pt] border-collapse text-center">
+                <thead className="bg-gray-100 border-b-2 border-black">
+                  <tr>
+                    <th className="py-2.5 px-1 border-e-2 border-black font-black">جوری ناڤاهی</th>
+                    <th className="py-2.5 px-1 border-e-2 border-black font-black">ژمارا خانی</th>
+                    <th className="py-2.5 px-1 border-e-2 border-black font-black">زنجیرە</th>
+                    <th className="py-2.5 px-1 border-e-2 border-black font-black">تاخ</th>
+                    <th className="py-2.5 px-1 border-e-2 border-black font-black">ژمارا پارچی</th>
+                    <th className="py-2.5 px-1 border-e-2 border-black font-black">ژمارا کورتێ</th>
+                    <th className="py-2.5 px-1 font-black">ناڤى کورتێ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="border-t border-black text-blue-900 font-black">
+                    <td className="py-3 px-1 border-e-2 border-black">{data.propertyType || '....'}</td>
+                    <td className="py-3 px-1 border-e-2 border-black" dir="ltr">{data.houseNumber || '....'}</td>
+                    <td className="py-3 px-1 border-e-2 border-black" dir="ltr">{data.chainNumber || '....'}</td>
+                    <td className="py-3 px-1 border-e-2 border-black">{data.district || '....'}</td>
+                    <td className="py-3 px-1 border-e-2 border-black" dir="ltr">{data.parcelNumber || '....'}</td>
+                    <td className="py-3 px-1 border-e-2 border-black" dir="ltr">{data.sectorNumber || '....'}</td>
+                    <td className="py-3 px-1">{data.sectorName || '....'}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {/* Payment Summary */}

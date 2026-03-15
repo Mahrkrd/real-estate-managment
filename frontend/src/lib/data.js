@@ -141,6 +141,7 @@ const normalizeProperty = (item) => {
     salesHistory: item.sales_history || [],
     apartment_listings_count: item.apartment_listings_count || (item.apartment_listings ? item.apartment_listings.length : 0),
     activeApartmentCount: item.active_apartment_listings_count ?? (item.apartment_listings_count || (item.apartment_listings ? item.apartment_listings.length : 0)),
+    archivedApartmentCount: item.archived_apartment_listings_count || 0,
     // Apartments are now real listings — normalize each one recursively
     apartmentListings: (item.apartment_listings || []).map(apt => normalizeProperty(apt)),
     // Parent building info for apartments — essential for folder cards
@@ -154,6 +155,8 @@ const normalizeProperty = (item) => {
       area: item.parent_listing.area || 0,
       images: Array.isArray(item.parent_listing.images) ? item.parent_listing.images : [],
       image: (item.parent_listing.images && item.parent_listing.images.length > 0) ? item.parent_listing.images[0] : (item.parent_listing.image || null),
+      archivedApartmentCount: item.parent_listing.archived_apartment_listings_count || 0,
+      activeApartmentCount: item.parent_listing.active_apartment_listings_count || 0,
     } : null,
   }
 
@@ -334,13 +337,18 @@ export const usePropertyStore = create((set, get) => ({
     }
   },
 
-  fetchApartmentsPaginated: async (id, page = 1, perPage = 16, isPhysicalBuilding = false, activeOnly = false) => {
+  fetchApartmentsPaginated: async (id, page = 1, perPage = 16, isPhysicalBuilding = false, activeOnly = false, archivedOnly = false) => {
     try {
       const params = { page, per_page: perPage };
       if (isPhysicalBuilding) params.building_id = id;
       else params.parent_listing_id = id;
-      // activeOnly: only return apartments that are available (not sold/rented)
-      if (activeOnly) params.listing_status = 'available';
+      
+      // Filter by status if requested
+      if (activeOnly) {
+        params.listing_status = 'available';
+      } else if (archivedOnly) {
+        params.listing_status = 'archived,rented';
+      }
 
       // apiClient.get() returns the parsed JSON body directly.
       // Backend returns: { data: [...], total: N, per_page: N, current_page: N, last_page: N }
