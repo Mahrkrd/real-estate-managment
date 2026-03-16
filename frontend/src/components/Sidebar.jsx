@@ -133,7 +133,7 @@ const Sidebar = () => {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-[12px] font-black text-white truncate leading-none mb-1 tracking-tight">
-                  {user?.manager_name || 'Office Manager'}
+                  {user?.manager_name || user?.name || 'Office Manager'}
                 </p>
                 <div className="flex items-center gap-1.5">
                   <span className="relative flex h-1.5 w-1.5">
@@ -141,10 +141,22 @@ const Sidebar = () => {
                     <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
                   </span>
                   <p className="text-[8px] font-black text-white/30 uppercase tracking-[0.15em] truncate">
-                    {user?.role?.split('_').join(' ') || 'Admin'}
+                    {user?.office_name || user?.role?.split('_').join(' ') || 'Admin'}
                   </p>
                 </div>
               </div>
+              <button
+                onClick={async () => {
+                  if (window.confirm('Are you sure you want to logout?')) {
+                    await logout()
+                    router.push('/login')
+                  }
+                }}
+                className="p-1.5 rounded-lg text-white/40 hover:text-red-400 hover:bg-white/10 transition-all flex-shrink-0"
+                title="Logout"
+              >
+                <LogOut size={16} />
+              </button>
             </div>
           </div>
         </div>

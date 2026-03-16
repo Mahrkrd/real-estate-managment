@@ -604,6 +604,29 @@ export default function ListingsPage() {
                 <span>{property.bathrooms}</span>
               </div>
             )}
+            {property.type === 'Building' && (property.activeApartmentCount > 0 || property.archivedApartmentCount > 0) && (
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-1">
+                  <Building className="text-blue-400 w-3 h-3 2xl:w-4 2xl:h-4" />
+                  <span className="font-medium">{property.activeApartmentCount || 0} active</span>
+                </div>
+                {property.archivedApartmentCount > 0 && (
+                  <div className="flex items-center gap-1 text-rose-500">
+                    <span className="font-medium">{property.archivedApartmentCount} sold</span>
+                  </div>
+                )}
+                {property.apartmentListings && property.apartmentListings.length > 0 && (() => {
+                  const saleCount = property.apartmentListings.filter(a => a.status === 'Sale').length
+                  const rentCount = property.apartmentListings.filter(a => a.status === 'Rent').length
+                  return (
+                    <>
+                      {saleCount > 0 && <span className="text-[10px] px-1.5 py-0.5 bg-emerald-50 text-emerald-600 rounded font-bold">{saleCount} Sale</span>}
+                      {rentCount > 0 && <span className="text-[10px] px-1.5 py-0.5 bg-blue-50 text-blue-600 rounded font-bold">{rentCount} Rent</span>}
+                    </>
+                  )
+                })()}
+              </div>
+            )}
           </div>
 
           {/* Area Row - Dedicated for clarity */}

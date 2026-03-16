@@ -99,7 +99,11 @@ export default function ClientContractDetail({ clientId, contractId }) {
                   {/* Center - Logo Section */}
                   <div className="flex-shrink-0 px-4">
                     <div className="w-[30mm] h-[30mm] border border-gray-200 flex flex-col items-center justify-center bg-gray-50/50 rounded-sm shadow-inner overflow-hidden">
-                      <span className="text-[9pt] text-gray-400 font-bold uppercase tracking-[0.4em]">Logo</span>
+                      {contract.companyLogo ? (
+                        <img src={contract.companyLogo} alt="Logo" className="w-full h-full object-contain" crossOrigin="anonymous" />
+                      ) : (
+                        <span className="text-[9pt] text-gray-400 font-bold uppercase tracking-[0.4em]">Logo</span>
+                      )}
                     </div>
                   </div>
 

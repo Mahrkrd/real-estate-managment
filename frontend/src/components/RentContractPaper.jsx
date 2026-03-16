@@ -33,10 +33,16 @@ export default function RentContractPaperComponent({ contract, contractLang, tFo
                         {/* Center - Logo / Identity Section */}
                         <div className="flex-shrink-0 px-2">
                             <div className="w-[26mm] h-[26mm] border border-gray-200 flex flex-col items-center justify-center bg-gray-50/50 rounded-sm shadow-inner relative overflow-hidden">
-                                <div className="absolute inset-0 flex items-center justify-center opacity-5">
-                                    <Building2 className="w-16 h-16" />
-                                </div>
-                                <span className="text-[7pt] text-gray-400 font-bold uppercase tracking-[0.2em] relative z-10">Logo</span>
+                                {contract.companyLogo ? (
+                                    <img src={contract.companyLogo} alt="Logo" className="w-full h-full object-contain" crossOrigin="anonymous" />
+                                ) : (
+                                    <>
+                                        <div className="absolute inset-0 flex items-center justify-center opacity-5">
+                                            <Building2 className="w-16 h-16" />
+                                        </div>
+                                        <span className="text-[7pt] text-gray-400 font-bold uppercase tracking-[0.2em] relative z-10">Logo</span>
+                                    </>
+                                )}
                             </div>
                         </div>
 

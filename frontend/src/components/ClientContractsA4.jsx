@@ -76,7 +76,11 @@ export default function ClientContractsA4({ clientId }) {
                   {/* Center - Logo Section */}
                   <div className="flex-shrink-0 mx-6">
                     <div className="w-[26mm] h-[26mm] border border-gray-200 flex flex-col items-center justify-center bg-gray-50/50 rounded-sm shadow-inner overflow-hidden">
-                      <span className="text-[8pt] text-gray-400 font-bold uppercase tracking-widest">Logo</span>
+                      {ct.companyLogo ? (
+                        <img src={ct.companyLogo} alt="Logo" className="w-full h-full object-contain" crossOrigin="anonymous" />
+                      ) : (
+                        <span className="text-[8pt] text-gray-400 font-bold uppercase tracking-widest">Logo</span>
+                      )}
                     </div>
                   </div>
 
