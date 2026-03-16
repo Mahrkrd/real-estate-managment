@@ -29,6 +29,7 @@ import {
   ShoppingBag,
   Calendar,
   Home,
+  CheckCircle,
 } from 'lucide-react'
 
 export default function ListingsPage() {
@@ -56,7 +57,7 @@ export default function ListingsPage() {
   const [editImageError, setEditImageError] = useState('')
   const editFileInputRef = useRef(null)
   const [currentPage, setCurrentPage] = useState(1)
-  const [itemsPerPage, setItemsPerPage] = useState(24)
+  const [itemsPerPage, setItemsPerPage] = useState(12)
   const [totalItems, setTotalItems] = useState(0)
   const [showApartmentsModal, setShowApartmentsModal] = useState(false)
   const [selectedBuilding, setSelectedBuilding] = useState(null)
@@ -524,6 +525,9 @@ export default function ListingsPage() {
                   {property.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
                 </span>
               )}
+              <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-900/70 backdrop-blur-sm text-white flex items-center gap-1">
+                <CheckCircle size={10} /> Active
+              </span>
               {/* RENTED / SOLD status overlay */}
               {property.listingStatus === 'rented' && (
                 <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-blue-700 text-white flex items-center gap-1 shadow">
@@ -1027,7 +1031,7 @@ export default function ListingsPage() {
 
         {/* Pagination */}
         {totalItems > 0 && (
-          <div className="mt-8">
+          <div className="sticky bottom-0 bg-white/90 backdrop-blur-sm border-t border-gray-100 mt-6 -mx-4 px-4 sm:-mx-6 sm:px-6">
             <Pagination
               currentPage={currentPage}
               totalItems={totalItems}

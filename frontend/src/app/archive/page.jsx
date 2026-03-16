@@ -35,6 +35,7 @@ import {
   Layers,
   Heart,
   Eye,
+  Archive,
   Users
 } from 'lucide-react'
 
@@ -90,7 +91,7 @@ export default function SalesArchivePage() {
       per_page: itemsPerPage,
       search: searchTerm,
       listing_status: typeFilter === 'all' ? 'archived,rented' : (typeFilter === 'sold' ? 'archived' : 'rented'),
-      sort_by: 'updated_at',
+      sort_by: 'created_at',
       sort_order: 'desc'
     })
   }
@@ -106,7 +107,12 @@ export default function SalesArchivePage() {
     const archived = (archivedPropertiesFromStore || []).map(p => ({
       propertyId: p.id,
       propertyData: p,
-      ownerHistory: (p.salesHistory || []),
+      ownerHistory: (p.salesHistory || []).map(sale => ({
+        ownerName: sale.owner_name || sale.ownerName,
+        ownerPhone: sale.owner_phone || sale.ownerPhone,
+        soldPrice: sale.sold_price || sale.soldPrice,
+        soldDate: sale.sold_date || sale.soldDate
+      })),
       restored: false
     }))
     setFilteredProperties(archived)
@@ -242,7 +248,7 @@ export default function SalesArchivePage() {
         per_page: itemsPerPage,
         search: searchTerm,
         listing_status: typeFilter === 'all' ? 'archived,rented' : (typeFilter === 'sold' ? 'archived' : 'rented'),
-        sort_by: 'updated_at',
+        sort_by: 'created_at',
         sort_order: 'desc'
       })
       const archived = (data || []).map(p => ({
@@ -499,7 +505,7 @@ export default function SalesArchivePage() {
     const hasMutipleSales = ownerHistory.length > 1
 
     return (
-      <div className={`bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 group flex flex-col h-full ${isRent ? 'border-2 border-blue-300' : ''}`}>
+      <div className={`rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 group flex flex-col h-full border-2 ${isRent ? 'bg-blue-50/30 border-blue-300/60' : 'bg-rose-50/30 border-rose-300/60'}`}>
         {/* Image Section */}
         <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
           <img
@@ -533,19 +539,14 @@ export default function SalesArchivePage() {
           )}
 
           {/* Status Badge */}
-          <div className="absolute top-3 left-3 flex flex-col gap-2">
+          <div className="absolute top-3 left-3">
             {isRent ? (
-              <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-blue-700 text-white flex items-center gap-1 shadow">
-                🏠 RENTED
+              <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-blue-600 text-white shadow-md">
+                RENTED
               </span>
             ) : (
-              <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-red-600 text-white flex items-center gap-1 shadow">
-                🏷️ SOLD
-              </span>
-            )}
-            {hasMutipleSales && (
-              <span className="px-2.5 py-1 text-[10px] font-bold rounded-full bg-orange-600 text-white flex items-center gap-1 shadow">
-                <Clock size={10} /> {ownerHistory.length} SALES
+              <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-rose-600 text-white shadow-md">
+                SOLD
               </span>
             )}
           </div>
@@ -556,8 +557,8 @@ export default function SalesArchivePage() {
               if (user?.role !== 'super_admin') toggleFavorite(propData.id, user?.id)
             }}
             className={`absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-full transition-all ${favorited
-              ? 'bg-red-500 text-white'
-              : 'bg-white/90 text-gray-600 hover:bg-white hover:text-red-500'
+              ? 'bg-amber-500 text-white'
+              : 'bg-white/90 text-gray-600 hover:bg-white hover:text-amber-500'
               }`}
           >
             <Heart size={16} className={favorited ? 'fill-current' : ''} />
@@ -573,7 +574,7 @@ export default function SalesArchivePage() {
         </div>
 
         {/* Content Section */}
-        <div className="p-2 flex flex-col flex-1 bg-white">
+        <div className={`p-2 flex flex-col flex-1 ${isRent ? 'bg-blue-50/20' : 'bg-rose-50/20'}`}>
           {/* Price & Type */}
           <div className="flex items-baseline justify-between mb-0.5 flex-wrap gap-1">
             <div className="flex items-baseline gap-1">
@@ -635,17 +636,44 @@ export default function SalesArchivePage() {
             )}
           </div>
 
-          {/* Latest Owner Info */}
+          {/* Sale History */}
           {latestSale && (
-            <div className="mb-2 bg-gray-50 p-1.5 rounded-lg border border-gray-100">
-              <div className="flex items-center justify-between mb-0.5">
-                <div className="flex items-center gap-1">
-                  <div className="w-1.5 h-1.5 rounded-full bg-primary/60"></div>
-                  <p className="text-[11px] 2xl:text-[13px] font-bold text-gray-900 truncate">{latestSale.ownerName}</p>
-                </div>
-                <span className="text-[8px] text-gray-400">{formatDate(latestSale.soldDate)}</span>
+            <div
+              onClick={() => setExpandedProperty(propData.id)}
+              className={`mb-2 rounded-lg border overflow-hidden cursor-pointer transition-shadow hover:shadow-md ${isRent ? 'border-blue-200' : 'border-rose-200'}`}
+            >
+              {/* Header */}
+              <div className={`px-2 py-1 flex items-center justify-between ${isRent ? 'bg-blue-600' : 'bg-rose-600'}`}>
+                <span className="text-[9px] font-bold text-white uppercase tracking-wider flex items-center gap-1">
+                  <FileText size={9} /> {isRent ? 'Rental Record' : 'Sale Record'}
+                </span>
+                <span className="text-[9px] text-white/80 font-medium flex items-center gap-1">
+                  {formatDate(latestSale.soldDate)}
+                  {ownerHistory.length > 1 && (
+                    <span className="bg-white/20 px-1 py-0.5 rounded text-[8px]">{ownerHistory.length}</span>
+                  )}
+                </span>
               </div>
-              <p className="text-[10px] 2xl:text-[12px] text-primary font-semibold ps-2">{latestSale.ownerPhone}</p>
+              {/* Body */}
+              <div className={`p-2 space-y-1.5 ${isRent ? 'bg-blue-50/50' : 'bg-rose-50/50'}`}>
+                <div className="flex items-center justify-between">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] text-gray-500 font-medium">{isRent ? 'Tenant' : 'Buyer'}</p>
+                    <p className="text-[12px] 2xl:text-[13px] font-bold text-gray-900 truncate">{latestSale.ownerName}</p>
+                  </div>
+                  <div className="text-right flex-shrink-0 ml-2">
+                    <p className="text-[10px] text-gray-500 font-medium">Price</p>
+                    <p className={`text-[12px] 2xl:text-[13px] font-bold ${isRent ? 'text-blue-700' : 'text-rose-700'}`}>${parseFloat(latestSale.soldPrice || 0).toLocaleString()}</p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1 text-[11px] text-gray-600">
+                    <Phone size={10} className="text-gray-400" />
+                    <span className="font-medium">{latestSale.ownerPhone}</span>
+                  </div>
+                  <span className={`text-[9px] font-semibold ${isRent ? 'text-blue-500' : 'text-rose-500'}`}>View Details →</span>
+                </div>
+              </div>
             </div>
           )}
 
@@ -748,8 +776,8 @@ export default function SalesArchivePage() {
                 if (user?.role !== 'super_admin') toggleFavorite(group.id, user?.id)
               }}
               className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${favorited
-                ? 'bg-red-500 text-white'
-                : 'bg-white/90 text-gray-600 hover:bg-white hover:text-red-500'
+                ? 'bg-amber-500 text-white'
+                : 'bg-white/90 text-gray-600 hover:bg-white hover:text-amber-500'
                 }`}
             >
               <Heart size={16} className={favorited ? 'fill-current' : ''} />
@@ -910,11 +938,7 @@ export default function SalesArchivePage() {
               </span>
             )
           )}
-          {hasMutipleSales && (
-            <span className="absolute top-1 right-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-600 text-white">
-              {ownerHistory.length}x
-            </span>
-          )}
+
         </div>
 
         {/* Content */}
@@ -1068,9 +1092,9 @@ export default function SalesArchivePage() {
             </p>
           </div>
         ) : (
-          <div className="space-y-12">
+          <div className="space-y-6">
             <div className={viewMode === 'grid'
-              ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8"
+              ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-6 sm:gap-8"
               : "space-y-4"}>
               {(() => {
                 const paginatedItems = groupedData
@@ -1089,7 +1113,7 @@ export default function SalesArchivePage() {
               })()}
             </div>
             {totalArchived > 0 && (
-              <div className="mt-12 flex justify-center">
+              <div className="sticky bottom-0 bg-white/90 backdrop-blur-sm border-t border-gray-100 mt-6 -mx-4 px-4 sm:-mx-6 sm:px-6">
                 <Pagination
                   currentPage={currentPage}
                   totalItems={totalArchived}
@@ -1104,75 +1128,77 @@ export default function SalesArchivePage() {
 
       {/* Sale History Modal */}
       {expandedProperty && (() => {
-        const archived = archivedProperties.find(a => a.propertyId === expandedProperty)
+        const archived = filteredProperties.find(a => a.propertyId === expandedProperty)
         if (!archived) return null
         const propData = archived.propertyData
         const ownerHistory = archived.ownerHistory || []
+        const isRent = propData.listingStatus === 'rented'
 
         return (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-4">
-            <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl max-h-[85vh] flex flex-col">
-              <div className="flex items-center justify-between mb-4 flex-shrink-0">
-                <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-primary" />
-                  {t('archive.saleHistory')}
-                </h2>
-                <button onClick={() => setExpandedProperty(null)} className="p-1 hover:bg-gray-100 rounded-lg transition-colors">
-                  <X size={20} className="text-gray-500" />
-                </button>
-              </div>
-
-              <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 mb-4 flex-shrink-0">
-                <h3 className="font-bold text-gray-900 line-clamp-1">{propData.title}</h3>
-                <p className="text-sm text-gray-500 flex items-center gap-1 mt-1">
-                  <MapPin size={12} /> {propData.city}
-                  {/* Managed By Info (Super Admin ONLY) */}
-                  {user?.role === 'super_admin' && (
-                    <div className="flex items-center gap-1.5 mt-1">
-                      <Users size={11} className="text-blue-500" />
-                      <span className="text-[10px] font-black text-blue-700 uppercase tracking-tight truncate">
-                        {propData.added_by_name || 'SYSTEM'}
-                      </span>
-                    </div>
-                  )}
-                </p>
-                {ownerHistory.length > 1 && (
-                  <div className="mt-2 pt-2 border-t border-gray-200 flex items-center justify-between">
-                    <span className="text-xs font-semibold text-gray-600">Total Sales</span>
-                    <span className="px-2 py-0.5 bg-emerald-600 text-white text-xs font-bold rounded-full">
-                      {ownerHistory.length}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              <div className="overflow-y-auto space-y-3 pr-2 flex-1 pb-2">
-                {ownerHistory.slice().reverse().map((owner, idx) => (
-                  <div key={idx} className="p-4 bg-white rounded-xl border border-gray-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative overflow-hidden group">
-                    {idx === 0 && (
-                      <div className="absolute top-0 left-0 w-1.5 h-full bg-emerald-500" />
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[99999] p-4" onClick={() => setExpandedProperty(null)}>
+            <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl max-h-[85vh] flex flex-col animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
+              {/* Modal Header */}
+              <div className={`px-5 py-4 flex items-center justify-between rounded-t-2xl ${isRent ? 'bg-blue-600' : 'bg-rose-600'}`}>
+                <div className="min-w-0">
+                  <h2 className="text-base font-bold text-white truncate">{propData.title}</h2>
+                  <p className="text-[11px] text-white/70 flex items-center gap-1 mt-0.5">
+                    <MapPin size={11} /> {propData.city}
+                    {user?.role === 'super_admin' && propData.added_by_name && (
+                      <span className="ml-2 bg-white/15 px-1.5 py-0.5 rounded text-[9px] font-bold">{propData.added_by_name}</span>
                     )}
-                    <div className={idx === 0 ? "pl-2" : ""}>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-1 block">
-                        {idx === 0 ? t('archive.currentOwner') : t('archive.previousOwner')}
-                      </span>
-                      <span className="font-bold text-gray-900 block text-base">{owner.ownerName}</span>
-                      <span className="text-sm text-gray-600 flex items-center gap-1.5 mt-1 font-medium">
-                        <Phone size={12} className="text-primary" /> {owner.ownerPhone}
-                      </span>
-                    </div>
-                    <div className="text-left sm:text-right mt-2 sm:mt-0 bg-gray-50/50 p-2 sm:p-0 rounded-lg sm:bg-transparent">
-                      <p className="text-emerald-700 font-extrabold text-lg">${parseFloat(owner.soldPrice).toLocaleString()}</p>
-                      <p className="text-xs text-gray-500 font-medium flex items-center sm:justify-end gap-1.5 mt-1">
-                        <Calendar size={12} /> {formatDate(owner.soldDate)}
-                      </p>
-                    </div>
-                  </div>
-                ))}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <span className="bg-white/20 text-white text-xs font-bold px-2.5 py-1 rounded-full">
+                    {ownerHistory.length} {ownerHistory.length === 1 ? 'Record' : 'Records'}
+                  </span>
+                  <button onClick={() => setExpandedProperty(null)} className="p-1.5 hover:bg-white/20 rounded-lg transition-colors">
+                    <X size={18} className="text-white" />
+                  </button>
+                </div>
               </div>
 
-              <div className="pt-4 border-t border-gray-100 mt-2 flex-shrink-0">
-                <button onClick={() => setExpandedProperty(null)} className="w-full py-2.5 bg-gray-100 text-gray-700 font-bold rounded-xl hover:bg-gray-200 transition-colors">
+              {/* Records List */}
+              <div className="overflow-y-auto flex-1 p-4 space-y-3">
+                {ownerHistory.slice().reverse().map((owner, idx) => {
+                  const isCurrent = idx === 0
+                  return (
+                    <div key={idx} className={`rounded-xl border overflow-hidden transition-all ${isCurrent ? (isRent ? 'border-blue-200 shadow-sm' : 'border-rose-200 shadow-sm') : 'border-gray-200'}`}>
+                      {/* Record Header */}
+                      <div className={`px-3 py-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider ${isCurrent ? (isRent ? 'bg-blue-50 text-blue-700' : 'bg-rose-50 text-rose-700') : 'bg-gray-50 text-gray-500'}`}>
+                        <span className="flex items-center gap-1.5">
+                          {isCurrent && <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${isRent ? 'bg-blue-500' : 'bg-rose-500'}`} />}
+                          {isCurrent ? (isRent ? 'Current Tenant' : 'Current Owner') : `Previous ${isRent ? 'Tenant' : 'Owner'} #${ownerHistory.length - idx}`}
+                        </span>
+                        <span className="flex items-center gap-1 text-gray-400 font-medium normal-case">
+                          <Calendar size={10} /> {formatDate(owner.soldDate)}
+                        </span>
+                      </div>
+                      {/* Record Body */}
+                      <div className="px-3 py-2.5 bg-white">
+                        <div className="flex items-center justify-between">
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-bold text-gray-900 truncate">{owner.ownerName}</p>
+                            <p className="text-[12px] text-gray-500 flex items-center gap-1 mt-0.5">
+                              <Phone size={11} className="text-gray-400" /> {owner.ownerPhone}
+                            </p>
+                          </div>
+                          <div className="text-right flex-shrink-0 ml-3">
+                            <p className="text-[10px] text-gray-400 font-medium">{isRent ? 'Rent Price' : 'Sale Price'}</p>
+                            <p className={`text-base font-extrabold ${isCurrent ? (isRent ? 'text-blue-700' : 'text-rose-700') : 'text-gray-700'}`}>
+                              ${parseFloat(owner.soldPrice).toLocaleString()}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+
+              {/* Modal Footer */}
+              <div className="p-4 border-t border-gray-100 flex-shrink-0">
+                <button onClick={() => setExpandedProperty(null)} className="w-full py-2.5 bg-gray-100 text-gray-700 font-bold rounded-xl hover:bg-gray-200 transition-colors text-sm">
                   {t('archive.closeHistory')}
                 </button>
               </div>

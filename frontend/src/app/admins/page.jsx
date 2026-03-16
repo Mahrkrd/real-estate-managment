@@ -297,12 +297,14 @@ export default function AdminsPage() {
 
             {/* Pagination */}
             {filteredAdmins.length > 0 && (
-              <Pagination
-                currentPage={currentPage}
-                totalItems={filteredAdmins.length}
-                itemsPerPage={itemsPerPage}
-                onPageChange={setCurrentPage}
-              />
+              <div className="sticky bottom-0 bg-white/90 backdrop-blur-sm border-t border-gray-100 mt-6 -mx-4 px-4 sm:-mx-6 sm:px-6">
+                <Pagination
+                  currentPage={currentPage}
+                  totalItems={filteredAdmins.length}
+                  itemsPerPage={itemsPerPage}
+                  onPageChange={setCurrentPage}
+                />
+              </div>
             )}
           </>
         )}

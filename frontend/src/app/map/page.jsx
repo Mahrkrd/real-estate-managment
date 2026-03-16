@@ -171,7 +171,7 @@ function MapEventHandler({ isAddMode, onMapClick, mapRef }) {
 // City Badge Marker Component
 // Apartment Pagination Grid Component
 function ApartmentPaginationGrid({ buildingId, buildingTitle, initialCount, onSelectApartment, userRole, userId }) {
-  const { fetchApartmentsPaginated } = usePropertyStore()
+  const { fetchApartmentsPaginated, refreshListings } = usePropertyStore()
   const [apartments, setApartments] = useState([])
   const [loading, setLoading] = useState(true)
   const [currentPage, setCurrentPage] = useState(1)
@@ -196,7 +196,7 @@ function ApartmentPaginationGrid({ buildingId, buildingTitle, initialCount, onSe
     }
     loadData()
     return () => { isMounted = false }
-  }, [buildingId, currentPage, perPage, fetchApartmentsPaginated])
+  }, [buildingId, currentPage, perPage, fetchApartmentsPaginated, refreshListings])
 
   const handlePageChange = (newPage) => {
     setCurrentPage(newPage)
@@ -480,7 +480,7 @@ export default function MapPage() {
   const router = useRouter()
   const { user, can } = useAuthStore()
   const { t } = useLanguageStore()
-  const { fetchProperties, properties: storeProperties, getProperties, addProperty, setSelectedProperty, selectedProperty, toggleFavorite, isFavorite, archiveProperty, getArchiveHistory, getCityLandStats, getLandsByCity, addApartment, removeApartment, updateProperty } = usePropertyStore()
+  const { fetchProperties, properties: storeProperties, getProperties, addProperty, setSelectedProperty, selectedProperty, toggleFavorite, isFavorite, archiveProperty, getArchiveHistory, getCityLandStats, getLandsByCity, addApartment, removeApartment, updateProperty, triggerListingsRefresh, refreshListings } = usePropertyStore()
   const { getAdminById } = useAdminStore()
   const { buildings, fetchBuildings, addBuilding, addListingToBuilding } = useBuildingStore()
   const [properties, setProperties] = useState([])
@@ -987,6 +987,7 @@ export default function MapPage() {
       setApartmentImages([])
       await fetchProperties()
       await fetchBuildings()
+      triggerListingsRefresh() // Trigger apartment grid refresh
     } catch (error) {
       alert('Failed to add apartment: ' + error.message)
     }
@@ -1006,6 +1007,7 @@ export default function MapPage() {
       await removeApartment(buildingId, aptId)
       setProperties(getProperties(user))
       setSelectedApartment(null)
+      triggerListingsRefresh() // Trigger apartment grid refresh
     } catch (error) {
       alert('Failed to remove apartment: ' + error.message)
     }

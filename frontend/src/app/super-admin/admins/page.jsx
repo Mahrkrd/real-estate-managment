@@ -511,7 +511,7 @@ export default function SuperAdminAdminsPage() {
           </div>
 
           {/* Pagination */}
-          <div className="flex justify-center mt-12 pb-8">
+          <div className="sticky bottom-0 bg-white/90 backdrop-blur-sm border-t border-gray-100 mt-6 -mx-4 px-4 sm:-mx-6 sm:px-6">
             <Pagination
               currentPage={currentPage}
               totalItems={admins.length}

@@ -57,8 +57,10 @@ export default function FavoritesPage() {
         const userProperties = getProperties(user)
         setProperties(userProperties)
 
-        // Filter only favorite properties
-        const favorites = userProperties.filter(prop => isFavorite(prop.id, user.id))
+        // Filter only favorite properties and sort newest first
+        const favorites = userProperties
+          .filter(prop => isFavorite(prop.id, user.id))
+          .sort((a, b) => new Date(b.createdAt || b.created_at || 0) - new Date(a.createdAt || a.created_at || 0))
         setFavoriteProperties(favorites)
         setFilteredProperties(favorites)
       })
@@ -581,12 +583,14 @@ export default function FavoritesPage() {
 
             {/* Pagination */}
             {filteredProperties.length > 0 && (
-              <Pagination
-                currentPage={currentPage}
-                totalItems={filteredProperties.length}
-                itemsPerPage={itemsPerPage}
-                onPageChange={setCurrentPage}
-              />
+              <div className="sticky bottom-0 bg-white/90 backdrop-blur-sm border-t border-gray-100 mt-6 -mx-4 px-4 sm:-mx-6 sm:px-6">
+                <Pagination
+                  currentPage={currentPage}
+                  totalItems={filteredProperties.length}
+                  itemsPerPage={itemsPerPage}
+                  onPageChange={setCurrentPage}
+                />
+              </div>
             )}
           </div>
         )}

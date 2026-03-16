@@ -5,106 +5,87 @@ export default function Pagination({ currentPage, totalItems, itemsPerPage, onPa
   const totalPages = Math.ceil(totalItems / itemsPerPage)
   const { t } = useLanguageStore()
 
-  if (totalItems === 0) return null
+  if (totalItems === 0 || totalPages <= 1) return null
 
-  const maxVisible = 7
-  let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2))
-  let endPage = Math.min(totalPages, startPage + maxVisible - 1)
-
-  if (endPage - startPage < maxVisible - 1) {
-    startPage = Math.max(1, endPage - maxVisible + 1)
+  // Build page numbers with ellipsis
+  const getPageNumbers = () => {
+    const pages = []
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i)
+    } else {
+      pages.push(1)
+      if (currentPage > 3) pages.push('...')
+      const start = Math.max(2, currentPage - 1)
+      const end = Math.min(totalPages - 1, currentPage + 1)
+      for (let i = start; i <= end; i++) pages.push(i)
+      if (currentPage < totalPages - 2) pages.push('...')
+      pages.push(totalPages)
+    }
+    return pages
   }
 
-  const pages = []
-  for (let i = startPage; i <= endPage; i++) {
-    pages.push(i)
-  }
-
-  const btn = (child, onClick, disabled = false, active = false, key) => (
-    <button
-      key={key}
-      onClick={onClick}
-      disabled={disabled}
-      className={`
-        min-w-[36px] h-9 px-3 flex items-center justify-center rounded-full text-sm font-medium
-        transition-all duration-150 select-none
-        ${active
-          ? 'bg-primary text-white shadow-md shadow-primary/30 scale-105'
-          : disabled
-            ? 'text-gray-300 cursor-not-allowed'
-            : 'text-gray-600 hover:bg-gray-100 hover:text-primary cursor-pointer'
-        }
-      `}
-    >
-      {child}
-    </button>
-  )
+  const pageNumbers = getPageNumbers()
+  const from = Math.min((currentPage - 1) * itemsPerPage + 1, totalItems)
+  const to = Math.min(currentPage * itemsPerPage, totalItems)
 
   return (
-    <div className="flex flex-col items-center gap-1 py-4 w-full select-none">
-      {/* Results label - ALWAYS show if there are items */}
-      <p className="text-xs text-gray-400 mb-1">
+    <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-2 py-3 select-none">
+      {/* Results count */}
+      <p className="text-xs text-gray-400 order-2 sm:order-1">
         {t('actions.showing')}{' '}
-        <span className="font-semibold text-gray-600">
-          {Math.min((currentPage - 1) * itemsPerPage + 1, totalItems)}–{Math.min(currentPage * itemsPerPage, totalItems)}
-        </span>{' '}
-        {t('pagination.of')} {totalItems}
+        <span className="font-semibold text-gray-600">{from}–{to}</span>{' '}
+        {t('pagination.of')} <span className="font-semibold text-gray-600">{totalItems}</span>
       </p>
 
-      {/* Page buttons row - ONLY show if multiple pages */}
-      {totalPages > 1 && (
-        <div className="flex items-center gap-0.5 flex-wrap justify-center">
+      {/* Navigation */}
+      <div className="flex items-center gap-1 order-1 sm:order-2">
+        {/* Previous */}
+        <button
+          onClick={() => onPageChange(currentPage - 1)}
+          disabled={currentPage === 1}
+          className={`h-8 w-8 flex items-center justify-center rounded-lg transition-all duration-150 ${
+            currentPage === 1
+              ? 'text-gray-300 cursor-not-allowed'
+              : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800 cursor-pointer'
+          }`}
+        >
+          <ChevronLeft size={16} />
+        </button>
 
-          {/* Previous */}
-          {btn(
-            <ChevronLeft size={16} />,
-            () => onPageChange(currentPage - 1),
-            currentPage === 1,
-            false,
-            'prev'
-          )}
+        {/* Page numbers */}
+        {pageNumbers.map((page, idx) =>
+          page === '...' ? (
+            <span key={`dots-${idx}`} className="h-8 w-8 flex items-center justify-center text-gray-400 text-xs">
+              •••
+            </span>
+          ) : (
+            <button
+              key={page}
+              onClick={() => onPageChange(page)}
+              className={`h-8 min-w-[2rem] px-2 flex items-center justify-center rounded-lg text-xs font-bold transition-all duration-150 ${
+                page === currentPage
+                  ? 'bg-primary text-white shadow-sm'
+                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 cursor-pointer'
+              }`}
+            >
+              {page}
+            </button>
+          )
+        )}
 
-          {/* First page + ellipsis */}
-          {startPage > 1 && (
-            <>
-              {btn('1', () => onPageChange(1), false, false, 'first')}
-              {startPage > 2 && (
-                <span key="dots-start" className="w-8 text-center text-gray-400 text-sm">…</span>
-              )}
-            </>
-          )}
-
-          {/* Middle pages */}
-          {pages.map(page =>
-            btn(
-              String(page),
-              () => onPageChange(page),
-              false,
-              page === currentPage,
-              page
-            )
-          )}
-
-          {/* Last page + ellipsis */}
-          {endPage < totalPages && (
-            <>
-              {endPage < totalPages - 1 && (
-                <span key="dots-end" className="w-8 text-center text-gray-400 text-sm">…</span>
-              )}
-              {btn(String(totalPages), () => onPageChange(totalPages), false, false, 'last')}
-            </>
-          )}
-
-          {/* Next */}
-          {btn(
-            <ChevronRight size={16} />,
-            () => onPageChange(currentPage + 1),
-            currentPage === totalPages,
-            false,
-            'next'
-          )}
-        </div>
-      )}
+        {/* Next */}
+        <button
+          onClick={() => onPageChange(currentPage + 1)}
+          disabled={currentPage === totalPages}
+          className={`h-8 w-8 flex items-center justify-center rounded-lg transition-all duration-150 ${
+            currentPage === totalPages
+              ? 'text-gray-300 cursor-not-allowed'
+              : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800 cursor-pointer'
+          }`}
+        >
+          <ChevronRight size={16} />
+        </button>
+      </div>
     </div>
   )
 }

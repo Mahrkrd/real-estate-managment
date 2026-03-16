@@ -33,7 +33,7 @@ export default function Page() {
   const [contractLang, setContractLang] = useState(language)
   const contractPreviewRef = useRef(null)
   const [currentPage, setCurrentPage] = useState(1)
-  const [itemsPerPage] = useState(15)
+  const [itemsPerPage] = useState(12)
   const [viewMode, setViewMode] = useState('cards') // 'table' or 'cards'
   const [highlightedContractId, setHighlightedContractId] = useState(null)
   const highlightedCardRef = useRef(null)
@@ -480,7 +480,7 @@ export default function Page() {
                         </tbody>
                     </table>
                 </div>
-                <div className="px-4 py-3 bg-gray-50 border-t border-gray-200">
+                <div className="px-4 py-1 bg-gray-50 border-t border-gray-200">
                     <Pagination currentPage={currentPage} totalItems={clientContracts.length} itemsPerPage={itemsPerPage} onPageChange={setCurrentPage} />
                 </div>
             </div>
@@ -571,7 +571,7 @@ export default function Page() {
                     )
                 })}
                 </div>
-                <div className="mt-8 flex justify-center">
+                <div className="sticky bottom-0 bg-white/90 backdrop-blur-sm border-t border-gray-100 mt-6 -mx-4 px-4 sm:-mx-6 sm:px-6">
                     <Pagination currentPage={currentPage} totalItems={clientContracts.length} itemsPerPage={itemsPerPage} onPageChange={setCurrentPage} />
                 </div>
             </div>
@@ -1219,7 +1219,7 @@ export default function Page() {
 
             {/* Pagination Controls */}
             {filtered.length > 0 && (
-              <div className="mt-6">
+              <div className="sticky bottom-0 bg-white/90 backdrop-blur-sm border-t border-gray-100 mt-6 -mx-4 px-4 sm:-mx-6 sm:px-6">
                 <Pagination
                   currentPage={currentPage}
                   totalItems={filtered.length}
