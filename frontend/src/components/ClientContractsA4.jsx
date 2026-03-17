@@ -1,7 +1,8 @@
 "use client"
 import React, { useEffect } from 'react'
 import { Building2 } from 'lucide-react'
-import { useContractStore, useClientStore } from '../lib/data'
+import { useContractStore, useClientStore, useLanguageStore } from '../lib/data'
+import { useAuthStore } from '../lib/auth'
 import { useSearchParams } from 'next/navigation'
 import FinancialReceiptA5 from './FinancialReceiptA5'
 
@@ -9,6 +10,22 @@ export default function ClientContractsA4({ clientId }) {
   const client = useClientStore(s => s.getClientByPhone(clientId))
   const contracts = useContractStore(s => s.contracts.filter(c => String(c.clientId) === String(clientId)))
   const searchParams = useSearchParams()
+  const { language, tForLang } = useLanguageStore()
+  const { user } = useAuthStore()
+
+  const getBrandedData = (data) => {
+    if (!data || !user) return data;
+    return {
+      ...data,
+      companyName: data.companyName || user.office_name,
+      companyLogo: data.companyLogo || data.office_logo || user.office_logo,
+      companyPhone1: data.companyPhone1 || user.phone_1,
+      companyPhone2: data.companyPhone2 || user.phone_2,
+      companyManager: data.companyManager || user.manager_name,
+      companyAddress: data.companyAddress || user.address,
+      companySubtitle: data.companySubtitle || tForLang(language, 'rentContract.subtitle') || tForLang(language, 'contracts.subtitle')
+    };
+  }
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -47,7 +64,7 @@ export default function ClientContractsA4({ clientId }) {
         {contracts.map((ct) => {
           if (ct.type === 'financial_receipt') {
             return (
-              <div key={ct.id} className="contract-preview bg-white mx-auto shadow-lg overflow-hidden relative mb-6 rounded-lg text-black bg-white" style={{ width: '210mm', minHeight: '148mm', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div key={ct.id} className="contract-preview bg-white mx-auto shadow-lg overflow-hidden relative mb-6 rounded-lg text-black" style={{ width: '210mm', minHeight: '148mm', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <FinancialReceiptA5 contract={ct} />
               </div>
             )
@@ -55,45 +72,46 @@ export default function ClientContractsA4({ clientId }) {
           return (
             <div key={ct.id} className="contract-preview bg-white mx-auto shadow-lg overflow-hidden relative mb-6 p-6" style={{ width: '210mm', height: '297mm' }}>
               {/* Header - Premium 3-Column Letterhead Design */}
-              <div className="bg-white text-black border-b-2 border-black -mx-6 -mt-6 mb-4 px-6 pt-4 pb-2" dir={detectTextDirection(ct.companyName)}>
+              <div className="bg-white text-black border-b-2 border-black -mx-6 -mt-6 mb-4 px-6 pt-4 pb-2" dir={language === 'en' ? 'ltr' : 'rtl'}>
                 <div className="flex items-center justify-between gap-4">
-                  {/* Right Side - Contact Info (Now Right in RTL) */}
+                  {/* Right Side - Office Info (RTL) */}
                   <div className="flex-1 text-right space-y-0.5">
-                    <div className="text-[12pt] font-black tracking-widest font-mono text-gray-900 leading-tight">
-                      {ct.companyPhone1 || '075# ### ####'}
+                    <div className="pt-2"></div>
+                    <div className="text-[20pt] font-black text-blue-900 leading-none py-1">
+                      مكتب {getBrandedData(ct).companyName || 'ابو یوسف'}
                     </div>
-                    <div className="text-[12pt] font-black tracking-widest font-mono text-gray-900 leading-tight">
-                      {ct.companyPhone2 || '075# ### ####'}
+                    <div className="text-[10pt] font-bold text-gray-700 leading-tight">
+                      {getBrandedData(ct).companySubtitle || 'بو کرین و فروتنا ئەرد و خانیا و شقە'}
                     </div>
-                    <div className="text-[10.5pt] font-bold text-gray-700 pt-1">
-                      {ct.companyAddress || 'دەهوك - قەسارا'}
-                    </div>
-                    <div className="text-[10.5pt] font-black text-blue-900/80 uppercase">
-                      ژ. {ct.contractNumber || ct.id}
+                    <div className="text-[10pt] font-bold text-gray-800 pt-0.5">
+                      ڕێڤەبەریا : <span className="text-blue-900 font-bold">{getBrandedData(ct).companyManager || 'ناڤێ رێڤەبەری'}</span>
                     </div>
                   </div>
 
                   {/* Center - Logo Section */}
-                  <div className="flex-shrink-0 mx-6">
-                    <div className="w-[26mm] h-[26mm] border border-gray-200 flex flex-col items-center justify-center bg-gray-50/50 rounded-sm shadow-inner overflow-hidden">
-                      {ct.companyLogo ? (
-                        <img src={ct.companyLogo} alt="Logo" className="w-full h-full object-contain" crossOrigin="anonymous" />
+                  <div className="flex-shrink-0 px-4">
+                    <div className="w-[28mm] h-[28mm] border-2 border-gray-300 flex flex-col items-center justify-center bg-white rounded-lg shadow-sm overflow-hidden">
+                      {getBrandedData(ct).companyLogo ? (
+                        <img src={getBrandedData(ct).companyLogo} alt="Logo" className="w-full h-full object-contain" crossOrigin="anonymous" />
                       ) : (
-                        <span className="text-[8pt] text-gray-400 font-bold uppercase tracking-widest">Logo</span>
+                        <Building2 className="w-12 h-12 text-gray-300" />
                       )}
                     </div>
                   </div>
 
-                  {/* Left Side - Branding (Now Left in RTL) */}
-                  <div className="flex-1 text-left space-y-0.5">
-                    <div className="text-[18pt] font-black text-blue-900 leading-none py-1">
-                      {ct.companyName || 'ناڤئ مەکتەبئ'}
+                  {/* Left Side - Contact Info & Contract No (RTL) */}
+                  <div className="flex-1 text-left space-y-1 ps-4">
+                    <div className="text-[11.5pt] font-black tracking-widest font-mono text-gray-900 leading-tight" dir="ltr">
+                      {getBrandedData(ct).companyPhone1 || '0750 000 0000'}
                     </div>
-                    <div className="text-[10.5pt] font-bold text-gray-700">
-                      بو کرین و فروتنا ئەرد و خانیا و شقە
+                    <div className="text-[11.5pt] font-black tracking-widest font-mono text-gray-900 leading-tight" dir="ltr">
+                      {getBrandedData(ct).companyPhone2 || '0751 000 0000'}
                     </div>
-                    <div className="text-[10.5pt] font-bold text-gray-800 pt-0.5">
-                      ڕێڤەبەریا : <span className="text-blue-900 font-black">{ct.companyManager || 'ناڤئ رئڤەبەری'}</span>
+                    <div className="text-[9.5pt] font-bold text-gray-700 pt-1">
+                      {getBrandedData(ct).companyAddress || 'دەهوك - ناڤ و نیشان'}
+                    </div>
+                    <div className="text-[11.5pt] font-black text-blue-900/80 uppercase">
+                      ژ. {ct.contractNumber || ct.id}
                     </div>
                   </div>
                 </div>

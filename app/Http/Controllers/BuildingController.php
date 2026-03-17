@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Building;
+use App\Models\BuildingSalesHistory;
 use App\Models\Listing;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -17,7 +18,9 @@ class BuildingController extends Controller
     public function index(Request $request)
     {
         $user  = $request->user();
-        $query = Building::with(['admin'])->withCount('listings')->orderByDesc('id');
+        $query = Building::with(['admin', 'salesHistory' => function($q) {
+            $q->orderBy('sold_date', 'desc');
+        }])->withCount('listings')->orderByDesc('id');
 
         if ($user && $user->role !== 'super_admin') {
             // Show buildings the admin created OR buildings that contain their listings
@@ -99,7 +102,9 @@ class BuildingController extends Controller
             $q->with(['admin', 'salesHistory' => function ($sq) {
                 $sq->orderBy('sold_date', 'desc');
             }]);
-        }, 'admin'])->findOrFail($id);
+        }, 'admin', 'salesHistory' => function($q) {
+            $q->orderBy('sold_date', 'desc');
+        }])->findOrFail($id);
 
         return response()->json($building);
     }
@@ -146,14 +151,36 @@ class BuildingController extends Controller
             'lat'          => 'sometimes|required|numeric',
             'lng'          => 'sometimes|required|numeric',
             'images'       => 'sometimes|nullable|array',
+            'status'       => 'sometimes|string|in:available,archived',
         ]);
 
         if ($validator->fails()) {
             return response()->json(['message' => 'Validation error', 'errors' => $validator->errors()], 422);
         }
 
-        $building->update($validator->validated());
-        $building->load(['listings.admin', 'admin']);
+        $validatedData = $validator->validated();
+        
+        // SALES HISTORY TRACKING FOR BUILDINGS
+        // When archiving a building (status = 'archived'), save owner info to building_sales_history
+        if (isset($validatedData['status']) && $validatedData['status'] === 'archived') {
+            $ownerName = $validatedData['owner_name'] ?? $building->owner_name;
+            $ownerPhone = $validatedData['owner_phone'] ?? $building->owner_phone;
+            // For buildings, price is not stored directly - use a price from data if provided
+            $soldPrice = $data['price'] ?? $data['soldPrice'] ?? 0;
+            
+            if ($ownerName && $ownerPhone && $soldPrice > 0) {
+                BuildingSalesHistory::create([
+                    'building_id' => $building->id,
+                    'owner_name' => $ownerName,
+                    'owner_phone' => $ownerPhone,
+                    'sold_price' => $soldPrice,
+                    'sold_date' => now()->toDateString(),
+                ]);
+            }
+        }
+
+        $building->update($validatedData);
+        $building->load(['listings.admin', 'admin', 'salesHistory']);
 
         return response()->json($building);
     }

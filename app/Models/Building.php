@@ -25,6 +25,7 @@ class Building extends Model
         'lat',
         'lng',
         'images',
+        'status',
     ];
 
     protected $casts = [
@@ -41,5 +42,10 @@ class Building extends Model
     public function listings()
     {
         return $this->hasMany(Listing::class);
+    }
+
+    public function salesHistory()
+    {
+        return $this->hasMany(BuildingSalesHistory::class);
     }
 }

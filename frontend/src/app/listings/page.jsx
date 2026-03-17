@@ -75,11 +75,20 @@ export default function ListingsPage() {
       per_page: itemsPerPage,
       search: searchTerm,
       type: filters.type === 'all' ? undefined : filters.type,
-      status: filters.status === 'all' ? undefined : filters.status,
-      // listing_status is NOT sent to allow backend to default to all non-archived items
       root_only: true,
       sort_by: 'created_at',
       sort_order: 'desc'
+    }
+
+    // Map status filter to backend params
+    if (filters.status === 'Sale') {
+      params.status = 'Sale'
+    } else if (filters.status === 'Rent') {
+      params.status = 'Rent'
+    } else if (filters.status === 'Rented') {
+      params.listing_status = 'rented'
+    } else if (filters.status === 'Sold') {
+      params.listing_status = 'archived'
     }
 
     // Price range logic
@@ -194,7 +203,17 @@ export default function ListingsPage() {
               {/* Apartment Header */}
               <div className="flex items-start justify-between mb-2 gap-2">
                 <h3 className="text-sm font-bold text-gray-900 leading-snug break-words flex-1">{apt.title}</h3>
-                <div className="flex flex-col items-end gap-1 shrink-0">
+                <div className="flex items-start gap-1.5 shrink-0">
+                  {user?.role !== 'super_admin' && (
+                    <button
+                      onClick={(e) => { e.stopPropagation(); toggleFavorite(apt.id, user?.id) }}
+                      className={`p-1 rounded-full transition-all ${isFavorite(apt.id, user?.id) ? 'text-red-500' : 'text-gray-300 hover:text-red-400'}`}
+                      title="Favorite"
+                    >
+                      <Heart size={13} className={isFavorite(apt.id, user?.id) ? 'fill-current' : ''} />
+                    </button>
+                  )}
+                  <div className="flex flex-col items-end gap-1">
                   <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${apt.status === 'Sale' ? 'bg-orange-500 text-white' :
                     apt.status === 'Rent' ? 'bg-blue-600 text-white' :
                       'bg-emerald-500 text-white'
@@ -206,6 +225,7 @@ export default function ListingsPage() {
                       {apt.listingStatus === 'rented' ? 'Rented' : 'Sold'}
                     </span>
                   )}
+                  </div>
                 </div>
               </div>
 
@@ -983,6 +1003,8 @@ export default function ListingsPage() {
                     <option value="all">{t('listings.allStatus')}</option>
                     <option value="Sale">{t('property.forSale')}</option>
                     <option value="Rent">{t('property.forRent')}</option>
+                    <option value="Rented">{t('listings.rented') || 'Rented'}</option>
+                    <option value="Sold">{t('listings.sold') || 'Sold'}</option>
                   </select>
                 </div>
 

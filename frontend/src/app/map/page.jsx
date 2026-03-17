@@ -183,7 +183,7 @@ function ApartmentPaginationGrid({ buildingId, buildingTitle, initialCount, onSe
     const loadData = async () => {
       setLoading(true)
       try {
-        const res = await fetchApartmentsPaginated(buildingId, currentPage, perPage)
+        const res = await fetchApartmentsPaginated(buildingId, currentPage, perPage, false, true) // activeOnly=true
         if (isMounted) {
           setApartments(res.data)
           setTotal(res.total)
@@ -280,7 +280,7 @@ function ApartmentPaginationGrid({ buildingId, buildingTitle, initialCount, onSe
 
 // Building Listings Paginated List Component
 function BuildingListingsPaginated({ building, expandedBuildingListing, setExpandedBuildingListing, handleArchiveClick, user }) {
-  const { fetchApartmentsPaginated } = usePropertyStore()
+  const { fetchApartmentsPaginated, refreshListings } = usePropertyStore()
   const [listings, setListings] = useState([])
   const [loading, setLoading] = useState(true)
   const [currentPage, setCurrentPage] = useState(1)
@@ -292,7 +292,7 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
     const loadData = async () => {
       setLoading(true)
       try {
-        const res = await fetchApartmentsPaginated(building.id, currentPage, perPage, true)
+        const res = await fetchApartmentsPaginated(building.id, currentPage, perPage, true, true) // activeOnly=true
         if (isMounted) {
           setListings(res.data)
           setTotal(res.total)
@@ -305,7 +305,7 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
     }
     loadData()
     return () => { isMounted = false }
-  }, [building.id, currentPage, perPage, fetchApartmentsPaginated])
+  }, [building.id, currentPage, perPage, fetchApartmentsPaginated, refreshListings])
 
   const handlePageChange = (newPage) => {
     setCurrentPage(newPage)
@@ -1571,7 +1571,7 @@ export default function MapPage() {
                               <div className="flex items-center justify-between mb-2">
                                 <h4 className="text-xs font-bold text-gray-700 flex items-center gap-1">
                                   <Building size={12} className="text-blue-600" />
-                                  Apartments ({property.apartment_listings_count || (property.apartmentListings || []).length})
+                                  Apartments ({property.activeApartmentCount || (property.apartmentListings || []).filter(a => a.listingStatus !== 'archived' && a.listingStatus !== 'rented').length})
                                 </h4>
                                 {property.addedBy === user?.id && (
                                   <button
@@ -1644,7 +1644,7 @@ export default function MapPage() {
               })}
 
               {/* ── Building Markers (one marker per building, shows all listings inside) ── */}
-              {buildings.map((building) => {
+              {buildings.filter(b => (b.listings || []).length > 0).map((building) => {
                 let L
                 if (typeof window !== 'undefined') {
                   L = require('leaflet')

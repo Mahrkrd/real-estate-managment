@@ -84,4 +84,9 @@ class Admin extends Authenticatable
     {
         return $this->belongsToMany(Permission::class, 'admin_permission');
     }
+
+    public function favorites()
+    {
+        return $this->hasMany(Favorite::class);
+    }
 }

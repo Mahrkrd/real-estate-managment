@@ -133,6 +133,8 @@ const normalizeProperty = (item) => {
     areaNumber: item.area_number || '',
     fullAddress: item.full_address || '',
     listingStatus: item.listing_status || 'active',
+    isFavorite: item.is_favorite || false,
+    buildingId: item.parent_listing_id || null,
     price: parseFloat(item.price) || 0,
     area: parseFloat(item.area) || 0,
     dateAdded: item.created_at ? item.created_at.split('T')[0] : null,
@@ -433,9 +435,10 @@ export const usePropertyStore = create((set, get) => ({
     return normalized;
   },
 
-  toggleFavorite: (propertyId, userId) => {
+  toggleFavorite: async (propertyId, userId) => {
+    const adminId = userId || 'guest';
+    // Optimistic update
     set(state => {
-      const adminId = userId || 'guest';
       const adminFavorites = state.favorites[adminId] || [];
       const isFavorited = adminFavorites.includes(propertyId);
       const newFavorites = {
@@ -447,12 +450,31 @@ export const usePropertyStore = create((set, get) => ({
       saveToLocalStorage('propertyStore_favorites', newFavorites);
       return { favorites: newFavorites };
     });
+    // Sync with backend
+    try {
+      await apiClient.post(`/favorites/${propertyId}`);
+    } catch (e) {
+      console.error('Failed to sync favorite:', e);
+    }
   },
 
   isFavorite: (propertyId, userId) => {
     const adminId = userId || 'guest';
     const adminFavorites = get().favorites[adminId] || [];
     return adminFavorites.includes(propertyId);
+  },
+
+  // Load favorites from backend and merge into store
+  loadFavorites: async (userId) => {
+    try {
+      const ids = await apiClient.get('/favorites');
+      const adminId = userId || 'guest';
+      const newFavorites = { ...get().favorites, [adminId]: ids };
+      saveToLocalStorage('propertyStore_favorites', newFavorites);
+      set({ favorites: newFavorites });
+    } catch (e) {
+      console.error('Failed to load favorites from server:', e);
+    }
   },
 
   getFavoriteProperties: (userId, allProperties) => {
@@ -1262,17 +1284,28 @@ export const useClientStore = create((set, get) => ({
 // ─── Building Store ───────────────────────────────────
 // A building is a physical structure with one map marker.
 // Each building can contain multiple listings/apartments.
-const normalizeBuilding = (b) => ({
-  ...b,
-  addedBy: b.admin_id,
-  fullAddress: b.full_address || '',
-  areaNumber: b.area_number || '',
-  totalFloors: b.total_floors || 1,
-  yearBuilt: b.year_built || null,
-  dateAdded: b.created_at ? b.created_at.split('T')[0] : null,
-  images: b.images || [],
-  listings: (b.listings || []).map(normalizeProperty),
-})
+const normalizeBuilding = (b) => {
+  const allListings = (b.listings || []).map(normalizeProperty)
+  const activeListings = allListings.filter(l => l.listingStatus !== 'archived' && l.listingStatus !== 'rented')
+  return {
+    ...b,
+    addedBy: b.admin_id,
+    fullAddress: b.full_address || '',
+    areaNumber: b.area_number || '',
+    totalFloors: b.total_floors || 1,
+    yearBuilt: b.year_built || null,
+    dateAdded: b.created_at ? b.created_at.split('T')[0] : null,
+    images: b.images || [],
+    listings: activeListings,
+    listings_count: activeListings.length,
+    salesHistory: (b.sales_history || []).map(sale => ({
+      ownerName: sale.owner_name,
+      ownerPhone: sale.owner_phone,
+      soldPrice: sale.sold_price,
+      soldDate: sale.sold_date
+    })),
+  }
+}
 
 export const useBuildingStore = create((set, get) => ({
   buildings: [],

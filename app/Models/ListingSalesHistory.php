@@ -16,7 +16,9 @@ class ListingSalesHistory extends Model
         'owner_name',
         'owner_phone',
         'sold_price',
-        'sold_date'
+        'sold_date',
+        'contract_number',
+        'transaction_type'
     ];
 
     protected $casts = [

@@ -82,4 +82,9 @@ class Listing extends Model
     {
         return $this->hasMany(ListingSalesHistory::class);
     }
+
+    public function favorites()
+    {
+        return $this->hasMany(Favorite::class);
+    }
 }

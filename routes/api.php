@@ -14,6 +14,7 @@ use App\Http\Controllers\MapController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UploadController;
 use App\Http\Controllers\BuildingController;
+use App\Http\Controllers\FavoriteController;
 
 Route::post('/login', [AuthController::class, 'login']);
 
@@ -87,4 +88,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Image upload (multipart/form-data — avoids JSON body size limits)
     Route::post('upload', [UploadController::class, 'store']);
     Route::delete('upload', [UploadController::class, 'destroy']);
+
+    // Favorites
+    Route::get('favorites', [FavoriteController::class, 'index']);
+    Route::post('favorites/{listingId}', [FavoriteController::class, 'toggle']);
 });

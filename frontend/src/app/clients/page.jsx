@@ -306,11 +306,11 @@ export default function Page() {
               {/* Quick Stats Panel */}
               <div className="flex items-center gap-3">
                 <div className="flex-1 sm:flex-initial bg-white rounded-2xl px-4 py-2.5 border border-gray-100 shadow-sm transition-all hover:shadow-md group">
-                  <div className="text-[10px] text-gray-400 font-black uppercase tracking-widest leading-none mb-1 group-hover:text-blue-500 transition-colors uppercase">{t('clients.totalContracts')}</div>
+                  <div className="text-[10px] text-gray-400 font-black tracking-widest leading-none mb-1 group-hover:text-blue-500 transition-colors">{t('clients.totalContracts')}</div>
                   <div className="text-xl font-black text-gray-900 leading-none">{clientStats.total}</div>
                 </div>
                 <div className="flex-1 sm:flex-initial bg-emerald-50 rounded-2xl px-4 py-2.5 border border-emerald-100 shadow-sm transition-all hover:shadow-md group">
-                  <div className="text-[10px] text-emerald-600/60 font-black uppercase tracking-widest leading-none mb-1 group-hover:text-emerald-500 transition-colors uppercase">{t('clients.totalValue')}</div>
+                  <div className="text-[10px] text-emerald-600/60 font-black tracking-widest leading-none mb-1 group-hover:text-emerald-500 transition-colors">{t('clients.totalValue')}</div>
                   <div className="text-xl font-black text-emerald-600 leading-none">${formatCurrency(clientStats.value)}</div>
                 </div>
               </div>

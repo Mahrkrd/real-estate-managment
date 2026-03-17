@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { useAdminStore } from './data'
+import { useAdminStore, usePropertyStore } from './data'
 import { apiClient } from './api'
 
 export const useAuthStore = create(
@@ -34,6 +34,8 @@ export const useAuthStore = create(
           }
 
           set({ user, isHydrated: true })
+          // Sync favorites from backend on page reload
+          usePropertyStore.getState().loadFavorites(user.id)
         } else {
           set({ isHydrated: true })
         }
@@ -91,6 +93,8 @@ export const useAuthStore = create(
         }
 
         set({ user, isLoading: false })
+        // Load favorites from backend after login
+        usePropertyStore.getState().loadFavorites(user.id)
         return { success: true }
       } catch (error) {
         set({ error: error.message, isLoading: false })

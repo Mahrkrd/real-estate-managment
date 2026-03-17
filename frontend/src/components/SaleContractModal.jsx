@@ -2,6 +2,7 @@
 
 import { useState, useRef } from 'react'
 import { useLanguageStore } from '../lib/data'
+import { useAuthStore } from '../lib/auth'
 import {
   X,
   FileText,
@@ -492,6 +493,23 @@ import { forwardRef } from 'react'
 
 const ContractPreview = forwardRef(function ContractPreview({ data, property }, ref) {
   const { language, tForLang } = useLanguageStore()
+  const { user } = useAuthStore()
+
+  const getBrandedData = (d) => {
+    if (!d || !user) return d;
+    return {
+      ...d,
+      companyName: d.companyName || user.office_name,
+      companyLogo: d.companyLogo || d.office_logo || user.office_logo,
+      companyPhone1: d.companyPhone1 || user.phone_1,
+      companyPhone2: d.companyPhone2 || user.phone_2,
+      companyManager: d.companyManager || user.manager_name,
+      companyAddress: d.companyAddress || user.address,
+      companySubtitle: d.companySubtitle || tForLang(language, 'rentContract.subtitle') || tForLang(language, 'contracts.subtitle')
+    };
+  }
+
+  const contractData = getBrandedData(data) || data;
 
   const formatDate = (dateStr) => {
     if (!dateStr) return '___________'

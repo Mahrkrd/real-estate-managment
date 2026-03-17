@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Listing;
 use App\Models\ListingSalesHistory;
+use App\Models\Favorite;
 use App\Services\ListingService;
 use Illuminate\Http\Request;
 
@@ -27,7 +28,11 @@ class ListingController extends Controller
         // OR if the user is explicitly searching for children of a listing/building
         $query = Listing::with(['admin', 'salesHistory' => function($q) {
             $q->orderBy('sold_date', 'desc');
-        }, 'parentListing'])->withCount(['apartmentListings', 'apartmentListings as active_apartment_listings_count' => function($q) {
+        }, 'parentListing', 'apartmentListings' => function($q) {
+            $q->with(['salesHistory' => function($sq) {
+                $sq->orderBy('sold_date', 'desc');
+            }]);
+        }])->withCount(['apartmentListings', 'apartmentListings as active_apartment_listings_count' => function($q) {
             $q->whereNotIn('listing_status', ['archived', 'rented'])->orWhereNull('listing_status');
         }, 'apartmentListings as archived_apartment_listings_count' => function($q) {
             $q->whereIn('listing_status', ['archived', 'rented']);
@@ -106,6 +111,32 @@ class ListingController extends Controller
 
         $total = $query->count();
         $items = (clone $query)->skip(($page - 1) * $perPage)->take($perPage)->get();
+
+        // Append is_favorite for the authenticated user
+        $adminId = $user ? $user->id : null;
+        if ($adminId) {
+            $allIds = $items->pluck('id')->toArray();
+            // Also collect child apartment IDs
+            foreach ($items as $item) {
+                if ($item->relationLoaded('apartmentListings')) {
+                    foreach ($item->apartmentListings as $apt) {
+                        $allIds[] = $apt->id;
+                    }
+                }
+            }
+            $favIds = Favorite::where('admin_id', $adminId)
+                ->whereIn('listing_id', $allIds)
+                ->pluck('listing_id')
+                ->toArray();
+            foreach ($items as $item) {
+                $item->is_favorite = in_array($item->id, $favIds);
+                if ($item->relationLoaded('apartmentListings')) {
+                    foreach ($item->apartmentListings as $apt) {
+                        $apt->is_favorite = in_array($apt->id, $favIds);
+                    }
+                }
+            }
+        }
 
         return response()->json([
             'data'         => $items,
@@ -187,6 +218,21 @@ class ListingController extends Controller
         $listing = Listing::with(['admin', 'contracts', 'salesHistory' => function($q) {
             $q->orderBy('sold_date', 'desc');
         }, 'apartmentListings.contracts', 'apartmentListings.salesHistory'])->findOrFail($id);
+
+        // Append is_favorite
+        $user = request()->user();
+        if ($user) {
+            $allIds = [$listing->id];
+            foreach ($listing->apartmentListings as $apt) {
+                $allIds[] = $apt->id;
+            }
+            $favIds = Favorite::where('admin_id', $user->id)->whereIn('listing_id', $allIds)->pluck('listing_id')->toArray();
+            $listing->is_favorite = in_array($listing->id, $favIds);
+            foreach ($listing->apartmentListings as $apt) {
+                $apt->is_favorite = in_array($apt->id, $favIds);
+            }
+        }
+
         return response()->json($listing);
     }
 
@@ -249,15 +295,16 @@ class ListingController extends Controller
         $validatedData = $validator->validated();
         
         // SALES HISTORY TRACKING
-        // When archiving a listing (listing_status = 'archived'), automatically save buyer info
-        // to listing_sales_history table. This creates a permanent record of each sale.
+        // When archiving or renting a listing, automatically save buyer/renter info
+        // to listing_sales_history table. This creates a permanent record of each transaction.
         // Multiple sales are supported: Archive → Restore → Archive creates 2 history records.
         // Sales history is NEVER deleted when restoring, only when the entire listing is deleted.
-        if (isset($validatedData['listing_status']) && $validatedData['listing_status'] === 'archived') {
-            // Use the new owner info if provided, otherwise use current listing data
+        if (isset($validatedData['listing_status']) && in_array($validatedData['listing_status'], ['archived', 'rented'])) {
             $ownerName = $validatedData['owner_name'] ?? $listing->owner_name;
             $ownerPhone = $validatedData['owner_phone'] ?? $listing->owner_phone;
             $soldPrice = $validatedData['price'] ?? $listing->price;
+            $contractNumber = $data['contract_number'] ?? $data['contractNumber'] ?? null;
+            $transactionType = $validatedData['listing_status'] === 'rented' ? 'rent' : 'sale';
             
             if ($ownerName && $ownerPhone && $soldPrice) {
                 ListingSalesHistory::create([
@@ -266,6 +313,8 @@ class ListingController extends Controller
                     'owner_phone' => $ownerPhone,
                     'sold_price' => $soldPrice,
                     'sold_date' => now()->toDateString(),
+                    'contract_number' => $contractNumber,
+                    'transaction_type' => $transactionType,
                 ]);
             }
         }
@@ -383,7 +432,18 @@ class ListingController extends Controller
     public function getApartments($id)
     {
         $listing = Listing::with(['apartmentListings.contracts', 'apartmentListings.salesHistory'])->findOrFail($id);
-        return response()->json($listing->apartmentListings);
+        $apartments = $listing->apartmentListings;
+
+        // Append is_favorite
+        $user = request()->user();
+        if ($user && $apartments->isNotEmpty()) {
+            $favIds = Favorite::where('admin_id', $user->id)->whereIn('listing_id', $apartments->pluck('id'))->pluck('listing_id')->toArray();
+            foreach ($apartments as $apt) {
+                $apt->is_favorite = in_array($apt->id, $favIds);
+            }
+        }
+
+        return response()->json($apartments);
     }
 
     /**

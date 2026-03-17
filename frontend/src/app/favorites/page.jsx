@@ -33,7 +33,7 @@ export default function FavoritesPage() {
   const router = useRouter()
   const { user, can } = useAuthStore()
   const { t } = useLanguageStore()
-  const { getProperties, deleteProperty, toggleFavorite, isFavorite, archiveProperty, updateProperty, fetchProperties } = usePropertyStore()
+  const { getProperties, deleteProperty, toggleFavorite, isFavorite, archiveProperty, updateProperty, fetchProperties, loadFavorites } = usePropertyStore()
   const [properties, setProperties] = useState([])
   const [filteredProperties, setFilteredProperties] = useState([])
   const [favoriteProperties, setFavoriteProperties] = useState([])
@@ -50,22 +50,36 @@ export default function FavoritesPage() {
   const [currentPage, setCurrentPage] = useState(1)
   const itemsPerPage = 12
 
+  // Helper: compute favorites list from properties
+  const computeFavorites = (userProperties) => {
+    // Direct favorites (root properties that are NOT buildings, or buildings that are directly favorited)
+    const directFavorites = userProperties.filter(prop => isFavorite(prop.id, user.id))
+
+    // Buildings with favorited apartments (building itself not directly favorited)
+    const buildingsWithFavApts = userProperties.filter(prop => {
+      if (isFavorite(prop.id, user.id)) return false
+      if (prop.type !== 'Building' || !prop.apartmentListings?.length) return false
+      return prop.apartmentListings.some(apt => isFavorite(apt.id, user.id))
+    })
+
+    return [...directFavorites, ...buildingsWithFavApts]
+      .sort((a, b) => new Date(b.createdAt || b.created_at || 0) - new Date(a.createdAt || a.created_at || 0))
+  }
+
   useEffect(() => {
     if (user) {
-      // Always fetch fresh data from database
-      fetchProperties().then(() => {
-        const userProperties = getProperties(user)
-        setProperties(userProperties)
-
-        // Filter only favorite properties and sort newest first
-        const favorites = userProperties
-          .filter(prop => isFavorite(prop.id, user.id))
-          .sort((a, b) => new Date(b.createdAt || b.created_at || 0) - new Date(a.createdAt || a.created_at || 0))
-        setFavoriteProperties(favorites)
-        setFilteredProperties(favorites)
+      // Load favorites from backend first, then fetch properties
+      loadFavorites(user.id).then(() => {
+        fetchProperties().then(() => {
+          const userProperties = getProperties(user)
+          setProperties(userProperties)
+          const allFavorites = computeFavorites(userProperties)
+          setFavoriteProperties(allFavorites)
+          setFilteredProperties(allFavorites)
+        })
       })
     }
-  }, [user, fetchProperties, getProperties, isFavorite])
+  }, [user])
 
   // Search and Type Filter for favorites
   useEffect(() => {
@@ -77,7 +91,16 @@ export default function FavoritesPage() {
         'sold': 'Sale',
         'rent': 'Rent'
       }
-      filtered = filtered.filter(p => p.status === typeMap[typeFilter])
+      filtered = filtered.filter(p => {
+        if (p.status === typeMap[typeFilter]) return true
+        // For buildings appearing due to favorited apartments, check apartment statuses
+        if (p.type === 'Building' && p.apartmentListings?.length) {
+          return p.apartmentListings.some(apt =>
+            isFavorite(apt.id, user?.id) && apt.status === typeMap[typeFilter]
+          )
+        }
+        return false
+      })
     }
 
     if (searchTerm) {
@@ -109,9 +132,10 @@ export default function FavoritesPage() {
     // Super Admins are read-only and cannot modify favorites
     if (user?.role === 'super_admin') return
     toggleFavorite(propertyId, user?.id)
-    const updatedFavorites = favoriteProperties.filter(p => p.id !== propertyId)
-    setFavoriteProperties(updatedFavorites)
-    setFilteredProperties(updatedFavorites)
+    // Recompute favorites after toggle (store updates synchronously via optimistic update)
+    const updated = computeFavorites(properties)
+    setFavoriteProperties(updated)
+    setFilteredProperties(updated)
   }
 
   const handleArchiveClick = (propertyId) => {
@@ -179,6 +203,180 @@ export default function FavoritesPage() {
       ...prev,
       [propertyId]: (getCardImageIndex(propertyId) - 1 + totalImages) % totalImages
     }))
+  }
+
+  // Building Favorite Card - Shows building as container with departments inline
+  const BuildingFavoriteCard = ({ property }) => {
+    const images = property.images || [property.image]
+    const currentIndex = getCardImageIndex(property.id)
+    const currentImage = images[currentIndex]
+    const buildingFavorited = isFavorite(property.id, user?.id) && user?.role !== 'super_admin'
+    const apartments = property.apartmentListings || []
+    // If building itself is favorited, show ALL departments; otherwise show only favorited ones
+    const visibleApartments = buildingFavorited
+      ? apartments
+      : apartments.filter(apt => isFavorite(apt.id, user?.id))
+
+    return (
+      <div className="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 col-span-full">
+        {/* Building Header */}
+        <div className="flex flex-col sm:flex-row gap-4 p-4 border-b border-gray-100">
+          {/* Building Image */}
+          <div className="relative w-full sm:w-48 h-36 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0 group">
+            <img
+              src={currentImage}
+              alt={property.title}
+              className="w-full h-full object-cover cursor-pointer"
+              onClick={() => handleOpenImageGallery(property.id, currentIndex)}
+            />
+            {images.length > 1 && (
+              <>
+                <button
+                  onClick={(e) => { e.stopPropagation(); prevCardImage(property.id, images.length) }}
+                  className="absolute left-1 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center bg-white/90 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                <button
+                  onClick={(e) => { e.stopPropagation(); nextCardImage(property.id, images.length) }}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center bg-white/90 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Building Info */}
+          <div className="flex-1 min-w-0">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <Building size={16} className="text-blue-600" />
+                  <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded">{t('property.building')}</span>
+                  <span className="text-xs text-gray-400">{apartments.length} units</span>
+                </div>
+                <h3 className="text-lg font-bold text-gray-900 mb-1">{property.title}</h3>
+                <div className="flex items-center text-sm text-gray-500 mb-2">
+                  <MapPin size={14} className="mr-1 flex-shrink-0" />
+                  <span className="truncate">{property.city || `${property.lat?.toFixed(4)}, ${property.lng?.toFixed(4)}`}</span>
+                </div>
+                {property.ownerName && (
+                  <div>
+                    <p className="text-sm font-medium text-gray-900">{property.ownerName}</p>
+                    {property.ownerPhone && <p className="text-xs text-gray-500">{property.ownerPhone}</p>}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1 flex-shrink-0">
+                <button
+                  onClick={() => { if (user?.role !== 'super_admin') handleRemoveFavorite(property.id) }}
+                  className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${buildingFavorited
+                    ? 'bg-red-500 text-white'
+                    : 'bg-gray-100 text-gray-400 hover:bg-red-50 hover:text-red-400'
+                    }`}
+                  title={buildingFavorited ? 'Remove building from favorites' : 'Add building to favorites'}
+                >
+                  <Heart size={16} className={buildingFavorited ? 'fill-current' : ''} />
+                </button>
+                <button
+                  onClick={() => handleViewProperty(property)}
+                  className="p-2 text-gray-500 hover:text-primary hover:bg-gray-100 rounded-lg transition-colors"
+                  title={t('actions.viewOnMap')}
+                >
+                  <Eye size={18} />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Departments Grid */}
+        {visibleApartments.length > 0 && (
+          <div className="p-4 bg-gray-50/50">
+            <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
+              {buildingFavorited ? `All Departments (${visibleApartments.length})` : `Favorited Departments (${visibleApartments.length})`}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+              {visibleApartments.map((apt) => {
+                const aptFavorited = isFavorite(apt.id, user?.id)
+                const isArchived = apt.listingStatus === 'archived'
+                return (
+                  <div key={apt.id} className={`bg-white border rounded-xl p-3 hover:shadow-lg transition-all duration-200 flex flex-col h-full ${isArchived ? 'border-red-100 bg-red-50/20' : aptFavorited ? 'border-red-200 bg-red-50/10' : 'border-gray-100 hover:border-primary/20'}`}>
+                    {apt.images && apt.images.length > 0 && (
+                      <div className="relative mb-2.5 rounded-lg overflow-hidden bg-gray-50 aspect-[4/3]">
+                        <img src={apt.images[0]} alt={apt.title} className="w-full h-full object-cover" />
+                        {apt.images.length > 1 && (
+                          <div className="absolute top-1.5 right-1.5 bg-black/60 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">
+                            +{apt.images.length - 1}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="flex items-start justify-between mb-2 gap-2">
+                      <h3 className="text-sm font-bold text-gray-900 leading-snug break-words flex-1">{apt.title}</h3>
+                      <div className="flex items-start gap-1.5 shrink-0">
+                        {user?.role !== 'super_admin' && (
+                          <button
+                            onClick={(e) => { e.stopPropagation(); handleRemoveFavorite(apt.id) }}
+                            className={`p-1 rounded-full transition-all ${aptFavorited ? 'text-red-500' : 'text-gray-300 hover:text-red-400'}`}
+                            title="Favorite"
+                          >
+                            <Heart size={13} className={aptFavorited ? 'fill-current' : ''} />
+                          </button>
+                        )}
+                        <div className="flex flex-col items-end gap-1">
+                          <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${apt.status === 'Sale' ? 'bg-orange-500 text-white' : apt.status === 'Rent' ? 'bg-blue-600 text-white' : 'bg-emerald-500 text-white'}`}>
+                            {apt.status}
+                          </span>
+                          {isArchived && (
+                            <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border bg-red-50 border-red-200 text-red-700">Sold</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-x-3 gap-y-1 mb-2.5 bg-gray-50/60 p-2.5 rounded-lg border border-gray-100/50 text-xs">
+                      {apt.price > 0 && (
+                        <div className="col-span-2">
+                          <p className="text-base font-bold text-slate-900">${apt.price.toLocaleString()}</p>
+                        </div>
+                      )}
+                      {apt.area > 0 && <p className="font-semibold text-gray-600">{apt.area}m²</p>}
+                      {apt.floors > 0 && <p className="font-semibold text-gray-600">Floor {apt.floors}</p>}
+                      <div className="col-span-2 pt-1 mt-0.5 border-t border-gray-100 flex items-center gap-2.5">
+                        {apt.bedrooms > 0 && <span className="flex items-center gap-1 text-[11px] font-semibold text-gray-500"><Bed size={12} /> {apt.bedrooms}</span>}
+                        {apt.bathrooms > 0 && <span className="flex items-center gap-1 text-[11px] font-semibold text-gray-500"><Bath size={12} /> {apt.bathrooms}</span>}
+                        {apt.rooms > 0 && <span className="flex items-center gap-1 text-[11px] font-semibold text-gray-500"><Building size={12} /> {apt.rooms}</span>}
+                      </div>
+                    </div>
+
+                    <div className="mt-auto">
+                      {apt.ownerName && (
+                        <div className="pt-2 mb-2.5 border-t border-gray-100">
+                          <p className="text-xs font-bold text-gray-900">{apt.ownerName}</p>
+                          {apt.ownerPhone && <p className="text-[11px] font-medium text-primary/80">{apt.ownerPhone}</p>}
+                        </div>
+                      )}
+                      {user?.role !== 'super_admin' && apt.addedBy === user?.id && !isArchived && (
+                        <button
+                          onClick={() => router.push(`/listings/sale/${apt.id}`)}
+                          className="w-full px-3 py-2 bg-emerald-500 text-white hover:bg-emerald-600 rounded-lg transition-colors text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5"
+                        >
+                          <ShoppingBag size={14} /> Contract
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    )
   }
 
   // Property Card Component - Clean Modern Design
@@ -273,6 +471,18 @@ export default function FavoritesPage() {
 
           {/* Title */}
           <h3 className="font-semibold text-gray-900 mb-2 line-clamp-1">{property.title}</h3>
+
+          {/* Favorited Departments Indicator */}
+          {property.type === 'Building' && property.apartmentListings?.length > 0 && (() => {
+            const favCount = property.apartmentListings.filter(apt => isFavorite(apt.id, user?.id)).length
+            if (favCount > 0) return (
+              <div className="flex items-center gap-1 text-xs text-red-500 mb-2">
+                <Heart size={12} className="fill-current" />
+                <span className="font-medium">{favCount} favorited dept{favCount !== 1 ? 's' : ''}</span>
+              </div>
+            )
+            return null
+          })()}
 
           {/* Location */}
           <div className="flex items-center text-sm text-gray-500 mb-3">
@@ -561,7 +771,9 @@ export default function FavoritesPage() {
                   const indexOfFirstItem = indexOfLastItem - itemsPerPage
                   const paginatedProperties = filteredProperties.slice(indexOfFirstItem, indexOfLastItem)
                   return paginatedProperties.map(property => (
-                    <PropertyCard key={property.id} property={property} />
+                    property.type === 'Building' && property.apartmentListings?.length > 0
+                      ? <BuildingFavoriteCard key={property.id} property={property} />
+                      : <PropertyCard key={property.id} property={property} />
                   ))
                 })()}
               </div>
@@ -575,7 +787,9 @@ export default function FavoritesPage() {
                   const indexOfFirstItem = indexOfLastItem - itemsPerPage
                   const paginatedProperties = filteredProperties.slice(indexOfFirstItem, indexOfLastItem)
                   return paginatedProperties.map(property => (
-                    <PropertyListItem key={property.id} property={property} />
+                    property.type === 'Building' && property.apartmentListings?.length > 0
+                      ? <BuildingFavoriteCard key={property.id} property={property} />
+                      : <PropertyListItem key={property.id} property={property} />
                   ))
                 })()}
               </div>
@@ -778,13 +992,24 @@ export default function FavoritesPage() {
 
                           <div className="flex items-start justify-between mb-2 gap-2">
                             <h3 className="text-sm font-bold text-gray-900 leading-snug break-words flex-1">{apt.title}</h3>
-                            <div className="flex flex-col items-end gap-1 shrink-0">
-                              <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${apt.status === 'Sale' ? 'bg-orange-500 text-white' : apt.status === 'Rent' ? 'bg-blue-600 text-white' : 'bg-emerald-500 text-white'}`}>
-                                {apt.status}
-                              </span>
-                              {isArchived && (
-                                <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border bg-red-50 border-red-200 text-red-700">Sold</span>
+                            <div className="flex items-start gap-1.5 shrink-0">
+                              {user?.role !== 'super_admin' && (
+                                <button
+                                  onClick={(e) => { e.stopPropagation(); handleRemoveFavorite(apt.id) }}
+                                  className={`p-1 rounded-full transition-all ${isFavorite(apt.id, user?.id) ? 'text-red-500' : 'text-gray-300 hover:text-red-400'}`}
+                                  title="Favorite"
+                                >
+                                  <Heart size={13} className={isFavorite(apt.id, user?.id) ? 'fill-current' : ''} />
+                                </button>
                               )}
+                              <div className="flex flex-col items-end gap-1">
+                                <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${apt.status === 'Sale' ? 'bg-orange-500 text-white' : apt.status === 'Rent' ? 'bg-blue-600 text-white' : 'bg-emerald-500 text-white'}`}>
+                                  {apt.status}
+                                </span>
+                                {isArchived && (
+                                  <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border bg-red-50 border-red-200 text-red-700">Sold</span>
+                                )}
+                              </div>
                             </div>
                           </div>
 

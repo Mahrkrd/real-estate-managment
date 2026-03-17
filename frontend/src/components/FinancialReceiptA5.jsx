@@ -1,10 +1,25 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Building2 } from 'lucide-react'
 import { useLanguageStore } from '../lib/data'
+import { useAuthStore } from '../lib/auth'
 
-export default function FinancialReceiptA5({ contract, lang }) {
+export default function FinancialReceiptA5({ contract: rawContract, lang }) {
     const { tForLang, language } = useLanguageStore()
+    const { user } = useAuthStore()
     const currentLang = lang || language
+    const [logoError, setLogoError] = useState(false)
+
+    // Brand the contract data with user's office info as fallback
+    const contract = (rawContract && user) ? {
+        ...rawContract,
+        companyName: rawContract.companyName || user.office_name,
+        companyLogo: rawContract.companyLogo || rawContract.office_logo || user.office_logo,
+        companyPhone1: rawContract.companyPhone1 || user.phone_1,
+        companyPhone2: rawContract.companyPhone2 || user.phone_2,
+        companyManager: rawContract.companyManager || user.manager_name,
+        companyAddress: rawContract.companyAddress || user.address,
+        companySubtitle: rawContract.companySubtitle || user.subtitle,
+    } : rawContract;
 
     const t = (key, replacements) => tForLang(currentLang, key, replacements)
 
@@ -46,67 +61,50 @@ export default function FinancialReceiptA5({ contract, lang }) {
             fontFamily: "'Arial', 'Tahoma', sans-serif",
             margin: '8px auto'
         }}>
-            {/* ── Header: Premium 3-Column Letterhead (A5) ── */}
-            <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                borderBottom: '2.5px solid #000',
-                paddingBottom: '8px',
-                marginBottom: '8px',
-                width: '100%',
-                gap: '12px'
-            }} dir="rtl">
-                {/* Right Side - Office Branding */}
-                <div style={{ flex: 1, textAlign: 'right', display: 'flex', flexDirection: 'column', gap: '0px' }}>
-                    <div style={{ paddingTop: '6px' }}></div>
-                    <div style={{ fontSize: '18px', fontWeight: '900', color: '#1E3A8A', lineHeight: '1.1', paddingTop: '1px' }}>
-                        مكتب {contract.companyName || 'ابو یوسف'}
-                    </div>
-                    <div style={{ fontSize: '9px', fontWeight: 'black', color: '#1e293b' }}>
-                        بو کرین و فروتنا ئەرد و خانیا و شقە
-                    </div>
-                    <div style={{ fontSize: '9px', fontWeight: 'bold', color: '#334155', marginTop: '1px' }}>
-                        ڕێڤەبەریا : <span style={{ color: '#1E3A8A' }}>{contract.companyManager || 'ناڤێ رێڤەبەری'}</span>
-                    </div>
-                </div>
+            {/* ── Header - Premium 3-Column Letterhead Design (matching land contract) ── */}
+            <div className="bg-white text-black border-b-2 border-black" dir={currentLang === 'en' ? 'ltr' : 'rtl'}>
+                <div className="py-3 px-2">
+                    <div className="flex items-center justify-between gap-4">
+                        {/* Right Side - Office Info (RTL) */}
+                        <div className="flex-1 text-right space-y-0.5">
+                            <div className="pt-2"></div>
+                            <div className="text-[20pt] font-black text-blue-900 leading-none py-1">
+                                مكتب {contract.companyName || 'ابو یوسف'}
+                            </div>
+                            <div className="text-[10pt] font-bold text-gray-700 leading-tight">
+                                {contract.companySubtitle || 'بو کرین و فروتنا ئەرد و خانیا و شقە'}
+                            </div>
+                            <div className="text-[10pt] font-bold text-gray-800 pt-0.5">
+                                رێڤەبەریا : <span className="text-blue-900 font-bold">{contract.companyManager || 'ناڤێ رێڤەبەری'}</span>
+                            </div>
+                        </div>
 
-                {/* Center - Logo Placeholder */}
-                <div style={{ flex: '0 0 auto', padding: '0 8px' }}>
-                    <div style={{
-                        width: '24mm',
-                        height: '24mm',
-                        border: '1.5px solid #cbd5e1',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        backgroundColor: '#ffffff',
-                        borderRadius: '6px',
-                        boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-                        overflow: 'hidden'
-                    }}>
-                        {contract.companyLogo ? (
-                            <img src={contract.companyLogo} alt="Logo" style={{ width: '100%', height: '100%', objectFit: 'contain' }} crossOrigin="anonymous" />
-                        ) : (
-                            <Building2 size={24} style={{ color: '#cbd5e1' }} />
-                        )}
-                    </div>
-                </div>
+                        {/* Center - Logo Section */}
+                        <div className="flex-shrink-0 px-4">
+                            <div className="w-[28mm] h-[28mm] border-2 border-gray-300 flex flex-col items-center justify-center bg-white rounded-lg shadow-sm overflow-hidden">
+                                {contract.companyLogo && !logoError ? (
+                                    <img src={contract.companyLogo} alt="" className="w-full h-full object-contain" crossOrigin="anonymous" onError={() => setLogoError(true)} />
+                                ) : (
+                                    <Building2 className="w-12 h-12 text-gray-300" />
+                                )}
+                            </div>
+                        </div>
 
-                {/* Left Side - Contact Info & Receipt No */}
-                <div style={{ flex: 1, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '1px' }}>
-                    <div style={{ fontSize: '11px', fontWeight: '900', fontFamily: 'monospace', color: '#0f172a', letterSpacing: '0.5px' }} dir="ltr">
-                        {contract.companyPhone1 || '0750 000 0000'}
-                    </div>
-                    <div style={{ fontSize: '11px', fontWeight: '900', fontFamily: 'monospace', color: '#0f172a', letterSpacing: '0.5px' }} dir="ltr">
-                        {contract.companyPhone2 || '0751 000 0000'}
-                    </div>
-                    <div style={{ fontSize: '9px', fontWeight: 'bold', color: '#475569', marginTop: '2px' }}>
-                        دەهوك - ناڤ و نیشان
-                    </div>
-                    <div style={{ fontSize: '11px', fontWeight: '900', color: '#1E3A8A', textTransform: 'uppercase', marginTop: '1px' }}>
-                        ژ. {contract.contractNumber || contract.id || '---'}
+                        {/* Left Side - Contact Info & Contract No (RTL) */}
+                        <div className="flex-1 text-left space-y-1 ps-4">
+                            <div className="text-[11.5pt] font-black tracking-widest font-mono text-gray-900 leading-tight" dir="ltr">
+                                {contract.companyPhone1 || '0750 000 0000'}
+                            </div>
+                            <div className="text-[11.5pt] font-black tracking-widest font-mono text-gray-900 leading-tight" dir="ltr">
+                                {contract.companyPhone2 || '0751 000 0000'}
+                            </div>
+                            <div className="text-[9.5pt] font-bold text-gray-700 pt-1">
+                                {contract.companyAddress || 'دەهوك - ناڤ و نیشان'}
+                            </div>
+                            <div className="text-[11.5pt] font-black text-blue-900/80 uppercase">
+                                ژ. {contract.contractNumber || contract.id || '---'}
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
