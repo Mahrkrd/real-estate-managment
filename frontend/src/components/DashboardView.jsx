@@ -275,10 +275,10 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
                   if (typeof window !== 'undefined') L = require('leaflet')
 
                   const isBuilding = p.type === 'Building'
-                  const color = isBuilding ? '#2563eb'
-                    : p.status === 'Sale' ? '#f97316'
-                    : p.status === 'Rent' ? '#8b5cf6'
-                    : '#10b981'
+                  const color = isBuilding ? '#F97316' // ORANGE for Building
+                    : p.status === 'Sale' ? '#10B981' // GREEN for Sale
+                    : p.status === 'Rent' ? '#3B82F6' // BLUE for Rent
+                    : '#10B981' // Default: Green
 
                   const icon = L?.divIcon({
                     className: 'custom-premium-marker',

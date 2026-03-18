@@ -1379,6 +1379,25 @@ export default function MapPage() {
             canAdd={can('create_listings') && !can('view_only')}
           />
 
+          {/* Color Legend */}
+          <div className="absolute left-4 sm:left-8 bottom-4 sm:bottom-8 z-[1000] bg-white/95 backdrop-blur-md rounded-xl shadow-2xl border border-white/50 p-3">
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-gray-700 mb-2 uppercase tracking-wide">Legend</p>
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-full bg-blue-500 border-2 border-white shadow-sm"></div>
+                <span className="text-xs font-medium text-gray-700">Rent</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-full bg-green-500 border-2 border-white shadow-sm"></div>
+                <span className="text-xs font-medium text-gray-700">Sale</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-full bg-orange-500 border-2 border-white shadow-sm"></div>
+                <span className="text-xs font-medium text-gray-700">Building</span>
+              </div>
+            </div>
+          </div>
+
           {/* Marker List Toggle Button (Super Admin Only) */}
           {user?.role === 'super_admin' && (
             <button
@@ -1448,12 +1467,22 @@ export default function MapPage() {
                   ? 'transform: scale(1.15) translateY(-5px); filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.9));'
                   : 'filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.3));'
 
-                const getMarkerColor = (status, isHighlighted) => {
-                  if (isHighlighted) return '#3B82F6' // Bright Blue for active/highlighted
-                  const s = (status || '').toLowerCase()
-                  if (s.includes('sold') || s.includes('rented')) return '#B91C1C' // Dark Red for Sold
-                  if (s.includes('pending') || s.includes('hold') || s.includes('offer')) return '#D97706' // Dark Orange for Pending
-                  return '#1A2A4C' // Dark Navy Blue (System Primary) for Available / Sale / Rent
+                const getMarkerColor = (property, isHighlighted) => {
+                  if (isHighlighted) return '#3B82F6' // Bright Blue for highlighted
+                  
+                  // Building type → ORANGE
+                  if (property.type?.toLowerCase() === 'building') return '#F97316'
+                  
+                  // Status-based: RENT → BLUE, SALE → GREEN
+                  const s = (property.status || '').toLowerCase()
+                  if (s === 'rent' || s.includes('rent')) return '#3B82F6' // BLUE for Rent
+                  if (s === 'sale' || s.includes('sale')) return '#10B981' // GREEN for Sale
+                  
+                  // Archived/Sold → Red
+                  if (s.includes('sold') || s.includes('archived')) return '#B91C1C'
+                  
+                  // Default: Green for Sale
+                  return '#10B981'
                 }
 
                 const getIconPath = (type) => {
@@ -1474,7 +1503,7 @@ export default function MapPage() {
                   return '<circle cx="18" cy="16" r="4" fill="white" />'
                 }
 
-                const baseColor = getMarkerColor(property.status, isHighlighted)
+                const baseColor = getMarkerColor(property, isHighlighted)
                 const iconPath = getIconPath(property.type)
 
                 // Custom Map Marker HTML (Modern Rounded Teardrop shape)
@@ -1804,12 +1833,12 @@ export default function MapPage() {
                   <svg width="50" height="70" viewBox="0 0 50 70" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.25));">
                     <defs>
                       <linearGradient id="buildingGrad-${building.id}" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%" style="stop-color:#3B82F6;stop-opacity:1" />
-                        <stop offset="100%" style="stop-color:#1E40AF;stop-opacity:1" />
+                        <stop offset="0%" style="stop-color:#FB923C;stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:#F97316;stop-opacity:1" />
                       </linearGradient>
                       <linearGradient id="roofGrad-${building.id}" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%" style="stop-color:#60A5FA;stop-opacity:1" />
-                        <stop offset="100%" style="stop-color:#3B82F6;stop-opacity:1" />
+                        <stop offset="0%" style="stop-color:#FDBA74;stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:#FB923C;stop-opacity:1" />
                       </linearGradient>
                     </defs>
                     
