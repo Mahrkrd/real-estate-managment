@@ -132,28 +132,115 @@ export default function ClientProfileDetail({ clientId }) {
 
   const handleDownloadPDF = async (contract) => {
     try {
+      const element = contractPreviewRef.current
+      if (!element) {
+        alert('تکایە سەرەتا گرێبەستەکە بکەرەوە — Please open the contract preview first.')
+        return
+      }
+
       const html2canvas = (await import('html2canvas')).default
       const { jsPDF } = await import('jspdf')
-      const element = contractPreviewRef.current
-      const canvas = await html2canvas(element, { scale: 2, useCORS: true, letterRendering: true, scrollY: 0, scrollX: 0, backgroundColor: '#ffffff' })
+
+      // Clone the element to avoid scroll/clipping issues
+      const clone = element.cloneNode(true)
+      clone.style.position = 'fixed'
+      clone.style.top = '0'
+      clone.style.left = '0'
+      clone.style.width = '210mm'
+      clone.style.minHeight = '297mm'
+      clone.style.zIndex = '-9999'
+      clone.style.overflow = 'visible'
+      clone.style.transform = 'none'
+      clone.style.transformOrigin = 'top left'
+      clone.style.marginBottom = '0'
+      clone.style.background = '#ffffff'
+      document.body.appendChild(clone)
+
+      const canvas = await html2canvas(clone, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        letterRendering: true,
+        scrollY: 0,
+        scrollX: 0,
+        windowWidth: clone.scrollWidth,
+        windowHeight: clone.scrollHeight,
+        backgroundColor: '#ffffff',
+      })
+
+      document.body.removeChild(clone)
+
       const isReceipt = contract.type === 'financial_receipt' || previewTab === 'finance'
       const pdf = isReceipt ? new jsPDF('l', 'mm', 'a5') : new jsPDF('p', 'mm', 'a4')
       const imgData = canvas.toDataURL('image/jpeg', 0.95)
       if (isReceipt) pdf.addImage(imgData, 'JPEG', 0, 0, 210, 148); else pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297)
       pdf.save(`Contract_${contract.contractNumber || contract.id}.pdf`)
-    } catch (e) { console.error(e) }
+    } catch (e) {
+      console.error('PDF generation failed:', e)
+      alert('PDF نەچووە - تکایە دووبارە هەوڵبدە.\n\nError: ' + (e.message || e))
+    }
   }
 
   const handlePrintContract = async (contract) => {
     try {
+      const element = contractPreviewRef.current
+      if (!element) {
+        alert('تکایە سەرەتا گرێبەستەکە بکەرەوە — Please open the contract preview first.')
+        return
+      }
+
+      // Open print window synchronously FIRST to avoid popup blocker
+      const pw = window.open('', '_blank')
+      if (!pw) {
+        alert('Popup blocked! تکایە ڕێگا بدە بە popup لە بڕاوسەرەکەدا.')
+        return
+      }
+
+      pw.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Preparing...</title></head><body style="display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;font-size:18px;color:#666;">Preparing contract for print...</body></html>')
+      pw.document.close()
+
       const html2canvas = (await import('html2canvas')).default
-      const canvas = await html2canvas(contractPreviewRef.current, { scale: 2, useCORS: true, scrollY: 0, scrollX: 0, backgroundColor: '#ffffff' })
+
+      // Clone element to avoid scroll/clipping issues
+      const clone = element.cloneNode(true)
+      clone.style.position = 'fixed'
+      clone.style.top = '0'
+      clone.style.left = '0'
+      clone.style.width = '210mm'
+      clone.style.minHeight = '297mm'
+      clone.style.zIndex = '-9999'
+      clone.style.overflow = 'visible'
+      clone.style.transform = 'none'
+      clone.style.transformOrigin = 'top left'
+      clone.style.marginBottom = '0'
+      clone.style.background = '#ffffff'
+      document.body.appendChild(clone)
+
+      const canvas = await html2canvas(clone, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        letterRendering: true,
+        scrollY: 0,
+        scrollX: 0,
+        windowWidth: clone.scrollWidth,
+        windowHeight: clone.scrollHeight,
+        backgroundColor: '#ffffff',
+      })
+
+      document.body.removeChild(clone)
+
       const imgData = canvas.toDataURL('image/png')
       const isReceipt = contract.type === 'financial_receipt' || previewTab === 'finance'
-      const pw = window.open('', '_blank')
-      pw.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><style>* { margin: 0; padding: 0; box-sizing: border-box; } @page { size: ${isReceipt ? 'A5 landscape' : 'A4 portrait'}; margin: 0; } html, body { width: ${isReceipt ? '210mm' : '210mm'}; height: ${isReceipt ? '148mm' : '297mm'}; overflow: hidden; display: flex; justify-content: center; align-items: center; } body { padding: 1px; } img { width: ${isReceipt ? 'calc(210mm - 2px)' : 'calc(210mm - 2px)'}; height: ${isReceipt ? 'calc(148mm - 2px)' : 'calc(297mm - 2px)'}; object-fit: ${isReceipt ? 'contain' : 'fill'}; }</style></head><body><img src="${imgData}" /></body></html>`)
-      pw.document.close(); pw.focus(); setTimeout(() => { pw.print(); pw.close() }, 700)
-    } catch (e) { console.error(e) }
+
+      pw.document.open()
+      pw.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Contract #${contract.contractNumber || contract.id}</title><style>* { margin: 0; padding: 0; box-sizing: border-box; } @page { size: ${isReceipt ? 'A5 landscape' : 'A4 portrait'}; margin: 0; } html, body { width: ${isReceipt ? '210mm' : '210mm'}; height: ${isReceipt ? '148mm' : '297mm'}; overflow: hidden; display: flex; justify-content: center; align-items: center; } body { padding: 1px; } img { width: ${isReceipt ? 'calc(210mm - 2px)' : 'calc(210mm - 2px)'}; height: ${isReceipt ? 'calc(148mm - 2px)' : 'calc(297mm - 2px)'}; object-fit: ${isReceipt ? 'contain' : 'fill'}; }</style></head><body><img src="${imgData}" onload="setTimeout(function(){window.print();},500)" /></body></html>`)
+      pw.document.close()
+      pw.focus()
+    } catch (e) {
+      console.error('Print failed:', e)
+      alert('چاپکردن سەرکەوتوو نەبوو — Print failed.\n\nError: ' + (e.message || e))
+    }
   }
 
   return (

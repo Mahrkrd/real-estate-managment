@@ -471,6 +471,19 @@
         "filterRent": "Kiralandı",
         "contractType": "Sözleşme Türü"
     },
+    "saleContract": {
+        "title": "Satış Sözleşmesi",
+        "contractTitle": "SATIŞ SÖZLEŞMESİ",
+        "subtitle": "Gayrimenkul ve arazi satışı, alımı ve kiralanması için",
+        "term2": "2. Satış fiyatı {amount} olarak belirlenmiş olup, {currency} cinsinden alıcıdan kapora olarak alınmıştır.",
+        "term3": "3. Satıcı işlemi tamamlamazsa veya vazgeçerse, kaporayı alıcıya iade etmelidir. Ayrıca {penalty} ceza ödemekle yükümlüdür.",
+        "term4": "4. Alıcı yukarıdaki şartları kabul ederse, satın alma bedelini satıcıya ödemeyi taahhüt eder.",
+        "term5": "5. Tüm satış ve işlem masrafları {details} tarafından karşılanacaktır.",
+        "term7": "7. Her iki taraf, komisyoncuya %{percent} komisyon ödemeyi taahhüt eder.",
+        "term8": "8. Mülk tahliye tarihi: {date}",
+        "term9": "9. Aylık kira: ${amount}",
+        "validityNote": "Bu sözleşme imza tarihinden itibaren geçerlidir. Herhangi bir değişiklik her iki tarafın yazılı onayını gerektirir."
+    },
     "rentContract": {
         "title": "Kira Sözleşmesi",
         "contractTitle": "Kira Sözleşmesi",

@@ -489,6 +489,19 @@
     "filterRent": "Rent",
     "contractType": "Contract Type"
   },
+  "saleContract": {
+    "title": "Sale Contract",
+    "contractTitle": "SALE CONTRACT",
+    "subtitle": "For Buying, Selling and Renting Real Estate",
+    "term2": "2. The sale price is agreed upon as {amount} to the seller in {currency} as a deposit received from the buyer.",
+    "term3": "3. If the seller does not complete the transaction or withdraws, they must return the deposit to the buyer. In addition, they must pay a penalty of {penalty}.",
+    "term4": "4. If the buyer agrees to the terms above, they commit to paying the purchase price to the seller.",
+    "term5": "5. All selling costs and expenses shall be borne by {details}.",
+    "term7": "7. Both parties agree that each shall pay {percent}% commission to the broker.",
+    "term8": "8. Property vacate date: {date}",
+    "term9": "9. Monthly rent: ${amount}",
+    "validityNote": "This contract is valid from the date signed. Any modification requires agreement of both parties in writing."
+  },
   "rentContract": {
     "title": "Rent Contract",
     "contractTitle": "RENT CONTRACT",

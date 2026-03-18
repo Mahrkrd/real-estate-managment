@@ -347,37 +347,60 @@ export default function ContractsArchivePage() {
 
     const handleDownloadPDF = async (contract) => {
         try {
+            const element = contractPreviewRef.current
+            if (!element) {
+                alert('تکایە سەرەتا گرێبەستەکە بکەرەوە — Please open the contract preview first.')
+                return
+            }
+
             const html2canvas = (await import('html2canvas')).default
             const { jsPDF } = await import('jspdf')
 
-            const element = contractPreviewRef.current
             const contractNum = contract.contractNumber || contract.id
             const sellerName = contract.sellerName || 'seller'
             const dateStr = contract.contractDate || new Date().toISOString().split('T')[0]
             const filename = `Contract_${contractNum}_${sellerName}_${dateStr}.pdf`
 
-            // Capture the element as a canvas image
-            const canvas = await html2canvas(element, {
+            // Clone the element to a temporary off-screen container to avoid scroll/clipping issues
+            const clone = element.cloneNode(true)
+            clone.style.position = 'fixed'
+            clone.style.top = '0'
+            clone.style.left = '0'
+            clone.style.width = '210mm'
+            clone.style.minHeight = '297mm'
+            clone.style.zIndex = '-9999'
+            clone.style.overflow = 'visible'
+            clone.style.transform = 'none'
+            clone.style.transformOrigin = 'top left'
+            clone.style.marginBottom = '0'
+            clone.style.background = '#ffffff'
+            document.body.appendChild(clone)
+
+            // Capture the cloned element
+            const canvas = await html2canvas(clone, {
                 scale: 2,
                 useCORS: true,
+                allowTaint: true,
                 letterRendering: true,
                 scrollY: 0,
                 scrollX: 0,
+                windowWidth: clone.scrollWidth,
+                windowHeight: clone.scrollHeight,
                 backgroundColor: '#ffffff',
             })
 
-            // Create PDF
-            const isReceipt = contract.type === 'financial_receipt' || previewTab === 'finance'
-            const pdf = new jsPDF('p', 'mm', 'a4') // Always A4 portrait
-            const imgData = canvas.toDataURL('image/jpeg', 0.95)
+            // Remove clone
+            document.body.removeChild(clone)
 
-            pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297) // A4 portrait
+            // Create PDF
+            const pdf = new jsPDF('p', 'mm', 'a4')
+            const imgData = canvas.toDataURL('image/jpeg', 0.95)
+            pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297)
             pdf.save(filename)
         } catch (error) {
             console.error('PDF generation failed:', error)
-            alert('PDF نەچووە - تکایە دووبارە هەوڵبدە.')
+            alert('PDF نەچووە - تکایە دووبارە هەوڵبدە.\n\nError: ' + (error.message || error))
         }
-
     }
 
     const handleDownloadRawPdf = (contract) => {
@@ -404,24 +427,61 @@ export default function ContractsArchivePage() {
     }
 
     const handlePrintContract = async (contract) => {
-        const element = contractPreviewRef.current
-        const printWindow = window.open('', '_blank')
+        try {
+            const element = contractPreviewRef.current
+            if (!element) {
+                alert('تکایە سەرەتا گرێبەستەکە بکەرەوە — Please open the contract preview first.')
+                return
+            }
 
-        // Capture element as image to guarantee single page
-        const html2canvas = (await import('html2canvas')).default
-        const canvas = await html2canvas(element, {
-            scale: 2,
-            useCORS: true,
-            letterRendering: true,
-            scrollY: 0,
-            scrollX: 0,
-            backgroundColor: '#ffffff',
-        })
+            // Open print window synchronously FIRST (before any await) to avoid popup blocker
+            const printWindow = window.open('', '_blank')
+            if (!printWindow) {
+                alert('Popup blocked! تکایە ڕێگا بدە بە popup لە بڕاوسەرەکەدا.')
+                return
+            }
 
-        const imgData = canvas.toDataURL('image/png')
+            // Write a loading message while we prepare the image
+            printWindow.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Preparing...</title></head><body style="display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;font-size:18px;color:#666;">Preparing contract for print...</body></html>')
+            printWindow.document.close()
 
-        const isReceipt = contract.type === 'financial_receipt' || previewTab === 'finance'
-        if (isReceipt) {
+            const html2canvas = (await import('html2canvas')).default
+
+            // Clone the element to avoid scroll/clipping issues
+            const clone = element.cloneNode(true)
+            clone.style.position = 'fixed'
+            clone.style.top = '0'
+            clone.style.left = '0'
+            clone.style.width = '210mm'
+            clone.style.minHeight = '297mm'
+            clone.style.zIndex = '-9999'
+            clone.style.overflow = 'visible'
+            clone.style.transform = 'none'
+            clone.style.transformOrigin = 'top left'
+            clone.style.marginBottom = '0'
+            clone.style.background = '#ffffff'
+            document.body.appendChild(clone)
+
+            const canvas = await html2canvas(clone, {
+                scale: 2,
+                useCORS: true,
+                allowTaint: true,
+                letterRendering: true,
+                scrollY: 0,
+                scrollX: 0,
+                windowWidth: clone.scrollWidth,
+                windowHeight: clone.scrollHeight,
+                backgroundColor: '#ffffff',
+            })
+
+            document.body.removeChild(clone)
+
+            const imgData = canvas.toDataURL('image/png')
+
+            const isReceipt = contract.type === 'financial_receipt' || previewTab === 'finance'
+
+            // Write the actual print content
+            printWindow.document.open()
             printWindow.document.write(`
 <!DOCTYPE html>
 <html>
@@ -444,68 +504,27 @@ export default function ContractsArchivePage() {
         }
         body {
             display: flex;
-            flex-direction: column;
             justify-content: center;
-            align-items: center; 
-            padding: 0; 
+            align-items: ${isReceipt ? 'flex-start' : 'center'};
+            padding: ${isReceipt ? '0' : '1px'};
         }
         img { 
-            width: 210mm; 
-            height: 297mm;
-            object-fit: contain; 
+            width: ${isReceipt ? '210mm' : 'calc(210mm - 2px)'}; 
+            height: ${isReceipt ? '297mm' : 'calc(297mm - 2px)'}; 
+            object-fit: ${isReceipt ? 'contain' : 'fill'}; 
         }
     </style>
 </head>
 <body>
-    <img src="${imgData}" onload="setTimeout(function(){window.print();window.close()},400)" />
+    <img src="${imgData}" onload="setTimeout(function(){window.print();},500)" />
 </body>
 </html>
 `)
-        } else {
-            printWindow.document.write(`
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <title>Contract #${contract.contractNumber || contract.id}</title>
-    <style>
-        @page {
-            size: A4 portrait;
-            margin: 0;
-        }
-        * { margin:0; padding:0; box-sizing: border-box; }
-        body { 
-            width: 210mm; 
-            height: 297mm; 
-            margin: 0; 
-            display: flex; 
-            justify-content: center; 
-            align-items: center; 
-            padding: 1px; 
-            background: white; 
-        }
-        img { 
-            width: calc(210mm - 2px); 
-            height: calc(297mm - 2px); 
-            object-fit: fill; 
-        }
-    </style>
-</head>
-<body>
-    <img src="${imgData}" />
-</body>
-</html>
-`)
-        }
-
-        printWindow.document.close()
-        printWindow.focus()
-
-        if (!isReceipt) {
-            setTimeout(() => {
-                printWindow.print()
-                printWindow.close()
-            }, 500)
+            printWindow.document.close()
+            printWindow.focus()
+        } catch (error) {
+            console.error('Print failed:', error)
+            alert('چاپکردن سەرکەوتوو نەبوو — Print failed.\n\nError: ' + (error.message || error))
         }
     }
 

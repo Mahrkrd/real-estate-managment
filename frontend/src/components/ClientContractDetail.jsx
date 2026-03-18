@@ -51,9 +51,42 @@ export default function ClientContractDetail({ clientId, contractId }) {
 
   const handleDownloadPDF = async () => {
     try {
+      if (!ref.current) {
+        alert('Please wait for the contract preview to load.')
+        return
+      }
+
       const html2canvas = (await import('html2canvas')).default
       const { jsPDF } = await import('jspdf')
-      const canvas = await html2canvas(ref.current, { scale: 2, useCORS: true, backgroundColor: '#ffffff' })
+
+      // Clone the element to avoid scroll/clipping issues
+      const clone = ref.current.cloneNode(true)
+      clone.style.position = 'fixed'
+      clone.style.top = '0'
+      clone.style.left = '0'
+      clone.style.width = '210mm'
+      clone.style.minHeight = isReceipt ? '148mm' : '297mm'
+      clone.style.zIndex = '-9999'
+      clone.style.overflow = 'visible'
+      clone.style.transform = 'none'
+      clone.style.transformOrigin = 'top left'
+      clone.style.background = '#ffffff'
+      document.body.appendChild(clone)
+
+      const canvas = await html2canvas(clone, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        letterRendering: true,
+        scrollY: 0,
+        scrollX: 0,
+        windowWidth: clone.scrollWidth,
+        windowHeight: clone.scrollHeight,
+        backgroundColor: '#ffffff',
+      })
+
+      document.body.removeChild(clone)
+
       const imgData = canvas.toDataURL('image/jpeg', 0.95)
 
       const pdf = isReceipt ? new jsPDF('l', 'mm', 'a5') : new jsPDF('p', 'mm', 'a4')
@@ -66,31 +99,72 @@ export default function ClientContractDetail({ clientId, contractId }) {
       const filename = `Contract_${contract.contractNumber || contract.id}_${contract.buyerName || 'buyer'}.pdf`
       pdf.save(filename)
     } catch (e) {
-      console.error(e)
-      alert('Failed to generate PDF')
+      console.error('PDF generation failed:', e)
+      alert('Failed to generate PDF\n\nError: ' + (e.message || e))
     }
   }
 
   const handlePrint = async () => {
     try {
-      const html2canvas = (await import('html2canvas')).default
-      const canvas = await html2canvas(ref.current, { scale: 2, useCORS: true, backgroundColor: '#ffffff' })
-      const imgData = canvas.toDataURL('image/png')
-      const w = window.open('', '_blank')
+      if (!ref.current) {
+        alert('Please wait for the contract preview to load.')
+        return
+      }
 
+      // Open print window synchronously FIRST to avoid popup blocker
+      const w = window.open('', '_blank')
+      if (!w) {
+        alert('Popup blocked! Please allow popups in your browser.')
+        return
+      }
+
+      w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Preparing...</title></head><body style="display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;font-size:18px;color:#666;">Preparing contract for print...</body></html>')
+      w.document.close()
+
+      const html2canvas = (await import('html2canvas')).default
+
+      // Clone element to avoid scroll/clipping issues
+      const clone = ref.current.cloneNode(true)
+      clone.style.position = 'fixed'
+      clone.style.top = '0'
+      clone.style.left = '0'
+      clone.style.width = '210mm'
+      clone.style.minHeight = isReceipt ? '148mm' : '297mm'
+      clone.style.zIndex = '-9999'
+      clone.style.overflow = 'visible'
+      clone.style.transform = 'none'
+      clone.style.transformOrigin = 'top left'
+      clone.style.background = '#ffffff'
+      document.body.appendChild(clone)
+
+      const canvas = await html2canvas(clone, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        letterRendering: true,
+        scrollY: 0,
+        scrollX: 0,
+        windowWidth: clone.scrollWidth,
+        windowHeight: clone.scrollHeight,
+        backgroundColor: '#ffffff',
+      })
+
+      document.body.removeChild(clone)
+
+      const imgData = canvas.toDataURL('image/png')
+
+      w.document.open()
       if (isReceipt) {
-        w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Contract #${contract.contractNumber || contract.id}</title><style>*{margin:0;padding:0;box-sizing:border-box}@page{size:A4 portrait;margin:0}html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden}body{display:flex;justify-content:center;align-items:flex-start;background:white}img{width:100vw;max-width:210mm;height:auto;max-height:148mm;object-fit:contain;margin:0 auto;display:block}</style></head><body><img src="${imgData}" onload="setTimeout(function(){window.print();window.close()},300)" /></body></html>`)
+        w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Contract #${contract.contractNumber || contract.id}</title><style>*{margin:0;padding:0;box-sizing:border-box}@page{size:A4 portrait;margin:0}html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden}body{display:flex;justify-content:center;align-items:flex-start;background:white}img{width:100vw;max-width:210mm;height:auto;max-height:148mm;object-fit:contain;margin:0 auto;display:block}</style></head><body><img src="${imgData}" onload="setTimeout(function(){window.print();},500)" /></body></html>`)
       } else {
-        w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Contract #${contract.contractNumber || contract.id}</title><style>*{margin:0;padding:0;box-sizing:border-box}@page{size:A4;margin:0}html,body{width:210mm;height:297mm;overflow:hidden}body{display:flex;justify-content:center;align-items:center;padding:1px}img{width:calc(210mm - 2px);height:calc(297mm - 2px);object-fit:fill}</style></head><body><img src="${imgData}" /></body></html>`)
+        w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Contract #${contract.contractNumber || contract.id}</title><style>*{margin:0;padding:0;box-sizing:border-box}@page{size:A4;margin:0}html,body{width:210mm;height:297mm;overflow:hidden}body{display:flex;justify-content:center;align-items:center;padding:1px}img{width:calc(210mm - 2px);height:calc(297mm - 2px);object-fit:fill}</style></head><body><img src="${imgData}" onload="setTimeout(function(){window.print();},500)" /></body></html>`)
       }
 
       w.document.close()
-      if (!isReceipt) {
-        setTimeout(() => { w.print(); w.close() }, 500)
-      }
+      w.focus()
     } catch (e) {
-      console.error(e)
-      alert('Failed to print')
+      console.error('Print failed:', e)
+      alert('Failed to print\n\nError: ' + (e.message || e))
     }
   }
 

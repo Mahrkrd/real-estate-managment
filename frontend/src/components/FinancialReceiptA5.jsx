@@ -135,11 +135,6 @@ export default function FinancialReceiptA5({ contract: rawContract, lang }) {
                     alignItems: 'center'
                 }}>
                     ( {t('contracts.receiptTitle')} )
-                    {contract.isCopy && (
-                        <span style={{ fontSize: '10px', color: '#64748b', fontWeight: 'bold', marginTop: '2px' }}>
-                            {contract.isCopy === 'office' ? `${t('contracts.officeCopy')} / Office Copy` : `${t('contracts.customerCopy')} / Customer Copy`}
-                        </span>
-                    )}
                 </div>
 
                 {/* Dinar/Amount Box Side */}

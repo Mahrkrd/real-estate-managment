@@ -24,7 +24,7 @@ export default function RentContractPaper({ contract, lang }) {
     }
 
     return (
-        <div className="contract-preview p-[10mm]"
+        <div className="contract-preview p-[2px]"
             style={{ position: 'relative', fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif", fontSize: '9.5pt', lineHeight: 1.45, color: '#0f172a', width: '210mm', minHeight: '297mm', fontWeight: 600 }}>
 
             {/* Header - Premium 3-Column Letterhead Design */}
@@ -190,6 +190,18 @@ export default function RentContractPaper({ contract, lang }) {
                             <span className="font-bold">{tForLang(lang, 'rentContract.paymentMethod')}:</span>
                             <span className="text-blue-900 font-bold capitalize">{contract.paymentMethod || 'cash'}</span>
                         </div>
+                        {contract.floorNumber && (
+                            <div className="flex items-center gap-1">
+                                <span className="font-bold">{tForLang(lang, 'rentContract.floorNumber') || 'نهۆم'}:</span>
+                                <span className="text-blue-900 font-bold">{contract.floorNumber}</span>
+                            </div>
+                        )}
+                        {contract.apartmentNumber && (
+                            <div className="flex items-center gap-1">
+                                <span className="font-bold">{tForLang(lang, 'rentContract.apartmentNumber') || 'شقه'}:</span>
+                                <span className="text-blue-900 font-bold">{contract.apartmentNumber}</span>
+                            </div>
+                        )}
                     </div>
                 </div>
 
