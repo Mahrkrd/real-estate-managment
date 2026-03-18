@@ -10,12 +10,10 @@ export default function SingleAdminDashboardPage() {
   const { adminId } = params
 
   return (
-    <div className="h-screen flex flex-col overflow-hidden">
-      <DashboardView 
-        user={user} 
-        targetAdminId={adminId} 
-        isMonitoring={true}
-      />
-    </div>
+    <DashboardView 
+      user={user} 
+      targetAdminId={adminId} 
+      isMonitoring={true}
+    />
   )
 }

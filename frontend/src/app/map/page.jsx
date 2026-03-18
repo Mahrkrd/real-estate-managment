@@ -1184,7 +1184,7 @@ export default function MapPage() {
   }
 
   return (
-    <div className="h-[calc(100vh-140px)] md:h-[calc(100vh-160px)] flex flex-col gap-4">
+    <div className="h-full flex flex-col gap-4 overflow-hidden">
       {/* Breadcrumb / View Mode Indicator */}
       {(() => {
         const urlAdminId = searchParams.get('adminId')

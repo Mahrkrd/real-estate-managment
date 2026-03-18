@@ -54,14 +54,26 @@ export default function FavoritesPage() {
 
   // Helper: compute favorites list from properties
   const computeFavorites = (userProperties) => {
-    // Direct favorites (root properties that are NOT buildings, or buildings that are directly favorited)
+    // Direct favorites (root properties that are directly favorited)
     const directFavorites = userProperties.filter(prop => isFavorite(prop.id, user.id))
 
-    // Buildings with favorited apartments (building itself not directly favorited)
-    const buildingsWithFavApts = userProperties.filter(prop => {
-      if (isFavorite(prop.id, user.id)) return false
-      if (prop.type !== 'Building' || !prop.apartmentListings?.length) return false
-      return prop.apartmentListings.some(apt => isFavorite(apt.id, user.id))
+    // Buildings that have favorited departments (building itself NOT directly favorited)
+    // Show ONLY the parent building, with ONLY the favorited department(s) inside
+    const buildingsWithFavApts = []
+    userProperties.forEach(prop => {
+      if (isFavorite(prop.id, user.id)) return
+      if (prop.type !== 'Building' || !prop.apartmentListings?.length) return
+      const favApts = prop.apartmentListings.filter(apt => isFavorite(apt.id, user.id))
+      if (favApts.length > 0) {
+        // Clone building with only favorited departments
+        buildingsWithFavApts.push({
+          ...prop,
+          apartmentListings: favApts,
+          apartment_listings_count: favApts.length,
+          activeApartmentCount: favApts.filter(a => a.listingStatus !== 'archived' && a.listingStatus !== 'rented').length,
+          archivedApartmentCount: favApts.filter(a => a.listingStatus === 'archived' || a.listingStatus === 'rented').length,
+        })
+      }
     })
 
     return [...directFavorites, ...buildingsWithFavApts]
