@@ -149,7 +149,7 @@ export default function ListingsPage() {
     }
   }, [user, storeProperties, getAdminById])
 
-  const ApartmentsModalContent = ({ building, onCountUpdate }) => {
+  // Auto-open edit modal when navigated with ?edit=ID (e.g. from map page)
     const { fetchApartmentsPaginated } = usePropertyStore()
     const [apartments, setApartments] = useState([])
     const [loading, setLoading] = useState(true)

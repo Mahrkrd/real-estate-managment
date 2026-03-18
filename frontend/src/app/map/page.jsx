@@ -39,7 +39,8 @@ import {
   ShoppingBag,
   ChevronRight as ChevronRightIcon,
   List as ListIcon,
-  LayoutList
+  LayoutList,
+  Edit3
 } from 'lucide-react'
 import { FileText } from 'lucide-react'
 
@@ -420,7 +421,7 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
                       <button
                         onClick={(e) => {
                           e.stopPropagation()
-                          handleArchiveClick(listing.id)
+                          handleArchiveClick(listing.id, listing.status)
                         }}
                         className="flex items-center gap-0.5 text-[10px] bg-purple-500 hover:bg-purple-600 text-white px-2 py-0.5 rounded transition-colors"
                       >
@@ -559,6 +560,13 @@ export default function MapPage() {
     ownerName: '',
     ownerPhone: ''
   })
+
+  // Edit modal states
+  const [showEditModal, setShowEditModal] = useState(false)
+  const [editProperty, setEditProperty] = useState(null)
+  const [editImages, setEditImages] = useState([])
+  const [editImageError, setEditImageError] = useState('')
+  const editFileInputRef = useRef(null)
 
   // Reverse geocoding function using OpenStreetMap Nominatim (free, worldwide)
   const reverseGeocode = useCallback(async (lat, lng) => {
@@ -938,9 +946,10 @@ export default function MapPage() {
   }
 
   // Archive handlers
-  const handleArchiveClick = (propertyId) => {
-    // Open sale contract page so buyer info can be entered and contract saved
-    router.push(`/listings/sale/${propertyId}`)
+  const handleArchiveClick = (propertyId, status) => {
+    // Route to the correct contract page based on property status
+    const route = status === 'Rent' ? 'rent' : 'sale'
+    router.push(`/listings/${route}/${propertyId}`)
   }
 
   const handleArchiveSubmit = () => {
@@ -957,6 +966,105 @@ export default function MapPage() {
     setShowArchiveModal(false)
     setArchivePropertyId(null)
     setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
+  }
+
+  // ── Edit Modal Handlers ──────────────────
+  const handleEditClick = (property) => {
+    if (user?.role === 'super_admin') return
+    if (property.addedBy !== user?.id) {
+      alert('You are not allowed to edit this listing')
+      return
+    }
+
+    setEditProperty({ ...property })
+    setEditImages(property.images ? property.images.map(url => ({ url, file: null })) : [])
+    setEditImageError('')
+    setShowEditModal(true)
+  }
+
+  const handleEditImageSelect = (e) => {
+    const files = Array.from(e.target.files)
+    if (files.length === 0) return
+
+    const totalImages = editImages.length + files.length
+    if (totalImages > 10) {
+      setEditImageError(`Maximum 10 images allowed. You tried to add ${files.length} but already have ${editImages.length}.`)
+      return
+    }
+
+    setEditImageError('')
+    files.forEach(file => {
+      const reader = new FileReader()
+      reader.onload = (event) => {
+        setEditImages(prev => [...prev, { url: event.target.result, file }])
+      }
+      reader.readAsDataURL(file)
+    })
+
+    if (editFileInputRef.current) editFileInputRef.current.value = ''
+  }
+
+  const removeEditImage = (url) => {
+    setEditImages(prev => prev.filter(img => img.url !== url))
+  }
+
+  const closeEditModal = () => {
+    setShowEditModal(false)
+    setEditProperty(null)
+    setEditImages([])
+    setEditImageError('')
+  }
+
+  const handleEditSave = async (e) => {
+    e.preventDefault()
+    if (!editProperty) return
+
+    const isBuilding = editProperty.type?.toLowerCase() === 'building'
+    if (!editProperty.title || (!isBuilding && !editProperty.price) || !editProperty.area || !editProperty.ownerName || !editProperty.ownerPhone) {
+      alert('Please fill required fields')
+      return
+    }
+
+    try {
+      // Upload any new images (those with a file), keep existing URLs
+      const imageUrls = await Promise.all(
+        editImages.map(img =>
+          img.file
+            ? apiClient.uploadImage(img.file)
+            : Promise.resolve(img.url)
+        )
+      )
+
+      const updates = {
+        title: editProperty.title,
+        price: parseFloat(editProperty.price),
+        area: parseFloat(editProperty.area),
+        city: editProperty.city,
+        ownerName: editProperty.ownerName,
+        ownerPhone: editProperty.ownerPhone,
+        images: imageUrls,
+        description: editProperty.description || '',
+        rooms: parseInt(editProperty.rooms) || 0,
+        bedrooms: parseInt(editProperty.bedrooms) || 0,
+        bathrooms: parseInt(editProperty.bathrooms) || 0,
+        floors: parseInt(editProperty.floors) || 0,
+        yearBuilt: editProperty.yearBuilt ? parseInt(editProperty.yearBuilt) : null,
+        facing: editProperty.facing || '',
+        areaNumber: editProperty.areaNumber || '',
+        type: editProperty.type || 'House',
+        status: editProperty.status || 'Sale',
+        lat: typeof editProperty.lat === 'number' ? editProperty.lat : parseFloat(editProperty.lat) || null,
+        lng: typeof editProperty.lng === 'number' ? editProperty.lng : parseFloat(editProperty.lng) || null
+      }
+
+      await updateProperty(editProperty.id, updates)
+      usePropertyStore.getState().triggerListingsRefresh()
+      closeEditModal()
+      // Refresh properties to show updated data
+      setProperties(getProperties(user))
+    } catch (error) {
+      alert('Failed to save listing: ' + error.message)
+    }
   }
 
   // ── Building Apartment Handlers ──────────────────
@@ -1489,46 +1597,64 @@ export default function MapPage() {
                         </div>
 
                         {/* Property Details */}
-                        <div className="p-3 space-y-2">
-                          <div className="flex items-start justify-between">
-                            <div className="flex-1">
-                              <h3 className="font-bold text-base text-text leading-tight">{property.title}</h3>
-                              {user?.role === 'super_admin' && adminMap[property.addedBy] && (
-                                <p className="text-xs text-blue-600 font-medium mt-1">👤 {adminMap[property.addedBy]}</p>
-                              )}
-                            </div>
-                            <div className="flex items-center space-x-2 ml-2">
-                              {/* Archive Button - Only for property owners, but NOT for main building containers */}
-                              {property.addedBy === user?.id && property.type !== 'Building' && (
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    handleArchiveClick(property.id)
-                                  }}
-                                  className="p-1.5 bg-purple-600 text-white rounded-full transition-all duration-300 touch-manipulation hover:bg-purple-700"
-                                  title="هەڤبەستا فروتنێ"
-                                >
-                                  <FileText size={16} />
-                                </button>
-                              )}
-                              {/* Favorite Heart Button */}
+                        <div className="p-3 space-y-3">
+                          {/* ── Header: Favorite | Title | Edit ── */}
+                          <div className="flex items-center gap-2">
+                            {/* Favorite Heart - LEFT */}
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                if (user?.role === 'super_admin') return
+                                toggleFavorite(property.id, user?.id)
+                              }}
+                              title={user?.role === 'super_admin' ? 'Read-only' : 'Toggle favorite'}
+                              className={`p-1.5 rounded-xl transition-all duration-300 touch-manipulation flex-shrink-0 ${isFavorite(property.id, user?.id) && user?.role !== 'super_admin'
+                                ? 'bg-red-50 text-red-500 scale-110'
+                                : user?.role === 'super_admin'
+                                  ? 'text-gray-300 opacity-70 cursor-not-allowed'
+                                  : 'text-gray-400 hover:text-red-500 hover:bg-red-50 hover:scale-110'
+                                }`}
+                            >
+                              <Heart size={16} className={isFavorite(property.id, user?.id) && user?.role !== 'super_admin' ? 'fill-current' : ''} />
+                            </button>
+
+                            {/* Archive Button */}
+                            {property.addedBy === user?.id && property.type !== 'Building' && (
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation()
-                                  if (user?.role === 'super_admin') return
-                                  toggleFavorite(property.id, user?.id)
+                                  handleArchiveClick(property.id, property.status)
                                 }}
-                                title={user?.role === 'super_admin' ? 'Read-only' : 'Toggle favorite'}
-                                className={`p-1.5 rounded-full transition-all duration-300 touch-manipulation ${isFavorite(property.id, user?.id) && user?.role !== 'super_admin'
-                                  ? 'bg-red-50 text-red-500 scale-110'
-                                  : user?.role === 'super_admin'
-                                    ? 'text-gray-300 opacity-70 cursor-not-allowed'
-                                    : 'text-gray-400 hover:text-red-500 hover:bg-red-50 hover:scale-110'
-                                  }`}
+                                className="p-1.5 bg-purple-600 text-white rounded-xl transition-all duration-300 touch-manipulation hover:bg-purple-700 flex-shrink-0"
+                                title="هەڤبەستا فروتنێ"
                               >
-                                <Heart size={16} className={isFavorite(property.id, user?.id) && user?.role !== 'super_admin' ? 'fill-current' : ''} />
+                                <FileText size={14} />
                               </button>
+                            )}
+
+                            {/* Title - CENTER (takes remaining space) */}
+                            <div className="flex-1 min-w-0">
+                              <h3 className="font-bold text-sm text-gray-900 leading-snug truncate">{property.title}</h3>
+                              {user?.role === 'super_admin' && adminMap[property.addedBy] && (
+                                <p className="text-[10px] text-blue-600 font-medium truncate flex items-center gap-1 mt-0.5">
+                                  <Users size={10} className="flex-shrink-0" /> {adminMap[property.addedBy]}
+                                </p>
+                              )}
                             </div>
+
+                            {/* Edit Button - RIGHT */}
+                            {property.addedBy === user?.id && (
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  handleEditClick(property)
+                                }}
+                                className="p-1.5 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-xl transition-all duration-200 touch-manipulation flex-shrink-0"
+                                title="Edit listing"
+                              >
+                                <Edit3 size={14} />
+                              </button>
+                            )}
                           </div>
 
                           {property.type !== 'Building' && (
@@ -1613,27 +1739,48 @@ export default function MapPage() {
                             </div>
                           )}
 
-                          <div className="border-t pt-2 space-y-1">
-                            <div className="flex items-center justify-between text-sm">
-                              <div className="flex items-center space-x-1">
-                                <Phone size={12} className="text-gray-400" />
-                                <span className="font-medium text-text">{property.ownerName}</span>
+                          {/* ── Owner Info Card ── */}
+                          <div className="border-t pt-3">
+                            <div className="bg-gradient-to-r from-slate-50 to-blue-50 rounded-xl p-2.5 space-y-2">
+                              <div className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center flex-shrink-0 shadow-sm">
+                                  <Users size={14} className="text-white" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className="font-bold text-sm text-gray-900 truncate">{property.ownerName}</p>
+                                  <a href={`tel:${property.ownerPhone}`} className="flex items-center gap-1 text-xs text-green-600 font-semibold hover:text-green-700 transition-colors">
+                                    <Phone size={11} className="flex-shrink-0" />
+                                    {property.ownerPhone}
+                                  </a>
+                                </div>
                               </div>
                             </div>
-                            <p className="text-xs text-primary font-medium">{property.ownerPhone}</p>
+                          </div>
+
+                          {/* ── Location & Meta ── */}
+                          <div className="space-y-2">
                             {property.city && (
-                              <p className="text-xs text-gray-600 font-medium">📍 {property.city}</p>
+                              <div className="flex items-center gap-1.5 text-sm text-gray-700">
+                                <MapPin size={13} className="text-red-500 flex-shrink-0" />
+                                <span className="font-medium truncate">{property.city}</span>
+                              </div>
                             )}
-                            <div className="flex flex-wrap gap-1 text-xs text-gray-500">
+                            <div className="flex flex-wrap gap-1.5">
                               {property.areaNumber && (
-                                <span className="bg-gray-100 px-1.5 py-0.5 rounded">Area: {property.areaNumber}</span>
+                                <span className="inline-flex items-center gap-1 bg-gray-100 text-gray-600 px-2 py-0.5 rounded-lg text-[11px] font-medium">
+                                  Area: {property.areaNumber}
+                                </span>
                               )}
-                              <span className="bg-gray-100 px-1.5 py-0.5 rounded">Built: {property.yearBuilt}</span>
-                              <span className="bg-gray-100 px-1.5 py-0.5 rounded">{property.facing}</span>
+                              <span className="inline-flex items-center gap-1 bg-gray-100 text-gray-600 px-2 py-0.5 rounded-lg text-[11px] font-medium">
+                                <Calendar size={10} /> {property.yearBuilt}
+                              </span>
+                              <span className="inline-flex items-center gap-1 bg-gray-100 text-gray-600 px-2 py-0.5 rounded-lg text-[11px] font-medium">
+                                <Compass size={10} /> {property.facing}
+                              </span>
                             </div>
-                            <div className="flex items-center space-x-1 text-xs text-gray-400 pt-1">
-                              <MapPin size={10} />
-                              <span>{property.lat.toFixed(4)}, {property.lng.toFixed(4)}</span>
+                            <div className="flex items-center gap-1 text-[10px] text-gray-400">
+                              <MapPin size={9} className="flex-shrink-0" />
+                              <span className="font-mono">{property.lat.toFixed(4)}, {property.lng.toFixed(4)}</span>
                             </div>
                           </div>
                         </div>
@@ -3115,6 +3262,176 @@ export default function MapPage() {
           </div>
         )
       }
+
+      {/* ── Edit Listing Modal ── */}
+      {showEditModal && editProperty && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-4">
+          <div className="bg-white rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl">
+            <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-gray-900">{t('actions.edit')} {t('property.title')}</h2>
+              <button onClick={closeEditModal} className="p-1 hover:bg-gray-100 rounded-lg transition-colors">
+                <X size={20} className="text-gray-500" />
+              </button>
+            </div>
+
+            <form onSubmit={handleEditSave} className="p-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.title')} *</label>
+                  <input type="text" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.title} onChange={(e) => setEditProperty({ ...editProperty, title: e.target.value })} />
+                </div>
+
+                {editProperty.type?.toLowerCase() !== 'building' && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      {t('property.price')} {editProperty.type?.toLowerCase() !== 'land' ? '($) *' : '*'}
+                    </label>
+                    <input type="number" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.price} onChange={(e) => setEditProperty({ ...editProperty, price: e.target.value })} />
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.area')} *</label>
+                  <input type="number" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.area} onChange={(e) => setEditProperty({ ...editProperty, area: e.target.value })} />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.city')}</label>
+                  <input type="text" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.city || ''} onChange={(e) => setEditProperty({ ...editProperty, city: e.target.value })} />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.type')}</label>
+                  <select className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white" value={editProperty.type || 'House'} onChange={(e) => setEditProperty({ ...editProperty, type: e.target.value })}>
+                    <option value="House">{t('property.house')}</option>
+                    <option value="Villa">{t('property.villa')}</option>
+                    <option value="Building">{t('property.building')}</option>
+                    <option value="Land">{t('property.land')}</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.status')}</label>
+                  <select className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white" value={editProperty.status || 'Sale'} onChange={(e) => setEditProperty({ ...editProperty, status: e.target.value })}>
+                    <option value="Sale">{t('property.forSale')}</option>
+                    <option value="Rent">{t('property.forRent')}</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.owner')} *</label>
+                  <input type="text" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.ownerName || ''} onChange={(e) => setEditProperty({ ...editProperty, ownerName: e.target.value })} />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.phone')} *</label>
+                  <input type="tel" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.ownerPhone || ''} onChange={(e) => setEditProperty({ ...editProperty, ownerPhone: e.target.value })} />
+                </div>
+
+                {editProperty.type !== 'Building' && editProperty.type !== 'Land' && (
+                  <>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.bedrooms')}</label>
+                      <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.bedrooms || 0} onChange={(e) => setEditProperty({ ...editProperty, bedrooms: e.target.value })} />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.bathrooms')}</label>
+                      <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.bathrooms || 0} onChange={(e) => setEditProperty({ ...editProperty, bathrooms: e.target.value })} />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.rooms')}</label>
+                      <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.rooms || 0} onChange={(e) => setEditProperty({ ...editProperty, rooms: e.target.value })} />
+                    </div>
+                  </>
+                )}
+
+                {editProperty.type !== 'Land' && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.floors')}</label>
+                    <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.floors || 0} onChange={(e) => setEditProperty({ ...editProperty, floors: e.target.value })} />
+                  </div>
+                )}
+
+                {editProperty.type !== 'Land' && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.yearBuilt')}</label>
+                    <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.yearBuilt || ''} onChange={(e) => setEditProperty({ ...editProperty, yearBuilt: e.target.value })} />
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Facing</label>
+                  <select className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white" value={editProperty.facing || 'North'} onChange={(e) => setEditProperty({ ...editProperty, facing: e.target.value })}>
+                    <option>North</option>
+                    <option>South</option>
+                    <option>East</option>
+                    <option>West</option>
+                    <option>Northeast</option>
+                    <option>Northwest</option>
+                    <option>Southeast</option>
+                    <option>Southwest</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Area Number</label>
+                  <input type="text" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.areaNumber || ''} onChange={(e) => setEditProperty({ ...editProperty, areaNumber: e.target.value })} />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Latitude</label>
+                  <input type="number" step="0.0001" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.lat || ''} onChange={(e) => setEditProperty({ ...editProperty, lat: parseFloat(e.target.value) })} />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Longitude</label>
+                  <input type="number" step="0.0001" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.lng || ''} onChange={(e) => setEditProperty({ ...editProperty, lng: parseFloat(e.target.value) })} />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                  <textarea rows={3} className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none resize-none" value={editProperty.description || ''} onChange={(e) => setEditProperty({ ...editProperty, description: e.target.value })} />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">Images</label>
+                  <input ref={editFileInputRef} type="file" accept="image/*" multiple className="hidden" onChange={handleEditImageSelect} />
+                  <div className="flex items-center gap-3">
+                    <button type="button" onClick={() => editFileInputRef.current?.click()} className="px-4 py-2 border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+                      Add Images
+                    </button>
+                    <span className="text-sm text-gray-500">{editImages.length}/10 images</span>
+                  </div>
+                  {editImageError && <p className="text-red-500 text-sm mt-2">{editImageError}</p>}
+                  {editImages.length > 0 && (
+                    <div className="mt-3 grid grid-cols-4 gap-2">
+                      {editImages.map((img) => (
+                        <div key={img.url} className="relative group aspect-square rounded-lg overflow-hidden bg-gray-100">
+                          <img src={img.url} alt="" className="w-full h-full object-cover" />
+                          <button type="button" onClick={() => removeEditImage(img.url)} className="absolute top-1 end-1 w-6 h-6 flex items-center justify-center bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+                            <X size={12} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex gap-3 mt-6 pt-4 border-t border-gray-100">
+                <button type="button" onClick={closeEditModal} className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+                  Cancel
+                </button>
+                <button type="submit" className="flex-1 px-4 py-2.5 bg-primary text-white rounded-lg hover:bg-primary-700 transition-colors font-medium">
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div >
   )
 }
