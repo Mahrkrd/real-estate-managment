@@ -68,14 +68,11 @@ export default function FinancialReceiptA5({ contract: rawContract, lang }) {
                         {/* Right Side - Office Info (RTL) */}
                         <div className="flex-1 text-right space-y-0.5">
                             <div className="pt-2"></div>
-                            <div className="text-[20pt] font-black text-blue-900 leading-none py-1">
+                            <div className="text-[20pt] font-black text-red-600 leading-none py-1">
                                 مكتب {contract.companyName || 'ابو یوسف'}
                             </div>
-                            <div className="text-[10pt] font-bold text-gray-700 leading-tight">
-                                {contract.companySubtitle || 'بو کرین و فروتنا ئەرد و خانیا و شقە'}
-                            </div>
-                            <div className="text-[10pt] font-bold text-gray-800 pt-0.5">
-                                رێڤەبەریا : <span className="text-blue-900 font-bold">{contract.companyManager || 'ناڤێ رێڤەبەری'}</span>
+                            <div className="text-[10pt] font-bold text-gray-800 pt-1">
+                                رێڤەبەریا : <span className="text-red-600 font-bold">{contract.companyManager || 'ناڤێ رێڤەبەری'}</span>
                             </div>
                         </div>
 
@@ -101,7 +98,7 @@ export default function FinancialReceiptA5({ contract: rawContract, lang }) {
                             <div className="text-[9.5pt] font-bold text-gray-700 pt-1">
                                 {contract.companyAddress || 'دەهوك - ناڤ و نیشان'}
                             </div>
-                            <div className="text-[11.5pt] font-black text-blue-900/80 uppercase">
+                            <div className="text-[11.5pt] font-black text-red-600 uppercase">
                                 ژ. {contract.contractNumber || contract.id || '---'}
                             </div>
                         </div>
@@ -119,8 +116,8 @@ export default function FinancialReceiptA5({ contract: rawContract, lang }) {
                 borderBottom: '1px solid #e2e8f0'
             }} dir="rtl">
                 {/* Date Side */}
-                <div style={{ flex: 1, fontSize: '13px', fontWeight: 'bold', textAlign: 'right' }}>
-                    بەروار : <span style={{ color: '#dc2626', fontWeight: '900' }}>{formatDate(contract.receiptDate || contract.contractDate)}</span>
+                <div style={{ flex: 1, fontSize: '13px', fontWeight: 'bold', textAlign: 'right', color: '#dc2626' }}>
+                    بەروار : <span style={{ fontWeight: '900' }}>{formatDate(contract.receiptDate || contract.contractDate)}</span>
                 </div>
 
                 {/* Centered Title */}
