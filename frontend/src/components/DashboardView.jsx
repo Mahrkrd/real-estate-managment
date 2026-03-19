@@ -195,15 +195,6 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
                     <Eye size={14} />
                     <span className="hidden sm:inline">{t('navigation.listings') || 'لیستا مولکان'}</span>
                   </button>
-                  <button
-                    onClick={() => router.push('/map')}
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition-all text-xs font-bold border-2 shadow-md hover:shadow-lg active:scale-95 ${isSuperAdminGlobal
-                      ? 'bg-gradient-to-r from-blue-600 to-indigo-600 border-blue-500 text-white hover:from-blue-500 hover:to-indigo-500'
-                      : 'bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 border-blue-400 text-white hover:from-blue-600 hover:via-indigo-600 hover:to-purple-600'}`}
-                  >
-                    <Plus size={14} />
-                    <span className="hidden sm:inline">{t('actions.addProperty') || 'زێدەکرنا مولکی'}</span>
-                  </button>
                 </>
               )}
               {isSuperAdminGlobal && (
