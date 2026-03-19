@@ -1,6 +1,7 @@
 import { Building2 } from 'lucide-react'
 import { useAuthStore } from '../lib/auth'
 import { useLanguageStore } from '../lib/data'
+import ContractLogo from './ContractLogo'
 
 const detectTextDirection = (text) => {
     if (!text || typeof text !== 'string') return 'ltr'
@@ -45,13 +46,7 @@ export default function SaleContractPaper({ contract, lang }) {
                             </div>
                         </div>
                         <div className="flex-shrink-0 px-4">
-                            <div className="w-[28mm] h-[28mm] border-2 border-gray-300 flex flex-col items-center justify-center bg-white rounded-lg shadow-sm overflow-hidden">
-                                {branded.companyLogo ? (
-                                    <img src={branded.companyLogo} alt="Logo" className="w-full h-full object-contain" crossOrigin="anonymous" />
-                                ) : (
-                                    <Building2 className="w-12 h-12 text-gray-300" />
-                                )}
-                            </div>
+                            <ContractLogo logoUrl={branded.companyLogo} className="w-[28mm] h-[28mm] border-2 border-gray-300 flex flex-col items-center justify-center bg-white rounded-lg shadow-sm overflow-hidden" />
                         </div>
                         <div className="flex-1 text-left space-y-1 ps-4">
                             <div className="text-[11.5pt] font-black tracking-widest font-mono text-gray-900 leading-tight" dir="ltr">

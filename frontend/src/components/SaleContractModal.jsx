@@ -3,6 +3,7 @@
 import { useState, useRef } from 'react'
 import { useLanguageStore } from '../lib/data'
 import { useAuthStore } from '../lib/auth'
+import ContractLogo from './ContractLogo'
 import {
   X,
   FileText,
@@ -80,9 +81,27 @@ export default function SaleContractModal({
 
   const handlePrint = () => {
     const printContent = contractRef.current
-    const printWindow = window.open('', '_blank')
+    if (!printContent) return
 
-    printWindow.document.write(`
+    // Wait for images to load before printing
+    const images = printContent.querySelectorAll('img')
+    Promise.all(
+      Array.from(images).map((img) => {
+        if (img.complete) return Promise.resolve()
+        return new Promise((resolve) => {
+          img.addEventListener('load', resolve)
+          img.addEventListener('error', resolve)
+          setTimeout(resolve, 3000) // Timeout after 3 seconds
+        })
+      })
+    ).then(() => {
+      const printWindow = window.open('', '_blank')
+      if (!printWindow) {
+        alert('Popup blocked! Please allow popups to print.')
+        return
+      }
+
+      printWindow.document.write(`
       <!DOCTYPE html>
       <html dir="${language === 'en' ? 'ltr' : 'rtl'}" lang="${language}">
         <head>
@@ -106,13 +125,17 @@ export default function SaleContractModal({
       </html>
     `)
 
-    printWindow.document.close()
-    printWindow.focus()
+      printWindow.document.close()
+      printWindow.focus()
 
-    setTimeout(() => {
-      printWindow.print()
-      printWindow.close()
-    }, 500)
+      setTimeout(() => {
+        printWindow.print()
+        printWindow.close()
+      }, 500)
+    }).catch((err) => {
+      console.error('Print preparation failed:', err)
+      alert('Failed to prepare print. Please try again.')
+    })
   }
 
   const handleSubmit = () => {
@@ -547,13 +570,7 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
 
               {/* Center - Logo Section */}
               <div className="flex-shrink-0 px-4">
-                <div className="w-[28mm] h-[28mm] border-2 border-gray-300 flex flex-col items-center justify-center bg-white rounded-lg shadow-sm overflow-hidden">
-                  {contractData.companyLogo ? (
-                    <img src={contractData.companyLogo} alt="Logo" className="w-full h-full object-contain" crossOrigin="anonymous" />
-                  ) : (
-                    <Building2 className="w-12 h-12 text-gray-300" />
-                  )}
-                </div>
+                <ContractLogo logoUrl={contractData.companyLogo} className="w-[28mm] h-[28mm] border-2 border-gray-300 flex flex-col items-center justify-center bg-white rounded-lg shadow-sm overflow-hidden" />
               </div>
 
               {/* Left Side - Contact Info & Contract No (RTL) */}

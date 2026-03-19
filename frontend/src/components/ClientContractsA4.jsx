@@ -5,6 +5,7 @@ import { useContractStore, useClientStore, useLanguageStore } from '../lib/data'
 import { useAuthStore } from '../lib/auth'
 import { useSearchParams } from 'next/navigation'
 import FinancialReceiptA5 from './FinancialReceiptA5'
+import ContractLogo from './ContractLogo'
 
 export default function ClientContractsA4({ clientId }) {
   const client = useClientStore(s => s.getClientByPhone(clientId))
@@ -90,13 +91,7 @@ export default function ClientContractsA4({ clientId }) {
 
                   {/* Center - Logo Section */}
                   <div className="flex-shrink-0 px-4">
-                    <div className="w-[28mm] h-[28mm] border-2 border-gray-300 flex flex-col items-center justify-center bg-white rounded-lg shadow-sm overflow-hidden">
-                      {getBrandedData(ct).companyLogo ? (
-                        <img src={getBrandedData(ct).companyLogo} alt="Logo" className="w-full h-full object-contain" crossOrigin="anonymous" />
-                      ) : (
-                        <Building2 className="w-12 h-12 text-gray-300" />
-                      )}
-                    </div>
+                    <ContractLogo logoUrl={getBrandedData(ct).companyLogo} className="w-[28mm] h-[28mm] border-2 border-gray-300 flex flex-col items-center justify-center bg-white rounded-lg shadow-sm overflow-hidden" />
                   </div>
 
                   {/* Left Side - Contact Info & Contract No (RTL) */}

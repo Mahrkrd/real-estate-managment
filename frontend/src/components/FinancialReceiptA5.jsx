@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Building2 } from 'lucide-react'
 import { useLanguageStore } from '../lib/data'
 import { useAuthStore } from '../lib/auth'
+import ContractLogo from './ContractLogo'
 
 export default function FinancialReceiptA5({ contract: rawContract, lang }) {
     const { tForLang, language } = useLanguageStore()
@@ -78,13 +79,7 @@ export default function FinancialReceiptA5({ contract: rawContract, lang }) {
 
                         {/* Center - Logo Section */}
                         <div className="flex-shrink-0 px-4">
-                            <div className="w-[28mm] h-[28mm] border-2 border-gray-300 flex flex-col items-center justify-center bg-white rounded-lg shadow-sm overflow-hidden">
-                                {contract.companyLogo && !logoError ? (
-                                    <img src={contract.companyLogo} alt="" className="w-full h-full object-contain" crossOrigin="anonymous" onError={() => setLogoError(true)} />
-                                ) : (
-                                    <Building2 className="w-12 h-12 text-gray-300" />
-                                )}
-                            </div>
+                            <ContractLogo logoUrl={contract.companyLogo} className="w-[28mm] h-[28mm] border-2 border-gray-300 flex flex-col items-center justify-center bg-white rounded-lg shadow-sm overflow-hidden" />
                         </div>
 
                         {/* Left Side - Contact Info & Contract No (RTL) */}

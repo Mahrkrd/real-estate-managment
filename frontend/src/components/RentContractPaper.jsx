@@ -1,6 +1,7 @@
 import { Building2 } from 'lucide-react'
 import { useAuthStore } from '../lib/auth'
 import { useLanguageStore } from '../lib/data'
+import ContractLogo from './ContractLogo'
 
 const detectTextDirection = (text) => {
     if (!text || typeof text !== 'string') return 'ltr'
@@ -44,13 +45,7 @@ export default function RentContractPaper({ contract, lang }) {
                             </div>
                         </div>
                         <div className="flex-shrink-0 px-4">
-                            <div className="w-[28mm] h-[28mm] border-2 border-gray-300 flex flex-col items-center justify-center bg-white rounded-lg shadow-sm overflow-hidden">
-                                {branded.companyLogo ? (
-                                    <img src={branded.companyLogo} alt="Logo" className="w-full h-full object-contain" crossOrigin="anonymous" />
-                                ) : (
-                                    <Building2 className="w-12 h-12 text-gray-300" />
-                                )}
-                            </div>
+                            <ContractLogo logoUrl={branded.companyLogo} className="w-[28mm] h-[28mm] border-2 border-gray-300 flex flex-col items-center justify-center bg-white rounded-lg shadow-sm overflow-hidden" />
                         </div>
                         <div className="flex-1 text-left space-y-1 ps-4">
                             <div className="text-[11.5pt] font-black tracking-widest font-mono text-gray-900 leading-tight" dir="ltr">
@@ -207,9 +202,15 @@ export default function RentContractPaper({ contract, lang }) {
 
                 {/* Rent Terms */}
                 <div className="text-[9.5pt] leading-[1.6] space-y-1 mb-2">
-                    <p>{tForLang(lang, 'rentContract.term2', { amount: contract.monthlyRent ? Number(contract.monthlyRent).toLocaleString() : '................', currency: contract.rentCurrency === 'Dinar' ? tForLang(lang, 'contracts.dinar') : tForLang(lang, 'contracts.dollar') })}</p>
-                    <p>{tForLang(lang, 'rentContract.term3', { deposit: contract.depositAmount ? Number(contract.depositAmount).toLocaleString() : '................' })}</p>
-                    <p>{tForLang(lang, 'rentContract.term4', { start: contract.rentStartDate ? fmtDate(contract.rentStartDate) : '../../....', end: contract.rentEndDate ? fmtDate(contract.rentEndDate) : '../../....' })}</p>
+                    <p>
+                        ٢. کرێ مانگانە <span className="text-red-600 font-bold">{contract.monthlyRent ? Number(contract.monthlyRent).toLocaleString() : '................'}</span> <span className="text-red-600 font-bold">{contract.rentCurrency === 'Dinar' ? tForLang(lang, 'contracts.dinar') : tForLang(lang, 'contracts.dollar')}</span> ب ژێکچوونا هەردوو لایەنان، ل سەرەتایا هەر مانگێ تێتە دان.
+                    </p>
+                    <p>
+                        ٣. کرێچی کوژمی ئەمانەتێ <span className="text-red-600 font-bold">{contract.depositAmount ? Number(contract.depositAmount).toLocaleString() : '................'}</span> دایە کو دوایی تەواوبوونا هەڤبەستێ دزڤرژینیتەڤە هەکە مولک ب حالەکی باش بیت.
+                    </p>
+                    <p>
+                        ٤. ماوەی کرێ لە <span className="text-red-600 font-bold">{contract.rentStartDate ? fmtDate(contract.rentStartDate) : '../../....'}</span> دەست پێ دکەت و ل <span className="text-red-600 font-bold">{contract.rentEndDate ? fmtDate(contract.rentEndDate) : '../../....'}</span> دکوتێت.
+                    </p>
                     {contract.term1Details && <p>{tForLang(lang, 'rentContract.term5_special', { details: contract.term1Details })}</p>}
                     {contract.term2Utilities && <p>{tForLang(lang, 'rentContract.term6_utilities', { details: contract.term2Utilities })}</p>}
                     {contract.term3Maintenance && <p>{tForLang(lang, 'rentContract.term7_maintenance', { details: contract.term3Maintenance })}</p>}

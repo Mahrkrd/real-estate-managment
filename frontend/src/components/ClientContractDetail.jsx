@@ -4,6 +4,7 @@ import { useContractStore, useClientStore, useLanguageStore } from '../lib/data'
 import { useAuthStore } from '../lib/auth'
 import { Building2 } from 'lucide-react'
 import FinancialReceiptA5 from './FinancialReceiptA5'
+import ContractLogo from './ContractLogo'
 
 export default function ClientContractDetail({ clientId, contractId }) {
   const contract = useContractStore(s => s.getContractById(parseInt(contractId, 10)))
@@ -49,12 +50,48 @@ export default function ClientContractDetail({ clientId, contractId }) {
   const isRent = contract.type === 'rent' || contract.monthlyRent
   const contractLang = language
 
+  // Helper function to wait for all images to load
+  const waitForImagesToLoad = (element) => {
+    return new Promise((resolve) => {
+      const images = element.querySelectorAll('img')
+      if (images.length === 0) {
+        resolve()
+        return
+      }
+
+      let loadedCount = 0
+      const totalImages = images.length
+
+      const checkComplete = () => {
+        loadedCount++
+        if (loadedCount === totalImages) {
+          resolve()
+        }
+      }
+
+      images.forEach((img) => {
+        if (img.complete && img.naturalHeight !== 0) {
+          checkComplete()
+        } else {
+          img.addEventListener('load', checkComplete)
+          img.addEventListener('error', checkComplete) // Continue even if image fails
+        }
+      })
+
+      // Timeout fallback after 5 seconds
+      setTimeout(resolve, 5000)
+    })
+  }
+
   const handleDownloadPDF = async () => {
     try {
       if (!ref.current) {
         alert('Please wait for the contract preview to load.')
         return
       }
+
+      // Wait for all images to load before capturing
+      await waitForImagesToLoad(ref.current)
 
       const html2canvas = (await import('html2canvas')).default
       const { jsPDF } = await import('jspdf')
@@ -72,6 +109,9 @@ export default function ClientContractDetail({ clientId, contractId }) {
       clone.style.transformOrigin = 'top left'
       clone.style.background = '#ffffff'
       document.body.appendChild(clone)
+
+      // Wait for cloned images to load as well
+      await waitForImagesToLoad(clone)
 
       const canvas = await html2canvas(clone, {
         scale: 2,
@@ -121,6 +161,9 @@ export default function ClientContractDetail({ clientId, contractId }) {
       w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Preparing...</title></head><body style="display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;font-size:18px;color:#666;">Preparing contract for print...</body></html>')
       w.document.close()
 
+      // Wait for all images to load before capturing
+      await waitForImagesToLoad(ref.current)
+
       const html2canvas = (await import('html2canvas')).default
 
       // Clone element to avoid scroll/clipping issues
@@ -136,6 +179,9 @@ export default function ClientContractDetail({ clientId, contractId }) {
       clone.style.transformOrigin = 'top left'
       clone.style.background = '#ffffff'
       document.body.appendChild(clone)
+
+      // Wait for cloned images to load as well
+      await waitForImagesToLoad(clone)
 
       const canvas = await html2canvas(clone, {
         scale: 2,
@@ -208,13 +254,7 @@ export default function ClientContractDetail({ clientId, contractId }) {
 
                     {/* Center - Logo Section */}
                     <div className="flex-shrink-0 px-4">
-                      <div className="w-[28mm] h-[28mm] border-2 border-gray-300 flex flex-col items-center justify-center bg-white rounded-lg shadow-sm overflow-hidden">
-                        {getBrandedData(contract).companyLogo ? (
-                          <img src={getBrandedData(contract).companyLogo} alt="Logo" className="w-full h-full object-contain" crossOrigin="anonymous" />
-                        ) : (
-                          <Building2 className="w-12 h-12 text-gray-300" />
-                        )}
-                      </div>
+                      <ContractLogo logoUrl={getBrandedData(contract).companyLogo} className="w-[28mm] h-[28mm] border-2 border-gray-300 flex flex-col items-center justify-center bg-white rounded-lg shadow-sm overflow-hidden" />
                     </div>
 
                     {/* Left Side - Contact Info & Contract No (RTL) */}
