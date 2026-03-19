@@ -525,7 +525,7 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
   return (
     <div className="bg-white">
       {/* Print-Ready Contract */}
-      <div ref={ref} className="contract-preview mx-auto" style={{ width: '210mm', minHeight: '297mm', padding: '10mm', backgroundColor: 'white', color: 'black', fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif" }}>
+      <div ref={ref} className="contract-preview mx-auto p-[15px]" style={{ backgroundColor: 'white', color: 'black', fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif" }}>
         
         {/* Header - Premium 3-Column Letterhead Design */}
         <div className="bg-white text-black border-b-2 border-black mb-4" dir={language === 'en' ? 'ltr' : 'rtl'}>
@@ -651,28 +651,28 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
             <p className="text-[10pt] font-black mb-3 ps-2">
               ل دیڤ ئەڤان زانیاریێن ل خوارێ دیارکری :
             </p>
-            <div className="border-2 border-black overflow-hidden rounded-sm mx-2">
-              <table className="w-full text-[10pt] border-collapse text-center">
-                <thead className="bg-gray-100 border-b-2 border-black">
+            <div className="mx-2">
+              <table className="w-full text-[10pt] text-center">
+                <thead>
                   <tr>
-                    <th className="py-2.5 px-1 border-e-2 border-black font-black">جوری ناڤاهی</th>
-                    <th className="py-2.5 px-1 border-e-2 border-black font-black">ژمارا خانی</th>
-                    <th className="py-2.5 px-1 border-e-2 border-black font-black">زنجیرە</th>
-                    <th className="py-2.5 px-1 border-e-2 border-black font-black">تاخ</th>
-                    <th className="py-2.5 px-1 border-e-2 border-black font-black">ژمارا پارچی</th>
-                    <th className="py-2.5 px-1 border-e-2 border-black font-black">ژمارا کورتێ</th>
-                    <th className="py-2.5 px-1 font-black">ناڤى کورتێ</th>
+                    <th className="font-black">جوری ناڤاهی</th>
+                    <th className="font-black">ژمارا خانی</th>
+                    <th className="font-black">زنجیرە</th>
+                    <th className="font-black">تاخ</th>
+                    <th className="font-black">ژمارا پارچی</th>
+                    <th className="font-black">ژمارا کورتێ</th>
+                    <th className="font-black">ناڤى کورتێ</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr className="border-t border-black text-blue-900 font-black">
-                    <td className="py-3 px-1 border-e-2 border-black">{data.propertyType || '....'}</td>
-                    <td className="py-3 px-1 border-e-2 border-black" dir="ltr">{data.houseNumber || '....'}</td>
-                    <td className="py-3 px-1 border-e-2 border-black" dir="ltr">{data.chainNumber || '....'}</td>
-                    <td className="py-3 px-1 border-e-2 border-black">{data.district || '....'}</td>
-                    <td className="py-3 px-1 border-e-2 border-black" dir="ltr">{data.parcelNumber || '....'}</td>
-                    <td className="py-3 px-1 border-e-2 border-black" dir="ltr">{data.sectorNumber || '....'}</td>
-                    <td className="py-3 px-1">{data.sectorName || '....'}</td>
+                  <tr className="text-blue-900 font-black">
+                    <td>{data.propertyType || '....'}</td>
+                    <td dir="ltr">{data.houseNumber || '....'}</td>
+                    <td dir="ltr">{data.chainNumber || '....'}</td>
+                    <td>{data.district || '....'}</td>
+                    <td dir="ltr">{data.parcelNumber || '....'}</td>
+                    <td dir="ltr">{data.sectorNumber || '....'}</td>
+                    <td>{data.sectorName || '....'}</td>
                   </tr>
                 </tbody>
               </table>
@@ -756,7 +756,7 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
           )}
 
           {/* Signatures */}
-          <div className="grid grid-cols-3 gap-6 pt-6 border-t-2 border-gray-300">
+          <div className="contract-signatures grid grid-cols-3 gap-6 pt-6 border-t-2 border-gray-300">
             <div className="text-center">
               <p className="font-bold text-gray-700 mb-12">ناڤ و ئیمزا بکری</p>
               <div className="border-t border-gray-400 pt-2">

@@ -70,9 +70,9 @@ export default function ClientContractsA4({ clientId }) {
             )
           }
           return (
-            <div key={ct.id} className="contract-preview bg-white mx-auto shadow-lg overflow-hidden relative mb-6 p-6" style={{ width: '210mm', height: '297mm' }}>
+            <div key={ct.id} className="contract-preview bg-white mx-auto shadow-lg overflow-hidden relative mb-6 p-[15px]">
               {/* Header - Premium 3-Column Letterhead Design */}
-              <div className="bg-white text-black border-b-2 border-black -mx-6 -mt-6 mb-4 px-6 pt-4 pb-2" dir={language === 'en' ? 'ltr' : 'rtl'}>
+              <div className="bg-white text-black border-b-2 border-black mb-4 px-2 pt-4 pb-2" dir={language === 'en' ? 'ltr' : 'rtl'}>
                 <div className="flex items-center justify-between gap-4">
                   {/* Right Side - Office Info (RTL) */}
                   <div className="flex-1 text-right space-y-0.5">
@@ -118,21 +118,21 @@ export default function ClientContractsA4({ clientId }) {
               </div>
 
               <div className="mb-4">
-                <table className="w-full text-left table-auto border-collapse" style={{ borderCollapse: 'collapse' }}>
+                <table className="w-full text-left">
                   <thead>
-                    <tr className="bg-amber-50">
-                      <th className="p-2 border">Property</th>
-                      <th className="p-2 border">Type</th>
-                      <th className="p-2 border">Price</th>
-                      <th className="p-2 border">Date</th>
+                    <tr>
+                      <th>Property</th>
+                      <th>Type</th>
+                      <th>Price</th>
+                      <th>Date</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td className="p-2 border">{ct.propertyTitle || ct.propertyId || '—'}</td>
-                      <td className="p-2 border">{ct.type || ct.contractType || (ct.salePrice ? 'Sale' : 'Rent')}</td>
-                      <td className="p-2 border">{ct.salePrice != null ? `$${Number(ct.salePrice).toLocaleString()}` : '—'}</td>
-                      <td className="p-2 border">{ct.contractDate ? new Date(ct.contractDate).toLocaleDateString() : (ct.createdAt ? new Date(ct.createdAt).toLocaleDateString() : '')}</td>
+                      <td>{ct.propertyTitle || ct.propertyId || '—'}</td>
+                      <td>{ct.type || ct.contractType || (ct.salePrice ? 'Sale' : 'Rent')}</td>
+                      <td>{ct.salePrice != null ? `$${Number(ct.salePrice).toLocaleString()}` : '—'}</td>
+                      <td>{ct.contractDate ? new Date(ct.contractDate).toLocaleDateString() : (ct.createdAt ? new Date(ct.createdAt).toLocaleDateString() : '')}</td>
                     </tr>
                   </tbody>
                 </table>
@@ -142,7 +142,7 @@ export default function ClientContractsA4({ clientId }) {
                 <div className="mb-2">Notes: {ct.notes || '—'}</div>
               </div>
 
-              <div className="signatures-section absolute bottom-6 left-6 right-6 flex justify-between text-center">
+              <div className="contract-signatures absolute bottom-6 left-6 right-6 flex justify-between text-center">
                 <div>
                   <div className="border-t pt-2 mt-4 px-6 text-sm">Seller Signature<br /><br />{ct.sellerSignatureName || ct.sellerName}</div>
                 </div>

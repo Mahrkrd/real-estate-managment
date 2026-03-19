@@ -191,3 +191,115 @@ a {
     opacity: 1;
   }
 }
+
+/* ══════════════════════════════════════════════════════════════
+   GLOBAL CONTRACT PAPER STYLES
+   Applied to .contract-preview and all contract paper components
+   ══════════════════════════════════════════════════════════════ */
+
+/* A4 Paper Container */
+.contract-preview {
+  width: 210mm;
+  min-height: 297mm;
+  max-width: 210mm;
+  background: #ffffff;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* Property Details Table — perfect grid */
+.contract-preview table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.contract-preview table th,
+.contract-preview table td {
+  border: 1px solid #1f2937;
+  padding: 8px 6px;
+  text-align: center;
+  vertical-align: middle;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.contract-preview table thead th {
+  background-color: #f3f4f6;
+  font-weight: 900;
+  border-bottom: 2px solid #000;
+}
+
+/* Signature table has NO borders */
+.contract-preview .contract-signatures table,
+.contract-preview .contract-signatures table td {
+  border: none;
+}
+
+/* Outer wrapper for contract paper preview on all pages */
+.contract-paper-wrapper {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 32px 40px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   GLOBAL USER INPUT DATA COLOR OVERRIDE
+   Changes all user-entered data from blue to red
+   ══════════════════════════════════════════════════════════════ */
+
+/* Override all blue user-input text to RED in contracts */
+.contract-preview .text-blue-900,
+.contract-preview .text-blue-900\/80 {
+  color: #dc2626 !important; /* Tailwind red-600 */
+}
+
+/* Also target input fields and textareas if rendered in contracts */
+.contract-preview input[type="text"],
+.contract-preview input[type="number"],
+.contract-preview input[type="tel"],
+.contract-preview input[type="email"],
+.contract-preview input[type="date"],
+.contract-preview textarea,
+.contract-preview select {
+  color: #dc2626 !important;
+}
+
+/* Print styles */
+@media print {
+  .contract-paper-wrapper {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .contract-preview {
+    width: 210mm;
+    min-height: 297mm;
+    padding: 15px !important;
+    page-break-after: always;
+  }
+
+  /* Ensure red color is preserved in print/PDF */
+  .contract-preview .text-blue-900,
+  .contract-preview .text-blue-900\/80 {
+    color: #dc2626 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Print input values in red */
+  .contract-preview input,
+  .contract-preview textarea,
+  .contract-preview select {
+    color: #dc2626 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}

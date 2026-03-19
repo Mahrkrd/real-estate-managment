@@ -25,8 +25,8 @@ export default function SaleContractPaper({ contract, lang }) {
     }
 
     return (
-        <div className="contract-preview p-[4px]"
-            style={{ position: 'relative', fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif", fontSize: '9.5pt', lineHeight: 1.45, color: '#0f172a', width: '210mm', minHeight: '297mm', fontWeight: 600 }}>
+        <div className="contract-preview p-[15px]"
+            style={{ position: 'relative', fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif", fontSize: '9.5pt', lineHeight: 1.45, color: '#0f172a', fontWeight: 600 }}>
 
             {/* Header - Premium 3-Column Letterhead Design */}
             <div className="bg-white text-black border-b-2 border-black" dir="rtl">
@@ -135,28 +135,28 @@ export default function SaleContractPaper({ contract, lang }) {
                     <p className="text-[10pt] font-black mb-3 ps-2">
                         1. فروشیار دوپات دکەت کو ئەڤ ئاڤاهیێ ساخلەتێن وی ل خوارێ یێ فروتیە بکری.
                     </p>
-                    <div className="border-2 border-black overflow-hidden rounded-sm mx-2">
-                        <table className="w-full text-[10pt] border-collapse text-center">
-                            <thead className="bg-gray-100 border-b-2 border-black">
+                    <div className="overflow-hidden rounded-sm mx-2">
+                        <table className="text-[10pt]">
+                            <thead>
                                 <tr>
-                                    <th className="py-2.5 px-1 border-e-2 border-black font-black">جورا ئاڤاهی</th>
-                                    <th className="py-2.5 px-1 border-e-2 border-black font-black">ژمارا خانی</th>
-                                    <th className="py-2.5 px-1 border-e-2 border-black font-black">زنجیرە</th>
-                                    <th className="py-2.5 px-1 border-e-2 border-black font-black">تاخ</th>
-                                    <th className="py-2.5 px-1 border-e-2 border-black font-black">ژمارا پارچن</th>
-                                    <th className="py-2.5 px-1 border-e-2 border-black font-black">ژمارا کورتی</th>
-                                    <th className="py-2.5 px-1 font-black">ناڤی کورتی</th>
+                                    <th>جورا ئاڤاهی</th>
+                                    <th>ژمارا خانی</th>
+                                    <th>زنجیرە</th>
+                                    <th>تاخ</th>
+                                    <th>ژمارا پارچن</th>
+                                    <th>ژمارا کورتی</th>
+                                    <th>ناڤی کورتی</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr className="border-t border-black text-blue-900 font-black">
-                                    <td className="py-3 px-1 border-e-2 border-black">{contract.propertyType || '....'}</td>
-                                    <td className="py-3 px-1 border-e-2 border-black" dir="ltr">{contract.houseNumber || '....'}</td>
-                                    <td className="py-3 px-1 border-e-2 border-black" dir="ltr">{contract.chainNumber || '....'}</td>
-                                    <td className="py-3 px-1 border-e-2 border-black">{contract.district || '....'}</td>
-                                    <td className="py-3 px-1 border-e-2 border-black" dir="ltr">{contract.parcelNumber || '....'}</td>
-                                    <td className="py-3 px-1 border-e-2 border-black" dir="ltr">{contract.sectorNumber || '....'}</td>
-                                    <td className="py-3 px-1">{contract.sectorName || '....'}</td>
+                                <tr className="text-blue-900 font-black">
+                                    <td>{contract.propertyType || '....'}</td>
+                                    <td dir="ltr">{contract.houseNumber || '....'}</td>
+                                    <td dir="ltr">{contract.chainNumber || '....'}</td>
+                                    <td>{contract.district || '....'}</td>
+                                    <td dir="ltr">{contract.parcelNumber || '....'}</td>
+                                    <td dir="ltr">{contract.sectorNumber || '....'}</td>
+                                    <td>{contract.sectorName || '....'}</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -203,7 +203,7 @@ export default function SaleContractPaper({ contract, lang }) {
                 )}
 
                 {/* Signatures - 4 columns */}
-                <div className="grid grid-cols-4 gap-4 mt-8 pt-8 text-center text-[9pt] font-black px-2">
+                <div className="contract-signatures grid grid-cols-4 gap-4 mt-8 pt-8 text-center text-[9pt] font-black px-2">
                     <div className="space-y-3">
                         <p>ناڤن نیمزا فروشەری</p>
                         <p className="border-b border-dotted border-black px-2 pb-2 text-blue-900"
