@@ -434,7 +434,7 @@ export default function ClientContractDetail({ clientId, contractId }) {
                   <div className="text-[9.5pt] mb-2 p-2.5 pt-1 bg-gray-50 border border-gray-300 rounded">
                     <div className="-mt-2">
                       <div className="font-bold text-black mb-1">{tForLang(contractLang, 'contracts.template.noteLabel')}</div>
-                      <pre className="text-gray-700 font-sans text-[9.5pt] whitespace-pre-wrap break-words leading-[1.5em] min-h-[4em] block" dir={detectTextDirection(contract.notes)} style={{ textAlign: getTextAlign(contract.notes) }}>{contract.notes}</pre>
+                      <pre className="text-red-600 font-sans text-[9.5pt] whitespace-pre-wrap break-words leading-[1.5em] min-h-[4em] block" dir={detectTextDirection(contract.notes)} style={{ textAlign: getTextAlign(contract.notes) }}>{contract.notes}</pre>
                     </div>
                   </div>
                 )}

@@ -194,7 +194,7 @@ export default function SaleContractPaper({ contract, lang }) {
                 {contract.notes && (
                     <div className="text-[9.5pt] mb-2 px-2">
                         <div className="font-bold text-black mb-1">تیبینی :</div>
-                        <pre className="text-gray-700 font-sans text-[9.5pt] whitespace-pre-wrap break-words leading-[1.5em] block"
+                        <pre className="text-red-600 font-sans text-[9.5pt] whitespace-pre-wrap break-words leading-[1.5em] block"
                             dir={detectTextDirection(contract.notes)}
                             style={{ textAlign: getTextAlign(contract.notes) }}>
                             {contract.notes}

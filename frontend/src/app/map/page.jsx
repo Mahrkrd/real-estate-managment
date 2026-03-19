@@ -3330,16 +3330,6 @@ export default function MapPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.type')}</label>
-                  <select className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white" value={editProperty.type || 'House'} onChange={(e) => setEditProperty({ ...editProperty, type: e.target.value })}>
-                    <option value="House">{t('property.house')}</option>
-                    <option value="Villa">{t('property.villa')}</option>
-                    <option value="Building">{t('property.building')}</option>
-                    <option value="Land">{t('property.land')}</option>
-                  </select>
-                </div>
-
-                <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.status')}</label>
                   <select className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white" value={editProperty.status || 'Sale'} onChange={(e) => setEditProperty({ ...editProperty, status: e.target.value })}>
                     <option value="Sale">{t('property.forSale')}</option>

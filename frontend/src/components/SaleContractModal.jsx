@@ -751,7 +751,7 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
           {data.notes && (
             <div className="bg-gray-50 rounded-lg p-4 mb-6 border">
               <h3 className="font-bold text-gray-700 mb-2">{tForLang(language, 'contracts.template.noteLabel')}</h3>
-              <p className="text-sm text-gray-600">{data.notes}</p>
+              <p className="text-sm text-red-600">{data.notes}</p>
             </div>
           )}
 

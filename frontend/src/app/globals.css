@@ -269,6 +269,30 @@ a {
   color: #dc2626 !important;
 }
 
+/* ══════════════════════════════════════════════════════════════
+   FORM INPUT TEXT COLOR - ALL CONTRACT FORMS
+   Makes all user input text RED in contract creation/edit forms
+   ══════════════════════════════════════════════════════════════ */
+
+input[type="text"],
+input[type="number"],
+input[type="tel"],
+input[type="email"],
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+textarea,
+select {
+  color: #dc2626 !important;
+}
+
+/* Placeholder text should remain gray */
+input::placeholder,
+textarea::placeholder {
+  color: #9ca3af !important;
+  opacity: 0.6;
+}
+
 /* Print styles */
 @media print {
   .contract-paper-wrapper {
@@ -299,6 +323,12 @@ a {
   .contract-preview textarea,
   .contract-preview select {
     color: #dc2626 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Financial Receipt A5 - Preserve red colors in print */
+  .finance-a5-content {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
