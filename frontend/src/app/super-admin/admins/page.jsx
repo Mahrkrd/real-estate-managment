@@ -125,23 +125,37 @@ export default function SuperAdminAdminsPage() {
     setAdmins(sortedAdmins)
 
     const globalProperties = storeProperties || []
-    const globalArchived = getArchivedProperties(user) || [] // Pass user context
 
     // Calculate stats for each admin strictly by ownership
     const stats = {}
     sortedAdmins.forEach(admin => {
-      const adminProperties = globalProperties.filter(p => String(p.addedBy) === String(admin.id))
-      
-      // Separate by category and use pre-calculated active counts for buildings
-      const roots = adminProperties.filter(p => !p.parent_listing_id && !p.parentListing && p.listingStatus !== 'archived' && p.listingStatus !== 'rented')
-      
-      // listingsCount = (Active Roots that ARE NOT Buildings) + (Sum of Active Units in Active Buildings)
-      // Actually, its simpler: active roots + active subUnits
-      const activeSubUnits = adminProperties.filter(p => (p.parent_listing_id || p.parentListing) && p.listingStatus !== 'archived' && p.listingStatus !== 'rented')
-      
-      stats[admin.id] = {
-        listingsCount: roots.length + activeSubUnits.length,
-        archivedCount: adminProperties.length - (roots.length + activeSubUnits.length)
+      if (admin.role === 'super_admin') {
+        // System-wide totals for super admin card
+        const allActiveRoots = globalProperties.filter(p =>
+          !p.parent_listing_id && !p.parentListing &&
+          p.listingStatus !== 'archived' && p.listingStatus !== 'rented'
+        )
+        const allArchived = globalProperties.filter(p =>
+          p.listingStatus === 'archived' || p.listingStatus === 'rented'
+        )
+        stats[admin.id] = {
+          listingsCount: allActiveRoots.length,
+          archivedCount: allArchived.length
+        }
+      } else {
+        // Per-admin: count top-level only (consistent with listings page)
+        const adminProperties = globalProperties.filter(p => String(p.addedBy) === String(admin.id))
+        const activeRoots = adminProperties.filter(p =>
+          !p.parent_listing_id && !p.parentListing &&
+          p.listingStatus !== 'archived' && p.listingStatus !== 'rented'
+        )
+        const archived = adminProperties.filter(p =>
+          p.listingStatus === 'archived' || p.listingStatus === 'rented'
+        )
+        stats[admin.id] = {
+          listingsCount: activeRoots.length,
+          archivedCount: archived.length
+        }
       }
     })
 

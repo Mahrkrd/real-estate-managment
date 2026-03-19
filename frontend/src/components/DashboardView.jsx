@@ -84,7 +84,7 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
     if (!user) return
     if (storeProperties.length === 0 && isPropsLoading) return
 
-    // If targetAdminId is provided, we use it for filtering
+    // Use getProperties which properly filters: top-level, active, per-admin
     const properties = getProperties(user, targetAdminId)
     const admins = user.role === 'super_admin' ? getAdmins() : []
 
@@ -93,26 +93,17 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
       setTargetAdmin(admin)
     }
 
-    // Base set of all active properties for this context (user or target admin)
-    const allActiveProperties = storeProperties.filter(p => {
-      const isCorrectAdmin = targetAdminId ? String(p.addedBy) === String(targetAdminId) : (user.role === 'super_admin' || p.addedBy === user.id);
-      const isActive = p.listingStatus !== 'archived' && p.listingStatus !== 'rented';
-      return isCorrectAdmin && isActive;
-    });
-
-    const forSale = allActiveProperties.filter(p => p.status === 'Sale').length
-    const forRent = allActiveProperties.filter(p => p.status === 'Rent').length
+    const forSale = properties.filter(p => p.status === 'Sale').length
+    const forRent = properties.filter(p => p.status === 'Rent').length
     const totalTransactions = getContractCount(user, targetAdminId)
-
-    // Total includes all standalone listings and all active apartments
-    const totalProperties = allActiveProperties.length
+    const totalProperties = properties.length
 
     setStats({
       totalProperties,
       forSale,
       forRent,
       totalTransactions,
-      recentProperties: allActiveProperties
+      recentProperties: properties
     })
   }, [user, targetAdminId, storeProperties, storeAdmins, getProperties, getAdmins, getAdminById, isPropsLoading])
 
@@ -178,7 +169,7 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
                   {isMonitoring ? targetAdmin?.name : t('dashboard.welcomeBack')}
                 </h1>
                 <p className={`text-[10px] font-semibold tracking-wide truncate ${isSuperAdminGlobal ? 'text-blue-400/70' : 'text-gray-500'}`}>
-                  {displayUser?.office_name || (isSuperAdminGlobal ? 'SYSTEM CONTROL' : t('dashboard.manageOffice'))}
+                  {displayUser?.name || (isSuperAdminGlobal ? 'SYSTEM CONTROL' : t('dashboard.manageOffice'))}
                 </p>
               </div>
             </div>
