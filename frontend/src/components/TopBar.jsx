@@ -14,22 +14,38 @@ const TopBar = () => {
   const [isLanguageDropdownOpen, setIsLanguageDropdownOpen] = useState(false)
   const isRtl = dir === 'rtl'
 
-  const languages = [
+  const allLanguages = [
     { code: 'badini', name: 'Badini', flag: '🇮🇶' },
     { code: 'sorani', name: 'Sorani', flag: '🇮🇶' },
     { code: 'en', name: 'English', flag: '🇺🇸' },
     { code: 'ar', name: 'Arabic', flag: '🇸🇦' },
     { code: 'tr', name: 'Turkish', flag: '🇹🇷' }
-  ].filter(lang => {
-    if (user?.role === 'super_admin') return true
-    return canUseLanguage(lang.code)
-  })
+  ]
+
+  // Only show languages the admin has access to
+  const languages = allLanguages.filter(l => canUseLanguage(l.code))
 
   // Get page name from pathname and translate it
   const getPageTitle = () => {
-    const page = pathname?.slice(1) || 'dashboard'
-    const translationKey = `navigation.${page}`
-    return t(translationKey)
+    if (!pathname) return t('navigation.dashboard')
+    
+    const path = pathname.slice(1)
+    
+    // Handle dynamic routes (e.g., /super-admin/admins/3 -> /super-admin/admins)
+    const segments = path.split('/')
+    const cleanedPath = segments.filter(s => !s.match(/^\d+$/)).join('/')
+    
+    const translationKey = `navigation.${cleanedPath || 'dashboard'}`
+    const translated = t(translationKey)
+    
+    // If translation key is returned as-is (not found), provide fallback
+    if (translated === translationKey || translated.toUpperCase() === translationKey.toUpperCase()) {
+      // Try to create a readable title from the path
+      const lastSegment = segments[segments.length - 2] || segments[segments.length - 1] || 'dashboard'
+      return lastSegment.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+    }
+    
+    return translated
   }
 
   const handleLogout = () => {

@@ -1,19 +1,680 @@
 'use client'
 
+import { useEffect, useState } from 'react'
+import { useRouter, useParams } from 'next/navigation'
 import { useAuthStore } from '../../../../lib/auth'
+import { useAdminStore, usePropertyStore, useLanguageStore } from '../../../../lib/data'
+import { apiClient } from '../../../../lib/api'
 import DashboardView from '../../../../components/DashboardView'
-import { useParams } from 'next/navigation'
+import {
+  ArrowLeft,
+  Edit3,
+  X,
+  Save,
+  Mail,
+  Building,
+  Phone,
+  User,
+  MapPin,
+  Globe,
+  FileText,
+  Calendar,
+  Shield,
+  Check,
+  Eye,
+  EyeOff,
+  Key,
+  Lock,
+  Hash,
+  Upload,
+  Trash2,
+  Image as ImageIcon,
+  Clock,
+  Activity,
+  ChevronRight
+} from 'lucide-react'
+
+const ALL_LANGUAGES = [
+  { code: 'badini', name: 'Badini', flag: '🇮🇶' },
+  { code: 'sorani', name: 'Sorani', flag: '🇮🇶' },
+  { code: 'ar', name: 'Arabic', flag: '🇸🇦' },
+  { code: 'en', name: 'English', flag: '🇺🇸' },
+  { code: 'tr', name: 'Turkish', flag: '🇹🇷' },
+]
 
 export default function SingleAdminDashboardPage() {
+  const router = useRouter()
   const { user } = useAuthStore()
+  const { t } = useLanguageStore()
   const params = useParams()
   const { adminId } = params
+  const { getAdminById, updateAdmin, fetchAdmins } = useAdminStore()
+  const { properties } = usePropertyStore()
+
+  const [admin, setAdmin] = useState(null)
+  const [isEditing, setIsEditing] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saveSuccess, setSaveSuccess] = useState(false)
+  const [tab, setTab] = useState('profile')
+
+  // Edit form state
+  const [editForm, setEditForm] = useState({})
+  const [editLanguages, setEditLanguages] = useState([])
+  const [newPassword, setNewPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [logoPreview, setLogoPreview] = useState('')
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false)
+
+  useEffect(() => {
+    const found = getAdminById(Number(adminId))
+    if (found) {
+      setAdmin(found)
+      initEditForm(found)
+    }
+  }, [adminId, getAdminById])
+
+  const initEditForm = (adm) => {
+    setEditForm({
+      name: adm.name || '',
+      email: adm.email || '',
+      office_name: adm.office_name || '',
+      phone_1: adm.phone_1 || '',
+      phone_2: adm.phone_2 || '',
+      manager_name: adm.manager_name || '',
+      address: adm.address || '',
+      default_language: adm.default_language || 'badini',
+      office_logo: adm.office_logo || '',
+    })
+    setLogoPreview(adm.office_logo || '')
+    setNewPassword('')
+    setShowPassword(false)
+    setEditLanguages(adm.languages && adm.languages.length > 0 ? [...adm.languages] : ['badini', 'sorani', 'ar', 'en', 'tr'])
+  }
+
+  const handleSave = async () => {
+    setSaving(true)
+    setSaveSuccess(false)
+    try {
+      const defaultLang = editLanguages.includes(editForm.default_language)
+        ? editForm.default_language
+        : editLanguages[0] || 'badini'
+
+      const payload = {
+        name: editForm.name,
+        email: editForm.email,
+        office_name: editForm.office_name,
+        phone_1: editForm.phone_1,
+        phone_2: editForm.phone_2,
+        manager_name: editForm.manager_name,
+        address: editForm.address,
+        office_logo: editForm.office_logo,
+        languages: editLanguages,
+        default_language: defaultLang,
+      }
+
+      if (newPassword.trim()) {
+        payload.password = newPassword
+      }
+
+      await updateAdmin(Number(adminId), payload)
+      await fetchAdmins()
+      const updated = getAdminById(Number(adminId))
+      if (updated) {
+        setAdmin(updated)
+        initEditForm(updated)
+      }
+      setIsEditing(false)
+      setSaveSuccess(true)
+      setTimeout(() => setSaveSuccess(false), 3000)
+    } catch (e) {
+      alert('Failed to save: ' + (e.message || 'Unknown error'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+
+
+  if (!admin) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-gray-50/50">
+        <div className="text-center space-y-4">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-primary/10 flex items-center justify-center animate-pulse">
+            <User size={28} className="text-primary" />
+          </div>
+          <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary/20 border-t-primary mx-auto" />
+        </div>
+      </div>
+    )
+  }
+
+  const adminProperties = properties.filter(p => String(p.addedBy) === String(admin.id))
+  const activeCount = adminProperties.filter(p => !p.parent_listing_id && p.listingStatus !== 'archived' && p.listingStatus !== 'rented').length
+  const archivedCount = adminProperties.filter(p => p.listingStatus === 'archived' || p.listingStatus === 'rented').length
+  const totalCount = adminProperties.length
+
+  const isSuspended = !!admin.is_suspended || admin.status === 'suspended'
+  const isExpired = !!admin.is_expired
+  const isActive = admin.status === 'active' && !isSuspended && !isExpired
+  const daysLeft = admin.days_remaining != null ? Number(admin.days_remaining) : null
+
+  // Input class helper
+  const inputCls = 'w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-800 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all placeholder:text-gray-400'
+  const readCls = 'w-full px-4 py-3 bg-gray-50/80 rounded-xl text-sm font-medium text-gray-700 border border-transparent'
+  const labelCls = 'text-[11px] font-black text-gray-400 uppercase tracking-widest block mb-1.5'
 
   return (
-    <DashboardView 
-      user={user} 
-      targetAdminId={adminId} 
-      isMonitoring={true}
-    />
+    <div className="min-h-screen bg-gray-50/50 overflow-y-auto px-4 sm:px-6 py-6 space-y-5">
+
+      {/* ===== HEADER ===== */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 px-6 py-5">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => router.push('/super-admin/admins')}
+                className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 transition-colors backdrop-blur-sm"
+              >
+                <ArrowLeft size={18} className="text-white" />
+              </button>
+              <div className="w-12 h-12 rounded-xl overflow-hidden border-2 border-white/20 bg-white flex items-center justify-center flex-shrink-0">
+                {admin.office_logo ? (
+                  <img src={admin.office_logo} alt="Logo" className="w-full h-full object-contain p-0.5" />
+                ) : (
+                  <Building size={20} className="text-gray-300" />
+                )}
+              </div>
+              <div>
+                <h1 className="text-xl font-black text-white tracking-tight">{admin.name}</h1>
+                <div className="flex items-center gap-3 mt-0.5">
+                  <span className="text-xs text-gray-400 font-medium">{admin.email}</span>
+                  <span className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-widest ${
+                    isActive ? 'bg-emerald-500/20 text-emerald-400' :
+                    isSuspended ? 'bg-orange-500/20 text-orange-400' :
+                    'bg-red-500/20 text-red-400'
+                  }`}>
+                    {isSuspended ? 'Suspended' : isExpired ? 'Expired' : admin.status}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Tab Switcher */}
+            <div className="flex items-center gap-1 bg-white/10 rounded-xl p-1 backdrop-blur-sm">
+              <button
+                onClick={() => setTab('profile')}
+                className={`px-5 py-2 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
+                  tab === 'profile' ? 'bg-white text-gray-900 shadow-lg' : 'text-white/70 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                Profile & Settings
+              </button>
+              <button
+                onClick={() => setTab('dashboard')}
+                className={`px-5 py-2 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
+                  tab === 'dashboard' ? 'bg-white text-gray-900 shadow-lg' : 'text-white/70 hover:text-white hover:bg-white/10'
+                }`}
+              >
+                Dashboard
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Quick Stats Bar */}
+        {tab === 'profile' && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-gray-100">
+            <div className="px-6 py-4 text-center">
+              <p className="text-2xl font-black text-gray-900">{activeCount}</p>
+              <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Active Listings</p>
+            </div>
+            <div className="px-6 py-4 text-center">
+              <p className="text-2xl font-black text-gray-900">{archivedCount}</p>
+              <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Archived</p>
+            </div>
+            <div className="px-6 py-4 text-center">
+              <p className="text-2xl font-black text-gray-900">{totalCount}</p>
+              <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Total</p>
+            </div>
+            <div className="px-6 py-4 text-center">
+              <p className={`text-2xl font-black ${daysLeft !== null && daysLeft <= 30 ? 'text-orange-500' : 'text-gray-900'}`}>
+                {daysLeft != null ? daysLeft : '—'}
+              </p>
+              <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Days Left</p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Save Success Toast */}
+      {saveSuccess && (
+        <div className="fixed top-6 right-6 z-50 flex items-center gap-3 px-5 py-3 bg-emerald-500 text-white rounded-xl shadow-2xl shadow-emerald-500/30 animate-in slide-in-from-top-4 fade-in duration-300">
+          <Check size={18} />
+          <span className="text-sm font-bold">Changes saved successfully!</span>
+        </div>
+      )}
+
+      {/* ===== TAB CONTENT ===== */}
+      {tab === 'dashboard' ? (
+        <DashboardView user={user} targetAdminId={adminId} isMonitoring={true} />
+      ) : (
+        <div className="space-y-5">
+
+          {/* Edit Controls Bar */}
+          <div className="flex items-center justify-between bg-white rounded-2xl shadow-sm border border-gray-100 px-6 py-4">
+            <div className="flex items-center gap-3">
+              <div className={`w-2 h-2 rounded-full ${isEditing ? 'bg-amber-400 animate-pulse' : 'bg-gray-300'}`} />
+              <h2 className="text-sm font-black text-gray-900 uppercase tracking-wider">
+                {isEditing ? 'Editing Mode' : 'Admin Profile'}
+              </h2>
+            </div>
+            {!isEditing ? (
+              <button
+                onClick={() => setIsEditing(true)}
+                className="flex items-center gap-2 px-6 py-2.5 bg-slate-900 text-white rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-primary transition-all shadow-lg shadow-slate-900/20 active:scale-95"
+              >
+                <Edit3 size={14} />
+                Edit Admin
+              </button>
+            ) : (
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => { setIsEditing(false); initEditForm(admin) }}
+                  className="flex items-center gap-2 px-5 py-2.5 bg-gray-100 text-gray-600 rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-gray-200 transition-all active:scale-95"
+                >
+                  <X size={14} />
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSave}
+                  disabled={saving}
+                  className="flex items-center gap-2 px-6 py-2.5 bg-emerald-500 text-white rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-emerald-600 transition-all shadow-lg shadow-emerald-500/20 disabled:opacity-50 active:scale-95"
+                >
+                  {saving ? (
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  ) : (
+                    <Save size={14} />
+                  )}
+                  Save All Changes
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+
+            {/* ===== LEFT: IDENTITY & CREDENTIALS ===== */}
+            <div className="xl:col-span-5 space-y-5">
+
+              {/* Office Logo & Identity Card */}
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
+                  <Building size={16} className="text-primary" />
+                  <h3 className="text-xs font-black text-gray-900 uppercase tracking-widest">Office Identity</h3>
+                </div>
+                <div className="p-6">
+                  {/* Logo */}
+                  <div className="flex items-center gap-5 mb-6">
+                    <div className="relative group">
+                      <div className="w-20 h-20 rounded-2xl bg-gray-50 border-2 border-dashed border-gray-200 flex items-center justify-center overflow-hidden flex-shrink-0">
+                        {(isEditing ? logoPreview : admin.office_logo) ? (
+                          <img src={isEditing ? logoPreview : admin.office_logo} alt="Logo" className="w-full h-full object-contain p-1" />
+                        ) : (
+                          <ImageIcon size={28} className="text-gray-300" />
+                        )}
+                      </div>
+                      {isEditing && logoPreview && (
+                        <button
+                          type="button"
+                          onClick={() => { setLogoPreview(''); setEditForm({ ...editForm, office_logo: '' }) }}
+                          className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-bold text-gray-900">{admin.office_name || 'No Office Name'}</p>
+                      <p className="text-xs text-gray-400 font-medium mt-0.5">
+                        {admin.account_plan === 'trial' ? 'Trial Account' : 'Yearly Plan'}
+                      </p>
+                      {isEditing && (
+                        <label className="inline-flex items-center gap-2 mt-3 px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs font-bold text-gray-600 cursor-pointer hover:bg-gray-100 transition-colors">
+                          <Upload size={13} />
+                          {isUploadingLogo ? 'Uploading...' : 'Change Logo'}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files[0]
+                              if (!file) return
+                              setIsUploadingLogo(true)
+                              try {
+                                const url = await apiClient.uploadImage(file)
+                                setLogoPreview(url)
+                                setEditForm(prev => ({ ...prev, office_logo: url }))
+                              } catch (err) {
+                                alert('Upload failed: ' + err.message)
+                              } finally {
+                                setIsUploadingLogo(false)
+                              }
+                            }}
+                          />
+                        </label>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div>
+                      <label className={labelCls}>Office Name</label>
+                      {isEditing ? (
+                        <input type="text" value={editForm.office_name} onChange={(e) => setEditForm({ ...editForm, office_name: e.target.value })} className={inputCls} placeholder="Enter office name" />
+                      ) : (
+                        <p className={readCls}>{admin.office_name || '—'}</p>
+                      )}
+                    </div>
+                    <div>
+                      <label className={labelCls}>Manager / Representative</label>
+                      {isEditing ? (
+                        <input type="text" value={editForm.manager_name} onChange={(e) => setEditForm({ ...editForm, manager_name: e.target.value })} className={inputCls} placeholder="Manager name" />
+                      ) : (
+                        <p className={readCls}>{admin.manager_name || '—'}</p>
+                      )}
+                    </div>
+                    <div>
+                      <label className={labelCls}>Address</label>
+                      {isEditing ? (
+                        <input type="text" value={editForm.address} onChange={(e) => setEditForm({ ...editForm, address: e.target.value })} className={inputCls} placeholder="Office address" />
+                      ) : (
+                        <p className={readCls}>{admin.address || '—'}</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Credentials Card */}
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
+                  <Lock size={16} className="text-red-500" />
+                  <h3 className="text-xs font-black text-gray-900 uppercase tracking-widest">Login Credentials</h3>
+                </div>
+                <div className="p-6 space-y-4">
+                  <div>
+                    <label className={labelCls}>Email Address</label>
+                    {isEditing ? (
+                      <div className="relative">
+                        <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                        <input type="email" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} className={`${inputCls} pl-10`} />
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-3">
+                        <Mail size={15} className="text-gray-400 flex-shrink-0" />
+                        <p className="text-sm font-medium text-gray-700">{admin.email}</p>
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className={labelCls}>
+                      {isEditing ? 'New Password (leave empty to keep current)' : 'Password'}
+                    </label>
+                    {isEditing ? (
+                      <div className="relative">
+                        <Key size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          className={`${inputCls} pl-10 pr-12`}
+                          placeholder="Enter new password (min 8 chars)"
+                          autoComplete="new-password"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                        >
+                          {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-3">
+                        <Lock size={15} className="text-gray-400 flex-shrink-0" />
+                        <p className="text-sm font-medium text-gray-400 tracking-widest">••••••••</p>
+                      </div>
+                    )}
+                  </div>
+
+                  {isEditing && newPassword && newPassword.length < 8 && (
+                    <p className="text-xs text-red-500 font-medium">Password must be at least 8 characters</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Account Info (read-only) */}
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
+                  <Activity size={16} className="text-blue-500" />
+                  <h3 className="text-xs font-black text-gray-900 uppercase tracking-widest">Account Info</h3>
+                </div>
+                <div className="p-6 space-y-3">
+                  <div className="flex items-center justify-between py-2">
+                    <span className="text-xs font-bold text-gray-400 uppercase">Admin ID</span>
+                    <span className="text-sm font-black text-gray-900 bg-gray-50 px-3 py-1 rounded-lg">#{admin.id}</span>
+                  </div>
+                  <div className="border-t border-gray-50" />
+                  <div className="flex items-center justify-between py-2">
+                    <span className="text-xs font-bold text-gray-400 uppercase">Role</span>
+                    <span className={`text-xs font-black uppercase px-3 py-1 rounded-lg ${
+                      admin.role === 'super_admin' ? 'bg-blue-50 text-blue-600' : 'bg-gray-50 text-gray-700'
+                    }`}>{admin.role}</span>
+                  </div>
+                  <div className="border-t border-gray-50" />
+                  <div className="flex items-center justify-between py-2">
+                    <span className="text-xs font-bold text-gray-400 uppercase">Plan</span>
+                    <span className={`text-xs font-black uppercase px-3 py-1 rounded-lg ${
+                      admin.account_plan === 'trial' ? 'bg-purple-50 text-purple-600' : 'bg-teal-50 text-teal-600'
+                    }`}>{admin.account_plan === 'trial' ? '10-Day Trial' : 'Yearly'}</span>
+                  </div>
+                  <div className="border-t border-gray-50" />
+                  <div className="flex items-center justify-between py-2">
+                    <span className="text-xs font-bold text-gray-400 uppercase">Started</span>
+                    <span className="text-sm font-medium text-gray-700">{admin.plan_started_at ? new Date(admin.plan_started_at).toLocaleDateString() : '—'}</span>
+                  </div>
+                  <div className="border-t border-gray-50" />
+                  <div className="flex items-center justify-between py-2">
+                    <span className="text-xs font-bold text-gray-400 uppercase">Expires</span>
+                    <span className={`text-sm font-bold ${isExpired ? 'text-red-600' : daysLeft && daysLeft <= 30 ? 'text-orange-600' : 'text-gray-700'}`}>
+                      {admin.plan_expires_at ? new Date(admin.plan_expires_at).toLocaleDateString() : '—'}
+                    </span>
+                  </div>
+                  {daysLeft !== null && !isExpired && (
+                    <>
+                      <div className="border-t border-gray-50" />
+                      <div className="pt-2">
+                        <div className="flex justify-between items-center mb-2">
+                          <span className="text-xs font-bold text-gray-400 uppercase">Time Remaining</span>
+                          <span className={`text-xs font-black ${daysLeft <= 7 ? 'text-red-600' : daysLeft <= 30 ? 'text-orange-600' : 'text-primary'}`}>
+                            {daysLeft} days
+                          </span>
+                        </div>
+                        <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all duration-1000 ${daysLeft <= 7 ? 'bg-red-500' : daysLeft <= 30 ? 'bg-orange-400' : 'bg-primary'}`}
+                            style={{ width: `${Math.min(100, (daysLeft / 365) * 100)}%` }}
+                          />
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* ===== RIGHT: PERSONAL INFO & LANGUAGES ===== */}
+            <div className="xl:col-span-7 space-y-5">
+
+              {/* Personal Information */}
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
+                  <User size={16} className="text-indigo-500" />
+                  <h3 className="text-xs font-black text-gray-900 uppercase tracking-widest">Personal Information</h3>
+                </div>
+                <div className="p-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                      <label className={labelCls}>Full Name</label>
+                      {isEditing ? (
+                        <input type="text" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className={inputCls} placeholder="Admin full name" />
+                      ) : (
+                        <p className={readCls}>{admin.name || '—'}</p>
+                      )}
+                    </div>
+                    <div>
+                      <label className={labelCls}>Phone 1</label>
+                      {isEditing ? (
+                        <div className="relative">
+                          <Phone size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                          <input type="text" value={editForm.phone_1} onChange={(e) => setEditForm({ ...editForm, phone_1: e.target.value })} className={`${inputCls} pl-10`} placeholder="0750 000 0000" />
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-3">
+                          <Phone size={15} className="text-gray-400 flex-shrink-0" />
+                          <p className="text-sm font-medium text-gray-700">{admin.phone_1 || '—'}</p>
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <label className={labelCls}>Phone 2</label>
+                      {isEditing ? (
+                        <div className="relative">
+                          <Phone size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+                          <input type="text" value={editForm.phone_2} onChange={(e) => setEditForm({ ...editForm, phone_2: e.target.value })} className={`${inputCls} pl-10`} placeholder="0751 000 0000" />
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-3">
+                          <Phone size={15} className="text-gray-400 flex-shrink-0" />
+                          <p className="text-sm font-medium text-gray-700">{admin.phone_2 || '—'}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Language Settings — Unified */}
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
+                  <Globe size={16} className="text-violet-500" />
+                  <h3 className="text-xs font-black text-gray-900 uppercase tracking-widest">Language Access</h3>
+                </div>
+                <div className="p-6">
+                  <p className="text-xs text-gray-500 font-medium mb-5">Controls which languages this admin can use for dashboard, contracts, and all system features.</p>
+
+                  {/* Language Toggle List */}
+                  <div className="space-y-2 mb-6">
+                    {ALL_LANGUAGES.map(lang => {
+                      const enabled = isEditing ? editLanguages.includes(lang.code) : (admin.languages || []).includes(lang.code)
+                      const isDefault = (isEditing ? editForm.default_language : admin.default_language) === lang.code
+                      return (
+                        <div
+                          key={lang.code}
+                          className={`flex items-center justify-between px-4 py-3 rounded-xl border-2 transition-all ${
+                            isEditing ? 'cursor-pointer' : ''
+                          } ${enabled
+                            ? isDefault ? 'border-violet-300 bg-violet-50/80 shadow-sm' : 'border-violet-200 bg-white shadow-sm'
+                            : 'border-gray-200 bg-gray-50/50'
+                          }`}
+                          onClick={isEditing ? () => {
+                            setEditLanguages(prev => {
+                              if (prev.includes(lang.code)) {
+                                const next = prev.filter(c => c !== lang.code)
+                                if (editForm.default_language === lang.code && next.length > 0) {
+                                  setEditForm(f => ({ ...f, default_language: next[0] }))
+                                }
+                                return next
+                              }
+                              return [...prev, lang.code]
+                            })
+                          } : undefined}
+                        >
+                          <div className="flex items-center gap-2.5">
+                            {isEditing && (
+                              <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${
+                                enabled ? 'bg-violet-500 border-violet-500' : 'border-gray-300 bg-white'
+                              }`}>
+                                {enabled && (
+                                  <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                                  </svg>
+                                )}
+                              </div>
+                            )}
+                            <span className="text-base">{lang.flag}</span>
+                            <span className={`text-sm font-bold ${enabled ? 'text-gray-800' : 'text-gray-400'}`}>{lang.name}</span>
+                            {enabled && isDefault && (
+                              <span className="text-[9px] font-black text-violet-600 bg-violet-200/60 px-2 py-0.5 rounded-md uppercase tracking-wide">Default</span>
+                            )}
+                          </div>
+                          {isEditing ? (
+                            <div className="relative flex-shrink-0">
+                              <div className={`w-10 h-5.5 rounded-full transition-colors ${enabled ? 'bg-violet-500' : 'bg-gray-300'}`} />
+                              <div className={`absolute top-0.5 w-4.5 h-4.5 bg-white rounded-full shadow-md transition-all ${enabled ? 'left-[20px]' : 'left-0.5'}`} />
+                            </div>
+                          ) : (
+                            enabled && <Check size={15} className="text-violet-500 flex-shrink-0" />
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+
+                  {/* Default Language Selector */}
+                  <div className="bg-violet-50/50 rounded-xl p-4 border border-violet-100">
+                    <label className="text-[10px] font-black text-violet-600 uppercase tracking-widest block mb-2">Default Language</label>
+                    <p className="text-xs text-gray-500 font-medium mb-3">Dashboard language and default contract language</p>
+                    {isEditing ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                        {ALL_LANGUAGES.filter(l => editLanguages.includes(l.code)).map(lang => {
+                          const isSelected = editForm.default_language === lang.code
+                          return (
+                            <div
+                              key={lang.code}
+                              onClick={() => setEditForm(f => ({ ...f, default_language: lang.code }))}
+                              className={`flex items-center gap-2.5 p-3 rounded-xl border-2 cursor-pointer transition-all ${
+                                isSelected
+                                  ? 'border-violet-400 bg-violet-50 shadow-md'
+                                  : 'border-gray-200 bg-white hover:border-violet-200'
+                              }`}
+                            >
+                              <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                                isSelected ? 'border-violet-500' : 'border-gray-300'
+                              }`}>
+                                {isSelected && <div className="w-2 h-2 rounded-full bg-violet-500" />}
+                              </div>
+                              <span className="text-base">{lang.flag}</span>
+                              <span className={`text-sm font-bold ${isSelected ? 'text-violet-700' : 'text-gray-600'}`}>{lang.name}</span>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    ) : (
+                      <p className="px-3 py-2 bg-white rounded-lg text-sm font-bold text-violet-700 border border-violet-100 inline-flex items-center gap-2">
+                        {ALL_LANGUAGES.find(l => l.code === (admin.default_language || 'badini'))?.flag}{' '}
+                        {ALL_LANGUAGES.find(l => l.code === (admin.default_language || 'badini'))?.name}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
   )
 }

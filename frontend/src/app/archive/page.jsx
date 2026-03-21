@@ -232,10 +232,15 @@ export default function SalesArchivePage() {
     setShowRestoreModal(true);
   }
 
-  const handleRestoreSubmit = async () => {
-    if (user?.role === 'super_admin') return
+  const [isRestoring, setIsRestoring] = useState(false)
+  const [restoreError, setRestoreError] = useState('')
 
-    if (restorePropertyId && restoreData.price && restoreData.ownerName && restoreData.ownerPhone) {
+  const handleRestoreSubmit = async () => {
+    if (!restorePropertyId || !restoreData.price || !restoreData.ownerName || !restoreData.ownerPhone) return
+
+    setIsRestoring(true)
+    setRestoreError('')
+    try {
       await restoreProperty(
         restorePropertyId,
         restoreData.price,
@@ -281,6 +286,11 @@ export default function SalesArchivePage() {
 
       // Notify Listings page to instantly re-fetch so the restored item reappears on the list immediately
       usePropertyStore.getState().triggerListingsRefresh()
+    } catch (e) {
+      console.error('Restore failed:', e)
+      setRestoreError(e?.message || 'Failed to restore property. Please try again.')
+    } finally {
+      setIsRestoring(false)
     }
   }
 

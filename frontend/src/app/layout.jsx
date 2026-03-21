@@ -14,7 +14,7 @@ const PUBLIC_PAGES = ['/login']
 export default function RootLayout({ children }) {
   const router = useRouter()
   const pathname = usePathname()
-  const { user, hydrate, isHydrated, canSee } = useAuthStore()
+  const { user, hydrate, isHydrated } = useAuthStore()
   const { fetchProperties } = usePropertyStore()
   const { fetchAdmins } = useAdminStore()
   const { fetchContracts } = useContractStore()
@@ -67,19 +67,6 @@ export default function RootLayout({ children }) {
       router.push('/dashboard')
       return
     }
-    // Find which permission key applies to current path
-    const pathMap = {
-      '/dashboard': 'dashboard',
-      '/map': 'map',
-      '/listings': 'listings',
-      '/clients': 'clients',
-      '/archive': 'archive',
-      '/contracts-archive': 'contracts',
-      '/contracts': 'contracts',
-      '/favorites': 'favorites',
-      '/sold': 'archive', // sold page is under archive permission
-      '/trash': 'trash',  // trash page is its own permission
-    }
 
     // Super-admin-only routes — redirect non-super_admin users
     if (pathname.startsWith('/super-admin') || pathname.startsWith('/admins')) {
@@ -87,16 +74,8 @@ export default function RootLayout({ children }) {
         router.push('/dashboard')
         return
       }
-      // Super-admin has access, allow through
-      return
     }
-
-    const permissionKey = Object.keys(pathMap).find(p => pathname.startsWith(p))
-    if (isLoggedIn && permissionKey && !canSee(pathMap[permissionKey]) && user.role !== 'super_admin') {
-      router.push('/dashboard')
-      return
-    }
-  }, [user, pathname, router, isMounted, isHydrated, canSee])
+  }, [user, pathname, router, isMounted, isHydrated])
 
   // Login page without sidebar/topbar
   if (pathname === '/login') {

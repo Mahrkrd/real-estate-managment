@@ -22,17 +22,6 @@ export const useAuthStore = create(
         if (storedUser && token) {
           const user = JSON.parse(storedUser)
 
-          // Backfill any missing action permissions that may not exist in old cached sessions
-          if (user.permissions?.actions) {
-            const actions = user.permissions.actions
-            if (!('delete_contracts' in actions)) actions.delete_contracts = (user.role !== 'super_admin')
-            if (!('restore_listings' in actions)) actions.restore_listings = true
-            if (!('create_listings' in actions)) actions.create_listings = true
-            if (!('edit_listings' in actions)) actions.edit_listings = true
-            if (!('view_only' in actions)) actions.view_only = false
-            localStorage.setItem('auth-user', JSON.stringify(user))
-          }
-
           set({ user, isHydrated: true })
           // Sync favorites from backend on page reload
           usePropertyStore.getState().loadFavorites(user.id)
@@ -58,34 +47,6 @@ export const useAuthStore = create(
 
         const response = await apiClient.post('/login', { email, password });
         const { user, token } = response;
-
-        // Ensure user has permissions object (if it's missing from DB)
-        if (!user.permissions) {
-          if (user.role === 'super_admin') {
-            user.permissions = {
-              pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true, favorites: true, admins: true, trash: true },
-              actions: { create_listings: true, edit_listings: true, delete_listings: true, create_contracts: true, edit_contracts: true, delete_contracts: false, restore_listings: true, view_only: false },
-              systemLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true },
-              contractLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true }
-            }
-          } else {
-            user.permissions = {
-              pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true, favorites: true },
-              actions: { create_listings: true, edit_listings: true, delete_listings: false, create_contracts: true, edit_contracts: true, delete_contracts: true, restore_listings: true, view_only: false },
-              systemLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true },
-              contractLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true }
-            }
-          }
-        } else {
-          // Backfill missing action permissions in existing session
-          if (user.permissions.actions) {
-            const a = user.permissions.actions
-            if (!('restore_listings' in a)) a.restore_listings = true
-            if (!('create_listings' in a)) a.create_listings = true
-            if (!('edit_listings' in a)) a.edit_listings = true
-            if (!('view_only' in a)) a.view_only = false
-          }
-        }
 
         if (typeof window !== 'undefined') {
           localStorage.setItem('auth-user', JSON.stringify(user))
@@ -179,59 +140,60 @@ export const useAuthStore = create(
       return state.user?.role === 'admin'
     },
 
-    // Check specific permission (action)
+    // Check specific permission (action) - all actions allowed (permission system removed)
     can: (action) => {
       const state = get()
       if (!state.user) return false
-
-      // delete_contracts must ALWAYS check the actual permission value (no super_admin bypass)
-      // This is by design: only regular admins can delete contracts as an audit safeguard
-      if (action === 'delete_contracts') {
-        return state.user.permissions?.actions?.delete_contracts === true
-      }
-
-      // Super Admin bypasses all other permission checks
-      if (state.user.role === 'super_admin') return true
-
-      // If admin is set to view_only, block all write actions
-      if (state.user.permissions?.actions?.view_only === true) {
-        const readOnlyActions = ['view_only'] // The only "action" readable in view_only mode
-        if (!readOnlyActions.includes(action)) return false
-      }
-
-      return state.user.permissions?.actions?.[action] === true
+      return true
     },
 
     // Convenience helper: returns true if admin can perform ANY write operation
     canWrite: () => {
       const state = get()
       if (!state.user) return false
-      if (state.user.role === 'super_admin') return true
-      return state.user.permissions?.actions?.view_only !== true
+      return true
     },
 
-    // Check page access
+    // Check page access - all pages accessible (permission system removed)
     canSee: (page) => {
       const state = get()
       if (!state.user) return false
-      if (state.user.role === 'super_admin') return true
-      return state.user.permissions?.pages?.[page] === true
+      return true
     },
 
-    // Check language access (System)
+    // Check if admin has access to a specific language
     canUseLanguage: (lang) => {
       const state = get()
       if (!state.user) return false
       if (state.user.role === 'super_admin') return true
-      return state.user.permissions?.systemLanguages?.[lang] === true
+      const languages = state.user.languages || []
+      if (languages.length === 0) return true
+      return languages.includes(lang)
     },
 
-    // Check language access (Contract Paper)
+    // Alias — contracts also follow same language access
     canUseContractLanguage: (lang) => {
       const state = get()
       if (!state.user) return false
       if (state.user.role === 'super_admin') return true
-      return state.user.permissions?.contractLanguages?.[lang] === true
+      const languages = state.user.languages || []
+      if (languages.length === 0) return true
+      return languages.includes(lang)
+    },
+
+    // Get admin's available languages
+    getLanguages: () => {
+      const state = get()
+      if (!state.user) return []
+      if (state.user.role === 'super_admin') return ['badini', 'sorani', 'ar', 'en', 'tr']
+      return state.user.languages || ['badini', 'sorani', 'ar', 'en', 'tr']
+    },
+
+    // Get admin's default language
+    getDefaultLanguage: () => {
+      const state = get()
+      if (!state.user) return 'badini'
+      return state.user.default_language || 'badini'
     }
   })
 )

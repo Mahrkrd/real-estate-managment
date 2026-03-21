@@ -684,17 +684,13 @@ export const usePropertyStore = create((set, get) => ({
   },
 
   restoreProperty: async (propertyId, newPrice, newOwnerName, newOwnerPhone) => {
-    try {
-      await apiClient.put(`/listings/${propertyId}`, {
-        listing_status: 'available',
-        price: parseFloat(newPrice),
-        owner_name: newOwnerName,
-        owner_phone: newOwnerPhone
-      });
-      await get().fetchProperties();
-    } catch (e) {
-      console.error('Failed to restore property:', e);
-    }
+    await apiClient.put(`/listings/${propertyId}`, {
+      listing_status: 'available',
+      price: parseFloat(newPrice),
+      owner_name: newOwnerName,
+      owner_phone: newOwnerPhone
+    });
+    await get().fetchProperties();
   },
 
   getArchivedProperties: (user, targetAdminId = null) => {
@@ -1037,8 +1033,8 @@ export const useAdminStore = create((set, get) => ({
       const normalizedData = allItems.map(admin => ({
         ...admin,
         dateJoined: admin.created_at ? admin.created_at.split('T')[0] : '2024-01-01',
-        systemLanguage: admin.system_language || 'en',
-        contractLanguage: admin.contract_language || 'en'
+        languages: admin.languages || [],
+        defaultLanguage: admin.default_language || 'badini'
       }))
       set({ admins: normalizedData, isLoading: false });
     } catch (error) {
@@ -1153,22 +1149,6 @@ export const useAdminStore = create((set, get) => ({
     set({ isLoading: true });
     try {
       const response = await apiClient.post(`/admins/${id}/upgrade`, { plan: 'yearly' });
-      set(state => ({
-        admins: state.admins.map(admin => admin.id === id ? response.admin : admin),
-        isLoading: false
-      }));
-      return response;
-    } catch (error) {
-      set({ error: error.message, isLoading: false });
-      throw error;
-    }
-  },
-
-  // Update admin permissions
-  updateAdminPermissions: async (id, permissions) => {
-    set({ isLoading: true });
-    try {
-      const response = await apiClient.put(`/admins/${id}/permissions`, { permissions });
       set(state => ({
         admins: state.admins.map(admin => admin.id === id ? response.admin : admin),
         isLoading: false

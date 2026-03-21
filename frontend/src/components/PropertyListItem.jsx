@@ -15,7 +15,8 @@ import {
   Trash2,
   ShoppingBag,
   Home,
-  Users
+  Users,
+  Archive
 } from 'lucide-react'
 
 export default function PropertyListItem({
@@ -28,6 +29,7 @@ export default function PropertyListItem({
   onEdit,
   onDelete,
   onContract,
+  onArchive,
   getCardImageIndex,
   nextCardImage,
   prevCardImage,
@@ -141,10 +143,18 @@ export default function PropertyListItem({
                     <Edit size={16} />
                   </button>
                 )}
-                {can('create_contracts') && onContract && (
-                  <button onClick={(e) => { e.stopPropagation(); onContract(property) }} className={`p-2 text-gray-500 rounded-lg transition-colors ${property.status === 'Rent' ? 'hover:text-blue-600 hover:bg-blue-50' : 'hover:text-emerald-600 hover:bg-emerald-50'}`}>
-                    {property.status === 'Rent' ? <Home size={16} /> : <ShoppingBag size={16} />}
-                  </button>
+                {can('create_contracts') ? (
+                  onContract && (
+                    <button onClick={(e) => { e.stopPropagation(); onContract(property) }} className={`p-2 text-gray-500 rounded-lg transition-colors ${property.status === 'Rent' ? 'hover:text-blue-600 hover:bg-blue-50' : 'hover:text-emerald-600 hover:bg-emerald-50'}`}>
+                      {property.status === 'Rent' ? <Home size={16} /> : <ShoppingBag size={16} />}
+                    </button>
+                  )
+                ) : (
+                  onArchive && (
+                    <button onClick={(e) => { e.stopPropagation(); onArchive(property) }} className="p-2 text-gray-500 rounded-lg transition-colors hover:text-purple-600 hover:bg-purple-50">
+                      <Archive size={16} />
+                    </button>
+                  )
                 )}
                 {can('delete_listings') && onDelete && (
                   <button onClick={() => onDelete(property.id)} className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">

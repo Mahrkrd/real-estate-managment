@@ -22,9 +22,8 @@ class Admin extends Authenticatable
         'plan_started_at',
         'plan_expires_at',
         'is_suspended',
-        'system_language',
-        'contract_language',
-        'permissions',
+        'languages',
+        'default_language',
         'office_name',
         'phone_1',
         'phone_2',
@@ -39,7 +38,7 @@ class Admin extends Authenticatable
     ];
 
     protected $casts = [
-        'permissions' => 'array',
+        'languages' => 'array',
         'email_verified_at' => 'datetime',
         'plan_started_at' => 'datetime',
         'plan_expires_at' => 'datetime',
@@ -78,11 +77,6 @@ class Admin extends Authenticatable
     public function contracts()
     {
         return $this->hasMany(Contract::class);
-    }
-
-    public function permissions_list()
-    {
-        return $this->belongsToMany(Permission::class, 'admin_permission');
     }
 
     public function favorites()

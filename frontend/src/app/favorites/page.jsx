@@ -28,7 +28,9 @@ import {
   Square,
   ShoppingBag,
   Calendar,
-  AlertCircle
+  AlertCircle,
+  Home,
+  Archive
 } from 'lucide-react'
 
 export default function FavoritesPage() {
@@ -153,8 +155,14 @@ export default function FavoritesPage() {
   }
 
   const handleArchiveClick = (propertyId) => {
-    // Redirect to sale contract page to enter buyer info
-    router.push(`/listings/sale/${propertyId}`)
+    if (can('create_contracts')) {
+      // Redirect to sale contract page to enter buyer info
+      router.push(`/listings/sale/${propertyId}`)
+    } else {
+      // No contract access — open archive modal directly
+      setArchivePropertyId(propertyId)
+      setShowArchiveModal(true)
+    }
   }
 
   const handleArchiveSubmit = () => {
@@ -228,6 +236,10 @@ export default function FavoritesPage() {
     onViewOnMap: handleViewProperty,
     onDelete: handleDeleteProperty,
     onContract: (property) => handleArchiveClick(property.id),
+    onArchive: (property) => {
+      setArchivePropertyId(property.id)
+      setShowArchiveModal(true)
+    },
     onShowApartments: (property) => {
       setSelectedBuilding(property);
       setShowApartmentsModal(true);

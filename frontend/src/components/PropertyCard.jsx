@@ -16,7 +16,8 @@ import {
   Home,
   CheckCircle,
   Maximize2,
-  Users
+  Users,
+  Archive
 } from 'lucide-react'
 
 export default function PropertyCard({
@@ -29,6 +30,7 @@ export default function PropertyCard({
   onEdit,
   onDelete,
   onContract,
+  onArchive,
   onShowApartments,
   getCardImageIndex,
   nextCardImage,
@@ -252,14 +254,26 @@ export default function PropertyCard({
                     <Edit size={15} />
                   </button>
                 )}
-                {can('create_contracts') && onContract && (
-                  <button
-                    onClick={(e) => { e.stopPropagation(); onContract(property); }}
-                    className={`p-1.5 text-gray-500 rounded-lg transition-colors ${property.status === 'Rent' ? 'hover:text-blue-600 hover:bg-blue-50' : 'hover:text-emerald-600 hover:bg-emerald-50'}`}
-                    title={property.status === 'Rent' ? t('actions.markAsRented') || 'Mark as Rented' : t('actions.markAsSold')}
-                  >
-                    {property.status === 'Rent' ? <Home size={15} /> : <ShoppingBag size={15} />}
-                  </button>
+                {can('create_contracts') ? (
+                  onContract && (
+                    <button
+                      onClick={(e) => { e.stopPropagation(); onContract(property); }}
+                      className={`p-1.5 text-gray-500 rounded-lg transition-colors ${property.status === 'Rent' ? 'hover:text-blue-600 hover:bg-blue-50' : 'hover:text-emerald-600 hover:bg-emerald-50'}`}
+                      title={property.status === 'Rent' ? t('actions.markAsRented') || 'Mark as Rented' : t('actions.markAsSold')}
+                    >
+                      {property.status === 'Rent' ? <Home size={15} /> : <ShoppingBag size={15} />}
+                    </button>
+                  )
+                ) : (
+                  onArchive && (
+                    <button
+                      onClick={(e) => { e.stopPropagation(); onArchive(property); }}
+                      className="p-1.5 text-gray-500 rounded-lg transition-colors hover:text-purple-600 hover:bg-purple-50"
+                      title={t('actions.archive') || 'Archive'}
+                    >
+                      <Archive size={15} />
+                    </button>
+                  )
                 )}
                 {can('delete_listings') && onDelete && (
                   <button

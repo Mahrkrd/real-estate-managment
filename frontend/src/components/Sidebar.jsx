@@ -23,7 +23,7 @@ import {
 const Sidebar = () => {
   const router = useRouter()
   const pathname = usePathname()
-  const { user, canSee, logout } = useAuthStore()
+  const { user, logout } = useAuthStore()
   const { t, dir } = useLanguageStore()
   const [isMobileOpen, setIsMobileOpen] = useState(false)
   const isRtl = dir === 'rtl'
@@ -39,12 +39,8 @@ const Sidebar = () => {
     { name: t('navigation.favorites') || 'Favorites', id: 'favorites', icon: Heart, href: '/favorites' },
     { name: 'پێزانینێن نڤیسینگەهێ', id: 'settings', icon: Settings, href: '/settings' },
   ].filter(item => {
-    if (user?.role === 'super_admin') {
-      return true
-    }
-    if (item.id === 'admin-management') return false
-    if (item.id === 'settings') return true
-    return canSee(item.id)
+    if (item.id === 'admin-management' && user?.role !== 'super_admin') return false
+    return true
   })
 
   const handleNavigation = (href) => {

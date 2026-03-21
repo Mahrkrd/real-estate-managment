@@ -78,9 +78,9 @@ class AdminController extends Controller
             'role' => ['required', Rule::in(['admin', 'super_admin'])],
             'status' => ['required', Rule::in(['active', 'inactive', 'suspended'])],
             'account_plan' => ['sometimes', Rule::in(['trial', 'yearly'])],
-            'system_language' => 'nullable|string|max:10',
-            'contract_language' => 'nullable|string|max:10',
-            'permissions' => 'nullable|array',
+            'languages' => 'nullable|array',
+            'languages.*' => 'string|max:10',
+            'default_language' => 'nullable|string|max:10',
             'office_name' => 'nullable|string|max:255',
             'phone_1' => 'nullable|string|max:20',
             'phone_2' => 'nullable|string|max:20',
@@ -134,9 +134,9 @@ class AdminController extends Controller
             'role' => ['sometimes', 'required', Rule::in(['admin', 'super_admin'])],
             'status' => ['sometimes', 'required', Rule::in(['active', 'inactive', 'suspended'])],
             'account_plan' => ['sometimes', Rule::in(['trial', 'yearly'])],
-            'system_language' => 'sometimes|string|max:10',
-            'contract_language' => 'sometimes|string|max:10',
-            'permissions' => 'nullable|array',
+            'languages' => 'nullable|array',
+            'languages.*' => 'string|max:10',
+            'default_language' => 'nullable|string|max:10',
             'office_name' => 'nullable|string|max:255',
             'phone_1' => 'nullable|string|max:20',
             'phone_2' => 'nullable|string|max:20',
@@ -163,21 +163,6 @@ class AdminController extends Controller
         $admin->delete();
 
         return response()->json(['message' => 'Admin deleted successfully']);
-    }
-
-    public function updatePermissions(Request $request, $id)
-    {
-        $admin = Admin::findOrFail($id);
-        
-        $validated = $request->validate([
-            'permissions' => 'required|array',
-        ]);
-
-        $admin->update([
-            'permissions' => $validated['permissions']
-        ]);
-
-        return response()->json(['message' => 'Permissions updated successfully', 'admin' => $admin]);
     }
 
     /**

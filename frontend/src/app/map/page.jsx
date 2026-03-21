@@ -42,7 +42,7 @@ import {
   LayoutList,
   Edit3
 } from 'lucide-react'
-import { FileText } from 'lucide-react'
+import { FileText, Archive } from 'lucide-react'
 
 // Dynamically import map components to avoid SSR issues
 const MapContainer = dynamic(
@@ -280,7 +280,7 @@ function ApartmentPaginationGrid({ buildingId, buildingTitle, initialCount, onSe
 }
 
 // Building Listings Paginated List Component
-function BuildingListingsPaginated({ building, expandedBuildingListing, setExpandedBuildingListing, handleArchiveClick, user }) {
+function BuildingListingsPaginated({ building, expandedBuildingListing, setExpandedBuildingListing, handleArchiveClick, user, can }) {
   const { fetchApartmentsPaginated, refreshListings } = usePropertyStore()
   const [listings, setListings] = useState([])
   const [loading, setLoading] = useState(true)
@@ -423,9 +423,9 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
                           e.stopPropagation()
                           handleArchiveClick(listing.id, listing.status)
                         }}
-                        className="flex items-center gap-0.5 text-[10px] bg-purple-500 hover:bg-purple-600 text-white px-2 py-0.5 rounded transition-colors"
+                        className={`flex items-center gap-0.5 text-[10px] text-white px-2 py-0.5 rounded transition-colors ${can('create_contracts') ? 'bg-purple-500 hover:bg-purple-600' : 'bg-orange-500 hover:bg-orange-600'}`}
                       >
-                        <FileText size={8} /> Archive
+                        {can('create_contracts') ? <FileText size={8} /> : <Archive size={8} />} {can('create_contracts') ? 'Contract' : 'Archive'}
                       </button>
                     )}
                   </div>
@@ -947,9 +947,15 @@ export default function MapPage() {
 
   // Archive handlers
   const handleArchiveClick = (propertyId, status) => {
-    // Route to the correct contract page based on property status
-    const route = status === 'Rent' ? 'rent' : 'sale'
-    router.push(`/listings/${route}/${propertyId}`)
+    if (can('create_contracts')) {
+      // Route to the correct contract page based on property status
+      const route = status === 'Rent' ? 'rent' : 'sale'
+      router.push(`/listings/${route}/${propertyId}`)
+    } else {
+      // No contract access — open archive modal directly
+      setArchivePropertyId(propertyId)
+      setShowArchiveModal(true)
+    }
   }
 
   const handleArchiveSubmit = () => {
@@ -1102,11 +1108,17 @@ export default function MapPage() {
   }
 
   const handleArchiveApartment = (apt) => {
-    // Route to rent or sale contract based on listing status
-    if (apt.status === 'Rent') {
-      router.push(`/listings/rent/${apt.id}`)
+    if (can('create_contracts')) {
+      // Route to rent or sale contract based on listing status
+      if (apt.status === 'Rent') {
+        router.push(`/listings/rent/${apt.id}`)
+      } else {
+        router.push(`/listings/sale/${apt.id}`)
+      }
     } else {
-      router.push(`/listings/sale/${apt.id}`)
+      // No contract access — open archive modal directly
+      setArchivePropertyId(apt.id)
+      setShowArchiveModal(true)
     }
   }
   const handleRemoveApartment = async (buildingId, aptId) => {
@@ -1647,17 +1659,17 @@ export default function MapPage() {
                               <Heart size={16} className={isFavorite(property.id, user?.id) && user?.role !== 'super_admin' ? 'fill-current' : ''} />
                             </button>
 
-                            {/* Archive Button */}
+                            {/* Contract / Archive Button */}
                             {property.addedBy === user?.id && property.type !== 'Building' && (
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation()
                                   handleArchiveClick(property.id, property.status)
                                 }}
-                                className="p-1.5 bg-purple-600 text-white rounded-xl transition-all duration-300 touch-manipulation hover:bg-purple-700 flex-shrink-0"
-                                title="هەڤبەستا فروتنێ"
+                                className={`p-1.5 text-white rounded-xl transition-all duration-300 touch-manipulation flex-shrink-0 ${can('create_contracts') ? 'bg-purple-600 hover:bg-purple-700' : 'bg-orange-600 hover:bg-orange-700'}`}
+                                title={can('create_contracts') ? 'هەڤبەستا فروتنێ' : 'Archive'}
                               >
-                                <FileText size={14} />
+                                {can('create_contracts') ? <FileText size={14} /> : <Archive size={14} />}
                               </button>
                             )}
 
@@ -1944,6 +1956,7 @@ export default function MapPage() {
                             setExpandedBuildingListing={setExpandedBuildingListing}
                             handleArchiveClick={handleArchiveClick}
                             user={user}
+                            can={can}
                           />
                         </div>
                       </div>
@@ -3042,17 +3055,22 @@ export default function MapPage() {
                 {/* Actions (for admin or property owner) */}
                 {(user?.role === 'admin' || selectedApartment.addedBy === user?.id) && (
                   <div className="border-t pt-3 space-y-2">
-                    {/* Mark as Sold/Rented — redirects to appropriate contract page */}
+                    {/* Mark as Sold/Rented or Archive */}
                     {selectedApartment.listingStatus !== 'archived' && (
                       <button
                         onClick={() => handleArchiveApartment(selectedApartment)}
-                        className={`w-full px-4 py-2.5 ${selectedApartment.status === 'Rent'
-                          ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-100'
-                          : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-100'
+                        className={`w-full px-4 py-2.5 ${can('create_contracts')
+                          ? (selectedApartment.status === 'Rent'
+                            ? 'bg-blue-600 hover:bg-blue-700 shadow-blue-100'
+                            : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-100')
+                          : 'bg-orange-600 hover:bg-orange-700 shadow-orange-100'
                           } text-white rounded-xl text-sm font-bold transition-all active:scale-95 flex items-center justify-center gap-2 shadow-md`}
                       >
-                        {selectedApartment.status === 'Rent' ? <Home size={14} /> : <ShoppingBag size={14} />}
-                        {selectedApartment.status === 'Rent' ? 'Mark as Rented / Create Rent Contract' : 'Mark as Sold / Create Contract'}
+                        {can('create_contracts')
+                          ? <>{selectedApartment.status === 'Rent' ? <Home size={14} /> : <ShoppingBag size={14} />}
+                              {selectedApartment.status === 'Rent' ? 'Mark as Rented / Create Rent Contract' : 'Mark as Sold / Create Contract'}</>
+                          : <><Archive size={14} /> Archive Property</>
+                        }
                       </button>
                     )}
 

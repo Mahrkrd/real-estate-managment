@@ -32,6 +32,7 @@ import {
   Calendar,
   Home,
   CheckCircle,
+  Archive,
 } from 'lucide-react'
 
 export default function ListingsPage() {
@@ -64,6 +65,9 @@ export default function ListingsPage() {
   const [showApartmentsModal, setShowApartmentsModal] = useState(false)
   const [selectedBuilding, setSelectedBuilding] = useState(null)
   const [apartmentCount, setApartmentCount] = useState(null)
+  const [showArchiveModal, setShowArchiveModal] = useState(false)
+  const [archivePropertyId, setArchivePropertyId] = useState(null)
+  const [archiveData, setArchiveData] = useState({ ownerName: '', ownerPhone: '', soldPrice: '' })
 
   useEffect(() => {
     setCurrentPage(1)
@@ -287,23 +291,36 @@ export default function ListingsPage() {
                     >
                       <Edit size={14} />
                     </button>
-                    <button
-                      onClick={() => {
-                        setShowApartmentsModal(false)
-                        if (apt.status === 'Rent') {
-                          router.push(`/listings/rent/${apt.id}`)
-                        } else {
-                          router.push(`/listings/sale/${apt.id}`)
-                        }
-                      }}
-                      className={`flex-1 px-3 py-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${apt.status === 'Rent'
-                        ? 'bg-blue-600 text-white hover:bg-blue-700'
-                        : 'bg-emerald-500 text-white hover:bg-emerald-600'
-                        }`}
-                    >
-                      {apt.status === 'Rent' ? <Home size={14} /> : <ShoppingBag size={14} />}
-                      <span className="truncate">Contract</span>
-                    </button>
+                    {can('create_contracts') ? (
+                      <button
+                        onClick={() => {
+                          setShowApartmentsModal(false)
+                          if (apt.status === 'Rent') {
+                            router.push(`/listings/rent/${apt.id}`)
+                          } else {
+                            router.push(`/listings/sale/${apt.id}`)
+                          }
+                        }}
+                        className={`flex-1 px-3 py-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${apt.status === 'Rent'
+                          ? 'bg-blue-600 text-white hover:bg-blue-700'
+                          : 'bg-emerald-500 text-white hover:bg-emerald-600'
+                          }`}
+                      >
+                        {apt.status === 'Rent' ? <Home size={14} /> : <ShoppingBag size={14} />}
+                        <span className="truncate">Contract</span>
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          setShowApartmentsModal(false)
+                          handleArchiveDirectClick(apt)
+                        }}
+                        className="flex-1 px-3 py-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 bg-purple-600 text-white hover:bg-purple-700"
+                      >
+                        <Archive size={14} />
+                        <span className="truncate">Archive</span>
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -496,6 +513,27 @@ export default function ListingsPage() {
     }
   }
 
+  const handleArchiveDirectClick = (property) => {
+    setArchivePropertyId(property.id)
+    setShowArchiveModal(true)
+  }
+
+  const handleArchiveSubmit = () => {
+    if (archivePropertyId && archiveData.ownerName && archiveData.ownerPhone && archiveData.soldPrice) {
+      archiveProperty(archivePropertyId, archiveData.ownerName, archiveData.ownerPhone, parseFloat(archiveData.soldPrice))
+      setShowArchiveModal(false)
+      setArchivePropertyId(null)
+      setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
+      setProperties(getProperties(user))
+    }
+  }
+
+  const closeArchiveModal = () => {
+    setShowArchiveModal(false)
+    setArchivePropertyId(null)
+    setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
+  }
+
   // Shared prop bundle for PropertyCard/PropertyListItem
   const cardProps = {
     user,
@@ -506,6 +544,7 @@ export default function ListingsPage() {
     onEdit: handleEditClick,
     onDelete: handleDeleteProperty,
     onContract: handleSaleClick,
+    onArchive: handleArchiveDirectClick,
     onShowApartments: (property) => {
       setSelectedBuilding(property);
       setApartmentCount(property.apartment_listings_count || 0);
@@ -964,6 +1003,72 @@ export default function ListingsPage() {
 
             <div className="p-4 overflow-y-auto scrollbar-hide">
               <ApartmentsModalContent building={selectedBuilding} onCountUpdate={setApartmentCount} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Archive Property Modal */}
+      {showArchiveModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full mx-4 overflow-hidden">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-text">Archive Property</h2>
+                <button onClick={closeArchiveModal} className="p-2 hover:bg-gray-100 rounded-xl transition-colors">
+                  <X size={20} />
+                </button>
+              </div>
+
+              <p className="text-gray-600 mb-4">Enter the new owner information for this property:</p>
+
+              <div className="space-y-4 mb-6">
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">New Owner Name *</label>
+                  <input
+                    type="text"
+                    value={archiveData.ownerName}
+                    onChange={(e) => setArchiveData({ ...archiveData, ownerName: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
+                    placeholder="Owner name"
+                    autoFocus
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">New Owner Phone *</label>
+                  <input
+                    type="tel"
+                    value={archiveData.ownerPhone}
+                    onChange={(e) => setArchiveData({ ...archiveData, ownerPhone: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
+                    placeholder="+964 750 000 0000"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">Final Sold Price ($) *</label>
+                  <input
+                    type="number"
+                    value={archiveData.soldPrice}
+                    onChange={(e) => setArchiveData({ ...archiveData, soldPrice: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
+                    placeholder="250000"
+                  />
+                </div>
+              </div>
+
+              <div className="flex space-x-3">
+                <button onClick={closeArchiveModal} className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors">
+                  Cancel
+                </button>
+                <button
+                  onClick={handleArchiveSubmit}
+                  disabled={!archiveData.ownerName || !archiveData.ownerPhone || !archiveData.soldPrice}
+                  className="flex-1 px-4 py-3 bg-purple-600 text-white rounded-xl hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2"
+                >
+                  <Archive size={16} />
+                  <span>Archive</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>

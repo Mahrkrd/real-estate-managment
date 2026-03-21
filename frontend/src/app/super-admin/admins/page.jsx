@@ -1,11 +1,18 @@
 'use client'
 // Helper to generate user number like ژ. 2026-001
 function getUserNumber(index) {
-  // 2026 is the current year, can be dynamic if needed
   const year = 2026;
   const num = String(index + 1).padStart(3, '0');
   return `ژ. ${year}-${num}`;
 }
+
+const ALL_LANGUAGES = [
+  { code: 'ku', name: 'Kurdish (Badini)', flag: '🇮🇶' },
+  { code: 'ckb', name: 'Kurdish (Sorani)', flag: '🇮🇶' },
+  { code: 'ar', name: 'Arabic', flag: '🇸🇦' },
+  { code: 'en', name: 'English', flag: '🇺🇸' },
+  { code: 'tr', name: 'Turkish', flag: '🇹🇷' },
+]
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -23,10 +30,8 @@ import {
   PlayCircle,
   ArrowUpCircle,
   ArrowRight,
-  Layout,
   Shield,
   Globe,
-  FileText,
   Building,
   MapPin,
   Phone,
@@ -36,7 +41,6 @@ import {
   Upload,
   Plus,
   Calendar,
-  LogOut
 } from 'lucide-react'
 import Pagination from '../../../components/Pagination'
 
@@ -44,7 +48,7 @@ export default function SuperAdminAdminsPage() {
   const router = useRouter()
   const { user } = useAuthStore()
   const { t } = useLanguageStore()
-  const { fetchAdmins, admins: storeAdmins, getAdmins, addAdmin, suspendAdmin, activateAdmin, upgradeAdmin } = useAdminStore()
+  const { fetchAdmins, admins: storeAdmins, getAdmins, addAdmin, updateAdmin, suspendAdmin, activateAdmin, upgradeAdmin } = useAdminStore()
   const { fetchProperties, properties: storeProperties, getProperties, getArchivedProperties } = usePropertyStore()
   const [admins, setAdmins] = useState([])
   const [adminStats, setAdminStats] = useState({})
@@ -60,8 +64,7 @@ export default function SuperAdminAdminsPage() {
     email: '',
     password: '',
     confirm: '',
-    systemLanguage: 'en',
-    contractLanguage: 'badini',
+    defaultLanguage: 'ku',
     accountPlan: 'yearly',
     office_name: '',
     phone_1: '',
@@ -70,26 +73,11 @@ export default function SuperAdminAdminsPage() {
     address: '',
     office_logo: ''
   })
+  const [newLanguages, setNewLanguages] = useState(['ku', 'ckb', 'ar', 'en', 'tr'])
   const [logoPreview, setLogoPreview] = useState('')
   const [isUploadingLogo, setIsUploadingLogo] = useState(false)
-  const [permissions, setPermissions] = useState({
-    pages: { dashboard: true, listings: true, map: true, contracts: true, archive: true, clients: true, favorites: true },
-    actions: { create_listings: true, edit_listings: true, delete_listings: false, create_contracts: true, edit_contracts: true, delete_contracts: true, restore_listings: true, view_only: false },
-    systemLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true },
-    contractLanguages: { badini: true, sorani: true, ar: true, en: true, tr: true }
-  })
   const [formError, setFormError] = useState(null)
   const [formLoading, setFormLoading] = useState(false)
-
-  const togglePermission = (category, key) => {
-    setPermissions(prev => ({
-      ...prev,
-      [category]: {
-        ...prev[category],
-        [key]: !prev[category][key]
-      }
-    }))
-  }
 
   useEffect(() => {
     if (user && user.role === 'super_admin') {
@@ -181,6 +169,10 @@ export default function SuperAdminAdminsPage() {
       setFormError('Passwords do not match')
       return
     }
+    if (newLanguages.length === 0) {
+      setFormError('At least one language must be selected')
+      return
+    }
 
     // Check uniqueness in frontend store
     const existing = getAdmins().find(a => a.email === form.email)
@@ -191,20 +183,25 @@ export default function SuperAdminAdminsPage() {
 
     setFormLoading(true)
     try {
+      // Ensure default language is among selected languages
+      let defaultLang = form.defaultLanguage
+      if (!newLanguages.includes(defaultLang)) {
+        defaultLang = newLanguages[0]
+      }
+
       await addAdmin({
         name: form.name,
         email: form.email,
         password: form.password,
-        system_language: form.systemLanguage,
-        contract_language: form.contractLanguage,
+        languages: newLanguages,
+        default_language: defaultLang,
         account_plan: form.accountPlan,
-        permissions: permissions,
         office_name: form.office_name,
         phone_1: form.phone_1,
         phone_2: form.phone_2,
         manager_name: form.manager_name,
         address: form.address,
-        office_logo: form.office_logo
+        office_logo: form.office_logo,
       })
 
       setForm({
@@ -212,8 +209,7 @@ export default function SuperAdminAdminsPage() {
         email: '',
         password: '',
         confirm: '',
-        systemLanguage: 'en',
-        contractLanguage: 'badini',
+        defaultLanguage: 'ku',
         accountPlan: 'yearly',
         office_name: '',
         phone_1: '',
@@ -222,9 +218,9 @@ export default function SuperAdminAdminsPage() {
         address: '',
         office_logo: ''
       })
+      setNewLanguages(['ku', 'ckb', 'ar', 'en', 'tr'])
       setLogoPreview('')
       setFormLoading(false)
-      // Note: useAdminStore already updates its state, so setAdmins(getAdmins()) will work via useEffect
     } catch (e) {
       setFormError(e.message || 'Failed to create admin')
       setFormLoading(false)
@@ -287,6 +283,8 @@ export default function SuperAdminAdminsPage() {
               const isExpired = !!admin.is_expired
               const isSuspended = !!admin.is_suspended || admin.status === 'suspended'
               const isWarning = daysLeft !== null && daysLeft <= 30 && daysLeft > 0
+              const adminLangs = admin.languages || []
+              const adminDefaultLang = admin.default_language || 'ku'
 
               if (admin.role === 'super_admin') {
                 return (
@@ -464,6 +462,34 @@ export default function SuperAdminAdminsPage() {
                       )}
                     </div>
 
+                    {/* Language Settings — Unified */}
+                    <div className="bg-gradient-to-br from-violet-50/60 to-indigo-50/40 rounded-2xl p-5 mb-8 border border-violet-100/60 space-y-3">
+                      <div className="flex items-center gap-2 mb-2">
+                        <div className="w-7 h-7 rounded-lg bg-violet-100 flex items-center justify-center">
+                          <Globe size={14} className="text-violet-600" />
+                        </div>
+                        <span className="text-[10px] font-black uppercase tracking-wider text-violet-700">Language Access</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {ALL_LANGUAGES.filter(l => adminLangs.includes(l.code)).map(lang => (
+                          <span key={lang.code} className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[10px] font-bold border transition-all ${
+                            adminDefaultLang === lang.code
+                              ? 'bg-violet-100 text-violet-700 border-violet-200 ring-1 ring-violet-300'
+                              : 'bg-white text-gray-600 border-gray-100'
+                          }`}>
+                            <span>{lang.flag}</span>
+                            <span>{lang.name}</span>
+                            {adminDefaultLang === lang.code && (
+                              <span className="text-[8px] font-black text-violet-500 bg-violet-200/60 px-1 py-px rounded">DEFAULT</span>
+                            )}
+                          </span>
+                        ))}
+                        {adminLangs.length === 0 && (
+                          <span className="text-[10px] text-gray-400 font-medium italic">All languages enabled</span>
+                        )}
+                      </div>
+                    </div>
+
                     {/* Actions Grid */}
                     <div className="mt-auto space-y-3">
                       <div className="grid grid-cols-2 gap-3">
@@ -543,7 +569,7 @@ export default function SuperAdminAdminsPage() {
             <Users size={24} />
             Create New Admin Account
           </h2>
-          <p className="text-blue-100 text-sm mt-1 opacity-90">Set identity and granular permissions for the new staff member</p>
+          <p className="text-blue-100 text-sm mt-1 opacity-90">Set identity and language settings for the new staff member</p>
         </div>
 
         <div className="p-8">
@@ -755,166 +781,110 @@ export default function SuperAdminAdminsPage() {
 
             <hr className="border-gray-100" />
 
-            {/* Permissions Section */}
+            {/* Language Settings Section — Unified */}
             <div>
-              <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-6">3. Access Control & Permissions</h3>
+              <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-6">3. Language Settings</h3>
 
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                {/* Page Access */}
-                <div className="bg-gray-50 p-6 rounded-2xl border border-gray-100">
-                  <div className="flex items-center gap-2 mb-4 text-primary">
-                    <Layout size={18} className="font-bold" />
-                    <h4 className="font-bold">Page Access</h4>
+              <div className="bg-gradient-to-br from-violet-50/80 to-indigo-50/50 p-8 rounded-3xl border border-violet-100/60">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="w-10 h-10 rounded-xl bg-violet-100 flex items-center justify-center">
+                    <Globe size={22} className="text-violet-600" />
                   </div>
-                  <div className="space-y-3">
-                    {Object.keys(permissions.pages).map(page => (
-                      <label key={page} className="flex items-center group cursor-pointer">
-                        <div className="relative">
-                          <input
-                            type="checkbox"
-                            className="sr-only"
-                            checked={permissions.pages[page]}
-                            onChange={() => togglePermission('pages', page)}
-                          />
-                          <div className={`w-10 h-5 rounded-full transition-colors ${permissions.pages[page] ? 'bg-primary' : 'bg-gray-300'}`} />
-                          <div className={`absolute start-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${permissions.pages[page] ? 'translate-x-5' : 'translate-x-0'}`} />
-                        </div>
-                        <span className="ms-3 text-sm font-medium text-gray-700 capitalize group-hover:text-primary transition-colors">{page}</span>
-                      </label>
-                    ))}
+                  <div>
+                    <h4 className="font-bold text-gray-900 text-base">Language Access</h4>
+                    <p className="text-xs text-gray-500 font-medium">Select which languages this admin can use — for dashboard, contracts, and all system features</p>
                   </div>
                 </div>
 
-                {/* Actions */}
-                <div className="bg-gray-50 p-6 rounded-2xl border border-gray-100">
-                  <div className="flex items-center gap-2 mb-4 text-emerald-600">
-                    <Shield size={18} />
-                    <h4 className="font-bold">Action Permissions</h4>
-                  </div>
-                  <div className="space-y-3">
-                    {Object.keys(permissions.actions).map(action => (
-                      <label key={action} className="flex items-center group cursor-pointer">
-                        <div className="relative">
-                          <input
-                            type="checkbox"
-                            className="sr-only"
-                            checked={permissions.actions[action]}
-                            onChange={() => togglePermission('actions', action)}
-                          />
-                          <div className={`w-10 h-5 rounded-full transition-colors ${permissions.actions[action] ? 'bg-emerald-500' : 'bg-gray-300'}`} />
-                          <div className={`absolute start-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${permissions.actions[action] ? 'translate-x-5' : 'translate-x-0'}`} />
-                        </div>
-                        <span className="ms-3 text-sm font-medium text-gray-700 group-hover:text-emerald-600 transition-colors">
-                          {action.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                {/* System Language Settings */}
-                <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow">
-                  <div className="flex items-center gap-3 mb-1 text-purple-600">
-                    <div className="p-2 bg-purple-50 rounded-lg">
-                      <Globe size={20} />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-gray-900">System Interface</h4>
-                      <p className="text-[10px] text-gray-500 uppercase tracking-wider font-semibold">Which languages can the admin use for the dashboard?</p>
-                    </div>
-                  </div>
-
-                  <div className="mt-6 space-y-6">
-                    <div>
-                      <label className="block text-xs font-bold text-gray-400 mb-3 uppercase tracking-widest">Allowed Languages</label>
-                      <div className="grid grid-cols-2 gap-3">
-                        {Object.keys(permissions.systemLanguages).map(lang => (
-                          <label key={lang} className="flex items-center p-3 rounded-xl border border-gray-100 bg-gray-50/50 hover:bg-purple-50 hover:border-purple-100 cursor-pointer transition-all group">
-                            <div className="relative">
-                              <input
-                                type="checkbox"
-                                className="sr-only"
-                                checked={permissions.systemLanguages[lang]}
-                                onChange={() => togglePermission('systemLanguages', lang)}
-                              />
-                              <div className={`w-10 h-5 rounded-full transition-colors ${permissions.systemLanguages[lang] ? 'bg-purple-500' : 'bg-gray-300'}`} />
-                              <div className={`absolute start-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${permissions.systemLanguages[lang] ? 'translate-x-5' : 'translate-x-0'}`} />
-                            </div>
-                            <span className="ms-3 text-sm font-bold text-gray-600 group-hover:text-purple-700 capitalize">{lang}</span>
-                          </label>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="pt-4 border-t border-gray-50">
-                      <label className="block text-xs font-bold text-gray-400 mb-2 uppercase tracking-widest">Initial Default Language</label>
-                      <select
-                        value={form.systemLanguage}
-                        onChange={(e) => setForm({ ...form, systemLanguage: e.target.value })}
-                        className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm font-bold text-gray-700 focus:ring-4 focus:ring-purple-500/10 focus:border-purple-500 outline-none transition-all"
+                {/* Language Multi-Select */}
+                <div className="space-y-2.5 mb-8">
+                  {ALL_LANGUAGES.map(lang => {
+                    const enabled = newLanguages.includes(lang.code)
+                    const isDefault = form.defaultLanguage === lang.code
+                    return (
+                      <div
+                        key={lang.code}
+                        className={`flex items-center justify-between p-4 rounded-2xl border-2 cursor-pointer transition-all ${
+                          enabled
+                            ? isDefault
+                              ? 'border-violet-300 bg-violet-50/80 shadow-sm'
+                              : 'border-violet-200 bg-white shadow-sm'
+                            : 'border-gray-200 bg-gray-50/50 hover:border-gray-300'
+                        }`}
+                        onClick={() => {
+                          setNewLanguages(prev => {
+                            if (prev.includes(lang.code)) {
+                              const next = prev.filter(c => c !== lang.code)
+                              if (form.defaultLanguage === lang.code && next.length > 0) {
+                                setForm(f => ({ ...f, defaultLanguage: next[0] }))
+                              }
+                              return next
+                            }
+                            return [...prev, lang.code]
+                          })
+                        }}
                       >
-                        {Object.keys(permissions.systemLanguages).filter(l => permissions.systemLanguages[l]).map(lang => (
-                          <option key={lang} value={lang}>{lang.charAt(0).toUpperCase() + lang.slice(1)}</option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Contract Language Settings */}
-                <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-shadow">
-                  <div className="flex items-center gap-3 mb-1 text-emerald-600">
-                    <div className="p-2 bg-emerald-50 rounded-lg">
-                      <FileText size={20} />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-gray-900">Contract Papers</h4>
-                      <p className="text-[10px] text-gray-500 uppercase tracking-wider font-semibold">Which languages can the admin use to print contracts?</p>
-                    </div>
-                  </div>
-
-                  <div className="mt-6 space-y-6">
-                    <div>
-                      <label className="block text-xs font-bold text-gray-400 mb-3 uppercase tracking-widest">Allowed Languages</label>
-                      <div className="grid grid-cols-2 gap-3">
-                        {Object.keys(permissions.contractLanguages).map(lang => (
-                          <label key={lang} className="flex items-center p-3 rounded-xl border border-gray-100 bg-gray-50/50 hover:bg-emerald-50 hover:border-emerald-100 cursor-pointer transition-all group">
-                            <div className="relative">
-                              <input
-                                type="checkbox"
-                                className="sr-only"
-                                checked={permissions.contractLanguages[lang]}
-                                onChange={() => togglePermission('contractLanguages', lang)}
-                              />
-                              <div className={`w-10 h-5 rounded-full transition-colors ${permissions.contractLanguages[lang] ? 'bg-emerald-500' : 'bg-gray-300'}`} />
-                              <div className={`absolute start-1 top-1 w-3 h-3 bg-white rounded-full transition-transform ${permissions.contractLanguages[lang] ? 'translate-x-5' : 'translate-x-0'}`} />
-                            </div>
-                            <span className="ms-3 text-sm font-bold text-gray-600 group-hover:text-emerald-700 capitalize">{lang}</span>
-                          </label>
-                        ))}
+                        <div className="flex items-center gap-3">
+                          <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${
+                            enabled ? 'bg-violet-500 border-violet-500' : 'border-gray-300 bg-white'
+                          }`}>
+                            {enabled && (
+                              <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                              </svg>
+                            )}
+                          </div>
+                          <span className="text-lg">{lang.flag}</span>
+                          <span className={`text-sm font-bold ${enabled ? 'text-gray-800' : 'text-gray-400'}`}>{lang.name}</span>
+                          {enabled && isDefault && (
+                            <span className="text-[9px] font-black text-violet-600 bg-violet-200/60 px-2 py-0.5 rounded-md uppercase tracking-wide">Default</span>
+                          )}
+                        </div>
+                        <div className="relative flex-shrink-0">
+                          <div className={`w-11 h-6 rounded-full transition-colors ${enabled ? 'bg-violet-500' : 'bg-gray-300'}`} />
+                          <div className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-all ${enabled ? 'left-[22px]' : 'left-0.5'}`} />
+                        </div>
                       </div>
-                    </div>
+                    )
+                  })}
+                </div>
 
-                    <div className="pt-4 border-t border-gray-50">
-                      <label className="block text-xs font-bold text-gray-400 mb-2 uppercase tracking-widest">Initial Default Language</label>
-                      <select
-                        value={form.contractLanguage}
-                        onChange={(e) => setForm({ ...form, contractLanguage: e.target.value })}
-                        className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm font-bold text-gray-700 focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 outline-none transition-all"
-                      >
-                        {Object.keys(permissions.contractLanguages).filter(l => permissions.contractLanguages[l]).map(lang => (
-                          <option key={lang} value={lang}>{lang.charAt(0).toUpperCase() + lang.slice(1)}</option>
-                        ))}
-                      </select>
+                {/* Default Language Selector */}
+                {newLanguages.length > 0 && (
+                  <div className="bg-white rounded-2xl p-5 border border-violet-100 shadow-sm">
+                    <label className="text-[11px] font-black text-violet-600 uppercase tracking-widest block mb-3">
+                      Default Language
+                    </label>
+                    <p className="text-xs text-gray-500 font-medium mb-4">
+                      This will be the admin's dashboard language and contract language by default
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                      {ALL_LANGUAGES.filter(l => newLanguages.includes(l.code)).map(lang => {
+                        const isSelected = form.defaultLanguage === lang.code
+                        return (
+                          <div
+                            key={lang.code}
+                            onClick={() => setForm(f => ({ ...f, defaultLanguage: lang.code }))}
+                            className={`flex items-center gap-2.5 p-3 rounded-xl border-2 cursor-pointer transition-all ${
+                              isSelected
+                                ? 'border-violet-400 bg-violet-50 shadow-md'
+                                : 'border-gray-200 bg-gray-50 hover:border-violet-200'
+                            }`}
+                          >
+                            <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                              isSelected ? 'border-violet-500' : 'border-gray-300'
+                            }`}>
+                              {isSelected && <div className="w-2 h-2 rounded-full bg-violet-500" />}
+                            </div>
+                            <span className="text-base">{lang.flag}</span>
+                            <span className={`text-sm font-bold ${isSelected ? 'text-violet-700' : 'text-gray-600'}`}>{lang.name}</span>
+                          </div>
+                        )
+                      })}
                     </div>
                   </div>
-                </div>
+                )}
               </div>
-
-              <p className="text-xs text-gray-500 mt-6 flex items-center gap-1 bg-gray-50 p-3 rounded-lg border border-gray-100">
-                <Shield size={14} className="text-primary" />
-                <span className="font-medium">Permissions are enforced across both UI and System data layers.</span>
-              </p>
             </div>
 
             <div className="flex justify-end pt-4">
