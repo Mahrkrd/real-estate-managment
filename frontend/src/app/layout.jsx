@@ -151,8 +151,12 @@ export default function RootLayout({ children }) {
             <div className="flex-1 flex flex-col min-w-0 bg-background overflow-hidden ring-1 ring-gray-200/50" dir={dir}>
               <TopBar />
               {/* Dashboard & Map: no padding, no scroll. Other pages: normal scroll + padding */}
-              {pathname === '/dashboard' || pathname.startsWith('/dashboard/') || pathname === '/map' || pathname.startsWith('/map/') || pathname.match(/^\/super-admin\/admins\/\d/) ? (
+              {pathname === '/dashboard' || pathname.startsWith('/dashboard/') || pathname === '/map' || pathname.startsWith('/map/') ? (
                 <main id="main-content" className="flex-1 overflow-hidden bg-gray-50/30">
+                  {children}
+                </main>
+              ) : pathname.match(/^\/super-admin\/admins\/\d/) ? (
+                <main id="main-content" className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50/30">
                   {children}
                 </main>
               ) : (

@@ -164,7 +164,7 @@ export default function SingleAdminDashboardPage() {
   const labelCls = 'text-[11px] font-black text-gray-400 uppercase tracking-widest block mb-1.5'
 
   return (
-    <div className="min-h-screen bg-gray-50/50 overflow-y-auto px-4 sm:px-6 py-6 space-y-5">
+    <div className="min-h-screen bg-gray-50/50 overflow-y-auto px-4 sm:px-6 py-6 pb-20 space-y-5">
 
       {/* ===== HEADER ===== */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -567,12 +567,19 @@ export default function SingleAdminDashboardPage() {
 
               {/* Language Settings — Unified */}
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
-                  <Globe size={16} className="text-violet-500" />
-                  <h3 className="text-xs font-black text-gray-900 uppercase tracking-widest">Language Access</h3>
+                <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Globe size={16} className="text-violet-500" />
+                    <h3 className="text-xs font-black text-gray-900 uppercase tracking-widest">Language Access</h3>
+                  </div>
+                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+                    {(isEditing ? editLanguages : (admin.languages || [])).length} of {ALL_LANGUAGES.length} enabled
+                  </span>
                 </div>
                 <div className="p-6">
-                  <p className="text-xs text-gray-500 font-medium mb-5">Controls which languages this admin can use for dashboard, contracts, and all system features.</p>
+                  <p className="text-xs text-gray-500 font-medium mb-5">
+                    Controls which languages this admin can use for dashboard, contracts, and all system features.
+                  </p>
 
                   {/* Language Toggle List */}
                   <div className="space-y-2 mb-6">
@@ -582,15 +589,18 @@ export default function SingleAdminDashboardPage() {
                       return (
                         <div
                           key={lang.code}
-                          className={`flex items-center justify-between px-4 py-3 rounded-xl border-2 transition-all ${
-                            isEditing ? 'cursor-pointer' : ''
+                          className={`flex items-center justify-between px-4 py-3.5 rounded-2xl border-2 transition-all duration-200 ${
+                            isEditing ? 'cursor-pointer hover:shadow-sm' : ''
                           } ${enabled
-                            ? isDefault ? 'border-violet-300 bg-violet-50/80 shadow-sm' : 'border-violet-200 bg-white shadow-sm'
-                            : 'border-gray-200 bg-gray-50/50'
+                            ? isDefault
+                              ? 'border-violet-300 bg-gradient-to-r from-violet-50 to-violet-50/50 shadow-sm'
+                              : 'border-violet-200/80 bg-white shadow-sm'
+                            : 'border-gray-100 bg-gray-50/60'
                           }`}
                           onClick={isEditing ? () => {
                             setEditLanguages(prev => {
                               if (prev.includes(lang.code)) {
+                                if (prev.length <= 1) return prev
                                 const next = prev.filter(c => c !== lang.code)
                                 if (editForm.default_language === lang.code && next.length > 0) {
                                   setEditForm(f => ({ ...f, default_language: next[0] }))
@@ -601,9 +611,9 @@ export default function SingleAdminDashboardPage() {
                             })
                           } : undefined}
                         >
-                          <div className="flex items-center gap-2.5">
+                          <div className="flex items-center gap-3">
                             {isEditing && (
-                              <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${
+                              <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all duration-200 ${
                                 enabled ? 'bg-violet-500 border-violet-500' : 'border-gray-300 bg-white'
                               }`}>
                                 {enabled && (
@@ -613,19 +623,19 @@ export default function SingleAdminDashboardPage() {
                                 )}
                               </div>
                             )}
-                            <span className="text-base">{lang.flag}</span>
+                            <span className="text-lg">{lang.flag}</span>
                             <span className={`text-sm font-bold ${enabled ? 'text-gray-800' : 'text-gray-400'}`}>{lang.name}</span>
                             {enabled && isDefault && (
-                              <span className="text-[9px] font-black text-violet-600 bg-violet-200/60 px-2 py-0.5 rounded-md uppercase tracking-wide">Default</span>
+                              <span className="text-[9px] font-black text-violet-600 bg-violet-100 px-2 py-0.5 rounded-md uppercase tracking-wide">Default</span>
                             )}
                           </div>
                           {isEditing ? (
-                            <div className="relative flex-shrink-0">
-                              <div className={`w-10 h-5.5 rounded-full transition-colors ${enabled ? 'bg-violet-500' : 'bg-gray-300'}`} />
-                              <div className={`absolute top-0.5 w-4.5 h-4.5 bg-white rounded-full shadow-md transition-all ${enabled ? 'left-[20px]' : 'left-0.5'}`} />
+                            <div className="relative flex-shrink-0 w-11 h-6">
+                              <div className={`w-11 h-6 rounded-full transition-colors duration-200 ${enabled ? 'bg-violet-500' : 'bg-gray-300'}`} />
+                              <div className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-all duration-200 ${enabled ? 'left-[22px]' : 'left-0.5'}`} />
                             </div>
                           ) : (
-                            enabled && <Check size={15} className="text-violet-500 flex-shrink-0" />
+                            enabled ? <Check size={16} className="text-violet-500 flex-shrink-0" /> : <span className="text-xs text-gray-300 font-medium">Disabled</span>
                           )}
                         </div>
                       )
@@ -633,39 +643,48 @@ export default function SingleAdminDashboardPage() {
                   </div>
 
                   {/* Default Language Selector */}
-                  <div className="bg-violet-50/50 rounded-xl p-4 border border-violet-100">
-                    <label className="text-[10px] font-black text-violet-600 uppercase tracking-widest block mb-2">Default Language</label>
-                    <p className="text-xs text-gray-500 font-medium mb-3">Dashboard language and default contract language</p>
+                  <div className="bg-gradient-to-br from-violet-50/80 to-indigo-50/50 rounded-2xl p-5 border border-violet-100/60">
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <div className="w-6 h-6 rounded-lg bg-violet-100 flex items-center justify-center">
+                        <Shield size={12} className="text-violet-600" />
+                      </div>
+                      <label className="text-[10px] font-black text-violet-600 uppercase tracking-widest">Default Language</label>
+                    </div>
+                    <p className="text-xs text-gray-500 font-medium mb-4">Dashboard language and default contract language</p>
                     {isEditing ? (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         {ALL_LANGUAGES.filter(l => editLanguages.includes(l.code)).map(lang => {
                           const isSelected = editForm.default_language === lang.code
                           return (
                             <div
                               key={lang.code}
                               onClick={() => setEditForm(f => ({ ...f, default_language: lang.code }))}
-                              className={`flex items-center gap-2.5 p-3 rounded-xl border-2 cursor-pointer transition-all ${
+                              className={`flex items-center gap-3 p-3.5 rounded-xl border-2 cursor-pointer transition-all duration-200 ${
                                 isSelected
-                                  ? 'border-violet-400 bg-violet-50 shadow-md'
-                                  : 'border-gray-200 bg-white hover:border-violet-200'
+                                  ? 'border-violet-400 bg-white shadow-lg shadow-violet-100/50 scale-[1.02]'
+                                  : 'border-gray-200 bg-white/80 hover:border-violet-200 hover:shadow-sm'
                               }`}
                             >
-                              <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                              <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all duration-200 ${
                                 isSelected ? 'border-violet-500' : 'border-gray-300'
                               }`}>
-                                {isSelected && <div className="w-2 h-2 rounded-full bg-violet-500" />}
+                                {isSelected && <div className="w-2.5 h-2.5 rounded-full bg-violet-500" />}
                               </div>
-                              <span className="text-base">{lang.flag}</span>
+                              <span className="text-lg">{lang.flag}</span>
                               <span className={`text-sm font-bold ${isSelected ? 'text-violet-700' : 'text-gray-600'}`}>{lang.name}</span>
+                              {isSelected && (
+                                <Check size={14} className="text-violet-500 ml-auto" />
+                              )}
                             </div>
                           )
                         })}
                       </div>
                     ) : (
-                      <p className="px-3 py-2 bg-white rounded-lg text-sm font-bold text-violet-700 border border-violet-100 inline-flex items-center gap-2">
-                        {ALL_LANGUAGES.find(l => l.code === (admin.default_language || 'badini'))?.flag}{' '}
-                        {ALL_LANGUAGES.find(l => l.code === (admin.default_language || 'badini'))?.name}
-                      </p>
+                      <div className="inline-flex items-center gap-2.5 px-4 py-2.5 bg-white rounded-xl border border-violet-100 shadow-sm">
+                        <span className="text-lg">{ALL_LANGUAGES.find(l => l.code === (admin.default_language || 'badini'))?.flag}</span>
+                        <span className="text-sm font-bold text-violet-700">{ALL_LANGUAGES.find(l => l.code === (admin.default_language || 'badini'))?.name}</span>
+                        <span className="text-[9px] font-black text-violet-500 bg-violet-100 px-1.5 py-0.5 rounded uppercase">Active</span>
+                      </div>
                     )}
                   </div>
                 </div>
