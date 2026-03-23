@@ -8,10 +8,7 @@ function getUserNumber(index) {
 
 const ALL_LANGUAGES = [
   { code: 'badini', name: 'Badini', flag: '🇮🇶' },
-  { code: 'sorani', name: 'Sorani', flag: '🇮🇶' },
   { code: 'ar', name: 'Arabic', flag: '🇸🇦' },
-  { code: 'en', name: 'English', flag: '🇺🇸' },
-  { code: 'tr', name: 'Turkish', flag: '🇹🇷' },
 ]
 
 import { useEffect, useState } from 'react'
@@ -75,8 +72,8 @@ export default function SuperAdminAdminsPage() {
     address: '',
     office_logo: ''
   })
-  const [newLanguages, setNewLanguages] = useState(['badini', 'sorani', 'ar', 'en', 'tr'])
-  const [newContractLanguages, setNewContractLanguages] = useState(['badini', 'sorani', 'ar', 'en', 'tr'])
+  const [newLanguages, setNewLanguages] = useState(['badini'])
+  const [newContractLanguages, setNewContractLanguages] = useState(['badini', 'ar'])
   const [logoPreview, setLogoPreview] = useState('')
   const [isUploadingLogo, setIsUploadingLogo] = useState(false)
   const [formError, setFormError] = useState(null)
@@ -232,8 +229,8 @@ export default function SuperAdminAdminsPage() {
         address: '',
         office_logo: ''
       })
-      setNewLanguages(['badini', 'sorani', 'ar', 'en', 'tr'])
-      setNewContractLanguages(['badini', 'sorani', 'ar', 'en', 'tr'])
+      setNewLanguages(['badini'])
+      setNewContractLanguages(['badini', 'ar'])
       setLogoPreview('')
       setFormLoading(false)
     } catch (e) {

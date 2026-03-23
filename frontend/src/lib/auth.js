@@ -185,16 +185,16 @@ export const useAuthStore = create(
     getLanguages: () => {
       const state = get()
       if (!state.user) return []
-      if (state.user.role === 'super_admin') return ['badini', 'sorani', 'ar', 'en', 'tr']
-      return state.user.languages || ['badini', 'sorani', 'ar', 'en', 'tr']
+      if (state.user.role === 'super_admin') return ['badini']
+      return state.user.languages || ['badini']
     },
 
     // Get admin's available contract languages
     getContractLanguages: () => {
       const state = get()
       if (!state.user) return []
-      if (state.user.role === 'super_admin') return ['badini', 'sorani', 'ar', 'en', 'tr']
-      return state.user.contract_languages || ['badini', 'sorani', 'ar', 'en', 'tr']
+      if (state.user.role === 'super_admin') return ['badini', 'ar']
+      return state.user.contract_languages || ['badini', 'ar']
     },
 
     // Get admin's default system language

@@ -691,10 +691,7 @@ export default function SaleContractPage() {
                     <Globe className="w-3 h-3 text-emerald-200 ml-1" />
                     {[
                       { code: 'badini', name: 'Badini' },
-                      { code: 'sorani', name: 'Sorani' },
-                      { code: 'en', name: 'EN' },
-                      { code: 'ar', name: 'AR' },
-                      { code: 'tr', name: 'TR' }
+                      { code: 'ar', name: 'AR' }
                     ].filter(l => canUseContractLanguage(l.code)).map((lang) => (
                       <button
                         key={lang.code}

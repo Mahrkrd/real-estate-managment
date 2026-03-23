@@ -451,10 +451,7 @@ export default function RentContractPage() {
                     <Globe className="w-3 h-3 text-blue-200 ml-1" />
                     {[
                       { code: 'badini', name: 'Badini' },
-                      { code: 'sorani', name: 'Sorani' },
-                      { code: 'en', name: 'EN' },
-                      { code: 'ar', name: 'AR' },
-                      { code: 'tr', name: 'TR' }
+                      { code: 'ar', name: 'AR' }
                     ].filter(l => canUseContractLanguage(l.code)).map((lang) => (
                       <button
                         key={lang.code}
@@ -849,10 +846,7 @@ export default function RentContractPage() {
                     <select value={contractLang} onChange={(e) => setContractLang(e.target.value)}
                       className="text-xs font-bold text-primary focus:outline-none bg-transparent cursor-pointer">
                       <option value="badini">Badini</option>
-                      <option value="sorani">Sorani</option>
-                      <option value="en">English</option>
                       <option value="ar">Arabic</option>
-                      <option value="tr">Turkish</option>
                     </select>
                   </div>
                   <span className="text-xs text-gray-500">{t('contracts.livePreview')}</span>

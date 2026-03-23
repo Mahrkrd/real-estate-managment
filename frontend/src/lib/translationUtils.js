@@ -1,16 +1,12 @@
 // Translation loader utility
 // This file provides helpers to work with translation files
 
-import enTranslations from '../locales/en.json'
-import arTranslations from '../locales/ar.json'
-import soraniTranslations from '../locales/ku-sorani.json'
 import badiniTranslations from '../locales/ku-badini.json'
+import arTranslations from '../locales/ar.json'
 
 export const translationFiles = {
-  en: enTranslations,
-  ar: arTranslations,
-  sorani: soraniTranslations,
-  badini: badiniTranslations
+  badini: badiniTranslations,
+  ar: arTranslations
 }
 
 /**

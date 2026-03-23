@@ -399,10 +399,7 @@ export default function ClientContractsList({ clientId }) {
                 <Globe className={`w-3 h-3 ms-1 ${showContractPreview.type === 'rent' ? 'text-blue-200' : 'text-emerald-200'}`} />
                 {[
                   { code: 'badini', name: 'Ba' },
-                  { code: 'sorani', name: 'So' },
-                  { code: 'en', name: 'En' },
-                  { code: 'ar', name: 'Ar' },
-                  { code: 'tr', name: 'Tr' }
+                  { code: 'ar', name: 'Ar' }
                 ].filter(lang => canUseContractLanguage(lang.code)).map((lang) => (
                   <button
                     key={lang.code}

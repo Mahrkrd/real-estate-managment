@@ -36,10 +36,7 @@ import {
 
 const ALL_LANGUAGES = [
   { code: 'badini', name: 'Badini', flag: '🇮🇶' },
-  { code: 'sorani', name: 'Sorani', flag: '🇮🇶' },
   { code: 'ar', name: 'Arabic', flag: '🇸🇦' },
-  { code: 'en', name: 'English', flag: '🇺🇸' },
-  { code: 'tr', name: 'Turkish', flag: '🇹🇷' },
 ]
 
 export default function SingleAdminDashboardPage() {
