@@ -344,8 +344,10 @@ class ListingController extends Controller
         // is also marked as 'available' so it reappears in the active listings.
         if (isset($validatedData['listing_status']) && $validatedData['listing_status'] === 'available' && $listing->parent_listing_id) {
             $parent = Listing::find($listing->parent_listing_id);
-            if ($parent && ($parent->listing_status === 'archived' || $parent->listing_status === 'rented')) {
-                $parent->update(['listing_status' => 'available']);
+            if ($parent) {
+                if ($parent->listing_status === 'archived' || $parent->listing_status === 'rented') {
+                    Listing::where('id', $parent->id)->update(['listing_status' => 'available']);
+                }
             }
         }
 
