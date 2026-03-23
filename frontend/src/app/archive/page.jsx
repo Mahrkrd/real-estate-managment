@@ -1544,11 +1544,41 @@ export default function SalesArchivePage() {
                   </div>
                 </div>
 
-                {/* Hidden fields but kept for logic */}
-                <input type="hidden" value={restoreData.ownerName} />
-                <input type="hidden" value={restoreData.ownerPhone} />
+                <div className="relative">
+                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">Owner Name *</label>
+                  <div className="relative">
+                    <User size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <input
+                      type="text"
+                      value={restoreData.ownerName}
+                      onChange={(e) => setRestoreData({ ...restoreData, ownerName: e.target.value })}
+                      className="w-full pl-10 pr-4 py-3 bg-gray-50 border-2 border-transparent focus:border-emerald-500 focus:bg-white rounded-xl outline-none transition-all font-medium text-sm text-gray-900 placeholder:text-gray-300"
+                      placeholder="Owner name"
+                    />
+                  </div>
+                </div>
+
+                <div className="relative">
+                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">Owner Phone *</label>
+                  <div className="relative">
+                    <Phone size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <input
+                      type="tel"
+                      value={restoreData.ownerPhone}
+                      onChange={(e) => setRestoreData({ ...restoreData, ownerPhone: e.target.value })}
+                      className="w-full pl-10 pr-4 py-3 bg-gray-50 border-2 border-transparent focus:border-emerald-500 focus:bg-white rounded-xl outline-none transition-all font-medium text-sm text-gray-900 placeholder:text-gray-300"
+                      placeholder="Phone number"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
+
+            {restoreError && (
+              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl">
+                <p className="text-xs font-bold text-red-800">{restoreError}</p>
+              </div>
+            )}
 
             <div className="flex gap-3 pt-2">
               <button
@@ -1559,11 +1589,20 @@ export default function SalesArchivePage() {
               </button>
               <button
                 onClick={handleRestoreSubmit}
-                disabled={!restoreData.price}
+                disabled={!restoreData.price || !restoreData.ownerName || !restoreData.ownerPhone || isRestoring}
                 className="flex-[2] px-4 py-3 bg-emerald-600 text-white font-black text-xs uppercase tracking-widest rounded-xl hover:bg-emerald-700 shadow-lg shadow-emerald-100 disabled:opacity-50 disabled:shadow-none transition-all flex items-center justify-center gap-2"
               >
-                <RotateCcw size={16} />
-                {t('archive.restore')}
+                {isRestoring ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                    <span>Restoring...</span>
+                  </>
+                ) : (
+                  <>
+                    <RotateCcw size={16} />
+                    {t('archive.restore')}
+                  </>
+                )}
               </button>
             </div>
           </div>

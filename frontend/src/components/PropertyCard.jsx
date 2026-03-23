@@ -179,8 +179,9 @@ export default function PropertyCard({
                 </div>
               )}
               {property.apartmentListings && property.apartmentListings.length > 0 && (() => {
-                const saleCount = property.apartmentListings.filter(a => a.status === 'Sale').length
-                const rentCount = property.apartmentListings.filter(a => a.status === 'Rent').length
+                const activeApts = property.apartmentListings.filter(a => a.listingStatus !== 'archived' && a.listingStatus !== 'rented')
+                const saleCount = activeApts.filter(a => a.status === 'Sale').length
+                const rentCount = activeApts.filter(a => a.status === 'Rent').length
                 return (
                   <>
                     {saleCount > 0 && <span className="text-[10px] px-1.5 py-0.5 bg-emerald-50 text-emerald-600 rounded font-bold">{saleCount} Sale</span>}
@@ -220,73 +221,68 @@ export default function PropertyCard({
         </div>
 
         {/* Actions */}
-        <div className="flex items-center justify-between gap-1 mt-auto">
-          <div className="flex items-center gap-0.5 ms-auto">
-            {/* Show Apartments Button */}
-            {property.type === 'Building' && onShowApartments && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onShowApartments(property);
-                }}
-                className="relative p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-              >
-                <Building size={15} />
-                <span className="absolute -top-1 -end-1 w-3.5 h-3.5 bg-blue-600 text-white text-[8px] font-bold rounded-full flex items-center justify-center">
-                  {property.activeApartmentCount || 0}
-                </span>
-              </button>
-            )}
+        <div className="mt-auto space-y-1.5">
+          {/* Show Apartments Button */}
+          {property.type === 'Building' && onShowApartments && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onShowApartments(property);
+              }}
+              className="w-full px-3 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200"
+            >
+              <Building size={14} />
+              <span>View Departments ({property.activeApartmentCount || 0})</span>
+            </button>
+          )}
+
+          {/* Icon Row: View, Edit, Delete */}
+          <div className="flex gap-1.5 items-center justify-end">
             <button
               onClick={(e) => { e.stopPropagation(); onViewOnMap(property); }}
-              className="p-1.5 text-gray-500 hover:text-primary hover:bg-gray-100 rounded-lg transition-colors"
+              className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-primary hover:bg-gray-100 rounded-lg transition-all"
+              title="View on Map"
             >
-              <Eye size={15} />
+              <Eye size={14} />
             </button>
-            {user?.role !== 'super_admin' && property.addedBy === user?.id && !can('view_only') && (
+            {user?.role !== 'super_admin' && (
               <>
-                {can('edit_listings') && onEdit && (
+                {onEdit && (
                   <button
                     onClick={(e) => { e.stopPropagation(); onEdit(property); }}
-                    className="p-1.5 text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                    className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all"
                     title={t('actions.edit')}
                   >
-                    <Edit size={15} />
+                    <Edit size={14} />
                   </button>
                 )}
-                {can('create_contracts') ? (
-                  onContract && (
-                    <button
-                      onClick={(e) => { e.stopPropagation(); onContract(property); }}
-                      className={`p-1.5 text-gray-500 rounded-lg transition-colors ${property.status === 'Rent' ? 'hover:text-blue-600 hover:bg-blue-50' : 'hover:text-emerald-600 hover:bg-emerald-50'}`}
-                      title={property.status === 'Rent' ? t('actions.markAsRented') || 'Mark as Rented' : t('actions.markAsSold')}
-                    >
-                      {property.status === 'Rent' ? <Home size={15} /> : <ShoppingBag size={15} />}
-                    </button>
-                  )
-                ) : (
-                  onArchive && (
-                    <button
-                      onClick={(e) => { e.stopPropagation(); onArchive(property); }}
-                      className="p-1.5 text-gray-500 rounded-lg transition-colors hover:text-purple-600 hover:bg-purple-50"
-                      title={t('actions.archive') || 'Archive'}
-                    >
-                      <Archive size={15} />
-                    </button>
-                  )
-                )}
-                {can('delete_listings') && onDelete && (
+                {onDelete && property.type !== 'Building' && (
                   <button
                     onClick={(e) => { e.stopPropagation(); onDelete(property.id); }}
-                    className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                    className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
                     title={t('actions.delete')}
                   >
-                    <Trash2 size={15} />
+                    <Trash2 size={14} />
                   </button>
                 )}
               </>
             )}
           </div>
+
+          {/* Contract / Archive Button — full width, same as department cards */}
+          {user?.role !== 'super_admin' && property.type !== 'Building' && onContract && (
+            <button
+              onClick={(e) => { e.stopPropagation(); onContract(property); }}
+              className={`w-full px-3 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
+                property.status === 'Rent'
+                  ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm shadow-blue-600/25'
+                  : 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-sm shadow-emerald-500/25'
+              }`}
+            >
+              {property.status === 'Rent' ? <Home size={15} /> : <ShoppingBag size={15} />}
+              <span>{property.status === 'Rent' ? 'Rent Contract' : 'Sale Contract'}</span>
+            </button>
+          )}
         </div>
 
         {/* Admin Badge - For Super Admin */}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useRef } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
 import { usePropertyStore, useLanguageStore, useAdminStore } from '../../lib/data'
 import { apiClient } from '../../lib/api'
@@ -37,6 +37,7 @@ import {
 
 export default function ListingsPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { user, can } = useAuthStore()
   const { t } = useLanguageStore()
   const { fetchProperties, isLoading, properties: storeProperties, getProperties, deleteProperty, toggleFavorite, isFavorite, archiveProperty, updateProperty } = usePropertyStore()
@@ -68,6 +69,20 @@ export default function ListingsPage() {
   const [showArchiveModal, setShowArchiveModal] = useState(false)
   const [archivePropertyId, setArchivePropertyId] = useState(null)
   const [archiveData, setArchiveData] = useState({ ownerName: '', ownerPhone: '', soldPrice: '' })
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [deletePropertyId, setDeletePropertyId] = useState(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+
+  // Handle edit query parameter
+  useEffect(() => {
+    const editId = searchParams.get('edit')
+    if (editId && storeProperties.length > 0) {
+      const propertyToEdit = storeProperties.find(p => p.id === parseInt(editId))
+      if (propertyToEdit && propertyToEdit.addedBy === user?.id) {
+        handleEditClick(propertyToEdit)
+      }
+    }
+  }, [searchParams, storeProperties, user])
 
   useEffect(() => {
     setCurrentPage(1)
@@ -157,9 +172,11 @@ export default function ListingsPage() {
     const { fetchApartmentsPaginated } = usePropertyStore()
     const [apartments, setApartments] = useState([])
     const [loading, setLoading] = useState(true)
+    const [reloadTrigger, setReloadTrigger] = useState(0)
 
     useEffect(() => {
       const load = async () => {
+        setLoading(true)
         try {
           const res = await fetchApartmentsPaginated(building.id, 1, 1000, false, true) // activeOnly=true: hide sold/rented
           setApartments(res.data)
@@ -171,7 +188,17 @@ export default function ListingsPage() {
         }
       }
       load()
-    }, [building.id, onCountUpdate])
+    }, [building.id, onCountUpdate, reloadTrigger])
+
+    const handleApartmentDelete = async (aptId) => {
+      try {
+        await deleteProperty(aptId)
+        setReloadTrigger(prev => prev + 1) // Trigger reload
+        usePropertyStore.getState().triggerListingsRefresh()
+      } catch (error) {
+        alert('Failed to delete apartment: ' + error.message)
+      }
+    }
 
     const handleApartmentImageClick = (apt) => {
       if (apt.images && apt.images.length > 0) {
@@ -279,48 +306,56 @@ export default function ListingsPage() {
                 )}
 
                 {/* Management Action */}
-                {user?.role !== 'super_admin' && apt.addedBy === user?.id && !isArchived && (
-                  <div className="flex gap-1.5">
+                {user?.role !== 'super_admin' && !isArchived && (
+                  <div className="space-y-1.5">
+                    {/* Action Icons Row */}
+                    <div className="flex gap-1.5 items-center justify-end">
+                      <button
+                        onClick={() => {
+                          setShowApartmentsModal(false)
+                          router.push(`/map?propertyId=${apt.id}&adminId=${apt.addedBy}`)
+                        }}
+                        className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-primary hover:bg-gray-100 rounded-lg transition-all"
+                        title="View on Map"
+                      >
+                        <Eye size={14} />
+                      </button>
+                      <button
+                        onClick={() => {
+                          setShowApartmentsModal(false)
+                          handleEditClick(apt)
+                        }}
+                        className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all"
+                        title={t('actions.edit')}
+                      >
+                        <Edit size={14} />
+                      </button>
+                      <button
+                        onClick={() => handleApartmentDelete(apt.id)}
+                        className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                        title="Delete"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                    {/* Contract Button */}
                     <button
                       onClick={() => {
                         setShowApartmentsModal(false)
-                        handleEditClick(apt)
+                        if (apt.status === 'Rent') {
+                          router.push(`/listings/rent/${apt.id}`)
+                        } else {
+                          router.push(`/listings/sale/${apt.id}`)
+                        }
                       }}
-                      className="w-9 h-9 flex-shrink-0 flex items-center justify-center border border-gray-200 text-gray-500 hover:text-blue-600 hover:bg-blue-50 hover:border-blue-100 rounded-lg transition-all"
-                      title={t('actions.edit')}
+                      className={`w-full px-3 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${apt.status === 'Rent'
+                        ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm shadow-blue-600/25'
+                        : 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-sm shadow-emerald-500/25'
+                        }`}
                     >
-                      <Edit size={14} />
+                      {apt.status === 'Rent' ? <Home size={15} /> : <ShoppingBag size={15} />}
+                      <span>{apt.status === 'Rent' ? 'Create Rent Contract' : 'Create Sale Contract'}</span>
                     </button>
-                    {can('create_contracts') ? (
-                      <button
-                        onClick={() => {
-                          setShowApartmentsModal(false)
-                          if (apt.status === 'Rent') {
-                            router.push(`/listings/rent/${apt.id}`)
-                          } else {
-                            router.push(`/listings/sale/${apt.id}`)
-                          }
-                        }}
-                        className={`flex-1 px-3 py-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 ${apt.status === 'Rent'
-                          ? 'bg-blue-600 text-white hover:bg-blue-700'
-                          : 'bg-emerald-500 text-white hover:bg-emerald-600'
-                          }`}
-                      >
-                        {apt.status === 'Rent' ? <Home size={14} /> : <ShoppingBag size={14} />}
-                        <span className="truncate">Contract</span>
-                      </button>
-                    ) : (
-                      <button
-                        onClick={() => {
-                          setShowApartmentsModal(false)
-                          handleArchiveDirectClick(apt)
-                        }}
-                        className="flex-1 px-3 py-2 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 bg-purple-600 text-white hover:bg-purple-700"
-                      >
-                        <Archive size={14} />
-                        <span className="truncate">Archive</span>
-                      </button>
-                    )}
                   </div>
                 )}
               </div>
@@ -474,15 +509,29 @@ export default function ListingsPage() {
     }
   }
 
-  const handleDeleteProperty = async (propertyId) => {
-    if (window.confirm('Are you sure you want to delete this property?')) {
-      try {
-        await deleteProperty(propertyId)
-        usePropertyStore.getState().triggerListingsRefresh()
-      } catch (error) {
-        alert('Failed to delete listing: ' + error.message)
-      }
+  const handleDeleteProperty = (propertyId) => {
+    setDeletePropertyId(propertyId)
+    setShowDeleteModal(true)
+  }
+
+  const confirmDelete = async () => {
+    if (!deletePropertyId) return
+    setIsDeleting(true)
+    try {
+      await deleteProperty(deletePropertyId)
+      usePropertyStore.getState().triggerListingsRefresh()
+    } catch (error) {
+      alert('Failed to delete listing: ' + error.message)
+    } finally {
+      setIsDeleting(false)
+      setShowDeleteModal(false)
+      setDeletePropertyId(null)
     }
+  }
+
+  const closeDeleteModal = () => {
+    setShowDeleteModal(false)
+    setDeletePropertyId(null)
   }
 
   const getCardImageIndex = (propertyId) => {
@@ -547,7 +596,7 @@ export default function ListingsPage() {
     onArchive: handleArchiveDirectClick,
     onShowApartments: (property) => {
       setSelectedBuilding(property);
-      setApartmentCount(property.apartment_listings_count || 0);
+      setApartmentCount(property.activeApartmentCount || 0);
       setShowApartmentsModal(true);
     },
     getCardImageIndex,
@@ -1003,6 +1052,49 @@ export default function ListingsPage() {
 
             <div className="p-4 overflow-y-auto scrollbar-hide">
               <ApartmentsModalContent building={selectedBuilding} onCountUpdate={setApartmentCount} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[99999] p-4" onClick={closeDeleteModal}>
+          <div className="bg-white rounded-2xl max-w-sm w-full mx-4 overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="p-6 text-center">
+              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Trash2 size={28} className="text-red-600" />
+              </div>
+              <h3 className="text-xl font-bold text-gray-900 mb-2">Delete Listing</h3>
+              <p className="text-sm text-gray-500 mb-6">
+                Are you sure you want to delete this listing? This action cannot be undone. The listing will be permanently removed from all pages, favorites, and reports.
+              </p>
+              <div className="flex gap-3">
+                <button
+                  onClick={closeDeleteModal}
+                  disabled={isDeleting}
+                  className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={confirmDelete}
+                  disabled={isDeleting}
+                  className="flex-1 px-4 py-3 bg-red-600 text-white rounded-xl hover:bg-red-700 disabled:opacity-60 transition-colors font-semibold flex items-center justify-center gap-2"
+                >
+                  {isDeleting ? (
+                    <>
+                      <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>
+                      Deleting...
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 size={16} />
+                      Delete
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         </div>

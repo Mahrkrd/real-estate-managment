@@ -23,7 +23,9 @@ class Admin extends Authenticatable
         'plan_expires_at',
         'is_suspended',
         'languages',
+        'contract_languages',
         'default_language',
+        'default_contract_language',
         'office_name',
         'phone_1',
         'phone_2',
@@ -39,6 +41,7 @@ class Admin extends Authenticatable
 
     protected $casts = [
         'languages' => 'array',
+        'contract_languages' => 'array',
         'email_verified_at' => 'datetime',
         'plan_started_at' => 'datetime',
         'plan_expires_at' => 'datetime',

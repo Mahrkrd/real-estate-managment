@@ -33,20 +33,30 @@ class ListingController extends Controller
                 $sq->orderBy('sold_date', 'desc');
             }]);
         }])->withCount(['apartmentListings', 'apartmentListings as active_apartment_listings_count' => function($q) {
-            $q->whereNotIn('listing_status', ['archived', 'rented'])->orWhereNull('listing_status');
+            $q->where(function($sub) {
+                $sub->where('listing_status', 'available')->orWhereNull('listing_status');
+            });
         }, 'apartmentListings as archived_apartment_listings_count' => function($q) {
             $q->whereIn('listing_status', ['archived', 'rented']);
         }]);
 
         if ($request->has('include_all') || $request->has('parent_listing_id') || $request->has('building_id') || $request->filled('listing_status')) {
             // No orphan filter if specifically requested, searching children, or filtering by status (e.g. archive)
+            // DEFAULT: Hide archived/rented for child listings unless explicitly requesting them
+            if (!$request->filled('listing_status') && !$request->has('include_all') && ($request->has('parent_listing_id') || $request->has('building_id'))) {
+                $query->where(function ($q) {
+                    $q->where('listing_status', 'available')->orWhereNull('listing_status');
+                });
+            }
         } else {
             // Always show only top-level (non-child) listings in the main list by default
             $query->whereNull('parent_listing_id');
 
-            // If listing_status is NOT explicitly provided, default to hiding archived/rented
+            // If listing_status is NOT explicitly provided, default to showing only available
             if (!$request->filled('listing_status')) {
-                $query->whereNotIn('listing_status', ['archived', 'rented']);
+                $query->where(function ($q) {
+                    $q->where('listing_status', 'available')->orWhereNull('listing_status');
+                });
             }
         }
 
@@ -89,7 +99,12 @@ class ListingController extends Controller
         }
         if ($request->filled('listing_status')) {
             $statuses = explode(',', $request->listing_status);
-            if (count($statuses) > 1) {
+            if (in_array('available', $statuses)) {
+                // 'available' should also match NULL listing_status (newly created listings)
+                $query->where(function ($q) use ($statuses) {
+                    $q->whereIn('listing_status', $statuses)->orWhereNull('listing_status');
+                });
+            } elseif (count($statuses) > 1) {
                 $query->whereIn('listing_status', $statuses);
             } else {
                 $query->where('listing_status', $statuses[0]);

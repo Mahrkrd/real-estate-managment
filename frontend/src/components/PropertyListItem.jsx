@@ -133,32 +133,32 @@ export default function PropertyListItem({
             >
               <Heart size={16} className={favorited ? 'fill-current' : ''} />
             </button>
-            <button onClick={() => onViewOnMap(property)} className="p-2 text-gray-500 hover:text-primary hover:bg-gray-100 rounded-lg transition-colors">
-              <Eye size={16} />
+            <button onClick={() => onViewOnMap(property)} className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-primary hover:bg-gray-100 rounded-lg transition-all">
+              <Eye size={15} />
             </button>
-            {user?.role !== 'super_admin' && property.addedBy === user?.id && !can('view_only') && (
+            {user?.role !== 'super_admin' && (
               <>
-                {can('edit_listings') && onEdit && (
-                  <button onClick={() => onEdit(property)} className="p-2 text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors" title={t('actions.edit')}>
-                    <Edit size={16} />
+                {onEdit && (
+                  <button onClick={() => onEdit(property)} className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all" title={t('actions.edit')}>
+                    <Edit size={15} />
                   </button>
                 )}
-                {can('create_contracts') ? (
-                  onContract && (
-                    <button onClick={(e) => { e.stopPropagation(); onContract(property) }} className={`p-2 text-gray-500 rounded-lg transition-colors ${property.status === 'Rent' ? 'hover:text-blue-600 hover:bg-blue-50' : 'hover:text-emerald-600 hover:bg-emerald-50'}`}>
-                      {property.status === 'Rent' ? <Home size={16} /> : <ShoppingBag size={16} />}
-                    </button>
-                  )
-                ) : (
-                  onArchive && (
-                    <button onClick={(e) => { e.stopPropagation(); onArchive(property) }} className="p-2 text-gray-500 rounded-lg transition-colors hover:text-purple-600 hover:bg-purple-50">
-                      <Archive size={16} />
-                    </button>
-                  )
+                {onContract && (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); onContract(property) }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                      property.status === 'Rent'
+                        ? 'bg-blue-600 text-white hover:bg-blue-700'
+                        : 'bg-emerald-500 text-white hover:bg-emerald-600'
+                    }`}
+                  >
+                    {property.status === 'Rent' ? <Home size={14} /> : <ShoppingBag size={14} />}
+                    <span>{property.status === 'Rent' ? 'Rent' : 'Sold'}</span>
+                  </button>
                 )}
-                {can('delete_listings') && onDelete && (
-                  <button onClick={() => onDelete(property.id)} className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
-                    <Trash2 size={16} />
+                {onDelete && property.type !== 'Building' && (
+                  <button onClick={() => onDelete(property.id)} className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all">
+                    <Trash2 size={15} />
                   </button>
                 )}
               </>

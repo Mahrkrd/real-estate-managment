@@ -48,6 +48,9 @@ export default function FavoritesPage() {
   const [cardImageIndices, setCardImageIndices] = useState({})
   const [showArchiveModal, setShowArchiveModal] = useState(false)
   const [showApartmentsModal, setShowApartmentsModal] = useState(false)
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [deletePropertyId, setDeletePropertyId] = useState(null)
+  const [isDeleting, setIsDeleting] = useState(false)
   const [selectedBuilding, setSelectedBuilding] = useState(null)
   const [archivePropertyId, setArchivePropertyId] = useState(null)
   const [archiveData, setArchiveData] = useState({ ownerName: '', ownerPhone: '', soldPrice: '' })
@@ -136,12 +139,30 @@ export default function FavoritesPage() {
   }
 
   const handleDeleteProperty = (propertyId) => {
-    if (window.confirm('Are you sure you want to delete this property?')) {
-      deleteProperty(propertyId)
-      const updatedFavorites = favoriteProperties.filter(p => p.id !== propertyId)
+    setDeletePropertyId(propertyId)
+    setShowDeleteModal(true)
+  }
+
+  const confirmDelete = async () => {
+    if (!deletePropertyId) return
+    setIsDeleting(true)
+    try {
+      await deleteProperty(deletePropertyId)
+      const updatedFavorites = favoriteProperties.filter(p => p.id !== deletePropertyId)
       setFavoriteProperties(updatedFavorites)
       setFilteredProperties(updatedFavorites)
+    } catch (error) {
+      alert('Failed to delete listing: ' + error.message)
+    } finally {
+      setIsDeleting(false)
+      setShowDeleteModal(false)
+      setDeletePropertyId(null)
     }
+  }
+
+  const closeDeleteModal = () => {
+    setShowDeleteModal(false)
+    setDeletePropertyId(null)
   }
 
   const handleRemoveFavorite = (propertyId) => {
@@ -154,13 +175,27 @@ export default function FavoritesPage() {
     setFilteredProperties(updated)
   }
 
-  const handleArchiveClick = (propertyId) => {
+  const handleEditClick = (property) => {
+    if (user?.role === 'super_admin') return
+    if (property.addedBy !== user?.id) {
+      alert('You are not allowed to edit this listing')
+      return
+    }
+    // Redirect to listings page with edit parameter
+    router.push(`/listings?edit=${property.id}`)
+  }
+
+  const handleArchiveClick = (property) => {
     if (can('create_contracts')) {
-      // Redirect to sale contract page to enter buyer info
-      router.push(`/listings/sale/${propertyId}`)
+      // Smart routing based on listing type
+      if (property.status === 'Rent') {
+        router.push(`/listings/rent/${property.id}`)
+      } else {
+        router.push(`/listings/sale/${property.id}`)
+      }
     } else {
       // No contract access — open archive modal directly
-      setArchivePropertyId(propertyId)
+      setArchivePropertyId(property.id)
       setShowArchiveModal(true)
     }
   }
@@ -234,8 +269,9 @@ export default function FavoritesPage() {
     onToggleFavorite: (propertyId) => handleRemoveFavorite(propertyId),
     onOpenGallery: handleOpenImageGallery,
     onViewOnMap: handleViewProperty,
+    onEdit: handleEditClick,
     onDelete: handleDeleteProperty,
-    onContract: (property) => handleArchiveClick(property.id),
+    onContract: handleArchiveClick,
     onArchive: (property) => {
       setArchivePropertyId(property.id)
       setShowArchiveModal(true)
@@ -463,6 +499,49 @@ export default function FavoritesPage() {
           </div>
         )}
 
+        {/* Delete Confirmation Modal */}
+        {showDeleteModal && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[99999] p-4" onClick={closeDeleteModal}>
+            <div className="bg-white rounded-2xl max-w-sm w-full mx-4 overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
+              <div className="p-6 text-center">
+                <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Trash2 size={28} className="text-red-600" />
+                </div>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">Delete Listing</h3>
+                <p className="text-sm text-gray-500 mb-6">
+                  Are you sure you want to delete this listing? This action cannot be undone. The listing will be permanently removed from all pages, favorites, and reports.
+                </p>
+                <div className="flex gap-3">
+                  <button
+                    onClick={closeDeleteModal}
+                    disabled={isDeleting}
+                    className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={confirmDelete}
+                    disabled={isDeleting}
+                    className="flex-1 px-4 py-3 bg-red-600 text-white rounded-xl hover:bg-red-700 disabled:opacity-60 transition-colors font-semibold flex items-center justify-center gap-2"
+                  >
+                    {isDeleting ? (
+                      <>
+                        <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>
+                        Deleting...
+                      </>
+                    ) : (
+                      <>
+                        <Trash2 size={16} />
+                        Delete
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Image Gallery Modal */}
         {galleryView && (() => {
           const property = properties.find(p => p.id === galleryView.propertyId)
@@ -615,13 +694,60 @@ export default function FavoritesPage() {
                                 {apt.ownerPhone && <p className="text-[11px] font-medium text-primary/80">{apt.ownerPhone}</p>}
                               </div>
                             )}
-                            {user?.role !== 'super_admin' && apt.addedBy === user?.id && !isArchived && (
-                              <button
-                                onClick={() => { setShowApartmentsModal(false); router.push(`/listings/sale/${apt.id}`) }}
-                                className="w-full px-3 py-2 bg-emerald-500 text-white hover:bg-emerald-600 rounded-lg transition-colors text-[10px] font-bold uppercase tracking-wider flex items-center justify-center gap-1.5"
-                              >
-                                <ShoppingBag size={14} /> Contract
-                              </button>
+                            {user?.role !== 'super_admin' && !isArchived && (
+                              <div className="space-y-1.5">
+                                {/* Action Icons Row */}
+                                <div className="flex gap-1.5 items-center justify-end">
+                                  <button
+                                    onClick={() => {
+                                      setShowApartmentsModal(false)
+                                      router.push(`/map?propertyId=${apt.id}&adminId=${apt.addedBy}`)
+                                    }}
+                                    className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-primary hover:bg-gray-100 rounded-lg transition-all"
+                                    title="View on Map"
+                                  >
+                                    <Eye size={14} />
+                                  </button>
+                                  <button
+                                    onClick={() => {
+                                      setShowApartmentsModal(false)
+                                      router.push(`/listings?edit=${apt.id}`)
+                                    }}
+                                    className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all"
+                                    title="Edit"
+                                  >
+                                    <Edit size={14} />
+                                  </button>
+                                  <button
+                                    onClick={() => {
+                                      setShowApartmentsModal(false)
+                                      handleDeleteProperty(apt.id)
+                                    }}
+                                    className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                                    title="Delete"
+                                  >
+                                    <Trash2 size={14} />
+                                  </button>
+                                </div>
+                                {/* Contract Button */}
+                                <button
+                                  onClick={() => {
+                                    setShowApartmentsModal(false)
+                                    if (apt.status === 'Rent') {
+                                      router.push(`/listings/rent/${apt.id}`)
+                                    } else {
+                                      router.push(`/listings/sale/${apt.id}`)
+                                    }
+                                  }}
+                                  className={`w-full px-3 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${apt.status === 'Rent'
+                                    ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm shadow-blue-600/25'
+                                    : 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-sm shadow-emerald-500/25'
+                                    }`}
+                                >
+                                  {apt.status === 'Rent' ? <Home size={15} /> : <ShoppingBag size={15} />}
+                                  <span>{apt.status === 'Rent' ? 'Create Rent Contract' : 'Create Sale Contract'}</span>
+                                </button>
+                              </div>
                             )}
                           </div>
                         </div>

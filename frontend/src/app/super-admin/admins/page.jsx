@@ -7,8 +7,8 @@ function getUserNumber(index) {
 }
 
 const ALL_LANGUAGES = [
-  { code: 'ku', name: 'Kurdish (Badini)', flag: '🇮🇶' },
-  { code: 'ckb', name: 'Kurdish (Sorani)', flag: '🇮🇶' },
+  { code: 'badini', name: 'Badini', flag: '🇮🇶' },
+  { code: 'sorani', name: 'Sorani', flag: '🇮🇶' },
   { code: 'ar', name: 'Arabic', flag: '🇸🇦' },
   { code: 'en', name: 'English', flag: '🇺🇸' },
   { code: 'tr', name: 'Turkish', flag: '🇹🇷' },
@@ -41,6 +41,7 @@ import {
   Upload,
   Plus,
   Calendar,
+  FileText,
 } from 'lucide-react'
 import Pagination from '../../../components/Pagination'
 
@@ -64,7 +65,8 @@ export default function SuperAdminAdminsPage() {
     email: '',
     password: '',
     confirm: '',
-    defaultLanguage: 'ku',
+    defaultLanguage: 'badini',
+    defaultContractLanguage: 'badini',
     accountPlan: 'yearly',
     office_name: '',
     phone_1: '',
@@ -73,7 +75,8 @@ export default function SuperAdminAdminsPage() {
     address: '',
     office_logo: ''
   })
-  const [newLanguages, setNewLanguages] = useState(['ku', 'ckb', 'ar', 'en', 'tr'])
+  const [newLanguages, setNewLanguages] = useState(['badini', 'sorani', 'ar', 'en', 'tr'])
+  const [newContractLanguages, setNewContractLanguages] = useState(['badini', 'sorani', 'ar', 'en', 'tr'])
   const [logoPreview, setLogoPreview] = useState('')
   const [isUploadingLogo, setIsUploadingLogo] = useState(false)
   const [formError, setFormError] = useState(null)
@@ -170,7 +173,11 @@ export default function SuperAdminAdminsPage() {
       return
     }
     if (newLanguages.length === 0) {
-      setFormError('At least one language must be selected')
+      setFormError('At least one system language must be selected')
+      return
+    }
+    if (newContractLanguages.length === 0) {
+      setFormError('At least one contract language must be selected')
       return
     }
 
@@ -188,13 +195,19 @@ export default function SuperAdminAdminsPage() {
       if (!newLanguages.includes(defaultLang)) {
         defaultLang = newLanguages[0]
       }
+      let defaultContractLang = form.defaultContractLanguage
+      if (!newContractLanguages.includes(defaultContractLang)) {
+        defaultContractLang = newContractLanguages[0]
+      }
 
       await addAdmin({
         name: form.name,
         email: form.email,
         password: form.password,
         languages: newLanguages,
+        contract_languages: newContractLanguages,
         default_language: defaultLang,
+        default_contract_language: defaultContractLang,
         account_plan: form.accountPlan,
         office_name: form.office_name,
         phone_1: form.phone_1,
@@ -209,7 +222,8 @@ export default function SuperAdminAdminsPage() {
         email: '',
         password: '',
         confirm: '',
-        defaultLanguage: 'ku',
+        defaultLanguage: 'badini',
+        defaultContractLanguage: 'badini',
         accountPlan: 'yearly',
         office_name: '',
         phone_1: '',
@@ -218,7 +232,8 @@ export default function SuperAdminAdminsPage() {
         address: '',
         office_logo: ''
       })
-      setNewLanguages(['ku', 'ckb', 'ar', 'en', 'tr'])
+      setNewLanguages(['badini', 'sorani', 'ar', 'en', 'tr'])
+      setNewContractLanguages(['badini', 'sorani', 'ar', 'en', 'tr'])
       setLogoPreview('')
       setFormLoading(false)
     } catch (e) {
@@ -284,7 +299,7 @@ export default function SuperAdminAdminsPage() {
               const isSuspended = !!admin.is_suspended || admin.status === 'suspended'
               const isWarning = daysLeft !== null && daysLeft <= 30 && daysLeft > 0
               const adminLangs = admin.languages || []
-              const adminDefaultLang = admin.default_language || 'ku'
+              const adminDefaultLang = admin.default_language || 'badini'
 
               if (admin.role === 'super_admin') {
                 return (
@@ -462,31 +477,54 @@ export default function SuperAdminAdminsPage() {
                       )}
                     </div>
 
-                    {/* Language Settings — Unified */}
-                    <div className="bg-gradient-to-br from-violet-50/60 to-indigo-50/40 rounded-2xl p-5 mb-8 border border-violet-100/60 space-y-3">
-                      <div className="flex items-center gap-2 mb-2">
-                        <div className="w-7 h-7 rounded-lg bg-violet-100 flex items-center justify-center">
-                          <Globe size={14} className="text-violet-600" />
-                        </div>
-                        <span className="text-[10px] font-black uppercase tracking-wider text-violet-700">Language Access</span>
+                    {/* Language Settings — Dual */}
+                    <div className="bg-gray-50/50 rounded-2xl p-5 mb-8 border border-gray-100 space-y-4">
+                      <div className="flex items-center gap-2 mb-1">
+                        <Globe size={14} className="text-violet-600" />
+                        <span className="text-[10px] font-black uppercase tracking-wider text-gray-600">Languages</span>
                       </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {ALL_LANGUAGES.filter(l => adminLangs.includes(l.code)).map(lang => (
-                          <span key={lang.code} className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[10px] font-bold border transition-all ${
-                            adminDefaultLang === lang.code
-                              ? 'bg-violet-100 text-violet-700 border-violet-200 ring-1 ring-violet-300'
-                              : 'bg-white text-gray-600 border-gray-100'
-                          }`}>
-                            <span>{lang.flag}</span>
-                            <span>{lang.name}</span>
-                            {adminDefaultLang === lang.code && (
-                              <span className="text-[8px] font-black text-violet-500 bg-violet-200/60 px-1 py-px rounded">DEFAULT</span>
-                            )}
-                          </span>
-                        ))}
-                        {adminLangs.length === 0 && (
-                          <span className="text-[10px] text-gray-400 font-medium italic">All languages enabled</span>
-                        )}
+                      {/* System Languages */}
+                      <div>
+                        <p className="text-[9px] font-black text-purple-500 uppercase tracking-widest mb-1.5">System</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {ALL_LANGUAGES.filter(l => adminLangs.includes(l.code)).map(lang => (
+                            <span key={lang.code} className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold border ${
+                              adminDefaultLang === lang.code
+                                ? 'bg-purple-100 text-purple-700 border-purple-200'
+                                : 'bg-white text-gray-600 border-gray-100'
+                            }`}>
+                              <span>{lang.flag}</span>
+                              <span>{lang.name}</span>
+                              {adminDefaultLang === lang.code && (
+                                <span className="text-[7px] font-black text-purple-500 bg-purple-200/60 px-1 py-px rounded">DEF</span>
+                              )}
+                            </span>
+                          ))}
+                          {adminLangs.length === 0 && <span className="text-[10px] text-gray-400 italic">All</span>}
+                        </div>
+                      </div>
+                      {/* Contract Languages */}
+                      <div>
+                        <p className="text-[9px] font-black text-emerald-500 uppercase tracking-widest mb-1.5">Contract</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {(() => {
+                            const cLangs = (() => { try { const c = admin.contract_languages; return (typeof c === 'string' ? JSON.parse(c) : c) || [] } catch { return [] } })()
+                            const cDefault = admin.default_contract_language || 'badini'
+                            return cLangs.length > 0 ? ALL_LANGUAGES.filter(l => cLangs.includes(l.code)).map(lang => (
+                              <span key={lang.code} className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold border ${
+                                cDefault === lang.code
+                                  ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                                  : 'bg-white text-gray-600 border-gray-100'
+                              }`}>
+                                <span>{lang.flag}</span>
+                                <span>{lang.name}</span>
+                                {cDefault === lang.code && (
+                                  <span className="text-[7px] font-black text-emerald-500 bg-emerald-200/60 px-1 py-px rounded">DEF</span>
+                                )}
+                              </span>
+                            )) : <span className="text-[10px] text-gray-400 italic">All</span>
+                          })()}
+                        </div>
                       </div>
                     </div>
 
@@ -781,109 +819,216 @@ export default function SuperAdminAdminsPage() {
 
             <hr className="border-gray-100" />
 
-            {/* Language Settings Section — Unified */}
+            {/* Language Settings Section — Dual System + Contract */}
             <div>
               <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-6">3. Language Settings</h3>
 
-              <div className="bg-gradient-to-br from-violet-50/80 to-indigo-50/50 p-8 rounded-3xl border border-violet-100/60">
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-10 h-10 rounded-xl bg-violet-100 flex items-center justify-center">
-                    <Globe size={22} className="text-violet-600" />
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-gray-900 text-base">Language Access</h4>
-                    <p className="text-xs text-gray-500 font-medium">Select which languages this admin can use — for dashboard, contracts, and all system features</p>
-                  </div>
-                </div>
-
-                {/* Language Multi-Select */}
-                <div className="space-y-2.5 mb-8">
-                  {ALL_LANGUAGES.map(lang => {
-                    const enabled = newLanguages.includes(lang.code)
-                    const isDefault = form.defaultLanguage === lang.code
-                    return (
-                      <div
-                        key={lang.code}
-                        className={`flex items-center justify-between p-4 rounded-2xl border-2 cursor-pointer transition-all ${
-                          enabled
-                            ? isDefault
-                              ? 'border-violet-300 bg-violet-50/80 shadow-sm'
-                              : 'border-violet-200 bg-white shadow-sm'
-                            : 'border-gray-200 bg-gray-50/50 hover:border-gray-300'
-                        }`}
-                        onClick={() => {
-                          setNewLanguages(prev => {
-                            if (prev.includes(lang.code)) {
-                              const next = prev.filter(c => c !== lang.code)
-                              if (form.defaultLanguage === lang.code && next.length > 0) {
-                                setForm(f => ({ ...f, defaultLanguage: next[0] }))
-                              }
-                              return next
-                            }
-                            return [...prev, lang.code]
-                          })
-                        }}
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${
-                            enabled ? 'bg-violet-500 border-violet-500' : 'border-gray-300 bg-white'
-                          }`}>
-                            {enabled && (
-                              <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                              </svg>
-                            )}
-                          </div>
-                          <span className="text-lg">{lang.flag}</span>
-                          <span className={`text-sm font-bold ${enabled ? 'text-gray-800' : 'text-gray-400'}`}>{lang.name}</span>
-                          {enabled && isDefault && (
-                            <span className="text-[9px] font-black text-violet-600 bg-violet-200/60 px-2 py-0.5 rounded-md uppercase tracking-wide">Default</span>
-                          )}
+              <div className="space-y-6">
+                {/* ---- System Languages ---- */}
+                <div className="rounded-2xl border border-purple-100 overflow-hidden">
+                  <div className="bg-gradient-to-r from-purple-50 to-purple-50/30 px-5 py-3.5 border-b border-purple-100/60">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-lg bg-purple-100 flex items-center justify-center">
+                          <Globe size={16} className="text-purple-600" />
                         </div>
-                        <div className="relative flex-shrink-0">
-                          <div className={`w-11 h-6 rounded-full transition-colors ${enabled ? 'bg-violet-500' : 'bg-gray-300'}`} />
-                          <div className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow-md transition-all ${enabled ? 'left-[22px]' : 'left-0.5'}`} />
+                        <div>
+                          <h4 className="text-xs font-black text-purple-800 uppercase tracking-wider">System Languages</h4>
+                          <p className="text-[10px] text-gray-500 font-medium mt-0.5">Dashboard & interface languages</p>
                         </div>
                       </div>
-                    )
-                  })}
-                </div>
-
-                {/* Default Language Selector */}
-                {newLanguages.length > 0 && (
-                  <div className="bg-white rounded-2xl p-5 border border-violet-100 shadow-sm">
-                    <label className="text-[11px] font-black text-violet-600 uppercase tracking-widest block mb-3">
-                      Default Language
-                    </label>
-                    <p className="text-xs text-gray-500 font-medium mb-4">
-                      This will be the admin's dashboard language and contract language by default
-                    </p>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                      {ALL_LANGUAGES.filter(l => newLanguages.includes(l.code)).map(lang => {
-                        const isSelected = form.defaultLanguage === lang.code
-                        return (
-                          <div
-                            key={lang.code}
-                            onClick={() => setForm(f => ({ ...f, defaultLanguage: lang.code }))}
-                            className={`flex items-center gap-2.5 p-3 rounded-xl border-2 cursor-pointer transition-all ${
-                              isSelected
-                                ? 'border-violet-400 bg-violet-50 shadow-md'
-                                : 'border-gray-200 bg-gray-50 hover:border-violet-200'
-                            }`}
-                          >
-                            <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                              isSelected ? 'border-violet-500' : 'border-gray-300'
-                            }`}>
-                              {isSelected && <div className="w-2 h-2 rounded-full bg-violet-500" />}
-                            </div>
-                            <span className="text-base">{lang.flag}</span>
-                            <span className={`text-sm font-bold ${isSelected ? 'text-violet-700' : 'text-gray-600'}`}>{lang.name}</span>
-                          </div>
-                        )
-                      })}
+                      <span className="text-[10px] font-bold text-purple-400 uppercase">{newLanguages.length} active</span>
                     </div>
                   </div>
-                )}
+
+                  <div className="p-4 space-y-1.5">
+                    {ALL_LANGUAGES.map(lang => {
+                      const enabled = newLanguages.includes(lang.code)
+                      const isDefault = form.defaultLanguage === lang.code
+                      return (
+                        <div
+                          key={lang.code}
+                          className={`flex items-center justify-between px-4 py-3 rounded-xl cursor-pointer transition-all ${
+                            enabled
+                              ? isDefault
+                                ? 'bg-purple-50 border-2 border-purple-200 shadow-sm'
+                                : 'bg-white border-2 border-gray-100 hover:border-purple-100'
+                              : 'bg-gray-50/40 border-2 border-transparent hover:border-gray-200'
+                          }`}
+                          onClick={() => {
+                            setNewLanguages(prev => {
+                              if (prev.includes(lang.code)) {
+                                const next = prev.filter(c => c !== lang.code)
+                                if (form.defaultLanguage === lang.code && next.length > 0) {
+                                  setForm(f => ({ ...f, defaultLanguage: next[0] }))
+                                }
+                                return next
+                              }
+                              return [...prev, lang.code]
+                            })
+                          }}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-[18px] h-[18px] rounded flex items-center justify-center transition-all ${
+                              enabled ? 'bg-purple-500' : 'border-2 border-gray-300 bg-white'
+                            }`}>
+                              {enabled && (
+                                <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                                </svg>
+                              )}
+                            </div>
+                            <span className="text-base">{lang.flag}</span>
+                            <span className={`text-sm font-bold ${enabled ? 'text-gray-800' : 'text-gray-400'}`}>{lang.name}</span>
+                            {enabled && isDefault && (
+                              <span className="text-[8px] font-black text-purple-600 bg-purple-100 px-1.5 py-0.5 rounded uppercase tracking-wider">Default</span>
+                            )}
+                          </div>
+                          <div className="relative flex-shrink-0 w-10 h-[22px]">
+                            <div className={`w-10 h-[22px] rounded-full transition-colors ${enabled ? 'bg-purple-500' : 'bg-gray-300'}`} />
+                            <div className={`absolute top-[3px] w-4 h-4 bg-white rounded-full shadow transition-all ${enabled ? 'left-[21px]' : 'left-[3px]'}`} />
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+
+                  {newLanguages.length > 0 && (
+                    <div className="px-4 pb-4">
+                      <div className="bg-purple-50/60 rounded-xl p-4 border border-purple-100/50">
+                        <label className="text-[10px] font-black text-purple-600 uppercase tracking-widest block mb-2.5">Default System Language</label>
+                        <div className="flex flex-wrap gap-2">
+                          {ALL_LANGUAGES.filter(l => newLanguages.includes(l.code)).map(lang => {
+                            const isSelected = form.defaultLanguage === lang.code
+                            return (
+                              <button
+                                key={lang.code}
+                                type="button"
+                                onClick={() => setForm(f => ({ ...f, defaultLanguage: lang.code }))}
+                                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border-2 transition-all duration-150 ${
+                                  isSelected
+                                    ? 'border-purple-400 bg-white shadow-md shadow-purple-100/50 scale-[1.03]'
+                                    : 'border-gray-200 bg-white hover:border-purple-200'
+                                }`}
+                              >
+                                <div className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center ${
+                                  isSelected ? 'border-purple-500' : 'border-gray-300'
+                                }`}>
+                                  {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-purple-500" />}
+                                </div>
+                                <span className="text-sm">{lang.flag}</span>
+                                <span className={`text-xs font-bold ${isSelected ? 'text-purple-700' : 'text-gray-500'}`}>{lang.name}</span>
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* ---- Contract Languages ---- */}
+                <div className="rounded-2xl border border-emerald-100 overflow-hidden">
+                  <div className="bg-gradient-to-r from-emerald-50 to-emerald-50/30 px-5 py-3.5 border-b border-emerald-100/60">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center">
+                          <FileText size={16} className="text-emerald-600" />
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-black text-emerald-800 uppercase tracking-wider">Contract Languages</h4>
+                          <p className="text-[10px] text-gray-500 font-medium mt-0.5">Languages for printing contracts</p>
+                        </div>
+                      </div>
+                      <span className="text-[10px] font-bold text-emerald-400 uppercase">{newContractLanguages.length} active</span>
+                    </div>
+                  </div>
+
+                  <div className="p-4 space-y-1.5">
+                    {ALL_LANGUAGES.map(lang => {
+                      const enabled = newContractLanguages.includes(lang.code)
+                      const isDefault = form.defaultContractLanguage === lang.code
+                      return (
+                        <div
+                          key={lang.code}
+                          className={`flex items-center justify-between px-4 py-3 rounded-xl cursor-pointer transition-all ${
+                            enabled
+                              ? isDefault
+                                ? 'bg-emerald-50 border-2 border-emerald-200 shadow-sm'
+                                : 'bg-white border-2 border-gray-100 hover:border-emerald-100'
+                              : 'bg-gray-50/40 border-2 border-transparent hover:border-gray-200'
+                          }`}
+                          onClick={() => {
+                            setNewContractLanguages(prev => {
+                              if (prev.includes(lang.code)) {
+                                const next = prev.filter(c => c !== lang.code)
+                                if (form.defaultContractLanguage === lang.code && next.length > 0) {
+                                  setForm(f => ({ ...f, defaultContractLanguage: next[0] }))
+                                }
+                                return next
+                              }
+                              return [...prev, lang.code]
+                            })
+                          }}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-[18px] h-[18px] rounded flex items-center justify-center transition-all ${
+                              enabled ? 'bg-emerald-500' : 'border-2 border-gray-300 bg-white'
+                            }`}>
+                              {enabled && (
+                                <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                                </svg>
+                              )}
+                            </div>
+                            <span className="text-base">{lang.flag}</span>
+                            <span className={`text-sm font-bold ${enabled ? 'text-gray-800' : 'text-gray-400'}`}>{lang.name}</span>
+                            {enabled && isDefault && (
+                              <span className="text-[8px] font-black text-emerald-600 bg-emerald-100 px-1.5 py-0.5 rounded uppercase tracking-wider">Default</span>
+                            )}
+                          </div>
+                          <div className="relative flex-shrink-0 w-10 h-[22px]">
+                            <div className={`w-10 h-[22px] rounded-full transition-colors ${enabled ? 'bg-emerald-500' : 'bg-gray-300'}`} />
+                            <div className={`absolute top-[3px] w-4 h-4 bg-white rounded-full shadow transition-all ${enabled ? 'left-[21px]' : 'left-[3px]'}`} />
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+
+                  {newContractLanguages.length > 0 && (
+                    <div className="px-4 pb-4">
+                      <div className="bg-emerald-50/60 rounded-xl p-4 border border-emerald-100/50">
+                        <label className="text-[10px] font-black text-emerald-600 uppercase tracking-widest block mb-2.5">Default Contract Language</label>
+                        <div className="flex flex-wrap gap-2">
+                          {ALL_LANGUAGES.filter(l => newContractLanguages.includes(l.code)).map(lang => {
+                            const isSelected = form.defaultContractLanguage === lang.code
+                            return (
+                              <button
+                                key={lang.code}
+                                type="button"
+                                onClick={() => setForm(f => ({ ...f, defaultContractLanguage: lang.code }))}
+                                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border-2 transition-all duration-150 ${
+                                  isSelected
+                                    ? 'border-emerald-400 bg-white shadow-md shadow-emerald-100/50 scale-[1.03]'
+                                    : 'border-gray-200 bg-white hover:border-emerald-200'
+                                }`}
+                              >
+                                <div className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center ${
+                                  isSelected ? 'border-emerald-500' : 'border-gray-300'
+                                }`}>
+                                  {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
+                                </div>
+                                <span className="text-sm">{lang.flag}</span>
+                                <span className={`text-xs font-bold ${isSelected ? 'text-emerald-700' : 'text-gray-500'}`}>{lang.name}</span>
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
 

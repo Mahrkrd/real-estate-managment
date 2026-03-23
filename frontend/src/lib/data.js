@@ -1030,12 +1030,22 @@ export const useAdminStore = create((set, get) => ({
         if (Array.isArray(body)) break // non-paginated fallback
         page++
       } while (page <= lastPage)
-      const normalizedData = allItems.map(admin => ({
-        ...admin,
-        dateJoined: admin.created_at ? admin.created_at.split('T')[0] : '2024-01-01',
-        languages: admin.languages || [],
-        defaultLanguage: admin.default_language || 'badini'
-      }))
+      const normalizedData = allItems.map(admin => {
+        const langs = admin.languages
+          ? (typeof admin.languages === 'string' ? JSON.parse(admin.languages) : admin.languages)
+          : []
+        const cLangs = admin.contract_languages
+          ? (typeof admin.contract_languages === 'string' ? JSON.parse(admin.contract_languages) : admin.contract_languages)
+          : []
+        return {
+          ...admin,
+          dateJoined: admin.created_at ? admin.created_at.split('T')[0] : '2024-01-01',
+          languages: langs,
+          defaultLanguage: admin.default_language || 'badini',
+          contract_languages: cLangs,
+          defaultContractLanguage: admin.default_contract_language || 'badini'
+        }
+      })
       set({ admins: normalizedData, isLoading: false });
     } catch (error) {
       set({ error: error.message, isLoading: false });
