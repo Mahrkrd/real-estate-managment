@@ -275,7 +275,7 @@ export default function RentContractPage() {
       pdf.save(filename)
     } catch (error) {
       console.error('PDF generation failed:', error)
-      alert('PDF failed - please try again.')
+      alert(t('errors.pdfFailed'))
     }
   }
 
@@ -363,9 +363,9 @@ export default function RentContractPage() {
       const errs = err?.response?.data?.errors
       if (errs) {
         const detail = Object.entries(errs).map(([k, v]) => `${k}: ${v.join(', ')}`).join('\n')
-        alert('Error:\n' + detail)
+        alert(t('errors.errorOccurred') + ':\n' + detail)
       } else {
-        alert('Error: ' + msg)
+        alert(t('errors.errorOccurred') + ': ' + msg)
       }
     } finally {
       setIsSubmitting(false)

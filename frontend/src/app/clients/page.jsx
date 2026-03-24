@@ -222,7 +222,7 @@ export default function Page() {
       pdf.save(filename)
     } catch (e) {
       console.error('PDF generation failed:', e)
-      alert('PDF generation failed.')
+      alert(t('errors.pdfFailed'))
     }
   }
 
@@ -240,7 +240,7 @@ export default function Page() {
       const isReceipt = contract.type === 'financial_receipt' || previewTab === 'finance'
 
       const pw = window.open('', '_blank')
-      if (!pw) { alert('Popup blocked! Please allow popups for printing.'); return }
+      if (!pw) { alert(t('errors.popupBlocked')); return }
 
       pw.document.write(`
         <!DOCTYPE html>
@@ -593,7 +593,7 @@ export default function Page() {
           {/* Modal Header */}
           <div className="bg-gradient-to-r from-blue-500 to-indigo-600 px-6 py-4 text-white flex items-center justify-between sticky top-0 z-10 rounded-t-2xl">
             <div>
-              <h3 className="text-lg font-bold">Contract Details</h3>
+              <h3 className="text-lg font-bold">{t('contracts.detailsTitle')}</h3>
               <p className="text-sm text-blue-100">#{selectedContract.contractNumber || selectedContract.id}</p>
             </div>
             <button onClick={() => setSelectedContract(null)} className="p-2 hover:bg-white/20 rounded-lg transition-colors">
@@ -751,14 +751,14 @@ export default function Page() {
             {/* Notes */}
             {selectedContract.notes && (
               <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
-                <h4 className="text-sm font-semibold text-gray-700 mb-2">Notes</h4>
+                <h4 className="text-sm font-semibold text-gray-700 mb-2">{t('contracts.notes')}</h4>
                 <p className="text-gray-600 text-sm whitespace-pre-wrap break-words italic">{selectedContract.notes}</p>
               </div>
             )}
 
             {/* Meta Info */}
             <div className="text-xs text-gray-400 text-center pt-4 border-t border-gray-100">
-              Created: {new Date(selectedContract.createdAt).toLocaleString()}
+              {t('contracts.createdLabel')} {new Date(selectedContract.createdAt).toLocaleString()}
             </div>
 
             {/* Action Buttons */}

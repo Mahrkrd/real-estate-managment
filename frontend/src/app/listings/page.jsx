@@ -196,7 +196,7 @@ export default function ListingsPage() {
         setReloadTrigger(prev => prev + 1) // Trigger reload
         usePropertyStore.getState().triggerListingsRefresh()
       } catch (error) {
-        alert('Failed to delete apartment: ' + error.message)
+        alert(t('errors.failedDeleteApartment') + ': ' + error.message)
       }
     }
 
@@ -208,7 +208,7 @@ export default function ListingsPage() {
 
     if (loading) return <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin"></div></div>
 
-    if (apartments.length === 0) return <p className="text-center text-gray-400 py-12">No apartments added yet</p>
+    if (apartments.length === 0) return <p className="text-center text-gray-400 py-12">{t('messages.noApartmentsAdded') || 'No apartments added yet'}</p>
 
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
@@ -241,7 +241,7 @@ export default function ListingsPage() {
                     <button
                       onClick={(e) => { e.stopPropagation(); toggleFavorite(apt.id, user?.id) }}
                       className={`p-1 rounded-full transition-all ${isFavorite(apt.id, user?.id) ? 'text-red-500' : 'text-gray-300 hover:text-red-400'}`}
-                      title="Favorite"
+                      title={t('tooltips.favorite')}
                     >
                       <Heart size={13} className={isFavorite(apt.id, user?.id) ? 'fill-current' : ''} />
                     </button>
@@ -273,7 +273,7 @@ export default function ListingsPage() {
                   <p className="font-semibold text-gray-600">{apt.area}m²</p>
                 )}
                 {apt.floors > 0 && (
-                  <p className="font-semibold text-gray-600">Floor {apt.floors}</p>
+                  <p className="font-semibold text-gray-600">{t('property.floor')} {apt.floors}</p>
                 )}
                 <div className="col-span-2 pt-1 mt-0.5 border-t border-gray-100 flex items-center gap-2.5">
                    {apt.bedrooms > 0 && (
@@ -316,7 +316,7 @@ export default function ListingsPage() {
                           router.push(`/map?propertyId=${apt.id}&adminId=${apt.addedBy}`)
                         }}
                         className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-primary hover:bg-gray-100 rounded-lg transition-all"
-                        title="View on Map"
+                        title={t('tooltips.viewOnMap')}
                       >
                         <Eye size={14} />
                       </button>
@@ -333,7 +333,7 @@ export default function ListingsPage() {
                       <button
                         onClick={() => handleApartmentDelete(apt.id)}
                         className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
-                        title="Delete"
+                        title={t('tooltips.delete')}
                       >
                         <Trash2 size={14} />
                       </button>
@@ -354,7 +354,7 @@ export default function ListingsPage() {
                         }`}
                     >
                       {apt.status === 'Rent' ? <Home size={15} /> : <ShoppingBag size={15} />}
-                      <span>{apt.status === 'Rent' ? 'Create Rent Contract' : 'Create Sale Contract'}</span>
+                      <span>{apt.status === 'Rent' ? t('property.createRentContract') : t('property.createSaleContract')}</span>
                     </button>
                   </div>
                 )}
@@ -416,7 +416,7 @@ export default function ListingsPage() {
   const handleEditClick = (property) => {
     if (user?.role === 'super_admin') return
     if (property.addedBy !== user?.id) {
-      alert('You are not allowed to edit this listing')
+      alert(t('errors.notAllowedEdit'))
       return
     }
 
@@ -432,7 +432,7 @@ export default function ListingsPage() {
 
     const totalImages = editImages.length + files.length
     if (totalImages > 10) {
-      setEditImageError(`Maximum 10 images allowed. You tried to add ${files.length} but already have ${editImages.length}.`)
+      setEditImageError(t('errors.maxImagesExceeded'))
       return
     }
 
@@ -465,7 +465,7 @@ export default function ListingsPage() {
 
     const isBuilding = editProperty.type?.toLowerCase() === 'building'
     if (!editProperty.title || (!isBuilding && !editProperty.price) || !editProperty.area || !editProperty.ownerName || !editProperty.ownerPhone) {
-      alert('Please fill required fields')
+      alert(t('errors.fillRequired'))
       return
     }
 
@@ -505,7 +505,7 @@ export default function ListingsPage() {
       usePropertyStore.getState().triggerListingsRefresh()
       closeEditModal()
     } catch (error) {
-      alert('Failed to save listing: ' + error.message)
+      alert(t('errors.failedSaveListing') + ': ' + error.message)
     }
   }
 
@@ -521,7 +521,7 @@ export default function ListingsPage() {
       await deleteProperty(deletePropertyId)
       usePropertyStore.getState().triggerListingsRefresh()
     } catch (error) {
-      alert('Failed to delete listing: ' + error.message)
+      alert(t('errors.failedDeleteListing') + ': ' + error.message)
     } finally {
       setIsDeleting(false)
       setShowDeleteModal(false)
@@ -653,7 +653,7 @@ export default function ListingsPage() {
                 <button
                   onClick={() => setViewMode('list')}
                   className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white text-primary shadow-sm ring-1 ring-gray-200' : 'text-gray-400 hover:text-gray-600'}`}
-                  title="List View"
+                  title={t('tooltips.listView')}
                 >
                   <List size={18} />
                 </button>
@@ -965,10 +965,10 @@ export default function ListingsPage() {
 
               <div className="flex gap-3 mt-6 pt-4 border-t border-gray-100">
                 <button type="button" onClick={closeEditModal} className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
-                  Cancel
+                  {t('actions.cancel')}
                 </button>
                 <button type="submit" className="flex-1 px-4 py-2.5 bg-primary text-white rounded-lg hover:bg-primary-700 transition-colors font-medium">
-                  Save Changes
+                  {t('actions.save')}
                 </button>
               </div>
             </form>
@@ -1122,7 +1122,7 @@ export default function ListingsPage() {
                     value={archiveData.ownerName}
                     onChange={(e) => setArchiveData({ ...archiveData, ownerName: e.target.value })}
                     className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
-                    placeholder="Owner name"
+                    placeholder={t('placeholders.ownerName')}
                     autoFocus
                   />
                 </div>
@@ -1133,7 +1133,7 @@ export default function ListingsPage() {
                     value={archiveData.ownerPhone}
                     onChange={(e) => setArchiveData({ ...archiveData, ownerPhone: e.target.value })}
                     className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
-                    placeholder="+964 750 000 0000"
+                    placeholder={t('placeholders.phone')}
                   />
                 </div>
                 <div>
@@ -1143,7 +1143,7 @@ export default function ListingsPage() {
                     value={archiveData.soldPrice}
                     onChange={(e) => setArchiveData({ ...archiveData, soldPrice: e.target.value })}
                     className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
-                    placeholder="250000"
+                    placeholder={t('placeholders.price')}
                   />
                 </div>
               </div>

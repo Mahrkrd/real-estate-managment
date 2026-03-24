@@ -97,7 +97,7 @@ export default function SaleContractModal({
     ).then(() => {
       const printWindow = window.open('', '_blank')
       if (!printWindow) {
-        alert('Popup blocked! Please allow popups to print.')
+        alert(t('errors.popupBlocked'))
         return
       }
 
@@ -134,7 +134,7 @@ export default function SaleContractModal({
       }, 500)
     }).catch((err) => {
       console.error('Print preparation failed:', err)
-      alert('Failed to prepare print. Please try again.')
+      alert(t('errors.failedPreparePrint'))
     })
   }
 
@@ -172,10 +172,10 @@ export default function SaleContractModal({
             <div>
               <h2 className="text-lg font-semibold text-white flex items-center gap-2">
                 <FileText className="w-5 h-5" />
-                {step === 1 ? 'Sale Contract - هەڵبەستا فروشتن' : 'Contract Preview - پێشبینین'}
+                {step === 1 ? t('contracts.title') : t('contracts.previewTitle')}
               </h2>
               <p className="text-emerald-100 text-sm">
-                {step === 1 ? 'Enter buyer and sale details' : 'Review before finalizing'}
+                {step === 1 ? t('contracts.contractDetails') : t('contracts.livePreview')}
               </p>
             </div>
           </div>
@@ -192,13 +192,13 @@ export default function SaleContractModal({
           <div className={`flex items-center gap-2 ${step >= 1 ? 'text-emerald-600' : 'text-gray-400'}`}>
             <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${step >= 1 ? 'bg-emerald-600 text-white' : 'bg-gray-200 text-gray-500'
               }`}>1</div>
-            <span className="font-medium text-sm">Fill Details</span>
+            <span className="font-medium text-sm">{t('contracts.contractDetails')}</span>
           </div>
           <div className={`w-16 h-0.5 ${step >= 2 ? 'bg-emerald-600' : 'bg-gray-200'}`} />
           <div className={`flex items-center gap-2 ${step >= 2 ? 'text-emerald-600' : 'text-gray-400'}`}>
             <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${step >= 2 ? 'bg-emerald-600 text-white' : 'bg-gray-200 text-gray-500'
               }`}>2</div>
-            <span className="font-medium text-sm">Preview & Print</span>
+            <span className="font-medium text-sm">{t('contracts.previewTitle')}</span>
           </div>
         </div>
 
@@ -209,6 +209,7 @@ export default function SaleContractModal({
               data={contractData}
               onChange={handleInputChange}
               property={property}
+              t={t}
             />
           ) : (
             <ContractPreview
@@ -225,7 +226,7 @@ export default function SaleContractModal({
             onClick={onClose}
             className="px-5 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-100 transition-colors font-medium"
           >
-            Cancel
+            {t('actions.cancel')}
           </button>
 
           {step === 1 ? (
@@ -235,7 +236,7 @@ export default function SaleContractModal({
               className="px-6 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium flex items-center gap-2"
             >
               <Eye className="w-4 h-4" />
-              Preview Contract
+              {t('contracts.previewTitle')}
             </button>
           ) : (
             <div className="flex items-center gap-3">
@@ -244,14 +245,14 @@ export default function SaleContractModal({
                 className="px-5 py-2.5 border border-emerald-600 text-emerald-600 rounded-xl hover:bg-emerald-50 transition-colors font-medium flex items-center gap-2"
               >
                 <Printer className="w-4 h-4" />
-                Print
+                {t('contracts.print')}
               </button>
               <button
                 onClick={handleSubmit}
                 className="px-6 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-colors font-medium flex items-center gap-2"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                Complete Sale
+                {t('contracts.completeSale')}
               </button>
             </div>
           )}
@@ -262,18 +263,18 @@ export default function SaleContractModal({
 }
 
 // Contract Form Component
-function ContractForm({ data, onChange, property }) {
+function ContractForm({ data, onChange, property, t }) {
   return (
     <div className="space-y-6">
       {/* Contract Info */}
       <div className="bg-gray-50 rounded-xl p-5">
         <h3 className="text-sm font-semibold text-gray-700 mb-4 flex items-center gap-2">
           <Hash className="w-4 h-4 text-emerald-600" />
-          Contract Information
+          {t('contracts.contractDetails')}
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1.5">Contract Number</label>
+            <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.receiptNo')}</label>
             <input
               type="text"
               value={data.contractNumber}
@@ -282,7 +283,7 @@ function ContractForm({ data, onChange, property }) {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1.5">Date</label>
+            <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.date')}</label>
             <input
               type="date"
               value={data.contractDate}
@@ -299,21 +300,21 @@ function ContractForm({ data, onChange, property }) {
         <div className="bg-blue-50 rounded-xl p-5">
           <h3 className="text-sm font-semibold text-blue-700 mb-4 flex items-center gap-2">
             <User className="w-4 h-4" />
-            Seller (فروشیار)
+            {t('contracts.seller')}
           </h3>
           <div className="space-y-3">
             <div>
-              <label className="block text-sm font-medium text-gray-600 mb-1.5">Name *</label>
+              <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('admin.fullName')} *</label>
               <input
                 type="text"
                 value={data.sellerName}
                 onChange={(e) => onChange('sellerName', e.target.value)}
                 className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white transition-all"
-                placeholder="Seller's full name"
+                placeholder={t('placeholders.ownerName')}
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-600 mb-1.5">Phone</label>
+              <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.phone')}</label>
               <input
                 type="tel"
                 value={data.sellerPhone}
@@ -329,22 +330,22 @@ function ContractForm({ data, onChange, property }) {
         <div className="bg-emerald-50 rounded-xl p-5">
           <h3 className="text-sm font-semibold text-emerald-700 mb-4 flex items-center gap-2">
             <User className="w-4 h-4" />
-            Buyer (بکر)
+            {t('contracts.buyer')}
           </h3>
           <div className="space-y-3">
             <div>
-              <label className="block text-sm font-medium text-gray-600 mb-1.5">Name *</label>
+              <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('admin.fullName')} *</label>
               <input
                 type="text"
                 value={data.buyerName}
                 onChange={(e) => onChange('buyerName', e.target.value)}
                 className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none bg-white transition-all"
-                placeholder="Buyer's full name"
+                placeholder={t('placeholders.ownerName')}
                 required
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-600 mb-1.5">Phone *</label>
+              <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.phone')} *</label>
               <input
                 type="tel"
                 value={data.buyerPhone}
@@ -362,25 +363,25 @@ function ContractForm({ data, onChange, property }) {
       <div className="bg-amber-50 rounded-xl p-5">
         <h3 className="text-sm font-semibold text-amber-700 mb-4 flex items-center gap-2">
           <Building2 className="w-4 h-4" />
-          Property Details (زانیاری موڵک)
+          {t('contracts.propertyInfo')}
         </h3>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1.5">Type (جوری)</label>
+            <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.unitType')}</label>
             <select
               value={data.propertyType}
               onChange={(e) => onChange('propertyType', e.target.value)}
               className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none bg-white transition-all"
             >
-              <option value="House">House (خانی)</option>
-              <option value="Villa">Villa (ڤیلا)</option>
-              <option value="Building">Building (بنیاد)</option>
-              <option value="Land">Land (ئەرز)</option>
-              <option value="Apartment">Apartment (شوقە)</option>
+              <option value="House">{t('property.house')}</option>
+              <option value="Villa">{t('property.villa')}</option>
+              <option value="Building">{t('property.building')}</option>
+              <option value="Land">{t('property.land')}</option>
+              <option value="Apartment">{t('property.apartment')}</option>
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1.5">House No. (ژ.خانی)</label>
+            <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.houseNo')}</label>
             <input
               type="text"
               value={data.houseNumber}
@@ -389,7 +390,7 @@ function ContractForm({ data, onChange, property }) {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1.5">Sector (کەرت)</label>
+            <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.sectorNo')}</label>
             <input
               type="text"
               value={data.sectorNumber}
@@ -398,7 +399,7 @@ function ContractForm({ data, onChange, property }) {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1.5">Sector Name</label>
+            <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.sectorName')}</label>
             <input
               type="text"
               value={data.sectorName}
@@ -407,7 +408,7 @@ function ContractForm({ data, onChange, property }) {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1.5">Parcel (پارچە)</label>
+            <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.parcelNo')}</label>
             <input
               type="text"
               value={data.parcelNumber}
@@ -416,7 +417,7 @@ function ContractForm({ data, onChange, property }) {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1.5">Registration</label>
+            <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.chainNo')}</label>
             <input
               type="text"
               value={data.registrationNumber}
@@ -425,17 +426,17 @@ function ContractForm({ data, onChange, property }) {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1.5">Area (دونەم)</label>
+            <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.donum')}</label>
             <input
               type="text"
               value={data.areaDonum}
               onChange={(e) => onChange('areaDonum', e.target.value)}
               className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none bg-white transition-all"
-              placeholder="Donum"
+              placeholder={t('contracts.donum')}
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1.5">Area (m²)</label>
+            <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.meter')}</label>
             <input
               type="number"
               value={data.areaMeter}
@@ -450,11 +451,11 @@ function ContractForm({ data, onChange, property }) {
       <div className="bg-purple-50 rounded-xl p-5">
         <h3 className="text-sm font-semibold text-purple-700 mb-4 flex items-center gap-2">
           <DollarSign className="w-4 h-4" />
-          Payment Details (زانیاری پارە)
+          {t('contracts.paymentInfo')}
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1.5">Sale Price ($) *</label>
+            <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.salePrice')} *</label>
             <input
               type="number"
               value={data.salePrice}
@@ -465,7 +466,7 @@ function ContractForm({ data, onChange, property }) {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1.5">Paid Amount ($) *</label>
+            <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.paidAmount')} *</label>
             <input
               type="number"
               value={data.paidAmount}
@@ -476,7 +477,7 @@ function ContractForm({ data, onChange, property }) {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1.5">Remaining ($)</label>
+            <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.remaining')}</label>
             <input
               type="number"
               value={data.remainingAmount}
@@ -485,7 +486,7 @@ function ContractForm({ data, onChange, property }) {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-600 mb-1.5">Payment Deadline</label>
+            <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.deadline')}</label>
             <input
               type="date"
               value={data.paymentDeadline}
@@ -498,7 +499,7 @@ function ContractForm({ data, onChange, property }) {
 
       {/* Notes */}
       <div>
-        <label className="block text-sm font-medium text-gray-600 mb-1.5">Additional Notes</label>
+        <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.notes')}</label>
         <textarea
           value={data.notes}
           onChange={(e) => onChange('notes', e.target.value)}

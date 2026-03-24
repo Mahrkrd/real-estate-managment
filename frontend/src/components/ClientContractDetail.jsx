@@ -44,7 +44,7 @@ export default function ClientContractDetail({ clientId, contractId }) {
     return `${d.getDate()} / ${d.getMonth() + 1} / ${d.getFullYear()}`
   }
 
-  if (!contract) return <div className="p-6">Contract not found.</div>
+  if (!contract) return <div className="p-6">{t('errors.contractNotFound')}</div>
 
   const isReceipt = contract.type === 'financial_receipt'
   const isRent = contract.type === 'rent' || contract.monthlyRent
@@ -86,7 +86,7 @@ export default function ClientContractDetail({ clientId, contractId }) {
   const handleDownloadPDF = async () => {
     try {
       if (!ref.current) {
-        alert('Please wait for the contract preview to load.')
+        alert(t('errors.openContractFirst'))
         return
       }
 
@@ -140,21 +140,21 @@ export default function ClientContractDetail({ clientId, contractId }) {
       pdf.save(filename)
     } catch (e) {
       console.error('PDF generation failed:', e)
-      alert('Failed to generate PDF\n\nError: ' + (e.message || e))
+      alert(t('errors.pdfFailed') + '\n\nError: ' + (e.message || e))
     }
   }
 
   const handlePrint = async () => {
     try {
       if (!ref.current) {
-        alert('Please wait for the contract preview to load.')
+        alert(t('errors.openContractFirst'))
         return
       }
 
       // Open print window synchronously FIRST to avoid popup blocker
       const w = window.open('', '_blank')
       if (!w) {
-        alert('Popup blocked! Please allow popups in your browser.')
+        alert(t('errors.popupBlocked'))
         return
       }
 
@@ -210,7 +210,7 @@ export default function ClientContractDetail({ clientId, contractId }) {
       w.focus()
     } catch (e) {
       console.error('Print failed:', e)
-      alert('Failed to print\n\nError: ' + (e.message || e))
+      alert(t('errors.printFailed') + '\n\nError: ' + (e.message || e))
     }
   }
 
@@ -218,12 +218,12 @@ export default function ClientContractDetail({ clientId, contractId }) {
     <div className="p-6 max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h1 className="text-2xl font-bold">Contract #{contract.contractNumber || contract.id}</h1>
+          <h1 className="text-2xl font-bold">{t('property.contract')} #{contract.contractNumber || contract.id}</h1>
           <div className="text-sm text-gray-600">{t('navigation.clients')}: {client?.name || clientId} — {contract.buyerPhone || ''}</div>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={handleDownloadPDF} className="px-3 py-2 bg-emerald-600 text-white rounded">Download PDF</button>
-          <button onClick={handlePrint} className="px-3 py-2 bg-gray-200 rounded">Print</button>
+          <button onClick={handleDownloadPDF} className="px-3 py-2 bg-emerald-600 text-white rounded">{t('actions.downloadPdf')}</button>
+          <button onClick={handlePrint} className="px-3 py-2 bg-gray-200 rounded">{t('actions.print')}</button>
         </div>
       </div>
 

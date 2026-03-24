@@ -35,17 +35,17 @@ export const getCategory = (translations, category) => {
  * @returns {object} Validation results
  */
 export const validateTranslations = () => {
-  const enKeys = new Set(getAllKeys(enTranslations))
+  const badiniKeys = new Set(getAllKeys(badiniTranslations))
   const results = {
     valid: true,
     missingKeys: {}
   }
 
   Object.entries(translationFiles).forEach(([lang, translations]) => {
-    if (lang === 'en') return
+    if (lang === 'badini') return
 
     const langKeys = new Set(getAllKeys(translations))
-    const missing = [...enKeys].filter(key => !langKeys.has(key))
+    const missing = [...badiniKeys].filter(key => !langKeys.has(key))
 
     if (missing.length > 0) {
       results.valid = false

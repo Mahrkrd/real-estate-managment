@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
+import { useLanguageStore } from '../../lib/data'
 import { Building, Mail, Lock, Eye, EyeOff } from 'lucide-react'
 
 export default function LoginPage() {
@@ -11,6 +12,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
   const router = useRouter()
   const { login, isLoading, error, clearError } = useAuthStore()
+  const { t } = useLanguageStore()
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -33,10 +35,10 @@ export default function LoginPage() {
             </div>
           </div>
           <h2 className="text-3xl font-bold text-text mb-2">
-            Real Estate Office
+            {t('auth.realEstateOffice')}
           </h2>
           <p className="text-gray-600">
-            Private Property Management System
+            {t('auth.privateSystem')}
           </p>
         </div>
 
@@ -44,9 +46,9 @@ export default function LoginPage() {
         <form className="space-y-6" onSubmit={handleSubmit}>
           <div className="bg-white rounded-2xl shadow-lg p-8 space-y-6">
             <div className="text-center mb-6">
-              <h3 className="text-xl font-semibold text-text">Sign In</h3>
+              <h3 className="text-xl font-semibold text-text">{t('auth.signIn')}</h3>
               <p className="text-gray-500 text-sm mt-1">
-                Access your account
+                {t('auth.accessAccount')}
               </p>
             </div>
 
@@ -60,7 +62,7 @@ export default function LoginPage() {
             {/* Email Field */}
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-text mb-2">
-                Email Address
+                {t('user.email')}
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -72,7 +74,7 @@ export default function LoginPage() {
                   type="email"
                   required
                   className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-xl placeholder-gray-500 text-text focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-colors"
-                  placeholder="Enter your email"
+                  placeholder={t('placeholders.enterEmail')}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
@@ -82,7 +84,7 @@ export default function LoginPage() {
             {/* Password Field */}
             <div>
               <label htmlFor="password" className="block text-sm font-medium text-text mb-2">
-                Password
+                {t('auth.signIn')}
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -94,7 +96,7 @@ export default function LoginPage() {
                   type={showPassword ? 'text' : 'password'}
                   required
                   className="block w-full pl-10 pr-10 py-3 border border-gray-300 rounded-xl placeholder-gray-500 text-text focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-colors"
-                  placeholder="Enter your password"
+                  placeholder={t('placeholders.enterPassword')}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
@@ -121,10 +123,10 @@ export default function LoginPage() {
               {isLoading ? (
                 <>
                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                  Signing in...
+                  {t('status.signingIn')}
                 </>
               ) : (
-                'Sign In'
+                t('auth.signIn')
               )}
             </button>
           </div>

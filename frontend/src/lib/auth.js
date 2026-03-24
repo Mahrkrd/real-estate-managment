@@ -185,8 +185,8 @@ export const useAuthStore = create(
     getLanguages: () => {
       const state = get()
       if (!state.user) return []
-      if (state.user.role === 'super_admin') return ['badini']
-      return state.user.languages || ['badini']
+      if (state.user.role === 'super_admin') return ['badini', 'ar']
+      return state.user.languages || ['badini', 'ar']
     },
 
     // Get admin's available contract languages

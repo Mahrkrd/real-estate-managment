@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useAuthStore } from '../../lib/auth'
 import { useAdminStore } from '../../lib/data'
+import { useLanguageStore } from '../../lib/data'
 import Pagination from '../../components/Pagination'
 import {
   Users,
@@ -22,6 +23,7 @@ import {
 export default function AdminsPage() {
   const { user } = useAuthStore()
   const { getAdmins, addAdmin, updateAdmin, deleteAdmin } = useAdminStore()
+  const { t } = useLanguageStore()
   const [admins, setAdmins] = useState([])
   const [searchTerm, setSearchTerm] = useState('')
   const [showAddModal, setShowAddModal] = useState(false)
@@ -88,7 +90,7 @@ export default function AdminsPage() {
   }
 
   const handleDeleteAdmin = (adminId) => {
-    if (window.confirm('Are you sure you want to delete this admin? This action cannot be undone.')) {
+    if (window.confirm(t('dialogs.confirmDeleteAdmin'))) {
       deleteAdmin(adminId)
       setAdmins(getAdmins())
     }
@@ -101,9 +103,9 @@ export default function AdminsPage() {
       <div className="bg-white rounded-2xl shadow-lg p-6">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
           <div>
-            <h1 className="text-2xl font-bold text-text mb-2">Admin Management</h1>
+            <h1 className="text-2xl font-bold text-text mb-2">{t('admin.management')}</h1>
             <p className="text-gray-600">
-              Manage system administrators and their permissions
+              {t('admin.manageDescription')}
             </p>
           </div>
           <button
@@ -111,7 +113,7 @@ export default function AdminsPage() {
             className="flex items-center space-x-2 px-4 py-2 bg-primary text-white rounded-xl hover:bg-primary-700 transition-colors"
           >
             <Plus size={16} />
-            <span>Add Admin</span>
+            <span>{t('admin.addAdmin')}</span>
           </button>
         </div>
 
@@ -121,7 +123,7 @@ export default function AdminsPage() {
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
             <input
               type="text"
-              placeholder="Search admins..."
+              placeholder={t('placeholders.searchAdmins')}
               className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -138,7 +140,7 @@ export default function AdminsPage() {
               <Users className="h-6 w-6 text-primary" />
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-gray-500 uppercase tracking-wide">Total Admins</p>
+              <p className="text-sm font-medium text-gray-500 uppercase tracking-wide">{t('admin.totalAdmins')}</p>
               <p className="text-2xl font-bold text-text">{admins.length}</p>
             </div>
           </div>
@@ -150,7 +152,7 @@ export default function AdminsPage() {
               <UserCheck className="h-6 w-6 text-green-600" />
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-gray-500 uppercase tracking-wide">Active Admins</p>
+              <p className="text-sm font-medium text-gray-500 uppercase tracking-wide">{t('admin.activeAdmins')}</p>
               <p className="text-2xl font-bold text-text">{admins.filter(a => a.role === 'admin').length}</p>
             </div>
           </div>
@@ -162,7 +164,7 @@ export default function AdminsPage() {
               <Building className="h-6 w-6 text-accent" />
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-gray-500 uppercase tracking-wide">Total Listings</p>
+              <p className="text-sm font-medium text-gray-500 uppercase tracking-wide">{t('admin.totalListings')}</p>
               <p className="text-2xl font-bold text-text">
                 {admins.reduce((sum, admin) => sum + admin.totalListings, 0)}
               </p>
@@ -175,7 +177,7 @@ export default function AdminsPage() {
       <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
         <div className="px-6 py-4 border-b border-gray-200">
           <h2 className="text-lg font-semibold text-text">
-            Administrators ({filteredAdmins.length})
+            {t('admin.administrators')} ({filteredAdmins.length})
           </h2>
         </div>
 
@@ -184,12 +186,12 @@ export default function AdminsPage() {
           <div className="p-12 text-center">
             <Users className="mx-auto h-16 w-16 text-gray-400 mb-4" />
             <h3 className="text-xl font-semibold text-text mb-2">
-              {admins.length === 0 ? 'No admins yet' : 'No admins found'}
+              {admins.length === 0 ? t('admin.noAdminsYet') : t('admin.noAdminsFound')}
             </h3>
             <p className="text-gray-600 mb-6">
               {admins.length === 0
-                ? 'Start by adding your first administrator.'
-                : 'Try adjusting your search criteria.'
+                ? t('admin.addFirstAdmin')
+                : t('admin.adjustSearch')
               }
             </p>
             <button
@@ -197,7 +199,7 @@ export default function AdminsPage() {
               className="px-6 py-3 bg-primary text-white rounded-xl hover:bg-primary-700 transition-colors"
             >
               <Plus className="inline w-4 h-4 mr-2" />
-              Add Admin
+              {t('admin.addAdmin')}
             </button>
           </div>
         ) : (

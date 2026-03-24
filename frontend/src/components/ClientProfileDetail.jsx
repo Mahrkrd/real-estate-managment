@@ -134,7 +134,7 @@ export default function ClientProfileDetail({ clientId }) {
     try {
       const element = contractPreviewRef.current
       if (!element) {
-        alert('تکایە سەرەتا گرێبەستەکە بکەرەوە — Please open the contract preview first.')
+        alert(t('errors.openContractFirst'))
         return
       }
 
@@ -177,7 +177,7 @@ export default function ClientProfileDetail({ clientId }) {
       pdf.save(`Contract_${contract.contractNumber || contract.id}.pdf`)
     } catch (e) {
       console.error('PDF generation failed:', e)
-      alert('PDF نەچووە - تکایە دووبارە هەوڵبدە.\n\nError: ' + (e.message || e))
+      alert(t('errors.pdfFailed') + '\n\nError: ' + (e.message || e))
     }
   }
 
@@ -185,14 +185,14 @@ export default function ClientProfileDetail({ clientId }) {
     try {
       const element = contractPreviewRef.current
       if (!element) {
-        alert('تکایە سەرەتا گرێبەستەکە بکەرەوە — Please open the contract preview first.')
+        alert(t('errors.openContractFirst'))
         return
       }
 
       // Open print window synchronously FIRST to avoid popup blocker
       const pw = window.open('', '_blank')
       if (!pw) {
-        alert('Popup blocked! تکایە ڕێگا بدە بە popup لە بڕاوسەرەکەدا.')
+        alert(t('errors.popupBlocked'))
         return
       }
 
@@ -239,7 +239,7 @@ export default function ClientProfileDetail({ clientId }) {
       pw.focus()
     } catch (e) {
       console.error('Print failed:', e)
-      alert('چاپکردن سەرکەوتوو نەبوو — Print failed.\n\nError: ' + (e.message || e))
+      alert(t('errors.printFailed') + '\n\nError: ' + (e.message || e))
     }
   }
 

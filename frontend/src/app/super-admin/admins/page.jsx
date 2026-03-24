@@ -162,26 +162,26 @@ export default function SuperAdminAdminsPage() {
     setFormError(null)
 
     if (!form.email || !form.password || !form.confirm) {
-      setFormError('Email and password are required')
+      setFormError(t('errors.emailPasswordRequired'))
       return
     }
     if (form.password !== form.confirm) {
-      setFormError('Passwords do not match')
+      setFormError(t('errors.passwordsDoNotMatch'))
       return
     }
     if (newLanguages.length === 0) {
-      setFormError('At least one system language must be selected')
+      setFormError(t('errors.selectSystemLanguage'))
       return
     }
     if (newContractLanguages.length === 0) {
-      setFormError('At least one contract language must be selected')
+      setFormError(t('errors.selectContractLanguage'))
       return
     }
 
     // Check uniqueness in frontend store
     const existing = getAdmins().find(a => a.email === form.email)
     if (existing) {
-      setFormError('An account with this email already exists')
+      setFormError(t('errors.emailAlreadyExists'))
       return
     }
 
@@ -234,7 +234,7 @@ export default function SuperAdminAdminsPage() {
       setLogoPreview('')
       setFormLoading(false)
     } catch (e) {
-      setFormError(e.message || 'Failed to create admin')
+      setFormError(e.message || t('errors.failedCreateAdmin'))
       setFormLoading(false)
     }
   }
@@ -283,7 +283,7 @@ export default function SuperAdminAdminsPage() {
             <AlertCircle size={40} className="text-gray-300" />
           </div>
           <h3 className="text-2xl font-black text-gray-900 mb-2">{t('admins.noAdmins')}</h3>
-          <p className="text-gray-500 font-medium">Create your first admin account to start managing the system.</p>
+          <p className="text-gray-500 font-medium">{t('admin.createFirstAdmin')}</p>
         </div>
       ) : (
         <>
@@ -311,24 +311,24 @@ export default function SuperAdminAdminsPage() {
                           </div>
                           <div className="min-w-0">
                             <h3 className="text-xl font-black text-white tracking-tight">{admin.name}</h3>
-                            <p className="text-xs font-bold text-blue-400 uppercase tracking-[0.2em] mt-1">System Master</p>
+                            <p className="text-xs font-bold text-blue-400 uppercase tracking-[0.2em] mt-1">{t('admin.systemMaster')}</p>
                           </div>
                         </div>
                         <div className="px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest bg-blue-500 text-white shadow-lg shadow-blue-500/30">
-                          ROOT ALPHA
+                          {t('admin.rootAlpha')}
                         </div>
                       </div>
 
                       <div className="bg-white/5 rounded-2xl p-6 border border-white/10 mb-8 backdrop-blur-sm">
-                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.3em] mb-4">Total System Assets</p>
+                        <p className="text-[10px] font-black text-gray-400 uppercase tracking-[0.3em] mb-4">{t('admin.totalSystemAssets')}</p>
                         <div className="grid grid-cols-2 gap-4">
                           <div>
                             <p className="text-2xl font-black text-white">{stats.listingsCount}</p>
-                            <p className="text-[9px] text-gray-500 font-bold uppercase">All Properties</p>
+                            <p className="text-[9px] text-gray-500 font-bold uppercase">{t('admin.allProperties')}</p>
                           </div>
                           <div>
                             <p className="text-2xl font-black text-white">{stats.archivedCount}</p>
-                            <p className="text-[9px] text-gray-500 font-bold uppercase">Archive Vault</p>
+                            <p className="text-[9px] text-gray-500 font-bold uppercase">{t('admin.archiveVault')}</p>
                           </div>
                         </div>
                       </div>
@@ -344,7 +344,7 @@ export default function SuperAdminAdminsPage() {
                           <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center">
                             <Globe size={14} />
                           </div>
-                          <span className="text-[11px] font-bold">Global System Access</span>
+                          <span className="text-[11px] font-bold">{t('admin.globalSystemAccess')}</span>
                         </div>
                       </div>
 
@@ -353,7 +353,7 @@ export default function SuperAdminAdminsPage() {
                           disabled
                           className="w-full flex items-center justify-center px-6 py-4 bg-white/10 text-white/40 rounded-2xl font-black text-xs uppercase tracking-[0.2em] cursor-not-allowed border border-white/5"
                         >
-                          SYSTEM PROTECTED
+                          {t('admin.systemProtected')}
                         </button>
                       </div>
                     </div>
@@ -372,7 +372,7 @@ export default function SuperAdminAdminsPage() {
                       }`}>
                       {isExpired ? <AlertCircle size={14} /> : isSuspended ? <PauseCircle size={14} /> : <AlertTriangle size={14} />}
                       <span>
-                        {isExpired ? 'Account Expired' : isSuspended ? 'Suspended' : `${daysLeft} days remaining`}
+                        {isExpired ? t('admin.accountExpired') : isSuspended ? t('admin.suspended') : `${daysLeft} ${t('admin.daysRemaining')}`}
                       </span>
                     </div>
                   )}
@@ -396,7 +396,7 @@ export default function SuperAdminAdminsPage() {
                         <div className="min-w-0">
                           <h3 className="text-xl font-black text-gray-900 truncate tracking-tight">{admin.name}</h3>
                           <p className="text-xs font-bold text-primary uppercase tracking-wider mt-1 truncate max-w-[150px]">
-                            {admin.office_name || 'Individual Admin'}
+                            {admin.office_name || t('admin.individualAdmin')}
                           </p>
                           <div className="flex items-center gap-2 mt-2 text-gray-400">
                             <Mail size={12} />
@@ -410,24 +410,24 @@ export default function SuperAdminAdminsPage() {
                           admin.status === 'active' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' :
                             'bg-gray-50 text-gray-500 border-gray-100'
                         }`}>
-                        {isSuspended ? 'Suspended' : isExpired ? 'Expired' : admin.status === 'active' ? 'Active' : 'Offline'}
+                        {isSuspended ? t('admin.suspended') : isExpired ? t('admin.expired') : admin.status === 'active' ? t('status.active') : t('admin.offline')}
                       </div>
                     </div>
 
                     {/* Dashboard Metrics */}
                     <div className="grid grid-cols-2 gap-4 mb-8">
                       <div className="bg-gray-50 rounded-2xl p-4 transition-colors group-hover:bg-primary/5">
-                        <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Active</p>
+                        <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">{t('status.active')}</p>
                         <div className="flex items-end gap-1">
                           <span className="text-2xl font-black text-gray-900 leading-none">{stats.listingsCount}</span>
-                          <span className="text-[10px] font-bold text-gray-500 pb-0.5 tracking-tight">listings</span>
+                          <span className="text-[10px] font-bold text-gray-500 pb-0.5 tracking-tight">{t('admin.listings')}</span>
                         </div>
                       </div>
                       <div className="bg-gray-50 rounded-2xl p-4 transition-colors group-hover:bg-purple-50">
-                        <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">Archive</p>
+                        <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">{t('admin.archive')}</p>
                         <div className="flex items-end gap-1">
                           <span className="text-2xl font-black text-gray-900 leading-none">{stats.archivedCount}</span>
-                          <span className="text-[10px] font-bold text-gray-500 pb-0.5 tracking-tight">items</span>
+                          <span className="text-[10px] font-bold text-gray-500 pb-0.5 tracking-tight">{t('admin.items')}</span>
                         </div>
                       </div>
                     </div>
@@ -437,21 +437,21 @@ export default function SuperAdminAdminsPage() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 text-gray-500">
                           <Calendar size={14} />
-                          <span className="text-[10px] font-bold uppercase">Plan Period</span>
+                          <span className="text-[10px] font-bold uppercase">{t('admin.planPeriod')}</span>
                         </div>
                         <span className="text-[10px] font-black text-gray-900 bg-white px-2 py-0.5 rounded-md shadow-sm border border-gray-100">
-                          {admin.account_plan === 'trial' ? 'FREE TRIAL' : 'ANNUAL PLAN'}
+                          {admin.account_plan === 'trial' ? t('admin.freeTrial') : t('admin.annualPlan')}
                         </span>
                       </div>
 
                       <div className="flex items-center justify-between text-xs">
                         <div className="space-y-0.5">
-                          <p className="text-[9px] text-gray-400 font-black uppercase">Started</p>
+                          <p className="text-[9px] text-gray-400 font-black uppercase">{t('admin.started')}</p>
                           <p className="font-bold text-gray-700">{admin.plan_started_at ? new Date(admin.plan_started_at).toLocaleDateString() : '—'}</p>
                         </div>
                         <div className="w-px h-8 bg-gray-200"></div>
                         <div className="text-right space-y-0.5">
-                          <p className="text-[9px] text-gray-400 font-black uppercase">Expires</p>
+                          <p className="text-[9px] text-gray-400 font-black uppercase">{t('admin.expires')}</p>
                           <p className={`font-black ${isExpired ? 'text-red-600' : isWarning ? 'text-yellow-600' : 'text-gray-900'}`}>
                             {admin.plan_expires_at ? new Date(admin.plan_expires_at).toLocaleDateString() : '—'}
                           </p>
@@ -461,8 +461,8 @@ export default function SuperAdminAdminsPage() {
                       {daysLeft !== null && !isExpired && (
                         <div className="pt-2">
                           <div className="flex justify-between items-center mb-1.5">
-                            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Usage Limit</span>
-                            <span className="text-[10px] font-black text-primary">{daysLeft} days left</span>
+                            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{t('admin.usageLimit')}</span>
+                            <span className="text-[10px] font-black text-primary">{daysLeft} {t('admin.daysLeft')}</span>
                           </div>
                           <div className="w-full h-1.5 bg-white rounded-full overflow-hidden border border-gray-100">
                             <div
@@ -478,11 +478,11 @@ export default function SuperAdminAdminsPage() {
                     <div className="bg-gray-50/50 rounded-2xl p-5 mb-8 border border-gray-100 space-y-4">
                       <div className="flex items-center gap-2 mb-1">
                         <Globe size={14} className="text-violet-600" />
-                        <span className="text-[10px] font-black uppercase tracking-wider text-gray-600">Languages</span>
+                        <span className="text-[10px] font-black uppercase tracking-wider text-gray-600">{t('admin.languages')}</span>
                       </div>
                       {/* System Languages */}
                       <div>
-                        <p className="text-[9px] font-black text-purple-500 uppercase tracking-widest mb-1.5">System</p>
+                        <p className="text-[9px] font-black text-purple-500 uppercase tracking-widest mb-1.5">{t('admin.system')}</p>
                         <div className="flex flex-wrap gap-1.5">
                           {ALL_LANGUAGES.filter(l => adminLangs.includes(l.code)).map(lang => (
                             <span key={lang.code} className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold border ${
@@ -493,16 +493,16 @@ export default function SuperAdminAdminsPage() {
                               <span>{lang.flag}</span>
                               <span>{lang.name}</span>
                               {adminDefaultLang === lang.code && (
-                                <span className="text-[7px] font-black text-purple-500 bg-purple-200/60 px-1 py-px rounded">DEF</span>
+                                <span className="text-[7px] font-black text-purple-500 bg-purple-200/60 px-1 py-px rounded">{t('admin.def')}</span>
                               )}
                             </span>
                           ))}
-                          {adminLangs.length === 0 && <span className="text-[10px] text-gray-400 italic">All</span>}
+                          {adminLangs.length === 0 && <span className="text-[10px] text-gray-400 italic">{t('admin.all')}</span>}
                         </div>
                       </div>
                       {/* Contract Languages */}
                       <div>
-                        <p className="text-[9px] font-black text-emerald-500 uppercase tracking-widest mb-1.5">Contract</p>
+                        <p className="text-[9px] font-black text-emerald-500 uppercase tracking-widest mb-1.5">{t('admin.contract')}</p>
                         <div className="flex flex-wrap gap-1.5">
                           {(() => {
                             const cLangs = (() => { try { const c = admin.contract_languages; return (typeof c === 'string' ? JSON.parse(c) : c) || [] } catch { return [] } })()
@@ -516,10 +516,10 @@ export default function SuperAdminAdminsPage() {
                                 <span>{lang.flag}</span>
                                 <span>{lang.name}</span>
                                 {cDefault === lang.code && (
-                                  <span className="text-[7px] font-black text-emerald-500 bg-emerald-200/60 px-1 py-px rounded">DEF</span>
+                                  <span className="text-[7px] font-black text-emerald-500 bg-emerald-200/60 px-1 py-px rounded">{t('admin.def')}</span>
                                 )}
                               </span>
-                            )) : <span className="text-[10px] text-gray-400 italic">All</span>
+                            )) : <span className="text-[10px] text-gray-400 italic">{t('admin.all')}</span>
                           })()}
                         </div>
                       </div>
@@ -531,7 +531,7 @@ export default function SuperAdminAdminsPage() {
                         {!isSuspended && !isExpired ? (
                           <button
                             onClick={async () => {
-                              if (confirm(`Suspend ${admin.name}'s account? They won't be able to log in.`)) {
+                              if (confirm(t('dialogs.confirmSuspend', { name: admin.name }))) {
                                 await suspendAdmin(admin.id)
                                 fetchAdmins()
                               }
@@ -539,7 +539,7 @@ export default function SuperAdminAdminsPage() {
                             className="flex items-center justify-center gap-2 px-4 py-3 bg-orange-50 text-orange-600 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-orange-600 hover:text-white transition-all border border-orange-100"
                           >
                             <PauseCircle size={14} />
-                            Suspend
+                            {t('admin.suspend')}
                           </button>
                         ) : (
                           <button
@@ -550,15 +550,15 @@ export default function SuperAdminAdminsPage() {
                             className="flex items-center justify-center gap-2 px-4 py-3 bg-emerald-50 text-emerald-600 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-emerald-600 hover:text-white transition-all border border-emerald-100"
                           >
                             <PlayCircle size={14} />
-                            Activate
+                            {t('admin.activate')}
                           </button>
                         )}
 
                         {(admin.account_plan === 'trial' || isExpired || daysLeft !== null && daysLeft <= 30) && (
                           <button
                             onClick={async () => {
-                              const label = admin.account_plan === 'trial' ? 'Upgrade to 1-Year Plan' : 'Renew for 1 Year'
-                              if (confirm(`${label} for ${admin.name}?`)) {
+                              const label = admin.account_plan === 'trial' ? t('admin.upgradePlan') : t('admin.renewPlan')
+                              if (confirm(`${label} - ${admin.name}?`)) {
                                 await upgradeAdmin(admin.id)
                                 fetchAdmins()
                               }
@@ -566,7 +566,7 @@ export default function SuperAdminAdminsPage() {
                             className="flex items-center justify-center gap-2 px-4 py-3 bg-blue-50 text-blue-600 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-blue-600 hover:text-white transition-all border border-blue-100 shadow-sm"
                           >
                             <ArrowUpCircle size={14} />
-                            {admin.account_plan === 'trial' ? 'Upgrade' : 'Renew'}
+                            {admin.account_plan === 'trial' ? t('admin.upgrade') : t('admin.renew')}
                           </button>
                         )}
                       </div>
@@ -575,7 +575,7 @@ export default function SuperAdminAdminsPage() {
                         onClick={() => router.push(`/super-admin/admins/${admin.id}`)}
                         className="w-full flex items-center justify-between px-6 py-4 bg-slate-900 text-white rounded-2xl font-black text-xs uppercase tracking-[0.1em] hover:bg-primary transition-all shadow-xl shadow-slate-900/10 group-hover:translate-y-[-2px]"
                       >
-                        <span>Inspect Admin Dashboard</span>
+                        <span>{t('admin.inspectDashboard')}</span>
                         <ArrowRight size={18} className="group-hover:translate-x-2 transition-transform" />
                       </button>
                     </div>
@@ -602,9 +602,9 @@ export default function SuperAdminAdminsPage() {
         <div className="bg-gradient-to-r from-primary to-blue-700 p-6 text-white">
           <h2 className="text-xl font-bold flex items-center gap-2">
             <Users size={24} />
-            Create New Admin Account
+            {t('admin.createNewAccount')}
           </h2>
-          <p className="text-blue-100 text-sm mt-1 opacity-90">Set identity and language settings for the new staff member</p>
+          <p className="text-blue-100 text-sm mt-1 opacity-90">{t('admin.createFormSubtitle')}</p>
         </div>
 
         <div className="p-8">
@@ -618,13 +618,13 @@ export default function SuperAdminAdminsPage() {
           <form onSubmit={handleCreateAdmin} className="space-y-8">
             {/* Identity Section */}
             <div>
-              <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">1. Identity & Credentials</h3>
+              <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">{t('admin.identityCredentials')}</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-sm font-semibold text-gray-700 ms-1">Full Name</label>
+                  <label className="text-sm font-semibold text-gray-700 ms-1">{t('admin.fullName')}</label>
                   <input
                     type="text"
-                    placeholder="e.g. Karwan Ahmed"
+                    placeholder={t('placeholders.fullName')}
                     value={form.name}
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
@@ -632,10 +632,10 @@ export default function SuperAdminAdminsPage() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-sm font-semibold text-gray-700 ms-1">Email Address</label>
+                  <label className="text-sm font-semibold text-gray-700 ms-1">{t('admin.emailAddress')}</label>
                   <input
                     type="email"
-                    placeholder="admin@example.com"
+                    placeholder={t('placeholders.email')}
                     value={form.email}
                     onChange={(e) => setForm({ ...form, email: e.target.value })}
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
@@ -643,7 +643,7 @@ export default function SuperAdminAdminsPage() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-sm font-semibold text-gray-700 ms-1">System Password</label>
+                  <label className="text-sm font-semibold text-gray-700 ms-1">{t('admin.systemPassword')}</label>
                   <input
                     type="password"
                     placeholder="••••••••"
@@ -654,7 +654,7 @@ export default function SuperAdminAdminsPage() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-sm font-semibold text-gray-700 ms-1">Confirm Password</label>
+                  <label className="text-sm font-semibold text-gray-700 ms-1">{t('admin.confirmPassword')}</label>
                   <input
                     type="password"
                     placeholder="••••••••"
@@ -667,7 +667,7 @@ export default function SuperAdminAdminsPage() {
 
                 {/* Account Plan Selector */}
                 <div className="sm:col-span-2 space-y-2">
-                  <label className="text-sm font-semibold text-gray-700 ms-1">Account Plan</label>
+                  <label className="text-sm font-semibold text-gray-700 ms-1">{t('admin.accountPlan')}</label>
                   <div className="grid grid-cols-2 gap-4">
                     <div
                       onClick={() => setForm(f => ({ ...f, accountPlan: 'trial' }))}
@@ -677,8 +677,8 @@ export default function SuperAdminAdminsPage() {
                         }`}
                     >
                       <Timer size={28} className={form.accountPlan === 'trial' ? 'text-purple-600' : 'text-gray-400'} />
-                      <span className={`text-sm font-bold ${form.accountPlan === 'trial' ? 'text-purple-700' : 'text-gray-600'}`}>10-Day Trial</span>
-                      <span className="text-[10px] text-gray-500 text-center">Test account for new offices. Auto-expires after 10 days.</span>
+                      <span className={`text-sm font-bold ${form.accountPlan === 'trial' ? 'text-purple-700' : 'text-gray-600'}`}>{t('admin.tenDayTrial')}</span>
+                      <span className="text-[10px] text-gray-500 text-center">{t('admin.trialDescription')}</span>
                     </div>
                     <div
                       onClick={() => setForm(f => ({ ...f, accountPlan: 'yearly' }))}
@@ -688,8 +688,8 @@ export default function SuperAdminAdminsPage() {
                         }`}
                     >
                       <Clock size={28} className={form.accountPlan === 'yearly' ? 'text-teal-600' : 'text-gray-400'} />
-                      <span className={`text-sm font-bold ${form.accountPlan === 'yearly' ? 'text-teal-700' : 'text-gray-600'}`}>1-Year Plan</span>
-                      <span className="text-[10px] text-gray-500 text-center">Full production account. Renewable annually.</span>
+                      <span className={`text-sm font-bold ${form.accountPlan === 'yearly' ? 'text-teal-700' : 'text-gray-600'}`}>{t('admin.oneYearPlan')}</span>
+                      <span className="text-[10px] text-gray-500 text-center">{t('admin.yearlyDescription')}</span>
                     </div>
                   </div>
                 </div>
@@ -700,15 +700,15 @@ export default function SuperAdminAdminsPage() {
 
             {/* Office Details Section */}
             <div>
-              <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">2. Office Information (Kurdish Context)</h3>
+              <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">{t('admin.officeInformation')}</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1 sm:col-span-2">
                   <label className="text-sm font-semibold text-gray-700 ms-1 flex items-center gap-1">
-                    <Building size={14} className="text-gray-400" /> ناڤێ نڤیسینگەهێ (Office Name)
+                    <Building size={14} className="text-gray-400" /> {t('admin.officeName')}
                   </label>
                   <input
                     type="text"
-                    placeholder="ناڤێ نڤیسینگەهێ"
+                    placeholder={t('placeholders.officeName')}
                     value={form.office_name}
                     onChange={(e) => setForm({ ...form, office_name: e.target.value })}
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
@@ -716,7 +716,7 @@ export default function SuperAdminAdminsPage() {
                 </div>
                 <div className="space-y-1">
                   <label className="text-sm font-semibold text-gray-700 ms-1 flex items-center gap-1">
-                    <Phone size={14} className="text-gray-400" /> تەلەفۆن 1
+                    <Phone size={14} className="text-gray-400" /> {t('admin.phone1')}
                   </label>
                   <input
                     type="text"
@@ -728,7 +728,7 @@ export default function SuperAdminAdminsPage() {
                 </div>
                 <div className="space-y-1">
                   <label className="text-sm font-semibold text-gray-700 ms-1 flex items-center gap-1">
-                    <Phone size={14} className="text-gray-400" /> تەلەفۆن 2
+                    <Phone size={14} className="text-gray-400" /> {t('admin.phone2')}
                   </label>
                   <input
                     type="text"
@@ -740,11 +740,11 @@ export default function SuperAdminAdminsPage() {
                 </div>
                 <div className="space-y-1">
                   <label className="text-sm font-semibold text-gray-700 ms-1 flex items-center gap-1">
-                    <User size={14} className="text-gray-400" /> رێڤەبەر / نوێنەر (Manager Name)
+                    <User size={14} className="text-gray-400" /> {t('admin.managerName')}
                   </label>
                   <input
                     type="text"
-                    placeholder="رێڤەبەر / نوێنەر"
+                    placeholder={t('placeholders.managerName')}
                     value={form.manager_name}
                     onChange={(e) => setForm({ ...form, manager_name: e.target.value })}
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
@@ -752,11 +752,11 @@ export default function SuperAdminAdminsPage() {
                 </div>
                 <div className="space-y-1">
                   <label className="text-sm font-semibold text-gray-700 ms-1 flex items-center gap-1">
-                    <MapPin size={14} className="text-gray-400" /> ناڤونیشان (Address)
+                    <MapPin size={14} className="text-gray-400" /> {t('admin.address')}
                   </label>
                   <input
                     type="text"
-                    placeholder="دەهوك - قەسارا"
+                    placeholder={t('placeholders.address')}
                     value={form.address}
                     onChange={(e) => setForm({ ...form, address: e.target.value })}
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
@@ -765,7 +765,7 @@ export default function SuperAdminAdminsPage() {
 
                 {/* Logo Upload handling for New Admin */}
                 <div className="sm:col-span-2 space-y-2 mt-2">
-                  <label className="text-sm font-semibold text-gray-700 ms-1">لۆگۆی نڤیسینگەهێ (Office Logo)</label>
+                  <label className="text-sm font-semibold text-gray-700 ms-1">{t('admin.officeLogo')}</label>
                   <div className="flex items-center gap-4 p-4 bg-gray-50 border border-dashed border-gray-300 rounded-2xl">
                     <div className="w-16 h-16 bg-white border border-gray-100 rounded-xl flex items-center justify-center overflow-hidden flex-shrink-0 relative group">
                       {logoPreview ? (
@@ -784,10 +784,10 @@ export default function SuperAdminAdminsPage() {
                       )}
                     </div>
                     <div className="flex-1">
-                      <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-2">Upload logo for professional contracts</p>
+                      <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-2">{t('admin.uploadLogoDescription')}</p>
                       <label className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-lg text-xs font-bold text-gray-600 cursor-pointer hover:bg-gray-100 transition-colors">
                         <Upload size={14} />
-                        {isUploadingLogo ? 'Uploading...' : 'Select Logo'}
+                        {isUploadingLogo ? t('admin.uploading') : t('admin.selectLogo')}
                         <input
                           type="file"
                           accept="image/*"
@@ -801,7 +801,7 @@ export default function SuperAdminAdminsPage() {
                               setLogoPreview(url)
                               setForm({ ...form, office_logo: url })
                             } catch (err) {
-                              alert('Upload failed: ' + err.message)
+                              alert(t('errors.uploadFailed') + ': ' + err.message)
                             } finally {
                               setIsUploadingLogo(false)
                             }
@@ -818,7 +818,7 @@ export default function SuperAdminAdminsPage() {
 
             {/* Language Settings Section — Dual System + Contract */}
             <div>
-              <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-6">3. Language Settings</h3>
+              <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-6">{t('admin.languageSettings')}</h3>
 
               <div className="space-y-6">
                 {/* ---- System Languages ---- */}
@@ -830,11 +830,11 @@ export default function SuperAdminAdminsPage() {
                           <Globe size={16} className="text-purple-600" />
                         </div>
                         <div>
-                          <h4 className="text-xs font-black text-purple-800 uppercase tracking-wider">System Languages</h4>
-                          <p className="text-[10px] text-gray-500 font-medium mt-0.5">Dashboard & interface languages</p>
+                          <h4 className="text-xs font-black text-purple-800 uppercase tracking-wider">{t('admin.systemLanguages')}</h4>
+                          <p className="text-[10px] text-gray-500 font-medium mt-0.5">{t('admin.dashboardInterfaceLangs')}</p>
                         </div>
                       </div>
-                      <span className="text-[10px] font-bold text-purple-400 uppercase">{newLanguages.length} active</span>
+                      <span className="text-[10px] font-bold text-purple-400 uppercase">{newLanguages.length} {t('status.active').toLowerCase()}</span>
                     </div>
                   </div>
 
@@ -878,7 +878,7 @@ export default function SuperAdminAdminsPage() {
                             <span className="text-base">{lang.flag}</span>
                             <span className={`text-sm font-bold ${enabled ? 'text-gray-800' : 'text-gray-400'}`}>{lang.name}</span>
                             {enabled && isDefault && (
-                              <span className="text-[8px] font-black text-purple-600 bg-purple-100 px-1.5 py-0.5 rounded uppercase tracking-wider">Default</span>
+                              <span className="text-[8px] font-black text-purple-600 bg-purple-100 px-1.5 py-0.5 rounded uppercase tracking-wider">{t('admin.default')}</span>
                             )}
                           </div>
                           <div className="relative flex-shrink-0 w-10 h-[22px]">
@@ -893,7 +893,7 @@ export default function SuperAdminAdminsPage() {
                   {newLanguages.length > 0 && (
                     <div className="px-4 pb-4">
                       <div className="bg-purple-50/60 rounded-xl p-4 border border-purple-100/50">
-                        <label className="text-[10px] font-black text-purple-600 uppercase tracking-widest block mb-2.5">Default System Language</label>
+                        <label className="text-[10px] font-black text-purple-600 uppercase tracking-widest block mb-2.5">{t('admin.defaultSystemLanguage')}</label>
                         <div className="flex flex-wrap gap-2">
                           {ALL_LANGUAGES.filter(l => newLanguages.includes(l.code)).map(lang => {
                             const isSelected = form.defaultLanguage === lang.code
@@ -933,11 +933,11 @@ export default function SuperAdminAdminsPage() {
                           <FileText size={16} className="text-emerald-600" />
                         </div>
                         <div>
-                          <h4 className="text-xs font-black text-emerald-800 uppercase tracking-wider">Contract Languages</h4>
-                          <p className="text-[10px] text-gray-500 font-medium mt-0.5">Languages for printing contracts</p>
+                          <h4 className="text-xs font-black text-emerald-800 uppercase tracking-wider">{t('admin.contractLanguages')}</h4>
+                          <p className="text-[10px] text-gray-500 font-medium mt-0.5">{t('admin.contractLangsDescription')}</p>
                         </div>
                       </div>
-                      <span className="text-[10px] font-bold text-emerald-400 uppercase">{newContractLanguages.length} active</span>
+                      <span className="text-[10px] font-bold text-emerald-400 uppercase">{newContractLanguages.length} {t('status.active').toLowerCase()}</span>
                     </div>
                   </div>
 
@@ -981,7 +981,7 @@ export default function SuperAdminAdminsPage() {
                             <span className="text-base">{lang.flag}</span>
                             <span className={`text-sm font-bold ${enabled ? 'text-gray-800' : 'text-gray-400'}`}>{lang.name}</span>
                             {enabled && isDefault && (
-                              <span className="text-[8px] font-black text-emerald-600 bg-emerald-100 px-1.5 py-0.5 rounded uppercase tracking-wider">Default</span>
+                              <span className="text-[8px] font-black text-emerald-600 bg-emerald-100 px-1.5 py-0.5 rounded uppercase tracking-wider">{t('admin.default')}</span>
                             )}
                           </div>
                           <div className="relative flex-shrink-0 w-10 h-[22px]">
@@ -996,7 +996,7 @@ export default function SuperAdminAdminsPage() {
                   {newContractLanguages.length > 0 && (
                     <div className="px-4 pb-4">
                       <div className="bg-emerald-50/60 rounded-xl p-4 border border-emerald-100/50">
-                        <label className="text-[10px] font-black text-emerald-600 uppercase tracking-widest block mb-2.5">Default Contract Language</label>
+                        <label className="text-[10px] font-black text-emerald-600 uppercase tracking-widest block mb-2.5">{t('admin.defaultContractLanguage')}</label>
                         <div className="flex flex-wrap gap-2">
                           {ALL_LANGUAGES.filter(l => newContractLanguages.includes(l.code)).map(lang => {
                             const isSelected = form.defaultContractLanguage === lang.code
@@ -1038,9 +1038,9 @@ export default function SuperAdminAdminsPage() {
                 {formLoading ? (
                   <div className="flex items-center gap-2">
                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Deploying Admin...
+                    {t('admin.deployingAdmin')}
                   </div>
-                ) : 'Create & Authorize Admin'}
+                ) : t('admin.createAuthorize')}
               </button>
             </div>
           </form>

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
 import { apiClient } from '../../lib/api'
+import { useLanguageStore } from '../../lib/data'
 import {
     Save,
     Upload,
@@ -26,6 +27,7 @@ import {
 export default function SettingsPage() {
     const router = useRouter()
     const { user, updateSettings, logout } = useAuthStore()
+    const { t } = useLanguageStore()
 
     const [isEditing, setIsEditing] = useState(false)
     const [formData, setFormData] = useState({
@@ -88,13 +90,13 @@ export default function SettingsPage() {
             })
 
             if (result.success) {
-                setMessage({ type: 'success', text: 'Office information updated successfully!' })
+                setMessage({ type: 'success', text: t('settings.updateSuccess') })
                 setIsEditing(false)
             } else {
-                setMessage({ type: 'error', text: result.error || 'Failed to update settings' })
+                setMessage({ type: 'error', text: result.error || t('settings.updateFailed') })
             }
         } catch (error) {
-            setMessage({ type: 'error', text: 'An unexpected error occurred' })
+            setMessage({ type: 'error', text: t('errors.unexpected') })
         } finally {
             setIsLoading(false)
         }
@@ -130,19 +132,19 @@ export default function SettingsPage() {
                     <div className="text-center md:text-left flex-1 space-y-3">
                         <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 backdrop-blur-md rounded-full border border-white/20">
                             <Shield size={12} className="text-accent" />
-                            <span className="text-[9px] font-black uppercase tracking-widest text-accent">Authorized Management</span>
+                            <span className="text-[9px] font-black uppercase tracking-widest text-accent">{t('settings.authorizedManagement')}</span>
                         </div>
                         <h1 className="text-4xl font-black text-white tracking-tight">
-                            {formData.office_name || 'Office Identity'}
+                            {formData.office_name || t('settings.officeIdentity')}
                         </h1>
                         <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 text-primary-200/80">
                             <span className="text-sm font-bold flex items-center gap-1.5 bg-white/5 px-3 py-1 rounded-lg">
                                 <User size={14} className="text-accent/60" />
-                                {formData.manager_name || 'No Manager'}
+                                {formData.manager_name || t('settings.noManager')}
                             </span>
                             <span className="text-sm font-bold flex items-center gap-1.5 bg-white/5 px-3 py-1 rounded-lg">
                                 <MapPin size={14} className="text-accent/60" />
-                                {formData.address || 'Location pending'}
+                                {formData.address || t('settings.locationPending')}
                             </span>
                         </div>
                     </div>
@@ -154,7 +156,7 @@ export default function SettingsPage() {
                                 className="flex items-center gap-2.5 px-6 py-3.5 bg-accent text-primary-900 rounded-2xl font-black text-xs uppercase tracking-wider hover:bg-yellow-500 transition-all shadow-xl shadow-accent/20 active:scale-95"
                             >
                                 <Edit2 size={16} />
-                                Update Profile
+                                {t('settings.updateProfile')}
                             </button>
                         ) : (
                             <>
@@ -162,7 +164,7 @@ export default function SettingsPage() {
                                     onClick={() => setIsEditing(false)}
                                     className="px-6 py-3.5 bg-white/5 text-white/70 rounded-2xl font-black text-xs uppercase tracking-wider hover:bg-white/10 hover:text-white transition-all border border-white/10"
                                 >
-                                    Cancel
+                                    {t('actions.cancel')}
                                 </button>
                                 <button
                                     onClick={handleSubmit}
@@ -170,7 +172,7 @@ export default function SettingsPage() {
                                     className="flex items-center gap-2.5 px-6 py-3.5 bg-emerald-500 text-white rounded-2xl font-black text-xs uppercase tracking-wider hover:bg-emerald-600 transition-all shadow-xl shadow-emerald-500/20 disabled:opacity-50 active:scale-95"
                                 >
                                     {isLoading ? <Clock className="animate-spin" size={16} /> : <Save size={16} />}
-                                    {isLoading ? 'Processing' : 'Commit Changes'}
+                                    {isLoading ? t('status.processing') : t('settings.commitChanges')}
                                 </button>
                             </>
                         )}
@@ -204,25 +206,25 @@ export default function SettingsPage() {
                             <div className="w-10 h-10 rounded-xl bg-primary-50 flex items-center justify-center text-primary-600">
                                 <Building size={20} />
                             </div>
-                            <h2 className="text-xl font-black text-gray-900 tracking-tight">زانیاریێن گشتی یێن نڤیسینگەهێ</h2>
+                            <h2 className="text-xl font-black text-gray-900 tracking-tight">{t('settings.generalInfo')}</h2>
                         </div>
 
                         {isEditing ? (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <FormInput label="Office Name" name="office_name" value={formData.office_name} onChange={handleInputChange} icon={<Building size={18} />} />
-                                <FormInput label="Manager Name" name="manager_name" value={formData.manager_name} onChange={handleInputChange} icon={<User size={18} />} />
-                                <FormInput label="Primary Phone" name="phone_1" value={formData.phone_1} onChange={handleInputChange} icon={<Phone size={18} />} />
-                                <FormInput label="Secondary Phone" name="phone_2" value={formData.phone_2} onChange={handleInputChange} icon={<Phone size={18} />} />
+                                <FormInput label={t('settings.officeName')} name="office_name" value={formData.office_name} onChange={handleInputChange} icon={<Building size={18} />} />
+                                <FormInput label={t('settings.managerName')} name="manager_name" value={formData.manager_name} onChange={handleInputChange} icon={<User size={18} />} />
+                                <FormInput label={t('settings.primaryPhone')} name="phone_1" value={formData.phone_1} onChange={handleInputChange} icon={<Phone size={18} />} />
+                                <FormInput label={t('settings.secondaryPhone')} name="phone_2" value={formData.phone_2} onChange={handleInputChange} icon={<Phone size={18} />} />
                                 <div className="md:col-span-2">
-                                    <FormInput label="Location / Address" name="address" value={formData.address} onChange={handleInputChange} icon={<MapPin size={18} />} />
+                                    <FormInput label={t('settings.locationAddress')} name="address" value={formData.address} onChange={handleInputChange} icon={<MapPin size={18} />} />
                                 </div>
                             </div>
                         ) : (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <InfoCard label="General Manager" value={formData.manager_name} icon={<User size={18} />} />
-                                <InfoCard label="Phone 1" value={formData.phone_1} icon={<Phone size={18} />} />
-                                <InfoCard label="Phone 2" value={formData.phone_2} icon={<Phone size={18} />} />
-                                <InfoCard label="Office Address" value={formData.address} icon={<MapPin size={18} />} />
+                                <InfoCard label={t('settings.generalManager')} value={formData.manager_name} icon={<User size={18} />} t={t} />
+                                <InfoCard label={t('settings.phone1')} value={formData.phone_1} icon={<Phone size={18} />} t={t} />
+                                <InfoCard label={t('settings.phone2')} value={formData.phone_2} icon={<Phone size={18} />} t={t} />
+                                <InfoCard label={t('settings.officeAddress')} value={formData.address} icon={<MapPin size={18} />} t={t} />
                             </div>
                         )}
                     </div>
@@ -233,19 +235,19 @@ export default function SettingsPage() {
                     {/* Role & Permissions Card */}
                     <div className="bg-gradient-to-br from-primary-800 to-primary-900 rounded-[2rem] p-6 text-white shadow-xl">
                         <h3 className="text-sm font-black uppercase tracking-[0.2em] text-accent/80 mb-6 flex items-center justify-between">
-                            Account Status
+                            {t('settings.accountStatus')}
                             <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></div>
                         </h3>
                         
                         <div className="space-y-4">
-                            <StatusRow icon={<Mail size={16} />} label="System Email" value={user?.email || 'N/A'} />
-                            <StatusRow icon={<Shield size={16} />} label="Access Role" value={user?.role === 'super_admin' ? 'Super Admin' : 'Office Admin'} />
-                            <StatusRow icon={<CheckCircle2 size={16} />} label="Verification" value="Verified Provider" />
+                            <StatusRow icon={<Mail size={16} />} label={t('settings.systemEmail')} value={user?.email || 'N/A'} />
+                            <StatusRow icon={<Shield size={16} />} label={t('settings.accessRole')} value={user?.role === 'super_admin' ? t('settings.superAdmin') : t('settings.officeAdmin')} />
+                            <StatusRow icon={<CheckCircle2 size={16} />} label={t('settings.verification')} value={t('settings.verifiedProvider')} />
                         </div>
 
                         <div className="mt-8 pt-6 border-t border-white/10 space-y-3">
-                            <p className="text-[10px] text-primary-200/50 uppercase tracking-widest font-black">Security Details</p>
-                            <p className="text-xs text-primary-100/70 font-medium italic">Your branding will be applied automatically to all generated real estate contracts and official receipts.</p>
+                            <p className="text-[10px] text-primary-200/50 uppercase tracking-widest font-black">{t('settings.securityDetails')}</p>
+                            <p className="text-xs text-primary-100/70 font-medium italic">{t('settings.brandingNote')}</p>
                         </div>
                     </div>
 
@@ -259,8 +261,8 @@ export default function SettingsPage() {
                                 <LogOut size={20} />
                             </div>
                             <div className="text-left">
-                                <p className="text-[10px] font-black text-red-400 uppercase tracking-widest leading-none">Safe Exit</p>
-                                <p className="text-sm font-black text-red-600 tracking-tight">Sign Out</p>
+                                <p className="text-[10px] font-black text-red-400 uppercase tracking-widest leading-none">{t('settings.safeExit')}</p>
+                                <p className="text-sm font-black text-red-600 tracking-tight">{t('auth.signOut')}</p>
                             </div>
                         </div>
                         <div className="p-2 border border-red-200 rounded-xl text-red-400 group-hover:translate-x-1 transition-all">
@@ -294,14 +296,14 @@ function FormInput({ label, name, value, onChange, icon, placeholder }) {
     )
 }
 
-function InfoCard({ label, value, icon }) {
+function InfoCard({ label, value, icon, t }) {
     return (
         <div className="p-4 bg-gray-50 rounded-[1.25rem] border border-gray-100/50 hover:bg-white hover:shadow-lg hover:shadow-black/5 transition-all group">
             <div className="flex items-center gap-3 mb-2 text-primary-500/50">
                 {icon}
                 <span className="text-[9px] font-black uppercase tracking-widest text-gray-400">{label}</span>
             </div>
-            <p className="text-base font-black text-gray-900 truncate tracking-tight">{value || 'Not Set'}</p>
+            <p className="text-base font-black text-gray-900 truncate tracking-tight">{value || t('settings.notSet')}</p>
         </div>
     )
 }

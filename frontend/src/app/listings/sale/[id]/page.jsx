@@ -353,13 +353,13 @@ export default function SaleContractPage() {
       pdf.save(filename)
     } catch (error) {
       console.error('PDF generation failed:', error)
-      alert('PDF نەچووە - تکایە دووبارە هەوڵبدە.')
+      alert(t('errors.pdfFailed'))
     }
   }
 
   const handleSubmit = async () => {
     if (!contractData.buyerName || !contractData.buyerPhone || !contractData.salePrice) {
-      alert('هیڤیە هەمی خانێن پێتڤی پڕ بکە')
+      alert(t('errors.fillRequired'))
       return
     }
 
@@ -488,9 +488,9 @@ export default function SaleContractPage() {
       const errs = err?.response?.data?.errors
       if (errs) {
         const detail = Object.entries(errs).map(([k, v]) => `${k}: ${v.join(', ')}`).join('\n')
-        alert('هەڵەیەک هەیە:\n' + detail)
+        alert(t('errors.errorOccurred') + ':\n' + detail)
       } else {
-        alert('هەڵەیەک هەیە: ' + msg)
+        alert(t('errors.errorOccurred') + ': ' + msg)
       }
     } finally {
       setIsSubmitting(false)
@@ -514,11 +514,11 @@ export default function SaleContractPage() {
 
   const handleFinancialSave = async () => {
     if (!financialData.receivedFrom) {
-      alert('هیڤیە ناڤی وەرگرتی پڕ بکە')
+      alert(t('errors.fillReceiverName'))
       return
     }
     if (!financialData.totalAmount) {
-      alert('هیڤیە بهایێ سەرکەڤتی پڕ بکە')
+      alert(t('errors.fillSalePrice'))
       return
     }
     setIsSubmitting(true)
@@ -581,9 +581,9 @@ export default function SaleContractPage() {
         const detail = Object.entries(serverErrors)
           .map(([k, v]) => `• ${k}: ${Array.isArray(v) ? v.join(', ') : v}`)
           .join('\n')
-        alert('هەڵەیەک هەیە لە پاشکەوتکردنا بسووڵێ:\n' + detail)
+        alert(t('errors.receiptSaveError') + ':\n' + detail)
       } else {
-        alert('هەڵەیەک هەیە: ' + serverMsg)
+        alert(t('errors.errorOccurred') + ': ' + serverMsg)
       }
     } finally {
       setIsSubmitting(false)

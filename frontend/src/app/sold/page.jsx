@@ -398,7 +398,7 @@ export default function SoldPage() {
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
             <input
               type="text"
-              placeholder="Search sold properties by title, owner, city, or price..."
+              placeholder={t('placeholders.searchSoldProperties')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
@@ -514,21 +514,21 @@ export default function SoldPage() {
               <div className="space-y-4 mb-6">
                 <div>
                   <label className="block text-sm font-medium text-text mb-2">
-                    New Owner Name *
+                    {t('forms.newOwnerName')} *
                   </label>
                   <input
                     type="text"
                     value={archiveData.ownerName}
                     onChange={(e) => setArchiveData({ ...archiveData, ownerName: e.target.value })}
                     className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
-                    placeholder="Owner name"
+                    placeholder={t('placeholders.ownerName')}
                     autoFocus
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-text mb-2">
-                    New Owner Phone *
+                    {t('forms.newOwnerPhone')} *
                   </label>
                   <input
                     type="tel"
@@ -541,7 +541,7 @@ export default function SoldPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-text mb-2">
-                    Final Sold Price ($) *
+                    {t('forms.finalSoldPrice')} ($) *
                   </label>
                   <input
                     type="number"

@@ -11,7 +11,7 @@ export default function ClientContractsA4({ clientId }) {
   const client = useClientStore(s => s.getClientByPhone(clientId))
   const contracts = useContractStore(s => s.contracts.filter(c => String(c.clientId) === String(clientId)))
   const searchParams = useSearchParams()
-  const { language, tForLang } = useLanguageStore()
+  const { language, t, tForLang } = useLanguageStore()
   const { user } = useAuthStore()
 
   const getBrandedData = (data) => {
@@ -41,7 +41,7 @@ export default function ClientContractsA4({ clientId }) {
     }
   }, [searchParams])
 
-  if (!client) return <div className="p-6">Client not found.</div>
+  if (!client) return <div className="p-6">{t('errors.contractNotFound')}</div>
 
   const handlePrint = () => window.print()
 
@@ -49,17 +49,17 @@ export default function ClientContractsA4({ clientId }) {
     <div className="p-6 max-w-6xl mx-auto">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h1 className="text-2xl font-bold">Contract Archive — ئەرشیڤی گرێبەس</h1>
-          <div className="text-sm text-gray-600">{client.name || client.phone} • {contracts.length} contracts</div>
+          <h1 className="text-2xl font-bold">{t('contracts.groupTitle')}</h1>
+          <div className="text-sm text-gray-600">{client.name || client.phone} • {contracts.length} {t('contracts.steps')}</div>
         </div>
         <div>
-          <button onClick={handlePrint} className="px-3 py-2 bg-emerald-600 text-white rounded">Print / Save PDF</button>
+          <button onClick={handlePrint} className="px-3 py-2 bg-emerald-600 text-white rounded">{t('buttons.printSavePdf')}</button>
         </div>
       </div>
 
       <div>
         {contracts.length === 0 && (
-          <div className="bg-white rounded-2xl shadow p-6 text-center text-gray-600">No contracts found for this client.</div>
+          <div className="bg-white rounded-2xl shadow p-6 text-center text-gray-600">{t('clients.noContracts')}</div>
         )}
 
         {contracts.map((ct) => {
@@ -116,10 +116,10 @@ export default function ClientContractsA4({ clientId }) {
                 <table className="w-full text-left">
                   <thead>
                     <tr>
-                      <th>Property</th>
-                      <th>Type</th>
-                      <th>Price</th>
-                      <th>Date</th>
+                      <th>{t('contracts.property')}</th>
+                      <th>{t('forms.type')}</th>
+                      <th>{t('contracts.price')}</th>
+                      <th>{t('contracts.date')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -134,15 +134,15 @@ export default function ClientContractsA4({ clientId }) {
               </div>
 
               <div className="mt-6 text-sm">
-                <div className="mb-2">Notes: {ct.notes || '—'}</div>
+                <div className="mb-2">{t('contracts.notes')}: {ct.notes || '—'}</div>
               </div>
 
               <div className="contract-signatures absolute bottom-6 left-6 right-6 flex justify-between text-center">
                 <div>
-                  <div className="border-t pt-2 mt-4 px-6 text-sm">Seller Signature<br /><br />{ct.sellerSignatureName || ct.sellerName}</div>
+                  <div className="border-t pt-2 mt-4 px-6 text-sm">{t('contracts.sellerSig')}<br /><br />{ct.sellerSignatureName || ct.sellerName}</div>
                 </div>
                 <div>
-                  <div className="border-t pt-2 mt-4 px-6 text-sm">Buyer Signature<br /><br />{ct.buyerSignatureName || ct.buyerName}</div>
+                  <div className="border-t pt-2 mt-4 px-6 text-sm">{t('contracts.buyerSig')}<br /><br />{ct.buyerSignatureName || ct.buyerName}</div>
                 </div>
               </div>
             </div>

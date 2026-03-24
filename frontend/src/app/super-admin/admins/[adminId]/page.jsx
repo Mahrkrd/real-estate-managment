@@ -136,7 +136,7 @@ export default function SingleAdminDashboardPage() {
       setSaveSuccess(true)
       setTimeout(() => setSaveSuccess(false), 3000)
     } catch (e) {
-      alert('Failed to save: ' + (e.message || 'Unknown error'))
+      alert(t('errors.failedSave') + ': ' + (e.message || t('errors.unknownError')))
     } finally {
       setSaving(false)
     }
@@ -218,7 +218,7 @@ export default function SingleAdminDashboardPage() {
                     isSuspended ? 'bg-orange-500/20 text-orange-400' :
                     'bg-red-500/20 text-red-400'
                   }`}>
-                    {isSuspended ? 'Suspended' : isExpired ? 'Expired' : admin.status}
+                    {isSuspended ? t('admin.suspended') : isExpired ? t('admin.expired') : admin.status}
                   </span>
                 </div>
               </div>
@@ -232,7 +232,7 @@ export default function SingleAdminDashboardPage() {
                   tab === 'profile' ? 'bg-white text-gray-900 shadow-lg' : 'text-white/70 hover:text-white hover:bg-white/10'
                 }`}
               >
-                Profile & Settings
+                {t('admin.profileSettings')}
               </button>
               <button
                 onClick={() => setTab('dashboard')}
@@ -240,7 +240,7 @@ export default function SingleAdminDashboardPage() {
                   tab === 'dashboard' ? 'bg-white text-gray-900 shadow-lg' : 'text-white/70 hover:text-white hover:bg-white/10'
                 }`}
               >
-                Dashboard
+                {t('navigation.dashboard')}
               </button>
             </div>
           </div>
@@ -251,21 +251,21 @@ export default function SingleAdminDashboardPage() {
           <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-gray-100">
             <div className="px-6 py-4 text-center">
               <p className="text-2xl font-black text-gray-900">{activeCount}</p>
-              <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Active Listings</p>
+              <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">{t('admin.activeListings')}</p>
             </div>
             <div className="px-6 py-4 text-center">
               <p className="text-2xl font-black text-gray-900">{archivedCount}</p>
-              <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Archived</p>
+              <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">{t('admin.archived')}</p>
             </div>
             <div className="px-6 py-4 text-center">
               <p className="text-2xl font-black text-gray-900">{totalCount}</p>
-              <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Total</p>
+              <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">{t('admin.total')}</p>
             </div>
             <div className="px-6 py-4 text-center">
               <p className={`text-2xl font-black ${daysLeft !== null && daysLeft <= 30 ? 'text-orange-500' : 'text-gray-900'}`}>
                 {daysLeft != null ? daysLeft : '—'}
               </p>
-              <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Days Left</p>
+              <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">{t('admin.daysLeft')}</p>
             </div>
           </div>
         )}
@@ -275,7 +275,7 @@ export default function SingleAdminDashboardPage() {
       {saveSuccess && (
         <div className="fixed top-6 right-6 z-50 flex items-center gap-3 px-5 py-3 bg-emerald-500 text-white rounded-xl shadow-2xl shadow-emerald-500/30 animate-in slide-in-from-top-4 fade-in duration-300">
           <Check size={18} />
-          <span className="text-sm font-bold">Changes saved successfully!</span>
+          <span className="text-sm font-bold">{t('success.changesSaved')}</span>
         </div>
       )}
 
@@ -290,7 +290,7 @@ export default function SingleAdminDashboardPage() {
             <div className="flex items-center gap-3">
               <div className={`w-2 h-2 rounded-full ${isEditing ? 'bg-amber-400 animate-pulse' : 'bg-gray-300'}`} />
               <h2 className="text-sm font-black text-gray-900 uppercase tracking-wider">
-                {isEditing ? 'Editing Mode' : 'Admin Profile'}
+                {isEditing ? t('admin.editingMode') : t('admin.adminProfile')}
               </h2>
             </div>
             {!isEditing ? (
@@ -299,7 +299,7 @@ export default function SingleAdminDashboardPage() {
                 className="flex items-center gap-2 px-6 py-2.5 bg-slate-900 text-white rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-primary transition-all shadow-lg shadow-slate-900/20 active:scale-95"
               >
                 <Edit3 size={14} />
-                Edit Admin
+                {t('admin.editAdmin')}
               </button>
             ) : (
               <div className="flex items-center gap-2">
@@ -308,7 +308,7 @@ export default function SingleAdminDashboardPage() {
                   className="flex items-center gap-2 px-5 py-2.5 bg-gray-100 text-gray-600 rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-gray-200 transition-all active:scale-95"
                 >
                   <X size={14} />
-                  Cancel
+                  {t('buttons.cancel')}
                 </button>
                 <button
                   onClick={handleSave}
@@ -320,7 +320,7 @@ export default function SingleAdminDashboardPage() {
                   ) : (
                     <Save size={14} />
                   )}
-                  Save All Changes
+                  {t('admin.saveAllChanges')}
                 </button>
               </div>
             )}
@@ -335,7 +335,7 @@ export default function SingleAdminDashboardPage() {
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
                 <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
                   <Building size={16} className="text-primary" />
-                  <h3 className="text-xs font-black text-gray-900 uppercase tracking-widest">Office Identity</h3>
+                  <h3 className="text-xs font-black text-gray-900 uppercase tracking-widest">{t('settings.officeIdentity')}</h3>
                 </div>
                 <div className="p-6">
                   {/* Logo */}
@@ -359,14 +359,14 @@ export default function SingleAdminDashboardPage() {
                       )}
                     </div>
                     <div className="flex-1">
-                      <p className="text-sm font-bold text-gray-900">{admin.office_name || 'No Office Name'}</p>
+                      <p className="text-sm font-bold text-gray-900">{admin.office_name || t('admin.noOfficeName')}</p>
                       <p className="text-xs text-gray-400 font-medium mt-0.5">
-                        {admin.account_plan === 'trial' ? 'Trial Account' : 'Yearly Plan'}
+                        {admin.account_plan === 'trial' ? t('admin.trialAccount') : t('admin.yearlyPlan')}
                       </p>
                       {isEditing && (
                         <label className="inline-flex items-center gap-2 mt-3 px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-xs font-bold text-gray-600 cursor-pointer hover:bg-gray-100 transition-colors">
                           <Upload size={13} />
-                          {isUploadingLogo ? 'Uploading...' : 'Change Logo'}
+                          {isUploadingLogo ? t('admin.uploading') : t('admin.changeLogo')}
                           <input
                             type="file"
                             accept="image/*"
@@ -380,7 +380,7 @@ export default function SingleAdminDashboardPage() {
                                 setLogoPreview(url)
                                 setEditForm(prev => ({ ...prev, office_logo: url }))
                               } catch (err) {
-                                alert('Upload failed: ' + err.message)
+                                alert(t('errors.uploadFailed') + ': ' + err.message)
                               } finally {
                                 setIsUploadingLogo(false)
                               }
@@ -393,25 +393,25 @@ export default function SingleAdminDashboardPage() {
 
                   <div className="space-y-4">
                     <div>
-                      <label className={labelCls}>Office Name</label>
+                      <label className={labelCls}>{t('admin.officeName')}</label>
                       {isEditing ? (
-                        <input type="text" value={editForm.office_name} onChange={(e) => setEditForm({ ...editForm, office_name: e.target.value })} className={inputCls} placeholder="Enter office name" />
+                        <input type="text" value={editForm.office_name} onChange={(e) => setEditForm({ ...editForm, office_name: e.target.value })} className={inputCls} placeholder={t('placeholders.officeName')} />
                       ) : (
                         <p className={readCls}>{admin.office_name || '—'}</p>
                       )}
                     </div>
                     <div>
-                      <label className={labelCls}>Manager / Representative</label>
+                      <label className={labelCls}>{t('admin.managerRepresentative')}</label>
                       {isEditing ? (
-                        <input type="text" value={editForm.manager_name} onChange={(e) => setEditForm({ ...editForm, manager_name: e.target.value })} className={inputCls} placeholder="Manager name" />
+                        <input type="text" value={editForm.manager_name} onChange={(e) => setEditForm({ ...editForm, manager_name: e.target.value })} className={inputCls} placeholder={t('placeholders.managerName')} />
                       ) : (
                         <p className={readCls}>{admin.manager_name || '—'}</p>
                       )}
                     </div>
                     <div>
-                      <label className={labelCls}>Address</label>
+                      <label className={labelCls}>{t('admin.address')}</label>
                       {isEditing ? (
-                        <input type="text" value={editForm.address} onChange={(e) => setEditForm({ ...editForm, address: e.target.value })} className={inputCls} placeholder="Office address" />
+                        <input type="text" value={editForm.address} onChange={(e) => setEditForm({ ...editForm, address: e.target.value })} className={inputCls} placeholder={t('placeholders.address')} />
                       ) : (
                         <p className={readCls}>{admin.address || '—'}</p>
                       )}
@@ -424,11 +424,11 @@ export default function SingleAdminDashboardPage() {
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
                 <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
                   <Lock size={16} className="text-red-500" />
-                  <h3 className="text-xs font-black text-gray-900 uppercase tracking-widest">Login Credentials</h3>
+                  <h3 className="text-xs font-black text-gray-900 uppercase tracking-widest">{t('admin.loginCredentials')}</h3>
                 </div>
                 <div className="p-6 space-y-4">
                   <div>
-                    <label className={labelCls}>Email Address</label>
+                    <label className={labelCls}>{t('admin.emailAddress')}</label>
                     {isEditing ? (
                       <div className="relative">
                         <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -444,7 +444,7 @@ export default function SingleAdminDashboardPage() {
 
                   <div>
                     <label className={labelCls}>
-                      {isEditing ? 'New Password (leave empty to keep current)' : 'Password'}
+                      {isEditing ? t('admin.newPasswordLabel') : t('admin.password')}
                     </label>
                     {isEditing ? (
                       <div className="relative">
@@ -454,7 +454,7 @@ export default function SingleAdminDashboardPage() {
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
                           className={`${inputCls} pl-10 pr-12`}
-                          placeholder="Enter new password (min 8 chars)"
+                          placeholder={t('placeholders.newPassword')}
                           autoComplete="new-password"
                         />
                         <button
@@ -474,7 +474,7 @@ export default function SingleAdminDashboardPage() {
                   </div>
 
                   {isEditing && newPassword && newPassword.length < 8 && (
-                    <p className="text-xs text-red-500 font-medium">Password must be at least 8 characters</p>
+                    <p className="text-xs text-red-500 font-medium">{t('errors.passwordMinLength')}</p>
                   )}
                 </div>
               </div>
@@ -483,35 +483,35 @@ export default function SingleAdminDashboardPage() {
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
                 <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
                   <Activity size={16} className="text-blue-500" />
-                  <h3 className="text-xs font-black text-gray-900 uppercase tracking-widest">Account Info</h3>
+                  <h3 className="text-xs font-black text-gray-900 uppercase tracking-widest">{t('admin.accountInfo')}</h3>
                 </div>
                 <div className="p-6 space-y-3">
                   <div className="flex items-center justify-between py-2">
-                    <span className="text-xs font-bold text-gray-400 uppercase">Admin ID</span>
+                    <span className="text-xs font-bold text-gray-400 uppercase">{t('admin.adminId')}</span>
                     <span className="text-sm font-black text-gray-900 bg-gray-50 px-3 py-1 rounded-lg">#{admin.id}</span>
                   </div>
                   <div className="border-t border-gray-50" />
                   <div className="flex items-center justify-between py-2">
-                    <span className="text-xs font-bold text-gray-400 uppercase">Role</span>
+                    <span className="text-xs font-bold text-gray-400 uppercase">{t('admin.role')}</span>
                     <span className={`text-xs font-black uppercase px-3 py-1 rounded-lg ${
                       admin.role === 'super_admin' ? 'bg-blue-50 text-blue-600' : 'bg-gray-50 text-gray-700'
                     }`}>{admin.role}</span>
                   </div>
                   <div className="border-t border-gray-50" />
                   <div className="flex items-center justify-between py-2">
-                    <span className="text-xs font-bold text-gray-400 uppercase">Plan</span>
+                    <span className="text-xs font-bold text-gray-400 uppercase">{t('admin.plan')}</span>
                     <span className={`text-xs font-black uppercase px-3 py-1 rounded-lg ${
                       admin.account_plan === 'trial' ? 'bg-purple-50 text-purple-600' : 'bg-teal-50 text-teal-600'
-                    }`}>{admin.account_plan === 'trial' ? '10-Day Trial' : 'Yearly'}</span>
+                    }`}>{admin.account_plan === 'trial' ? t('admin.tenDayTrial') : t('admin.yearly')}</span>
                   </div>
                   <div className="border-t border-gray-50" />
                   <div className="flex items-center justify-between py-2">
-                    <span className="text-xs font-bold text-gray-400 uppercase">Started</span>
+                    <span className="text-xs font-bold text-gray-400 uppercase">{t('admin.started')}</span>
                     <span className="text-sm font-medium text-gray-700">{admin.plan_started_at ? new Date(admin.plan_started_at).toLocaleDateString() : '—'}</span>
                   </div>
                   <div className="border-t border-gray-50" />
                   <div className="flex items-center justify-between py-2">
-                    <span className="text-xs font-bold text-gray-400 uppercase">Expires</span>
+                    <span className="text-xs font-bold text-gray-400 uppercase">{t('admin.expires')}</span>
                     <span className={`text-sm font-bold ${isExpired ? 'text-red-600' : daysLeft && daysLeft <= 30 ? 'text-orange-600' : 'text-gray-700'}`}>
                       {admin.plan_expires_at ? new Date(admin.plan_expires_at).toLocaleDateString() : '—'}
                     </span>
@@ -521,9 +521,9 @@ export default function SingleAdminDashboardPage() {
                       <div className="border-t border-gray-50" />
                       <div className="pt-2">
                         <div className="flex justify-between items-center mb-2">
-                          <span className="text-xs font-bold text-gray-400 uppercase">Time Remaining</span>
+                          <span className="text-xs font-bold text-gray-400 uppercase">{t('admin.timeRemaining')}</span>
                           <span className={`text-xs font-black ${daysLeft <= 7 ? 'text-red-600' : daysLeft <= 30 ? 'text-orange-600' : 'text-primary'}`}>
-                            {daysLeft} days
+                            {daysLeft} {t('admin.days')}
                           </span>
                         </div>
                         <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
@@ -546,20 +546,20 @@ export default function SingleAdminDashboardPage() {
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
                 <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
                   <User size={16} className="text-indigo-500" />
-                  <h3 className="text-xs font-black text-gray-900 uppercase tracking-widest">Personal Information</h3>
+                  <h3 className="text-xs font-black text-gray-900 uppercase tracking-widest">{t('admin.personalInformation')}</h3>
                 </div>
                 <div className="p-6">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
-                      <label className={labelCls}>Full Name</label>
+                      <label className={labelCls}>{t('admin.fullName')}</label>
                       {isEditing ? (
-                        <input type="text" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className={inputCls} placeholder="Admin full name" />
+                        <input type="text" value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} className={inputCls} placeholder={t('placeholders.adminFullName')} />
                       ) : (
                         <p className={readCls}>{admin.name || '—'}</p>
                       )}
                     </div>
                     <div>
-                      <label className={labelCls}>Phone 1</label>
+                      <label className={labelCls}>{t('admin.phone1')}</label>
                       {isEditing ? (
                         <div className="relative">
                           <Phone size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -573,7 +573,7 @@ export default function SingleAdminDashboardPage() {
                       )}
                     </div>
                     <div>
-                      <label className={labelCls}>Phone 2</label>
+                      <label className={labelCls}>{t('admin.phone2')}</label>
                       {isEditing ? (
                         <div className="relative">
                           <Phone size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -594,7 +594,7 @@ export default function SingleAdminDashboardPage() {
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
                 <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-2">
                   <Globe size={16} className="text-violet-500" />
-                  <h3 className="text-xs font-black text-gray-900 uppercase tracking-widest">Language Settings</h3>
+                  <h3 className="text-xs font-black text-gray-900 uppercase tracking-widest">{t('admin.languageSettings')}</h3>
                 </div>
 
                 <div className="p-6 space-y-6">
@@ -607,12 +607,12 @@ export default function SingleAdminDashboardPage() {
                             <Globe size={16} className="text-purple-600" />
                           </div>
                           <div>
-                            <h4 className="text-xs font-black text-purple-800 uppercase tracking-wider">System Languages</h4>
-                            <p className="text-[10px] text-gray-500 font-medium mt-0.5">Dashboard & interface languages</p>
+                            <h4 className="text-xs font-black text-purple-800 uppercase tracking-wider">{t('admin.systemLanguages')}</h4>
+                            <p className="text-[10px] text-gray-500 font-medium mt-0.5">{t('admin.dashboardInterfaceLangs')}</p>
                           </div>
                         </div>
                         <span className="text-[10px] font-bold text-purple-400 uppercase">
-                          {(isEditing ? editLanguages : (admin.languages || [])).length} active
+                          {(isEditing ? editLanguages : (admin.languages || [])).length} {t('status.active').toLowerCase()}
                         </span>
                       </div>
                     </div>
@@ -661,7 +661,7 @@ export default function SingleAdminDashboardPage() {
                               <span className="text-base">{lang.flag}</span>
                               <span className={`text-sm font-bold ${enabled ? 'text-gray-800' : 'text-gray-400'}`}>{lang.name}</span>
                               {enabled && isDefault && (
-                                <span className="text-[8px] font-black text-purple-600 bg-purple-100 px-1.5 py-0.5 rounded uppercase tracking-wider">Default</span>
+                                <span className="text-[8px] font-black text-purple-600 bg-purple-100 px-1.5 py-0.5 rounded uppercase tracking-wider">{t('admin.default')}</span>
                               )}
                             </div>
                             {isEditing ? (
@@ -670,7 +670,7 @@ export default function SingleAdminDashboardPage() {
                                 <div className={`absolute top-[3px] w-4 h-4 bg-white rounded-full shadow transition-all ${enabled ? 'left-[21px]' : 'left-[3px]'}`} />
                               </div>
                             ) : (
-                              enabled ? <Check size={15} className="text-purple-500" /> : <span className="text-[10px] text-gray-300">Off</span>
+                              enabled ? <Check size={15} className="text-purple-500" /> : <span className="text-[10px] text-gray-300">{t('admin.off')}</span>
                             )}
                           </div>
                         )
@@ -681,7 +681,7 @@ export default function SingleAdminDashboardPage() {
                     <div className="px-4 pb-4">
                       <div className="bg-purple-50/60 rounded-xl p-4 border border-purple-100/50">
                         <label className="text-[10px] font-black text-purple-600 uppercase tracking-widest block mb-2.5">
-                          Default System Language
+                          {t('admin.defaultSystemLanguage')}
                         </label>
                         {isEditing ? (
                           <div className="flex flex-wrap gap-2">
@@ -728,12 +728,12 @@ export default function SingleAdminDashboardPage() {
                             <FileText size={16} className="text-emerald-600" />
                           </div>
                           <div>
-                            <h4 className="text-xs font-black text-emerald-800 uppercase tracking-wider">Contract Languages</h4>
-                            <p className="text-[10px] text-gray-500 font-medium mt-0.5">Languages for printing contracts</p>
+                            <h4 className="text-xs font-black text-emerald-800 uppercase tracking-wider">{t('admin.contractLanguages')}</h4>
+                            <p className="text-[10px] text-gray-500 font-medium mt-0.5">{t('admin.contractLangsDescription')}</p>
                           </div>
                         </div>
                         <span className="text-[10px] font-bold text-emerald-400 uppercase">
-                          {(isEditing ? editContractLanguages : (() => { try { const c = admin.contract_languages; return (typeof c === 'string' ? JSON.parse(c) : c) || [] } catch { return [] } })()).length} active
+                          {(isEditing ? editContractLanguages : (() => { try { const c = admin.contract_languages; return (typeof c === 'string' ? JSON.parse(c) : c) || [] } catch { return [] } })()).length} {t('status.active').toLowerCase()}
                         </span>
                       </div>
                     </div>
@@ -785,7 +785,7 @@ export default function SingleAdminDashboardPage() {
                               <span className="text-base">{lang.flag}</span>
                               <span className={`text-sm font-bold ${enabled ? 'text-gray-800' : 'text-gray-400'}`}>{lang.name}</span>
                               {enabled && isDefault && (
-                                <span className="text-[8px] font-black text-emerald-600 bg-emerald-100 px-1.5 py-0.5 rounded uppercase tracking-wider">Default</span>
+                                <span className="text-[8px] font-black text-emerald-600 bg-emerald-100 px-1.5 py-0.5 rounded uppercase tracking-wider">{t('admin.default')}</span>
                               )}
                             </div>
                             {isEditing ? (
@@ -794,7 +794,7 @@ export default function SingleAdminDashboardPage() {
                                 <div className={`absolute top-[3px] w-4 h-4 bg-white rounded-full shadow transition-all ${enabled ? 'left-[21px]' : 'left-[3px]'}`} />
                               </div>
                             ) : (
-                              enabled ? <Check size={15} className="text-emerald-500" /> : <span className="text-[10px] text-gray-300">Off</span>
+                              enabled ? <Check size={15} className="text-emerald-500" /> : <span className="text-[10px] text-gray-300">{t('admin.off')}</span>
                             )}
                           </div>
                         )
@@ -805,7 +805,7 @@ export default function SingleAdminDashboardPage() {
                     <div className="px-4 pb-4">
                       <div className="bg-emerald-50/60 rounded-xl p-4 border border-emerald-100/50">
                         <label className="text-[10px] font-black text-emerald-600 uppercase tracking-widest block mb-2.5">
-                          Default Contract Language
+                          {t('admin.defaultContractLanguage')}
                         </label>
                         {isEditing ? (
                           <div className="flex flex-wrap gap-2">

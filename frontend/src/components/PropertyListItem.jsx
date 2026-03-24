@@ -85,18 +85,18 @@ export default function PropertyListItem({
           <span className="px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-600 rounded">{t(`property.${property.type?.toLowerCase()}`)}</span>
           {/* RENTED / SOLD badge for list view */}
           {property.listingStatus === 'rented' && (
-            <span className="px-2 py-0.5 text-xs font-bold rounded bg-blue-700 text-white">🏠 RENTED</span>
+            <span className="px-2 py-0.5 text-xs font-bold rounded bg-blue-700 text-white">🏠 {t('status.rented')}</span>
           )}
           {property.listingStatus === 'archived' && (
-            <span className="px-2 py-0.5 text-xs font-bold rounded bg-red-600 text-white">🏷️ SOLD</span>
+            <span className="px-2 py-0.5 text-xs font-bold rounded bg-red-600 text-white">🏷️ {t('status.sold')}</span>
           )}
         </div>
 
         <h3 className="font-semibold text-gray-900 mb-1 line-clamp-1">{property.title}</h3>
 
         <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500 mb-2">
-          {property.type !== 'Building' && property.bedrooms > 0 && <span className="flex items-center gap-1"><Bed size={14} /> {property.bedrooms} bed</span>}
-          {property.type !== 'Building' && property.bathrooms > 0 && <span className="flex items-center gap-1"><Bath size={14} /> {property.bathrooms} bath</span>}
+          {property.type !== 'Building' && property.bedrooms > 0 && <span className="flex items-center gap-1"><Bed size={14} /> {property.bedrooms} {t('property.beds')}</span>}
+          {property.type !== 'Building' && property.bathrooms > 0 && <span className="flex items-center gap-1"><Bath size={14} /> {property.bathrooms} {t('property.baths')}</span>}
           {property.area > 0 && <span className="flex items-center gap-1"><Square size={14} /> {property.area}m²</span>}
           {property.yearBuilt && <span className="flex items-center gap-1"><Calendar size={14} /> {property.yearBuilt}</span>}
         </div>
@@ -107,7 +107,7 @@ export default function PropertyListItem({
               {property.type !== 'Building' ? (
                 <>
                   ${property.price.toLocaleString()}
-                  {property.status === 'Rent' && <span className="text-sm font-normal text-gray-500">/mo</span>}
+                  {property.status === 'Rent' && <span className="text-sm font-normal text-gray-500">{t('property.month')}</span>}
                 </>
               ) : (
                 <>${property.price.toLocaleString()}</>
@@ -153,7 +153,7 @@ export default function PropertyListItem({
                     }`}
                   >
                     {property.status === 'Rent' ? <Home size={14} /> : <ShoppingBag size={14} />}
-                    <span>{property.status === 'Rent' ? 'Rent' : 'Sold'}</span>
+                    <span>{property.status === 'Rent' ? t('property.rent') : t('property.sale')}</span>
                   </button>
                 )}
                 {onDelete && property.type !== 'Building' && (

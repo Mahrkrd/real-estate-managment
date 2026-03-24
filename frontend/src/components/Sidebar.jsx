@@ -37,7 +37,7 @@ const Sidebar = () => {
     { name: t('navigation.archive') || 'Archive', id: 'archive', icon: Archive, href: '/archive' },
     { name: t('navigation.contracts-archive') || 'Contracts', id: 'contracts', icon: FileText, href: '/contracts-archive' },
     { name: t('navigation.favorites') || 'Favorites', id: 'favorites', icon: Heart, href: '/favorites' },
-    { name: 'پێزانینێن نڤیسینگەهێ', id: 'settings', icon: Settings, href: '/settings' },
+    { name: t('navigation.settings') || 'Settings', id: 'settings', icon: Settings, href: '/settings' },
   ].filter(item => {
     if (item.id === 'admin-management' && user?.role !== 'super_admin') return false
     return true
@@ -143,7 +143,7 @@ const Sidebar = () => {
               </div>
               <button
                 onClick={async () => {
-                  if (window.confirm('Are you sure you want to logout?')) {
+                  if (window.confirm(t('dialogs.confirmLogout') || 'Are you sure you want to logout?')) {
                     await logout()
                     router.push('/login')
                   }

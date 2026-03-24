@@ -212,7 +212,7 @@ function ApartmentPaginationGrid({ buildingId, buildingTitle, initialCount, onSe
   }
 
   if (total === 0) {
-    return <p className="text-xs text-gray-400 italic">No apartments added yet</p>
+    return <p className="text-xs text-gray-400 italic">{ t('map.noApartments')}</p>
   }
 
   return (
@@ -235,7 +235,7 @@ function ApartmentPaginationGrid({ buildingId, buildingTitle, initialCount, onSe
                 onSelectApartment({ ...apt, buildingId, buildingTitle, aptIndex: realIndex })
               }}
               className={`w-8 h-8 rounded-full flex items-center justify-center text-white font-bold transition-all hover:scale-110 cursor-pointer shadow-none border border-white/40 ${colorClass} ${loading ? 'opacity-50' : ''}`}
-              title={`Unit ${apt.unit_number || realIndex} — ${isArchived ? 'Sold' : apt.status}\nFloor: ${apt.floors || '-'} | $${(apt.price || 0).toLocaleString()}`}
+              title={t('map.unitTooltip', {unit: apt.unit_number || realIndex, status: isArchived ? t('status.sold') : apt.status, floor: apt.floors || '-', price: (apt.price || 0).toLocaleString()})}
             >
               <span className="text-xs leading-none">{realIndex}</span>
             </button>
@@ -255,7 +255,7 @@ function ApartmentPaginationGrid({ buildingId, buildingTitle, initialCount, onSe
               }}
               className="text-[10px] font-bold text-primary hover:bg-primary/5 px-2 py-1 rounded transition-colors"
             >
-              {perPage === 10000 ? 'Show Pagination' : 'No Limit'}
+              {perPage === 10000 ? t('map.showPagination') : t('map.noLimit')}
             </button>
           </div>
 
@@ -321,13 +321,13 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
   }
 
   if (total === 0) {
-    return <p className="text-xs text-gray-400 italic py-2">No listings in this building yet</p>
+    return <p className="text-xs text-gray-400 italic py-2">{t('map.noListingsInBuilding')}</p>
   }
 
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between mb-1">
-        <p className="text-xs font-semibold text-gray-600">Listings / Apartments:</p>
+        <p className="text-xs font-semibold text-gray-600">{t('map.listingsApartments')}</p>
         <div className="flex items-center gap-1">
           <button
             onClick={(e) => {
@@ -337,7 +337,7 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
             }}
             className="text-[10px] font-bold text-primary hover:bg-primary/5 px-2 py-0.5 rounded transition-colors"
           >
-            {perPage === 10000 ? 'Show Pagination' : 'No Limit'}
+            {perPage === 10000 ? t('map.showPagination') : t('map.noLimit')}
           </button>
         </div>
       </div>
@@ -367,9 +367,9 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
                   )}
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-text truncate">
-                      {listing.unit_number ? `Unit ${listing.unit_number}` : listing.title}
+                      {listing.unit_number ? t('map.unitLabel', {number: listing.unit_number}) : listing.title}
                     </p>
-                    <p className="text-[10px] text-gray-500">{listing.type} · {listing.rooms || 0}R · {listing.area}m²</p>
+                    <p className="text-[10px] text-gray-500">{listing.type} · {listing.rooms || 0}{t('property.roomsAbbr')} · {listing.area}m²</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -383,10 +383,10 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
                 <div className="p-2 pt-0 border-t bg-gray-50 space-y-1.5">
                   {(() => {
                     const stats = [
-                      { label: 'Rooms', value: listing.rooms },
-                      { label: 'Beds', value: listing.bedrooms },
-                      { label: 'Baths', value: listing.bathrooms },
-                      { label: 'Floors', value: listing.floors }
+                      { label: t('property.rooms'), value: listing.rooms },
+                      { label: t('property.beds'), value: listing.bedrooms },
+                      { label: t('property.baths'), value: listing.bathrooms },
+                      { label: t('property.floors'), value: listing.floors }
                     ].filter(s => s.value > 0);
 
                     if (stats.length === 0) return null;
@@ -403,19 +403,19 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
                     );
                   })()}
                   <div className="flex flex-wrap gap-1 mt-1">
-                    {listing.balcony && <span className="text-[9px] bg-indigo-50 text-indigo-600 px-1 py-0.5 rounded">Balcony</span>}
-                    {listing.furnished && <span className="text-[9px] bg-purple-50 text-purple-600 px-1 py-0.5 rounded">Furnished</span>}
+                    {listing.balcony && <span className="text-[9px] bg-indigo-50 text-indigo-600 px-1 py-0.5 rounded">{t('property.balcony')}</span>}
+                    {listing.furnished && <span className="text-[9px] bg-purple-50 text-purple-600 px-1 py-0.5 rounded">{t('property.furnished')}</span>}
                   </div>
                   <div className="flex items-center gap-1 text-xs mt-1">
                     <Phone size={10} className="text-gray-400" />
                     <span className="font-medium text-text truncate max-w-[80px]">
-                      {listing.ownerName || listing.owner_name || building.owner_name || building.ownerName || 'Unknown Owner'}
+                      {listing.ownerName || listing.owner_name || building.owner_name || building.ownerName || t('property.unknownOwner')}
                     </span>
                     <span className="text-primary text-[10px]">
                       {listing.ownerPhone || listing.owner_phone || building.owner_phone || building.ownerPhone}
                     </span>
                   </div>
-                  {listing.facing && <p className="text-[10px] text-gray-500">Facing: {listing.facing}</p>}
+                  {listing.facing && <p className="text-[10px] text-gray-500">{t('property.facing')}: {listing.facing}</p>}
                   <div className="flex gap-1.5 pt-1">
                     {listing.addedBy === user?.id && (
                       <button
@@ -425,7 +425,7 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
                         }}
                         className={`flex items-center gap-0.5 text-[10px] text-white px-2 py-0.5 rounded transition-colors ${can('create_contracts') ? 'bg-purple-500 hover:bg-purple-600' : 'bg-orange-500 hover:bg-orange-600'}`}
                       >
-                        {can('create_contracts') ? <FileText size={8} /> : <Archive size={8} />} {can('create_contracts') ? 'Contract' : 'Archive'}
+                        {can('create_contracts') ? <FileText size={8} /> : <Archive size={8} />} {can('create_contracts') ? t('property.contract') : t('property.archive')}
                       </button>
                     )}
                   </div>
@@ -978,7 +978,7 @@ export default function MapPage() {
   const handleEditClick = (property) => {
     if (user?.role === 'super_admin') return
     if (property.addedBy !== user?.id) {
-      alert('You are not allowed to edit this listing')
+      alert(t('errors.notAllowedEdit'))
       return
     }
 
@@ -1027,7 +1027,7 @@ export default function MapPage() {
 
     const isBuilding = editProperty.type?.toLowerCase() === 'building'
     if (!editProperty.title || (!isBuilding && !editProperty.price) || !editProperty.area || !editProperty.ownerName || !editProperty.ownerPhone) {
-      alert('Please fill required fields')
+      alert(t('errors.fillRequired'))
       return
     }
 
@@ -1069,7 +1069,7 @@ export default function MapPage() {
       // Refresh properties to show updated data
       setProperties(getProperties(user))
     } catch (error) {
-      alert('Failed to save listing: ' + error.message)
+      alert(t('errors.failedSaveListing') + ': ' + error.message)
     }
   }
 
@@ -1103,7 +1103,7 @@ export default function MapPage() {
       await fetchBuildings()
       triggerListingsRefresh() // Trigger apartment grid refresh
     } catch (error) {
-      alert('Failed to add apartment: ' + error.message)
+      alert(t('errors.failedAddApartment') + ': ' + error.message)
     }
   }
 
@@ -1122,21 +1122,21 @@ export default function MapPage() {
     }
   }
   const handleRemoveApartment = async (buildingId, aptId) => {
-    if (!confirm('Are you sure you want to remove this apartment?')) return
+    if (!confirm(t('dialogs.confirmRemoveApartment'))) return
     try {
       await removeApartment(buildingId, aptId)
       setProperties(getProperties(user))
       setSelectedApartment(null)
       triggerListingsRefresh() // Trigger apartment grid refresh
     } catch (error) {
-      alert('Failed to remove apartment: ' + error.message)
+      alert(t('errors.failedRemoveApartment') + ': ' + error.message)
     }
   }
 
   // ── Building Handlers ──────────────────────
   const handleCreateBuilding = async (e) => {
     e.preventDefault()
-    if (!detectedLocation) return alert('Please wait for location to be detected or click on map.')
+    if (!detectedLocation) return alert(t('errors.waitForLocation'))
     try {
       await addBuilding({
         ...buildingFormData,
@@ -1152,7 +1152,7 @@ export default function MapPage() {
       })
       await fetchBuildings()
     } catch (error) {
-      alert('Failed to create building: ' + error.message)
+      alert(t('errors.failedCreateBuilding') + ': ' + error.message)
     }
   }
 
@@ -1191,7 +1191,7 @@ export default function MapPage() {
       await fetchProperties()
       await fetchBuildings()
     } catch (error) {
-      alert('Failed to add listing to building: ' + error.message)
+      alert(t('errors.failedAddListingToBuilding') + ': ' + error.message)
     }
   }
 
@@ -1214,12 +1214,12 @@ export default function MapPage() {
 
     // Validate images
     if (selectedImages.length === 0) {
-      setImageError('At least 1 image is required')
+      setImageError(t('errors.minOneImage'))
       return
     }
 
     if (selectedImages.length > 10) {
-      setImageError('Maximum 10 images allowed')
+      setImageError(t('errors.maxTenImages'))
       return
     }
 
@@ -1280,7 +1280,7 @@ export default function MapPage() {
       await fetchProperties()
       await fetchBuildings()
     } catch (error) {
-      alert('Failed to save listing: ' + error.message)
+      alert(t('errors.failedSaveListing') + ': ' + error.message)
     }
   }
 
@@ -1297,7 +1297,7 @@ export default function MapPage() {
       <div className="h-full flex items-center justify-center bg-white rounded-2xl">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading map...</p>
+          <p className="text-gray-600">{t('status.loadingMap')}</p>
         </div>
       </div>
     )
@@ -1394,18 +1394,18 @@ export default function MapPage() {
           {/* Color Legend */}
           <div className="absolute left-4 sm:left-8 bottom-4 sm:bottom-8 z-[1000] bg-white/95 backdrop-blur-md rounded-xl shadow-2xl border border-white/50 p-3">
             <div className="space-y-2">
-              <p className="text-xs font-bold text-gray-700 mb-2 uppercase tracking-wide">Legend</p>
+              <p className="text-xs font-bold text-gray-700 mb-2 uppercase tracking-wide">{t('map.legend')}</p>
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-blue-500 border-2 border-white shadow-sm"></div>
-                <span className="text-xs font-medium text-gray-700">Rent</span>
+                <span className="text-xs font-medium text-gray-700">{t('property.rent')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-green-500 border-2 border-white shadow-sm"></div>
-                <span className="text-xs font-medium text-gray-700">Sale</span>
+                <span className="text-xs font-medium text-gray-700">{t('property.sale')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-orange-500 border-2 border-white shadow-sm"></div>
-                <span className="text-xs font-medium text-gray-700">Building</span>
+                <span className="text-xs font-medium text-gray-700">{t('property.building')}</span>
               </div>
             </div>
           </div>
@@ -1648,7 +1648,7 @@ export default function MapPage() {
                                 if (user?.role === 'super_admin') return
                                 toggleFavorite(property.id, user?.id)
                               }}
-                              title={user?.role === 'super_admin' ? 'Read-only' : 'Toggle favorite'}
+                              title={user?.role === 'super_admin' ? t('tooltips.readOnly') : t('tooltips.toggleFavorite')}
                               className={`p-1.5 rounded-xl transition-all duration-300 touch-manipulation flex-shrink-0 ${isFavorite(property.id, user?.id) && user?.role !== 'super_admin'
                                 ? 'bg-red-50 text-red-500 scale-110'
                                 : user?.role === 'super_admin'
@@ -1667,7 +1667,7 @@ export default function MapPage() {
                                   handleArchiveClick(property.id, property.status)
                                 }}
                                 className={`p-1.5 text-white rounded-xl transition-all duration-300 touch-manipulation flex-shrink-0 ${can('create_contracts') ? 'bg-purple-600 hover:bg-purple-700' : 'bg-orange-600 hover:bg-orange-700'}`}
-                                title={can('create_contracts') ? 'هەڤبەستا فروتنێ' : 'Archive'}
+                                title={can('create_contracts') ? t('tooltips.saleContract') : t('tooltips.archive')}
                               >
                                 {can('create_contracts') ? <FileText size={14} /> : <Archive size={14} />}
                               </button>
@@ -1691,7 +1691,7 @@ export default function MapPage() {
                                   handleEditClick(property)
                                 }}
                                 className="p-1.5 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-xl transition-all duration-200 touch-manipulation flex-shrink-0"
-                                title="Edit listing"
+                                title={t('tooltips.editListing')}
                               >
                                 <Edit3 size={14} />
                               </button>
@@ -1703,7 +1703,7 @@ export default function MapPage() {
                               <div className="flex flex-col">
                                 <span className="font-bold text-lg text-primary">
                                   ${(property.price || 0).toLocaleString()}
-                                  {property.status === 'Rent' && <span className="text-xs">/mo</span>}
+                                  {property.status === 'Rent' && <span className="text-xs">/{ t('property.month')}</span>}
                                 </span>
                               </div>
                               <span className="text-sm text-gray-600 bg-gray-100 px-2 py-1 rounded">{property.area}m²</span>
@@ -1712,10 +1712,10 @@ export default function MapPage() {
 
                           {property.type !== 'Building' && (() => {
                             const stats = [
-                              { label: 'Rooms', value: property.rooms },
-                              { label: 'Beds', value: property.bedrooms },
-                              { label: 'Baths', value: property.bathrooms },
-                              { label: 'Floors', value: property.floors }
+                              { label: t('property.rooms'), value: property.rooms },
+                              { label: t('property.beds'), value: property.bedrooms },
+                              { label: t('property.baths'), value: property.bathrooms },
+                              { label: t('property.floors'), value: property.floors }
                             ].filter(s => s.value > 0);
 
                             if (stats.length === 0) return null;
@@ -1738,7 +1738,7 @@ export default function MapPage() {
                               <div className="flex items-center justify-between mb-2">
                                 <h4 className="text-xs font-bold text-gray-700 flex items-center gap-1">
                                   <Building size={12} className="text-blue-600" />
-                                  Apartments ({property.activeApartmentCount || (property.apartmentListings || []).filter(a => a.listingStatus !== 'archived' && a.listingStatus !== 'rented').length})
+                                  {t('property.apartments')} ({property.activeApartmentCount || (property.apartmentListings || []).filter(a => a.listingStatus !== 'archived' && a.listingStatus !== 'rented').length})
                                 </h4>
                                 {property.addedBy === user?.id && (
                                   <button
@@ -1756,7 +1756,7 @@ export default function MapPage() {
                                     }}
                                     className="flex items-center gap-0.5 text-xs bg-emerald-500 hover:bg-emerald-600 text-white px-2 py-0.5 rounded-full transition-colors touch-manipulation"
                                   >
-                                    <Plus size={10} /> Add
+                                    <Plus size={10} /> {t('actions.add')}
                                   </button>
                                 )}
                               </div>
@@ -1771,10 +1771,10 @@ export default function MapPage() {
                               {/* Legend */}
                               {(property.apartment_listings_count > 0) && (
                                 <div className="flex flex-wrap gap-2 mt-2 text-[9px] text-gray-500">
-                                  <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-green-500 inline-block"></span>Active</span>
-                                  <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-orange-500 inline-block"></span>Sale</span>
-                                  <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-blue-500 inline-block"></span>Rent</span>
-                                  <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-red-500 inline-block"></span>Sold</span>
+                                  <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-green-500 inline-block"></span>{t('status.active')}</span>
+                                  <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-orange-500 inline-block"></span>{t('property.sale')}</span>
+                                  <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-blue-500 inline-block"></span>{t('property.rent')}</span>
+                                  <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-red-500 inline-block"></span>{t('status.sold')}</span>
                                 </div>
                               )}
                             </div>
@@ -1809,7 +1809,7 @@ export default function MapPage() {
                             <div className="flex flex-wrap gap-1.5">
                               {property.areaNumber && (
                                 <span className="inline-flex items-center gap-1 bg-gray-100 text-gray-600 px-2 py-0.5 rounded-lg text-[11px] font-medium">
-                                  Area: {property.areaNumber}
+                                  {t('property.area')}: {property.areaNumber}
                                 </span>
                               )}
                               <span className="inline-flex items-center gap-1 bg-gray-100 text-gray-600 px-2 py-0.5 rounded-lg text-[11px] font-medium">
@@ -1942,12 +1942,12 @@ export default function MapPage() {
                           {/* Building Info */}
                           <div className="flex flex-wrap gap-2 text-xs">
                             {building.totalFloors && (
-                              <span className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded font-medium">{building.totalFloors} Floors</span>
+                              <span className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded font-medium">{building.totalFloors} {t('property.floors')}</span>
                             )}
                             {building.yearBuilt && (
-                              <span className="bg-gray-100 text-gray-600 px-2 py-0.5 rounded">Built: {building.yearBuilt}</span>
+                              <span className="bg-gray-100 text-gray-600 px-2 py-0.5 rounded">{t('property.built')}: {building.yearBuilt}</span>
                             )}
-                            <span className="bg-purple-50 text-purple-700 px-2 py-0.5 rounded font-medium">{listingsCount} Listings</span>
+                            <span className="bg-purple-50 text-purple-700 px-2 py-0.5 rounded font-medium">{listingsCount} {t('property.listings')}</span>
                           </div>
 
                           <BuildingListingsPaginated
@@ -1990,7 +1990,7 @@ export default function MapPage() {
                     <Popup closeOnClick={false} autoClose={false}>
                       <div className="text-center p-3 space-y-2">
                         <MapPin className="mx-auto text-primary" size={20} />
-                        <p className="text-sm font-semibold">New Location</p>
+                        <p className="text-sm font-semibold">{t('map.newLocation')}</p>
                         <p className="text-xs text-gray-500">
                           {newMarkerPosition[0].toFixed(4)}, {newMarkerPosition[1].toFixed(4)}
                         </p>
@@ -1999,7 +1999,7 @@ export default function MapPage() {
                             onClick={() => setShowAddModal(true)}
                             className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-primary hover:bg-blue-700 text-white text-xs font-medium rounded-lg transition-colors"
                           >
-                            <Home size={14} /> Add Standalone Listing
+                            <Home size={14} /> {t('map.addStandaloneListing')}
                           </button>
                           <button
                             onClick={() => {
@@ -2016,7 +2016,7 @@ export default function MapPage() {
                             }}
                             className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg transition-colors"
                           >
-                            <Building size={14} /> Add Building
+                            <Building size={14} /> {t('map.addBuilding')}
                           </button>
                         </div>
                       </div>
@@ -2122,7 +2122,7 @@ export default function MapPage() {
                 {geocodingLoading && (
                   <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-xl flex items-center space-x-2">
                     <div className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-                    <span className="text-sm text-blue-700">Detecting location...</span>
+                    <span className="text-sm text-blue-700">{t('status.detectingLocation')}</span>
                   </div>
                 )}
                 {!geocodingLoading && detectedLocation && (
@@ -2130,7 +2130,7 @@ export default function MapPage() {
                     <div className="flex items-start space-x-2">
                       <MapPin size={16} className="text-emerald-600 mt-0.5 flex-shrink-0" />
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-emerald-800">📍 Location Detected</p>
+                        <p className="text-sm font-semibold text-emerald-800">📍 {t('status.locationDetected')}</p>
                         <p className="text-xs text-emerald-700 mt-0.5 break-words">{detectedLocation.displayName}</p>
                         <div className="flex flex-wrap gap-1.5 mt-1.5">
                           {detectedLocation.city && (
@@ -2159,16 +2159,16 @@ export default function MapPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     {/* Type */}
                     <div className="sm:col-span-2">
-                      <label className="block text-sm font-medium text-text mb-1">Type *</label>
+                      <label className="block text-sm font-medium text-text mb-1">{t('forms.type')} *</label>
                       <select
                         className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation font-medium bg-gray-50 text-gray-800"
                         value={formData.type}
                         onChange={(e) => setFormData({ ...formData, type: e.target.value })}
                       >
-                        <option value="House">House</option>
-                        <option value="Villa">Villa</option>
-                        <option value="Building">Building</option>
-                        <option value="Land">Land</option>
+                        <option value="House">{t('property.house')}</option>
+                        <option value="Villa">{t('property.villa')}</option>
+                        <option value="Building">{t('property.building')}</option>
+                        <option value="Land">{t('property.land')}</option>
                       </select>
                     </div>
 
@@ -2190,7 +2190,7 @@ export default function MapPage() {
                     {/* Image Upload Section */}
                     <div className="sm:col-span-2">
                       <label className="block text-sm font-medium text-text mb-2">
-                        Property Images * <span className="text-gray-400 font-normal">(1-25 images)</span>
+                        {t('forms.propertyImages')} * <span className="text-gray-400 font-normal">(1-25 {t('forms.images')})</span>
                       </label>
 
                       {/* Hidden File Input */}
@@ -2212,8 +2212,8 @@ export default function MapPage() {
                         <Upload size={20} className="text-gray-400" />
                         <span className="text-gray-600">
                           {selectedImages.length === 0
-                            ? 'Select images from gallery'
-                            : 'Add more images'}
+                            ? t('forms.selectImages')
+                            : t('forms.addMoreImages')}
                         </span>
                       </button>
 
@@ -2224,7 +2224,7 @@ export default function MapPage() {
 
                       {/* Image Counter */}
                       <p className="text-sm text-gray-500 mt-2">
-                        {selectedImages.length}/10 images selected
+                        {selectedImages.length}/10 {t('forms.imagesSelected')}
                       </p>
 
                       {/* Image Thumbnails Preview */}
@@ -2260,21 +2260,21 @@ export default function MapPage() {
                     {/* Full Address (auto-filled, spanning full width) */}
                     <div className="sm:col-span-2">
                       <label className="block text-sm font-medium text-text mb-1">
-                        Full Address {formData.fullAddress && <span className="text-emerald-600 text-xs">(auto-detected)</span>}
+                        {t('forms.fullAddress')} {formData.fullAddress && <span className="text-emerald-600 text-xs">({t('status.autoDetected')})</span>}
                       </label>
                       <input
                         type="text"
                         className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
                         value={formData.fullAddress}
                         onChange={(e) => setFormData({ ...formData, fullAddress: e.target.value })}
-                        placeholder="Auto-detected from map click"
+                        placeholder={t('placeholders.autoDetected')}
                       />
                     </div>
 
                     {/* Status */}
                     {formData.type !== 'Building' && (
                       <div>
-                        <label className="block text-sm font-medium text-text mb-1">Status</label>
+                        <label className="block text-sm font-medium text-text mb-1">{t('forms.status')}</label>
                         <select
                           className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
                           value={formData.status}
@@ -2290,7 +2290,7 @@ export default function MapPage() {
                     {formData.type !== 'Building' && (
                       <div>
                         <label className="block text-sm font-medium text-text mb-1">
-                          Price (${formData.status === 'Rent' ? '/month' : ''}) *
+                          {t('forms.price')} (${formData.status === 'Rent' ? '/' + t('property.month') : ''}) *
                         </label>
                         <input
                           type="number"
@@ -2305,7 +2305,7 @@ export default function MapPage() {
 
                     {/* Area */}
                     <div>
-                      <label className="block text-sm font-medium text-text mb-1">Area (m²) *</label>
+                      <label className="block text-sm font-medium text-text mb-1">{t('forms.area')} (m²) *</label>
                       <input
                         type="number"
                         required
@@ -2318,7 +2318,7 @@ export default function MapPage() {
 
                     {/* Area Number */}
                     <div>
-                      <label className="block text-sm font-medium text-text mb-1">Area Number</label>
+                      <label className="block text-sm font-medium text-text mb-1">{t('forms.areaNumber')}</label>
                       <input
                         type="text"
                         className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
@@ -2331,7 +2331,7 @@ export default function MapPage() {
                     {/* Rooms */}
                     {formData.type !== 'Building' && (
                       <div>
-                        <label className="block text-sm font-medium text-text mb-1">Total Rooms</label>
+                        <label className="block text-sm font-medium text-text mb-1">{t('forms.totalRooms')}</label>
                         <input
                           type="number"
                           className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
@@ -2345,7 +2345,7 @@ export default function MapPage() {
                     {/* Bedrooms */}
                     {formData.type !== 'Building' && (
                       <div>
-                        <label className="block text-sm font-medium text-text mb-1">Bedrooms</label>
+                        <label className="block text-sm font-medium text-text mb-1">{t('forms.bedrooms')}</label>
                         <input
                           type="number"
                           className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
@@ -2359,7 +2359,7 @@ export default function MapPage() {
                     {/* Bathrooms */}
                     {formData.type !== 'Building' && (
                       <div>
-                        <label className="block text-sm font-medium text-text mb-1">Bathrooms</label>
+                        <label className="block text-sm font-medium text-text mb-1">{t('forms.bathrooms')}</label>
                         <input
                           type="number"
                           className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
@@ -2372,7 +2372,7 @@ export default function MapPage() {
 
                     {/* Floors */}
                     <div>
-                      <label className="block text-sm font-medium text-text mb-1">Floors</label>
+                      <label className="block text-sm font-medium text-text mb-1">{t('forms.floors')}</label>
                       <input
                         type="number"
                         className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
@@ -2385,7 +2385,7 @@ export default function MapPage() {
                     {/* Year Built */}
                     {formData.type !== 'Building' && (
                       <div>
-                        <label className="block text-sm font-medium text-text mb-1">Year Built</label>
+                        <label className="block text-sm font-medium text-text mb-1">{t('forms.yearBuilt')}</label>
                         <input
                           type="number"
                           className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
@@ -2399,7 +2399,7 @@ export default function MapPage() {
                     {/* Facing */}
                     {formData.type !== 'Building' && (
                       <div>
-                        <label className="block text-sm font-medium text-text mb-1">Facing Direction</label>
+                        <label className="block text-sm font-medium text-text mb-1">{t('forms.facingDirection')}</label>
                         <select
                           className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
                           value={formData.facing}
@@ -2419,20 +2419,20 @@ export default function MapPage() {
 
                     {/* Owner Name */}
                     <div>
-                      <label className="block text-sm font-medium text-text mb-1">Owner Name *</label>
+                      <label className="block text-sm font-medium text-text mb-1">{t('forms.ownerName')} *</label>
                       <input
                         type="text"
                         required
                         className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
                         value={formData.ownerName}
                         onChange={(e) => setFormData({ ...formData, ownerName: e.target.value })}
-                        placeholder="Ahmad Hassan"
+                        placeholder={t('placeholders.ownerName')}
                       />
                     </div>
 
                     {/* Owner Phone */}
                     <div>
-                      <label className="block text-sm font-medium text-text mb-1">Owner Phone *</label>
+                      <label className="block text-sm font-medium text-text mb-1">{t('forms.ownerPhone')} *</label>
                       <input
                         type="tel"
                         required
@@ -2451,14 +2451,14 @@ export default function MapPage() {
                       onClick={closeModal}
                       className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors touch-manipulation"
                     >
-                      Cancel
+                      {t('actions.cancel')}
                     </button>
                     <button
                       type="submit"
                       className="flex-1 px-4 py-3 bg-primary text-white rounded-xl hover:bg-primary-700 transition-colors flex items-center justify-center space-x-2 touch-manipulation"
                     >
                       <Save size={16} />
-                      <span>Save Property</span>
+                      <span>{t('actions.saveProperty')}</span>
                     </button>
                   </div>
                 </form>
@@ -2475,7 +2475,7 @@ export default function MapPage() {
             <div className="bg-white rounded-2xl max-w-md w-full mx-4 overflow-hidden">
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-xl font-bold text-text">هەڤبەستا فروتنێ</h2>
+                  <h2 className="text-xl font-bold text-text">{t('property.saleContract')}</h2>
                   <button
                     onClick={closeArchiveModal}
                     className="p-2 hover:bg-gray-100 rounded-xl transition-colors"
@@ -2485,27 +2485,27 @@ export default function MapPage() {
                 </div>
 
                 <p className="text-gray-600 mb-4">
-                  Enter the new owner information for this sold property:
+                  {t('property.enterNewOwnerInfo')}
                 </p>
 
                 <div className="space-y-4 mb-6">
                   <div>
                     <label className="block text-sm font-medium text-text mb-2">
-                      New Owner Name *
+                      {t('forms.newOwnerName')} *
                     </label>
                     <input
                       type="text"
                       value={archiveData.ownerName}
                       onChange={(e) => setArchiveData({ ...archiveData, ownerName: e.target.value })}
                       className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
-                      placeholder="Owner name"
+                      placeholder={t('placeholders.ownerName')}
                       autoFocus
                     />
                   </div>
 
                   <div>
                     <label className="block text-sm font-medium text-text mb-2">
-                      New Owner Phone *
+                      {t('forms.newOwnerPhone')} *
                     </label>
                     <input
                       type="tel"
@@ -2518,7 +2518,7 @@ export default function MapPage() {
 
                   <div>
                     <label className="block text-sm font-medium text-text mb-2">
-                      Final Sold Price ($) *
+                      {t('forms.finalSoldPrice')} ($) *
                     </label>
                     <input
                       type="number"
@@ -2535,7 +2535,7 @@ export default function MapPage() {
                     onClick={closeArchiveModal}
                     className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors touch-manipulation"
                   >
-                    Cancel
+                    {t('actions.cancel')}
                   </button>
                   <button
                     onClick={handleArchiveSubmit}
@@ -2543,7 +2543,7 @@ export default function MapPage() {
                     className="flex-1 px-4 py-3 bg-purple-600 text-white rounded-xl hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2 touch-manipulation"
                   >
                     <Building size={16} />
-                    <span>هەڤبەستا فروتنێ</span>
+                    <span>{t('property.saleContract')}</span>
                   </button>
                 </div>
               </div>
@@ -2927,12 +2927,12 @@ export default function MapPage() {
               <div className="flex gap-3 px-5 py-4 border-t border-gray-100 flex-shrink-0">
                 <button type="button" onClick={() => { setShowApartmentModal(false); setApartmentImages([]) }}
                   className="flex-1 px-4 py-3 border border-gray-200 text-gray-600 rounded-2xl text-sm font-semibold hover:bg-gray-50 transition-colors">
-                  Cancel
+                  {t('actions.cancel')}
                 </button>
                 <button type="submit" form="apartment-form"
                   className="flex-1 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-sm font-bold transition-all active:scale-95 flex items-center justify-center gap-2 shadow-lg shadow-blue-100">
                   <Plus size={16} />
-                  Add Apartment
+                  {t('actions.addProperty')}
                 </button>
               </div>
             </div>
@@ -3165,9 +3165,9 @@ export default function MapPage() {
                     )}
                   </div>
                   <div className="flex gap-3 pt-2">
-                    <button type="button" onClick={() => { setShowBuildingModal(false); setBuildingImages([]); setImageError('') }} className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors text-sm">Cancel</button>
+                    <button type="button" onClick={() => { setShowBuildingModal(false); setBuildingImages([]); setImageError('') }} className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors text-sm">{t('actions.cancel')}</button>
                     <button type="submit" className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition-colors text-sm font-semibold flex items-center justify-center gap-1">
-                      <Building size={14} /> Create Building
+                      <Building size={14} /> {t('actions.createBuilding')}
                     </button>
                   </div>
                 </form>
@@ -3298,9 +3298,9 @@ export default function MapPage() {
                     )}
                   </div>
                   <div className="flex gap-3 pt-2">
-                    <button type="button" onClick={() => { setShowAddListingToBuildingModal(false); setBuildingListingImages([]) }} className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors text-sm">Cancel</button>
+                    <button type="button" onClick={() => { setShowAddListingToBuildingModal(false); setBuildingListingImages([]) }} className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors text-sm">{t('actions.cancel')}</button>
                     <button type="submit" className="flex-1 px-4 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-colors text-sm font-semibold flex items-center justify-center gap-1">
-                      <Save size={14} /> Add Listing
+                      <Save size={14} /> {t('actions.addListing')}
                     </button>
                   </div>
                 </form>
@@ -3459,10 +3459,10 @@ export default function MapPage() {
 
               <div className="flex gap-3 mt-6 pt-4 border-t border-gray-100">
                 <button type="button" onClick={closeEditModal} className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
-                  Cancel
+                  {t('actions.cancel')}
                 </button>
                 <button type="submit" className="flex-1 px-4 py-2.5 bg-primary text-white rounded-lg hover:bg-primary-700 transition-colors font-medium">
-                  Save Changes
+                  {t('actions.save')}
                 </button>
               </div>
             </form>

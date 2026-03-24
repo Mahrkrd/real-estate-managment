@@ -458,7 +458,7 @@ export default function SalesArchivePage() {
                       {/* Header */}
                       <div className={`px-2 py-1 flex items-center justify-between ${isAptRent ? 'bg-blue-600' : 'bg-rose-600'}`}>
                         <span className="text-[9px] font-bold text-white uppercase tracking-wider flex items-center gap-1">
-                          <FileText size={9} /> {(latestRecord.transaction_type || latestRecord.transactionType) === 'rent' ? 'Rental Record' : 'Sale Record'}
+                          <FileText size={9} /> {(latestRecord.transaction_type || latestRecord.transactionType) === 'rent' ? t('archive.rentalRecord') : t('archive.saleRecord')}
                         </span>
                         <span className="text-[9px] text-white/80 font-medium flex items-center gap-1">
                           {formatDate(latestRecord.sold_date || latestRecord.soldDate)}
@@ -471,11 +471,11 @@ export default function SalesArchivePage() {
                       <div className={`p-2 space-y-1.5 ${isAptRent ? 'bg-blue-50/50' : 'bg-rose-50/50'}`}>
                         <div className="flex items-center justify-between">
                           <div className="min-w-0 flex-1">
-                            <p className="text-[10px] text-gray-500 font-medium">{isAptRent ? 'Tenant' : 'Buyer'}</p>
+                            <p className="text-[10px] text-gray-500 font-medium">{isAptRent ? t('archive.tenant') : t('archive.buyer')}</p>
                             <p className="text-[12px] font-bold text-gray-900 truncate">{latestRecord.owner_name || latestRecord.ownerName}</p>
                           </div>
                           <div className="text-right flex-shrink-0 ml-2">
-                            <p className="text-[10px] text-gray-500 font-medium">Price</p>
+                            <p className="text-[10px] text-gray-500 font-medium">{t('property.price')}</p>
                             <p className={`text-[12px] font-bold ${isAptRent ? 'text-blue-700' : 'text-rose-700'}`}>${parseFloat(latestRecord.sold_price || latestRecord.soldPrice || 0).toLocaleString()}</p>
                           </div>
                         </div>
@@ -490,7 +490,7 @@ export default function SalesArchivePage() {
                             </span>
                           ) : (
                             <span className={`text-[9px] font-semibold ${isAptRent ? 'text-blue-500' : 'text-rose-500'}`}>
-                              {history.length > 1 ? `View ${history.length} Records →` : 'View Details →'}
+                              {history.length > 1 ? t('archive.viewRecords', {count: history.length}) : t('actions.viewDetails') + ' →'}
                             </span>
                           )}
                         </div>
@@ -796,7 +796,7 @@ export default function SalesArchivePage() {
               {/* Header */}
               <div className={`px-2 py-1 flex items-center justify-between ${isRent ? 'bg-blue-600' : 'bg-rose-600'}`}>
                 <span className="text-[9px] font-bold text-white uppercase tracking-wider flex items-center gap-1">
-                  <FileText size={9} /> {isRent ? 'Rental Record' : 'Sale Record'}
+                  <FileText size={9} /> {isRent ? t('archive.rentalRecord') : t('archive.saleRecord')}
                 </span>
                 <span className="text-[9px] text-white/80 font-medium flex items-center gap-1">
                   {formatDate(latestSale.soldDate)}
@@ -809,11 +809,11 @@ export default function SalesArchivePage() {
               <div className={`p-2 space-y-1.5 ${isRent ? 'bg-blue-50/50' : 'bg-rose-50/50'}`}>
                 <div className="flex items-center justify-between">
                   <div className="min-w-0 flex-1">
-                    <p className="text-[10px] text-gray-500 font-medium">{isRent ? 'Tenant' : 'Buyer'}</p>
+                    <p className="text-[10px] text-gray-500 font-medium">{isRent ? t('archive.tenant') : t('archive.buyer')}</p>
                     <p className="text-[12px] 2xl:text-[13px] font-bold text-gray-900 truncate">{latestSale.ownerName}</p>
                   </div>
                   <div className="text-right flex-shrink-0 ml-2">
-                    <p className="text-[10px] text-gray-500 font-medium">Price</p>
+                    <p className="text-[10px] text-gray-500 font-medium">{t('property.price')}</p>
                     <p className={`text-[12px] 2xl:text-[13px] font-bold ${isRent ? 'text-blue-700' : 'text-rose-700'}`}>${parseFloat(latestSale.soldPrice || 0).toLocaleString()}</p>
                   </div>
                 </div>
@@ -827,7 +827,7 @@ export default function SalesArchivePage() {
                   )}
                 </div>
                 <div className="flex items-center justify-end">
-                  <span className={`text-[9px] font-semibold ${isRent ? 'text-blue-500' : 'text-rose-500'}`}>View Details →</span>
+                  <span className={`text-[9px] font-semibold ${isRent ? 'text-blue-500' : 'text-rose-500'}`}>{t('actions.viewDetails')} →</span>
                 </div>
               </div>
             </div>
@@ -1001,7 +1001,7 @@ export default function SalesArchivePage() {
               {/* Header */}
               <div className="px-2 py-1 flex items-center justify-between bg-rose-600">
                 <span className="text-[9px] font-bold text-white uppercase tracking-wider flex items-center gap-1">
-                  <FileText size={9} /> Sale Record
+                  <FileText size={9} /> {t('archive.saleRecord')}
                 </span>
                 <span className="text-[9px] text-white/80 font-medium flex items-center gap-1">
                   {formatDate(latestSale.soldDate)}
@@ -1014,11 +1014,11 @@ export default function SalesArchivePage() {
               <div className="p-2 space-y-1.5 bg-rose-50/50">
                 <div className="flex items-center justify-between">
                   <div className="min-w-0 flex-1">
-                    <p className="text-[10px] text-gray-500 font-medium">Buyer</p>
+                    <p className="text-[10px] text-gray-500 font-medium">{t('archive.buyer')}</p>
                     <p className="text-[12px] 2xl:text-[13px] font-bold text-gray-900 truncate">{latestSale.ownerName}</p>
                   </div>
                   <div className="text-right flex-shrink-0 ml-2">
-                    <p className="text-[10px] text-gray-500 font-medium">Price</p>
+                    <p className="text-[10px] text-gray-500 font-medium">{t('property.price')}</p>
                     <p className="text-[12px] 2xl:text-[13px] font-bold text-rose-700">${parseFloat(latestSale.soldPrice || 0).toLocaleString()}</p>
                   </div>
                 </div>
@@ -1027,7 +1027,7 @@ export default function SalesArchivePage() {
                     <Phone size={10} className="text-gray-400" />
                     <span className="font-medium">{latestSale.ownerPhone}</span>
                   </div>
-                  <span className="text-[9px] font-semibold text-rose-500">View Details →</span>
+                  <span className="text-[9px] font-semibold text-rose-500">{t('actions.viewDetails')} →</span>
                 </div>
               </div>
             </div>

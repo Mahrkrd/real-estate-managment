@@ -148,7 +148,7 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
       {!dashboardReady && (
         <div className="flex-1 flex flex-col items-center justify-center gap-4 animate-in fade-in duration-500">
           <div className="w-10 h-10 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin" />
-          <p className="text-sm font-medium text-gray-600">{t('dashboard.title') || 'Loading dashboard...'}</p>
+          <p className="text-sm font-medium text-gray-600">{t('status.loadingDashboard')}</p>
         </div>
       )}
 
@@ -165,7 +165,7 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
             className="bg-white/20 hover:bg-white/30 px-3 py-1 rounded-lg flex items-center gap-1.5 transition-all flex-shrink-0 shadow-md hover:shadow-lg active:scale-95"
           >
             <ArrowLeft size={13} />
-            <span className="hidden sm:inline">Back</span>
+            <span className="hidden sm:inline">{t('actions.back')}</span>
           </button>
         </div>
       )}
@@ -209,13 +209,13 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
               {isSuperAdminGlobal && (
                 <button
                   onClick={async () => {
-                    if (window.confirm('Are you sure you want to logout?')) {
+                    if (window.confirm(t('dialogs.confirmLogout'))) {
                       await logout()
                       router.push('/login')
                     }
                   }}
                   className="flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-bold border-2 bg-red-500/10 border-red-400/30 text-red-400 hover:bg-red-500 hover:border-red-500 hover:text-white transition-all shadow-sm hover:shadow-md active:scale-95"
-                  title="Logout"
+                  title={t('tooltips.logout')}
                 >
                   <LogOut size={14} />
                 </button>

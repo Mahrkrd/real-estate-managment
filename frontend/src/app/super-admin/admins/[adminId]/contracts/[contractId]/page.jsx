@@ -108,7 +108,7 @@ export default function AdminContractViewPage() {
             pdf.save(filename)
         } catch (error) {
             console.error('PDF generation failed:', error)
-            alert('Failed to generate PDF')
+            alert(t('errors.pdfFailed'))
         }
     }
 
@@ -420,12 +420,12 @@ export default function AdminContractViewPage() {
                         <div className="bg-white rounded-3xl shadow-lg p-6 border">
                             <h3 className="text-lg font-bold text-gray-900 mb-6 flex items-center gap-2">
                                 <FileText className="text-primary" size={20} />
-                                {t('metadata')}
+                                {t('contracts.metadata')}
                             </h3>
 
                             <div className="space-y-4">
                                 <div className="p-4 bg-gray-50 rounded-2xl border border-gray-100">
-                                    <p className="text-xs text-gray-500 font-medium mb-1">{t('createdBy')}</p>
+                                    <p className="text-xs text-gray-500 font-medium mb-1">{t('contracts.createdBy')}</p>
                                     <div className="flex items-center gap-3">
                                         <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center text-primary font-bold">
                                             {admin.name[0].toUpperCase()}
@@ -442,20 +442,20 @@ export default function AdminContractViewPage() {
                                         <p className="text-xs text-gray-500 font-medium mb-1">{t('property.status') || 'Status'}</p>
                                         {contract.status === 'hidden' ? (
                                             <span className="text-xs font-black text-red-600 uppercase flex items-center gap-1">
-                                                <AlertCircle size={12} /> {t('hidden') || 'Hidden'}
+                                                <AlertCircle size={12} /> {t('listings.hidden')}
                                             </span>
                                         ) : (
                                             <span className="text-xs font-black text-emerald-600 uppercase flex items-center gap-1">
-                                                <CheckCircle2 size={12} /> {t('active') || 'Active'}
+                                                <CheckCircle2 size={12} /> {t('status.active')}
                                             </span>
                                         )}
                                     </div>
                                     <div className="p-4 bg-gray-50 rounded-2xl border border-gray-100">
-                                        <p className="text-xs text-gray-500 font-medium mb-1">{t('progress') || 'Progress'}</p>
+                                        <p className="text-xs text-gray-500 font-medium mb-1">{t('contracts.progress')}</p>
                                         {contract.financeContract ? (
-                                            <span className="text-xs font-black text-emerald-600 uppercase">{t('completed')}</span>
+                                            <span className="text-xs font-black text-emerald-600 uppercase">{t('contracts.completed')}</span>
                                         ) : (
-                                            <span className="text-xs font-black text-amber-600 uppercase">{t('pending')}</span>
+                                            <span className="text-xs font-black text-amber-600 uppercase">{t('contracts.pending')}</span>
                                         )}
                                     </div>
                                 </div>
@@ -468,12 +468,12 @@ export default function AdminContractViewPage() {
                                 </div>
 
                                 <div className="p-4 bg-gray-50 rounded-2xl border border-gray-100">
-                                    <p className="text-xs text-gray-500 font-medium mb-1">{t('systemLogs')}</p>
+                                    <p className="text-xs text-gray-500 font-medium mb-1">{t('contracts.systemLogs')}</p>
                                     <div className="space-y-3 mt-3">
                                         <div className="flex items-start gap-2">
                                             <div className="w-2 h-2 rounded-full bg-emerald-500 mt-1.5" />
                                             <div className="text-[11px]">
-                                                <p className="font-bold text-gray-700">{t('generated')}</p>
+                                                <p className="font-bold text-gray-700">{t('contracts.generated')}</p>
                                                 <p className="text-gray-400">{new Date(contract.createdAt || contract.contractDate).toLocaleString()}</p>
                                             </div>
                                         </div>
@@ -481,8 +481,8 @@ export default function AdminContractViewPage() {
                                             <div className="flex items-start gap-2">
                                                 <div className="w-2 h-2 rounded-full bg-emerald-500 mt-1.5" />
                                                 <div className="text-[11px]">
-                                                    <p className="font-bold text-gray-700">{t('financeAdded')}</p>
-                                                    <p className="text-gray-400">Step 2 complete</p>
+                                                    <p className="font-bold text-gray-700">{t('contracts.financeAdded')}</p>
+                                                    <p className="text-gray-400">{t('contracts.step2Complete')}</p>
                                                 </div>
                                             </div>
                                         )}
@@ -493,9 +493,9 @@ export default function AdminContractViewPage() {
 
                         <div className="bg-indigo-600 rounded-3xl shadow-lg p-6 text-white overflow-hidden relative group">
                             <div className="relative z-10">
-                                <h4 className="font-black text-lg mb-2">{t('readOnlyNotice')}</h4>
+                                <h4 className="font-black text-lg mb-2">{t('contracts.readOnlyNotice')}</h4>
                                 <p className="text-indigo-100 text-sm leading-relaxed">
-                                    {t('readOnlyDesc')}
+                                    {t('contracts.readOnlyDesc')}
                                 </p>
                             </div>
                             <div className="absolute -right-4 -bottom-4 opacity-10 group-hover:scale-110 transition-transform">

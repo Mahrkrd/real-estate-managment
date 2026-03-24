@@ -15,7 +15,8 @@ const TopBar = () => {
   const isRtl = dir === 'rtl'
 
   const allLanguages = [
-    { code: 'badini', name: 'Badini', flag: '🇮🇶' }
+    { code: 'badini', name: 'بادینی', flag: '🇮🇶' },
+    { code: 'ar', name: 'العربية', flag: '🇸🇦' }
   ]
 
   // Only show languages the admin has access to
@@ -54,7 +55,7 @@ const TopBar = () => {
     setIsLanguageDropdownOpen(false)
   }
 
-  const currentLanguageName = languages.find(l => l.code === language)?.name || 'Badini'
+  const currentLanguageName = languages.find(l => l.code === language)?.name || 'بادینی'
 
   return (
     <header className="bg-white/80 backdrop-blur-md border-b border-gray-200 sticky top-0 z-40">

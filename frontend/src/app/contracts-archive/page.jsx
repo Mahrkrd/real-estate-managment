@@ -317,10 +317,10 @@ export default function ContractsArchivePage() {
             // Refresh contracts from server to ensure sync across all system views
             await fetchContracts()
 
-            alert('✓ Contract cancelled successfully and moved to Cancelled Archive!')
+            alert(t('success.contractCancelled'))
         } catch (e) {
             console.error('Delete failed', e)
-            alert('❌ Failed to cancel contract: ' + e.message)
+            alert(t('errors.failedCancelContract') + ': ' + e.message)
             // Refresh list to restore UI state
             fetchContracts()
         }
@@ -337,11 +337,11 @@ export default function ContractsArchivePage() {
             if (newRecord) {
                 // Refresh list
                 fetchContracts()
-                alert('Contract group copied successfully!')
+                alert(t('success.contractCopied'))
             }
         } catch (e) {
             console.error('Copy failed', e)
-            alert('Copy failed: ' + (e.message || 'Error'))
+            alert(t('errors.copyFailed') + ': ' + (e.message || 'Error'))
         }
     }
 
@@ -349,7 +349,7 @@ export default function ContractsArchivePage() {
         try {
             const element = contractPreviewRef.current
             if (!element) {
-                alert('تکایە سەرەتا گرێبەستەکە بکەرەوە — Please open the contract preview first.')
+                alert(t('errors.openContractFirst'))
                 return
             }
 
@@ -399,7 +399,7 @@ export default function ContractsArchivePage() {
             pdf.save(filename)
         } catch (error) {
             console.error('PDF generation failed:', error)
-            alert('PDF نەچووە - تکایە دووبارە هەوڵبدە.\n\nError: ' + (error.message || error))
+            alert(t('errors.pdfFailed') + '\n\nError: ' + (error.message || error))
         }
     }
 
@@ -430,14 +430,14 @@ export default function ContractsArchivePage() {
         try {
             const element = contractPreviewRef.current
             if (!element) {
-                alert('تکایە سەرەتا گرێبەستەکە بکەرەوە — Please open the contract preview first.')
+                alert(t('errors.openContractFirst'))
                 return
             }
 
             // Open print window synchronously FIRST (before any await) to avoid popup blocker
             const printWindow = window.open('', '_blank')
             if (!printWindow) {
-                alert('Popup blocked! تکایە ڕێگا بدە بە popup لە بڕاوسەرەکەدا.')
+                alert(t('errors.popupBlocked'))
                 return
             }
 
@@ -524,7 +524,7 @@ export default function ContractsArchivePage() {
             printWindow.focus()
         } catch (error) {
             console.error('Print failed:', error)
-            alert('چاپکردن سەرکەوتوو نەبوو — Print failed.\n\nError: ' + (error.message || error))
+            alert(t('errors.printFailed') + '\n\nError: ' + (error.message || error))
         }
     }
 

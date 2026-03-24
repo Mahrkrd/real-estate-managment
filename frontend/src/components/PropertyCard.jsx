@@ -89,17 +89,17 @@ export default function PropertyCard({
               </span>
             )}
             <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-900/70 backdrop-blur-sm text-white flex items-center gap-1">
-              <CheckCircle size={10} /> Active
+              <CheckCircle size={10} /> {t('status.active')}
             </span>
             {/* RENTED / SOLD status overlay */}
             {property.listingStatus === 'rented' && (
               <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-blue-700 text-white flex items-center gap-1 shadow">
-                🏠 RENTED
+                🏠 {t('status.rented')}
               </span>
             )}
             {property.listingStatus === 'archived' && (
               <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-red-600 text-white flex items-center gap-1 shadow">
-                🏷️ SOLD
+                🏷️ {t('status.sold')}
               </span>
             )}
           </div>
@@ -135,7 +135,7 @@ export default function PropertyCard({
             {property.type !== 'Building' ? (
               <>
                 <span className="text-base sm:text-[17px] 2xl:text-xl font-bold text-gray-900 leading-tight">${property.price.toLocaleString()}</span>
-                {property.status === 'Rent' && <span className="text-[10px] 2xl:text-xs text-gray-500">/{t('listings.monthAbbr') || 'mo'}</span>}
+                {property.status === 'Rent' && <span className="text-[10px] 2xl:text-xs text-gray-500">/{t('listings.monthAbbr')}</span>}
               </>
             ) : (
               <span className="text-base sm:text-[17px] 2xl:text-xl font-bold text-gray-900 leading-tight">${property.price.toLocaleString()}</span>
@@ -171,11 +171,11 @@ export default function PropertyCard({
             <div className="flex items-center gap-2 flex-wrap">
               <div className="flex items-center gap-1">
                 <Building className="text-blue-400 w-3 h-3 2xl:w-4 2xl:h-4" />
-                <span className="font-medium">{property.activeApartmentCount || 0} active</span>
+                <span className="font-medium">{property.activeApartmentCount || 0} {t('status.active').toLowerCase()}</span>
               </div>
               {property.archivedApartmentCount > 0 && (
                 <div className="flex items-center gap-1 text-rose-500">
-                  <span className="font-medium">{property.archivedApartmentCount} sold</span>
+                  <span className="font-medium">{property.archivedApartmentCount} {t('status.sold').toLowerCase()}</span>
                 </div>
               )}
               {property.apartmentListings && property.apartmentListings.length > 0 && (() => {
@@ -184,8 +184,8 @@ export default function PropertyCard({
                 const rentCount = activeApts.filter(a => a.status === 'Rent').length
                 return (
                   <>
-                    {saleCount > 0 && <span className="text-[10px] px-1.5 py-0.5 bg-emerald-50 text-emerald-600 rounded font-bold">{saleCount} Sale</span>}
-                    {rentCount > 0 && <span className="text-[10px] px-1.5 py-0.5 bg-blue-50 text-blue-600 rounded font-bold">{rentCount} Rent</span>}
+                    {saleCount > 0 && <span className="text-[10px] px-1.5 py-0.5 bg-emerald-50 text-emerald-600 rounded font-bold">{saleCount} {t('property.sale')}</span>}
+                    {rentCount > 0 && <span className="text-[10px] px-1.5 py-0.5 bg-blue-50 text-blue-600 rounded font-bold">{rentCount} {t('property.rent')}</span>}
                   </>
                 )
               })()}
@@ -206,7 +206,7 @@ export default function PropertyCard({
           <div className="mb-2 px-1.5 py-1 bg-blue-50/50 rounded-lg border border-blue-100/50 flex items-center gap-1.5">
             <span className="text-[10px] 2xl:text-xs font-black text-blue-700 uppercase tracking-tight truncate flex items-center gap-1">
               <Users size={12} className="text-blue-500" />
-              {adminMap[property.addedBy] || 'SYSTEM'}
+              {adminMap[property.addedBy] || t('messages.system')}
             </span>
           </div>
         )}
@@ -232,7 +232,7 @@ export default function PropertyCard({
               className="w-full px-3 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-2 bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200"
             >
               <Building size={14} />
-              <span>View Departments ({property.activeApartmentCount || 0})</span>
+              <span>{ t('property.viewDepartments')} ({property.activeApartmentCount || 0})</span>
             </button>
           )}
 
@@ -241,7 +241,7 @@ export default function PropertyCard({
             <button
               onClick={(e) => { e.stopPropagation(); onViewOnMap(property); }}
               className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-primary hover:bg-gray-100 rounded-lg transition-all"
-              title="View on Map"
+              title={t('tooltips.viewOnMap')}
             >
               <Eye size={14} />
             </button>
@@ -280,7 +280,7 @@ export default function PropertyCard({
               }`}
             >
               {property.status === 'Rent' ? <Home size={15} /> : <ShoppingBag size={15} />}
-              <span>{property.status === 'Rent' ? 'Rent Contract' : 'Sale Contract'}</span>
+              <span>{property.status === 'Rent' ? t('property.rentContract') : t('property.saleContract')}</span>
             </button>
           )}
         </div>
