@@ -926,7 +926,7 @@ export default function SalesArchivePage() {
           <div className="absolute top-3 left-3 right-3 flex justify-between items-start">
             <div className="flex flex-col gap-1">
               <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-red-600 text-white flex items-center gap-1 shadow">
-                🏷️ ARCHIVED
+                🏷️ {t('archive.archived')}
               </span>
             </div>
 

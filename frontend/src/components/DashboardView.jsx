@@ -93,26 +93,29 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
       setTargetAdmin(admin)
     }
 
-    // Count top-level properties
-    let forSale = properties.filter(p => p.status === 'Sale').length
-    let forRent = properties.filter(p => p.status === 'Rent').length
-    let totalProperties = properties.length
+    // Only count listings (not buildings) and departments (apartments inside buildings)
+    let forSale = 0;
+    let forRent = 0;
+    let totalProperties = 0;
 
-    // Also count apartments inside buildings
     properties.forEach(p => {
       if (p.type === 'Building' && p.apartmentListings && p.apartmentListings.length > 0) {
         // Only count active apartments (not archived or rented)
         const activeApartments = p.apartmentListings.filter(apt => 
           apt.listingStatus !== 'archived' && apt.listingStatus !== 'rented'
-        )
-        
+        );
         activeApartments.forEach(apt => {
-          if (apt.status === 'Sale') forSale++
-          if (apt.status === 'Rent') forRent++
-          totalProperties++
-        })
+          if (apt.status === 'Sale') forSale++;
+          if (apt.status === 'Rent') forRent++;
+          totalProperties++;
+        });
+      } else if (p.type !== 'Building') {
+        // Only count non-building listings
+        if (p.status === 'Sale') forSale++;
+        if (p.status === 'Rent') forRent++;
+        totalProperties++;
       }
-    })
+    });
 
     const totalTransactions = getContractCount(user, targetAdminId)
 

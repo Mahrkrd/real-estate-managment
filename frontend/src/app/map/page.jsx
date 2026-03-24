@@ -1389,7 +1389,7 @@ export default function MapPage() {
             onLocate={handleLocate}
             onAddMarker={handleToggleAddMode}
             isAddMode={isAddMode}
-            canAdd={can('create_listings') && !can('view_only')}
+            canAdd={user?.role === 'admin' ? true : (can('create_listings') && !can('view_only'))}
           />
 
           {/* Color Legend */}

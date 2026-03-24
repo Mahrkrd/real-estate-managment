@@ -759,7 +759,7 @@ export default function FavoritesPage() {
                                     }`}
                                 >
                                   {apt.status === 'Rent' ? <Home size={15} /> : <ShoppingBag size={15} />}
-                                  <span>{apt.status === 'Rent' ? 'Create Rent Contract' : 'Create Sale Contract'}</span>
+                                  <span>{apt.status === 'Rent' ? t('property.createRentContract') : t('property.createSaleContract')}</span>
                                 </button>
                               </div>
                             )}

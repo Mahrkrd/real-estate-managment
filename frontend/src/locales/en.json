@@ -1,3 +1,7 @@
+  "archive": {
+    ...existing keys...
+    "archived": "Archived"
+  },
 {
   "APP_NAME": "Real Estate Office",
   "navigation": {
@@ -334,6 +338,8 @@
     "pickLogo": "Select Logo",
     "phone1": "Phone 1",
     "phone2": "Phone 2",
+    "createRentContract": "Create Rent Contract",
+    "createSaleContract": "Create Sale Contract",
     "receiptPreview": "Financial Receipt Preview (A5)",
     "seller": "Seller",
     "buyer": "Buyer",
