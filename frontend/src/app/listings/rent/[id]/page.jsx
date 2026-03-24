@@ -450,8 +450,9 @@ export default function RentContractPage() {
                   <div className="flex items-center gap-1.5 bg-blue-800/50 p-1 rounded-lg border border-blue-500/30">
                     <Globe className="w-3 h-3 text-blue-200 ml-1" />
                     {[
-                      { code: 'badini', name: 'Badini' },
-                      { code: 'ar', name: 'AR' }
+                      { code: 'badini', name: 'Ba' },
+                      { code: 'en', name: 'En' },
+                      { code: 'ar', name: 'Ar' }
                     ].filter(l => canUseContractLanguage(l.code)).map((lang) => (
                       <button
                         key={lang.code}

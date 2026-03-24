@@ -60,7 +60,20 @@ export default function FavoritesPage() {
   // Helper: compute favorites list from properties
   const computeFavorites = (userProperties) => {
     // Direct favorites (root properties that are directly favorited)
-    const directFavorites = userProperties.filter(prop => isFavorite(prop.id, user.id))
+    const directFavorites = userProperties.filter(prop => isFavorite(prop.id, user.id)).map(prop => {
+      if (prop.type === 'Building' && prop.apartmentListings?.length) {
+        const activeApts = prop.apartmentListings.filter(a => a.listingStatus !== 'archived' && a.listingStatus !== 'rented')
+        const archivedApts = prop.apartmentListings.filter(a => a.listingStatus === 'archived' || a.listingStatus === 'rented')
+        return {
+          ...prop,
+          apartmentListings: activeApts,
+          apartment_listings_count: activeApts.length,
+          activeApartmentCount: activeApts.length,
+          archivedApartmentCount: archivedApts.length,
+        }
+      }
+      return prop
+    })
 
     // Buildings that have favorited departments (building itself NOT directly favorited)
     // Show ONLY the parent building, with ONLY the favorited department(s) inside
@@ -69,13 +82,14 @@ export default function FavoritesPage() {
       if (isFavorite(prop.id, user.id)) return
       if (prop.type !== 'Building' || !prop.apartmentListings?.length) return
       const favApts = prop.apartmentListings.filter(apt => isFavorite(apt.id, user.id))
-      if (favApts.length > 0) {
-        // Clone building with only favorited departments
+      const favActiveApts = favApts.filter(apt => apt.listingStatus !== 'archived' && apt.listingStatus !== 'rented')
+      if (favActiveApts.length > 0) {
+        // Clone building with only favorited active departments
         buildingsWithFavApts.push({
           ...prop,
-          apartmentListings: favApts,
-          apartment_listings_count: favApts.length,
-          activeApartmentCount: favApts.filter(a => a.listingStatus !== 'archived' && a.listingStatus !== 'rented').length,
+          apartmentListings: favActiveApts,
+          apartment_listings_count: favActiveApts.length,
+          activeApartmentCount: favActiveApts.length,
           archivedApartmentCount: favApts.filter(a => a.listingStatus === 'archived' || a.listingStatus === 'rented').length,
         })
       }
@@ -663,10 +677,10 @@ export default function FavoritesPage() {
                               )}
                               <div className="flex flex-col items-end gap-1">
                                 <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${apt.status === 'Sale' ? 'bg-orange-500 text-white' : apt.status === 'Rent' ? 'bg-blue-600 text-white' : 'bg-emerald-500 text-white'}`}>
-                                  {apt.status}
+                                  {apt.status === 'Sale' ? t('property.forSale') : apt.status === 'Rent' ? t('property.forRent') : apt.status}
                                 </span>
                                 {isArchived && (
-                                  <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border bg-red-50 border-red-200 text-red-700">Sold</span>
+                                  <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border bg-red-50 border-red-200 text-red-700">{t('status.sold')}</span>
                                 )}
                               </div>
                             </div>

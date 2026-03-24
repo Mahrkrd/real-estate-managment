@@ -251,11 +251,11 @@ export default function ListingsPage() {
                     apt.status === 'Rent' ? 'bg-blue-600 text-white' :
                       'bg-emerald-500 text-white'
                     }`}>
-                    {apt.status}
+                    {apt.status === 'Sale' ? t('property.forSale') : apt.status === 'Rent' ? t('property.forRent') : apt.status}
                   </span>
                   {isArchived && (
                     <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${apt.listingStatus === 'rented' ? 'bg-indigo-50 border-indigo-200 text-indigo-700' : 'bg-red-50 border-red-200 text-red-700'}`}>
-                      {apt.listingStatus === 'rented' ? 'Rented' : 'Sold'}
+                      {apt.listingStatus === 'rented' ? t('status.rented') : t('status.sold')}
                     </span>
                   )}
                   </div>
@@ -905,21 +905,21 @@ export default function ListingsPage() {
                 )}
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Facing</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.facing')}</label>
                   <select className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white" value={editProperty.facing || 'North'} onChange={(e) => setEditProperty({ ...editProperty, facing: e.target.value })}>
-                    <option>North</option>
-                    <option>South</option>
-                    <option>East</option>
-                    <option>West</option>
-                    <option>Northeast</option>
-                    <option>Northwest</option>
-                    <option>Southeast</option>
-                    <option>Southwest</option>
+                    <option value="North">{t('property.north')}</option>
+                    <option value="South">{t('property.south')}</option>
+                    <option value="East">{t('property.east')}</option>
+                    <option value="West">{t('property.west')}</option>
+                    <option value="Northeast">{t('property.northeast')}</option>
+                    <option value="Northwest">{t('property.northwest')}</option>
+                    <option value="Southeast">{t('property.southeast')}</option>
+                    <option value="Southwest">{t('property.southwest')}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Area Number</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.areaNumber')}</label>
                   <input type="text" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.areaNumber || ''} onChange={(e) => setEditProperty({ ...editProperty, areaNumber: e.target.value })} />
                 </div>
 
@@ -929,7 +929,7 @@ export default function ListingsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Longitude</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('map.longitude')}</label>
                   <input type="number" step="0.0001" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.lng || ''} onChange={(e) => setEditProperty({ ...editProperty, lng: parseFloat(e.target.value) })} />
                 </div>
 
@@ -939,11 +939,11 @@ export default function ListingsPage() {
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Images</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">{t('property.images')}</label>
                   <input ref={editFileInputRef} type="file" accept="image/*" multiple className="hidden" onChange={handleEditImageSelect} />
                   <div className="flex items-center gap-3">
                     <button type="button" onClick={() => editFileInputRef.current?.click()} className="px-4 py-2 border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
-                      Add Images
+                      {t('actions.add')} Images
                     </button>
                     <span className="text-sm text-gray-500">{editImages.length}/10 images</span>
                   </div>

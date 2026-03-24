@@ -36,6 +36,7 @@ import {
 
 const ALL_LANGUAGES = [
   { code: 'badini', name: 'Badini', flag: '🇮🇶' },
+  { code: 'en', name: 'English', flag: '🇬🇧' },
   { code: 'ar', name: 'Arabic', flag: '🇸🇦' },
 ]
 

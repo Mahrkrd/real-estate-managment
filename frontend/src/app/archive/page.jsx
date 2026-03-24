@@ -412,7 +412,7 @@ export default function SalesArchivePage() {
                     {isArchived && (
                       <div className="absolute top-1.5 left-1.5">
                         <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full shadow ${isAptRent ? 'bg-blue-600 text-white' : 'bg-rose-600 text-white'}`}>
-                          {isAptRent ? 'RENTED' : 'SOLD'}
+                          {isAptRent ? t('status.rented').toUpperCase() : t('status.sold').toUpperCase()}
                         </span>
                       </div>
                     )}
@@ -427,7 +427,7 @@ export default function SalesArchivePage() {
                       apt.status === 'Rent' ? 'bg-blue-600 text-white' :
                         'bg-emerald-500 text-white'
                       }`}>
-                      {apt.status}
+                      {apt.status === 'Sale' ? t('property.forSale') : apt.status === 'Rent' ? t('property.forRent') : apt.status}
                     </span>
                   </div>
                 </div>

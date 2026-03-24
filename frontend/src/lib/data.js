@@ -118,6 +118,10 @@ const saveToLocalStorage = (key, data) => {
 
 // Helper: normalize a single listing object from the API (snake_case → camelCase)
 const normalizeProperty = (item) => {
+  const normalizedApartmentListings = (item.apartment_listings || []).map(apt => normalizeProperty(apt))
+  const activeApartmentListings = normalizedApartmentListings.filter(a => a.listingStatus !== 'archived' && a.listingStatus !== 'rented')
+  const archivedApartmentListings = normalizedApartmentListings.filter(a => a.listingStatus === 'archived' || a.listingStatus === 'rented')
+
   const normalized = {
     ...item,
     addedBy: item.admin_id,
@@ -135,11 +139,11 @@ const normalizeProperty = (item) => {
     updatedAt: item.updated_at ? item.updated_at.split('T')[0] : null,
     image: item.images && item.images.length > 0 ? item.images[0] : null,
     salesHistory: item.sales_history || [],
-    apartment_listings_count: item.apartment_listings_count || (item.apartment_listings ? item.apartment_listings.length : 0),
-    activeApartmentCount: item.active_apartment_listings_count ?? (item.apartment_listings_count || (item.apartment_listings ? item.apartment_listings.length : 0)),
-    archivedApartmentCount: item.archived_apartment_listings_count || 0,
+    apartment_listings_count: item.apartment_listings_count || normalizedApartmentListings.length,
+    activeApartmentCount: item.active_apartment_listings_count ?? activeApartmentListings.length,
+    archivedApartmentCount: item.archived_apartment_listings_count || archivedApartmentListings.length,
     // Apartments are now real listings — normalize each one recursively
-    apartmentListings: (item.apartment_listings || []).map(apt => normalizeProperty(apt)),
+    apartmentListings: normalizedApartmentListings,
     // Parent building info for apartments — essential for folder cards
     parentListing: item.parent_listing ? {
       id: item.parent_listing.id,

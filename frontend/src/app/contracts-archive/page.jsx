@@ -1179,10 +1179,8 @@ export default function ContractsArchivePage() {
                                     <Globe className={`w-3 h-3 ms-1 ${showContractPreview.type === 'rent' ? 'text-blue-200' : 'text-emerald-200'}`} />
                                     {[
                                         { code: 'badini', name: 'Ba' },
-                                        { code: 'sorani', name: 'So' },
                                         { code: 'en', name: 'En' },
-                                        { code: 'ar', name: 'Ar' },
-                                        { code: 'tr', name: 'Tr' }
+                                        { code: 'ar', name: 'Ar' }
                                     ].filter(lang => canUseContractLanguage(lang.code)).map((lang) => (
                                         <button
                                             key={lang.code}
@@ -1312,11 +1310,9 @@ export default function ContractsArchivePage() {
                                         <div className="flex items-center gap-1.5 bg-blue-800/50 p-1 rounded-lg border border-blue-500/30">
                                             <Globe className="w-3 h-3 text-blue-200 ms-1" />
                                             {[
-                                                { code: 'badini', name: 'Badini' },
-                                                { code: 'sorani', name: 'Sorani' },
-                                                { code: 'en', name: 'EN' },
-                                                { code: 'ar', name: 'AR' },
-                                                { code: 'tr', name: 'TR' }
+                                                { code: 'badini', name: 'Ba' },
+                                                { code: 'en', name: 'En' },
+                                                { code: 'ar', name: 'Ar' }
                                             ].map((lang) => (
                                                 <button
                                                     key={lang.code}

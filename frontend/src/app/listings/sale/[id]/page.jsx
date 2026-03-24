@@ -690,8 +690,9 @@ export default function SaleContractPage() {
                   <div className="flex items-center gap-1.5 bg-emerald-800/50 p-1 rounded-lg border border-emerald-500/30">
                     <Globe className="w-3 h-3 text-emerald-200 ml-1" />
                     {[
-                      { code: 'badini', name: 'Badini' },
-                      { code: 'ar', name: 'AR' }
+                      { code: 'badini', name: 'Ba' },
+                      { code: 'en', name: 'En' },
+                      { code: 'ar', name: 'Ar' }
                     ].filter(l => canUseContractLanguage(l.code)).map((lang) => (
                       <button
                         key={lang.code}
@@ -1308,10 +1309,8 @@ export default function SaleContractPage() {
                         className="text-xs font-bold text-primary focus:outline-none bg-transparent cursor-pointer"
                       >
                         <option value="badini">Badini</option>
-                        <option value="sorani">Sorani</option>
                         <option value="en">English</option>
                         <option value="ar">Arabic</option>
-                        <option value="tr">Turkish</option>
                       </select>
                     </div>
                     <span className="text-xs text-gray-500">{t('contracts.livePreview')}</span>

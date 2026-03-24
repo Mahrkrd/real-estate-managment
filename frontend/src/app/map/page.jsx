@@ -173,6 +173,7 @@ function MapEventHandler({ isAddMode, onMapClick, mapRef }) {
 // Apartment Pagination Grid Component
 function ApartmentPaginationGrid({ buildingId, buildingTitle, initialCount, onSelectApartment, userRole, userId }) {
   const { fetchApartmentsPaginated, refreshListings } = usePropertyStore()
+  const { t } = useLanguageStore()
   const [apartments, setApartments] = useState([])
   const [loading, setLoading] = useState(true)
   const [currentPage, setCurrentPage] = useState(1)
@@ -415,7 +416,7 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
                       {listing.ownerPhone || listing.owner_phone || building.owner_phone || building.ownerPhone}
                     </span>
                   </div>
-                  {listing.facing && <p className="text-[10px] text-gray-500">{t('property.facing')}: {listing.facing}</p>}
+                  {listing.facing && <p className="text-[10px] text-gray-500">{t('property.facing')}: {t(`property.${listing.facing.toLowerCase()}`)}</p>}
                   <div className="flex gap-1.5 pt-1">
                     {listing.addedBy === user?.id && (
                       <button
@@ -1628,11 +1629,11 @@ export default function MapPage() {
                                 ? 'bg-green-500 text-white'
                                 : 'bg-blue-500 text-white'
                                 }`}>
-                                {property.status}
+                                {property.status === 'Sale' ? t('property.sale') : t('property.rent')}
                               </span>
                             )}
                             <span className="px-2 py-1 rounded-full text-xs font-bold bg-primary text-white">
-                              {property.type}
+                              {t(`property.${property.type?.toLowerCase()}`)}
                             </span>
                           </div>
                         </div>
@@ -1816,7 +1817,7 @@ export default function MapPage() {
                                 <Calendar size={10} /> {property.yearBuilt}
                               </span>
                               <span className="inline-flex items-center gap-1 bg-gray-100 text-gray-600 px-2 py-0.5 rounded-lg text-[11px] font-medium">
-                                <Compass size={10} /> {property.facing}
+                                <Compass size={10} /> {t(`property.${property.facing?.toLowerCase()}`)}
                               </span>
                             </div>
                             <div className="flex items-center gap-1 text-[10px] text-gray-400">
@@ -2066,7 +2067,7 @@ export default function MapPage() {
                       <div className="flex items-start justify-between mb-1">
                         <p className="text-xs font-medium text-gray-500">ID: {property.id}</p>
                         <span className="text-xs px-2 py-0.5 bg-gray-200 rounded text-gray-700">
-                          {property.type}
+                          {t(`property.${property.type?.toLowerCase()}`)}
                         </span>
                       </div>
                       <p className="text-sm font-semibold text-text truncate">{property.title}</p>
@@ -2280,8 +2281,8 @@ export default function MapPage() {
                           value={formData.status}
                           onChange={(e) => setFormData({ ...formData, status: e.target.value })}
                         >
-                          <option value="Sale">For Sale</option>
-                          <option value="Rent">For Rent</option>
+                          <option value="Sale">{t('property.forSale')}</option>
+                          <option value="Rent">{t('property.forRent')}</option>
                         </select>
                       </div>
                     )}
@@ -2399,20 +2400,20 @@ export default function MapPage() {
                     {/* Facing */}
                     {formData.type !== 'Building' && (
                       <div>
-                        <label className="block text-sm font-medium text-text mb-1">{t('forms.facingDirection')}</label>
+                        <label className="block text-sm font-medium text-text mb-1">{t('property.facing')}</label>
                         <select
                           className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
                           value={formData.facing}
                           onChange={(e) => setFormData({ ...formData, facing: e.target.value })}
                         >
-                          <option value="North">North</option>
-                          <option value="South">South</option>
-                          <option value="East">East</option>
-                          <option value="West">West</option>
-                          <option value="Northeast">Northeast</option>
-                          <option value="Northwest">Northwest</option>
-                          <option value="Southeast">Southeast</option>
-                          <option value="Southwest">Southwest</option>
+                          <option value="North">{t('property.north')}</option>
+                          <option value="South">{t('property.south')}</option>
+                          <option value="East">{t('property.east')}</option>
+                          <option value="West">{t('property.west')}</option>
+                          <option value="Northeast">{t('property.northeast')}</option>
+                          <option value="Northwest">{t('property.northwest')}</option>
+                          <option value="Southeast">{t('property.southeast')}</option>
+                          <option value="Southwest">{t('property.southwest')}</option>
                         </select>
                       </div>
                     )}
@@ -2792,8 +2793,8 @@ export default function MapPage() {
                         <select value={apartmentFormData.status}
                           onChange={(e) => setApartmentFormData(prev => ({ ...prev, status: e.target.value }))}
                           className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none bg-white">
-                          <option value="Sale">For Sale</option>
-                          <option value="Rent">For Rent</option>
+                          <option value="Sale">{t('property.forSale')}</option>
+                          <option value="Rent">{t('property.forRent')}</option>
                         </select>
                       </div>
                       <div>
@@ -2803,20 +2804,20 @@ export default function MapPage() {
                           className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
                       </div>
                       <div>
-                        <label className="text-xs font-semibold text-gray-600 mb-1 block">{apartmentFormData.status === 'Rent' ? 'Rent Price ($)/month' : 'Sale Price ($)'} *</label>
+                        <label className="text-xs font-semibold text-gray-600 mb-1 block">{apartmentFormData.status === 'Rent' ? t('rentContract.monthlyRent') + ' ($)/' + t('property.month') : t('property.price') + ' ($)'} *</label>
                         <input type="number" placeholder="0" value={apartmentFormData.price}
                           onChange={(e) => setApartmentFormData(prev => ({ ...prev, price: e.target.value }))}
                           className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
                       </div>
                       <div>
-                        <label className="text-xs font-semibold text-gray-600 mb-1 block">Facing</label>
+                        <label className="text-xs font-semibold text-gray-600 mb-1 block">{t('property.facing')}</label>
                         <select value={apartmentFormData.facing}
                           onChange={(e) => setApartmentFormData(prev => ({ ...prev, facing: e.target.value }))}
                           className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none bg-white">
-                          <option value="North">North</option>
-                          <option value="South">South</option>
-                          <option value="East">East</option>
-                          <option value="West">West</option>
+                          <option value="North">{t('property.north')}</option>
+                          <option value="South">{t('property.south')}</option>
+                          <option value="East">{t('property.east')}</option>
+                          <option value="West">{t('property.west')}</option>
                         </select>
                       </div>
                     </div>
@@ -2971,11 +2972,11 @@ export default function MapPage() {
                   <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${selectedApartment.status === 'Sale' ? 'bg-orange-100 text-orange-700' :
                     selectedApartment.status === 'Rent' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'
                     }`}>
-                    {selectedApartment.status}
+                    {selectedApartment.status === 'Sale' ? t('property.sale') : selectedApartment.status === 'Rent' ? t('property.rent') : selectedApartment.status}
                   </span>
                   {selectedApartment.balcony && (
                     <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-700">
-                      Balcony
+                      {t('property.balcony')}
                     </span>
                   )}
                   {selectedApartment.furnished && (
@@ -3116,7 +3117,7 @@ export default function MapPage() {
                       <input type="text" value={buildingFormData.district} onChange={e => setBuildingFormData(p => ({ ...p, district: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-gray-600">Area Number</label>
+                      <label className="text-xs font-semibold text-gray-600">{t('property.areaNumber')}</label>
                       <input type="text" value={buildingFormData.areaNumber} onChange={e => setBuildingFormData(p => ({ ...p, areaNumber: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
                     </div>
                   </div>
@@ -3150,7 +3151,7 @@ export default function MapPage() {
                   </div>
                   {/* Building Images */}
                   <div>
-                    <label className="text-xs font-semibold text-gray-600">Building Images *</label>
+                    <label className="text-xs font-semibold text-gray-600">{t('property.images')}</label>
                     <input type="file" multiple accept="image/*" onChange={e => handleBuildingImageSelect(e, setBuildingImages)} className="w-full mt-1 text-sm" />
                     {imageError && <p className="text-xs text-red-500 mt-1">{imageError}</p>}
                     {buildingImages.length > 0 && (
@@ -3213,11 +3214,11 @@ export default function MapPage() {
                     <div>
                       <label className="text-xs font-semibold text-gray-600">Type *</label>
                       <select required value={buildingListingFormData.type} onChange={e => setBuildingListingFormData(p => ({ ...p, type: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500">
-                        <option value="Apartment">Apartment</option>
-                        <option value="Office">Office</option>
-                        <option value="Shop">Shop</option>
-                        <option value="Studio">Studio</option>
-                        <option value="Penthouse">Penthouse</option>
+                        <option value="Apartment">{t('property.apartment')}</option>
+                        <option value="Office">{t('property.office')}</option>
+                        <option value="Shop">{t('property.shop')}</option>
+                        <option value="Studio">{t('property.other')}</option>
+                        <option value="Penthouse">{t('property.villa')}</option>
                       </select>
                     </div>
                   </div>
@@ -3225,8 +3226,8 @@ export default function MapPage() {
                     <div>
                       <label className="text-xs font-semibold text-gray-600">Status *</label>
                       <select required value={buildingListingFormData.status} onChange={e => setBuildingListingFormData(p => ({ ...p, status: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500">
-                        <option value="Sale">Sale</option>
-                        <option value="Rent">Rent</option>
+                        <option value="Sale">{t('property.forSale')}</option>
+                        <option value="Rent">{t('property.forRent')}</option>
                       </select>
                     </div>
                     <div>
@@ -3240,9 +3241,9 @@ export default function MapPage() {
                       <input type="number" required value={buildingListingFormData.area} onChange={e => setBuildingListingFormData(p => ({ ...p, area: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-gray-600">Facing</label>
+                      <label className="text-xs font-semibold text-gray-600">{t('property.facing')}</label>
                       <select value={buildingListingFormData.facing} onChange={e => setBuildingListingFormData(p => ({ ...p, facing: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500">
-                        <option value="North">North</option><option value="South">South</option><option value="East">East</option><option value="West">West</option>
+                        <option value="North">{t('property.north')}</option><option value="South">{t('property.south')}</option><option value="East">{t('property.east')}</option><option value="West">{t('property.west')}</option>
                       </select>
                     </div>
                   </div>
@@ -3284,7 +3285,7 @@ export default function MapPage() {
                   </div>
                   {/* Listing Images */}
                   <div>
-                    <label className="text-xs font-semibold text-gray-600">Images</label>
+                    <label className="text-xs font-semibold text-gray-600">{t('property.images')}</label>
                     <input type="file" multiple accept="image/*" onChange={e => handleBuildingImageSelect(e, setBuildingListingImages)} className="w-full mt-1 text-sm" />
                     {buildingListingImages.length > 0 && (
                       <div className="flex flex-wrap gap-2 mt-2">
@@ -3399,45 +3400,45 @@ export default function MapPage() {
                 )}
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Facing</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.facing')}</label>
                   <select className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white" value={editProperty.facing || 'North'} onChange={(e) => setEditProperty({ ...editProperty, facing: e.target.value })}>
-                    <option>North</option>
-                    <option>South</option>
-                    <option>East</option>
-                    <option>West</option>
-                    <option>Northeast</option>
-                    <option>Northwest</option>
-                    <option>Southeast</option>
-                    <option>Southwest</option>
+                    <option value="North">{t('property.north')}</option>
+                    <option value="South">{t('property.south')}</option>
+                    <option value="East">{t('property.east')}</option>
+                    <option value="West">{t('property.west')}</option>
+                    <option value="Northeast">{t('property.northeast')}</option>
+                    <option value="Northwest">{t('property.northwest')}</option>
+                    <option value="Southeast">{t('property.southeast')}</option>
+                    <option value="Southwest">{t('property.southwest')}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Area Number</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.areaNumber')}</label>
                   <input type="text" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.areaNumber || ''} onChange={(e) => setEditProperty({ ...editProperty, areaNumber: e.target.value })} />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Latitude</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('map.latitude')}</label>
                   <input type="number" step="0.0001" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.lat || ''} onChange={(e) => setEditProperty({ ...editProperty, lat: parseFloat(e.target.value) })} />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Longitude</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('map.longitude')}</label>
                   <input type="number" step="0.0001" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.lng || ''} onChange={(e) => setEditProperty({ ...editProperty, lng: parseFloat(e.target.value) })} />
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.description')}</label>
                   <textarea rows={3} className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none resize-none" value={editProperty.description || ''} onChange={(e) => setEditProperty({ ...editProperty, description: e.target.value })} />
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Images</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">{t('property.images')}</label>
                   <input ref={editFileInputRef} type="file" accept="image/*" multiple className="hidden" onChange={handleEditImageSelect} />
                   <div className="flex items-center gap-3">
                     <button type="button" onClick={() => editFileInputRef.current?.click()} className="px-4 py-2 border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
-                      Add Images
+                      {t('actions.add')} Images
                     </button>
                     <span className="text-sm text-gray-500">{editImages.length}/10 images</span>
                   </div>
