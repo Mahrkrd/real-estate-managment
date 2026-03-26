@@ -18,46 +18,32 @@ class DatabaseSeeder extends Seeder
     {
         // Create the master super admin account
         DB::table('admins')->insert([
-            'admin_number'      => 'ADM-00001',
-            'name'              => 'Super Admin',
-            'email'             => '4mb.soft@gmail.com',
-            'password'          => Hash::make('4mbsoft321'),
-            'role'              => 'super_admin',
-            'status'            => 'active',
-            'system_language'   => 'en',
-            'contract_language' => 'ku',
-            'permissions'       => json_encode([
-                'pages' => [
-                    'dashboard' => true,
-                    'listings'  => true,
-                    'clients'   => true,
-                    'contracts' => true,
-                    'map'       => true,
-                    'archive'   => true,
-                    'favorites' => true,
-                    'admins'    => true,
-                    'trash'     => true,
-                ],
-                'actions' => [
-                    'create_listings'  => true,
-                    'edit_listings'    => true,
-                    'delete_listings'  => true,
-                    'create_contracts' => true,
-                    'edit_contracts'   => true,
-
-                    'delete_contracts' => false,  // Super Admin cannot delete contracts by design
-                    'restore_listings' => true,
-                    'view_only'        => false,
-                ],
-                'systemLanguages'  => ['badini' => true, 'sorani' => true, 'ar' => true, 'en' => true, 'tr' => true],
-                'contractLanguages'=> ['badini' => true, 'sorani' => true, 'ar' => true, 'en' => true, 'tr' => true],
-            ]),
-            'created_at' => now(),
-            'updated_at' => now(),
+            'admin_number'               => 'ADM-00001',
+            'name'                       => 'Super Admin',
+            'email'                      => '4mbsoft@gmail.com',
+            'password'                   => Hash::make('4mbsoft321'),
+            'role'                       => 'super_admin',
+            'status'                     => 'active',
+            'account_plan'               => 'yearly',
+            'plan_started_at'            => now(),
+            'plan_expires_at'            => now()->addYear(),
+            'is_suspended'               => false,
+            'languages'                  => json_encode(['badini','sorani','ar','en','tr']),
+            'contract_languages'         => json_encode(['badini','sorani','ar','en','tr']),
+            'default_language'           => 'en',
+            'default_contract_language'  => 'en',
+            'office_name'                => 'Super Office',
+            'phone_1'                    => null,
+            'phone_2'                    => null,
+            'manager_name'               => null,
+            'address'                    => null,
+            'office_logo'                => null,
+            'created_at'                 => now(),
+            'updated_at'                 => now(),
         ]);
 
         $this->command->info('✅ Database ready. Super admin created.');
-        $this->command->info('   Email   : 4mb.soft@gmail.com');
+        $this->command->info('   Email   : 4mbsoft@gmail.com');
         $this->command->info('   Password: 4mbsoft321');
     }
 }

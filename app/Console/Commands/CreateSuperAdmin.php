@@ -13,7 +13,7 @@ class CreateSuperAdmin extends Command
 
     public function handle(): int
     {
-        $email       = '4mb.soft@gmail.com';
+        $email       = '4mbsoft@gmail.com';
         $password    = '4mbsoft321';
         $name        = 'Super Admin';
         $adminNumber = 'ADM-00001';
@@ -58,35 +58,38 @@ class CreateSuperAdmin extends Command
             ],
         ]);
 
-        $existing = DB::table('admins')->where('email', $email)->first();
+        $existing = DB::table('admins')->where('admin_number', $adminNumber)->orWhere('email', $email)->first();
+
+        $payload = [
+            'admin_number'              => $adminNumber,
+            'name'                      => $name,
+            'email'                     => $email,
+            'password'                  => Hash::make($password),
+            'role'                      => 'super_admin',
+            'status'                    => 'active',
+            'account_plan'              => 'yearly',
+            'plan_started_at'           => now(),
+            'plan_expires_at'           => now()->addYear(),
+            'is_suspended'              => false,
+            'languages'                 => json_encode(['badini','sorani','ar','en','tr']),
+            'contract_languages'        => json_encode(['badini','sorani','ar','en','tr']),
+            'default_language'          => 'en',
+            'default_contract_language' => 'en',
+            'office_name'               => 'Super Office',
+            'phone_1'                   => null,
+            'phone_2'                   => null,
+            'manager_name'              => null,
+            'address'                   => null,
+            'office_logo'               => null,
+            'updated_at'                => now(),
+        ];
 
         if ($existing) {
-            // Update to ensure credentials, role, and permissions are correct
-            DB::table('admins')->where('email', $email)->update([
-                'password'          => Hash::make($password),
-                'role'              => 'super_admin',
-                'status'            => 'active',
-                'name'              => $name,
-                'permissions'       => $permissions,
-                'updated_at'        => now(),
-            ]);
-
-            $this->info('✅ Super Admin already existed — credentials, role and permissions have been verified and updated.');
+            DB::table('admins')->where('id', $existing->id)->update($payload);
+            $this->info('✅ Super Admin already existed — credentials, role and status have been verified and updated.');
         } else {
-            DB::table('admins')->insert([
-                'admin_number'      => $adminNumber,
-                'name'              => $name,
-                'email'             => $email,
-                'password'          => Hash::make($password),
-                'role'              => 'super_admin',
-                'status'            => 'active',
-                'system_language'   => 'en',
-                'contract_language' => 'ku',
-                'permissions'       => $permissions,
-                'created_at'        => now(),
-                'updated_at'        => now(),
-            ]);
-
+            $payload['created_at'] = now();
+            DB::table('admins')->insert($payload);
             $this->info('✅ Super Admin account created successfully.');
         }
 
