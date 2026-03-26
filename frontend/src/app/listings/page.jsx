@@ -1106,17 +1106,17 @@ export default function ListingsPage() {
           <div className="bg-white rounded-2xl max-w-md w-full mx-4 overflow-hidden">
             <div className="p-6">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold text-text">Archive Property</h2>
+                <h2 className="text-xl font-bold text-text">{t('actions.archiveProperty')}</h2>
                 <button onClick={closeArchiveModal} className="p-2 hover:bg-gray-100 rounded-xl transition-colors">
                   <X size={20} />
                 </button>
               </div>
 
-              <p className="text-gray-600 mb-4">Enter the new owner information for this property:</p>
+              <p className="text-gray-600 mb-4">{t('archive.archiveInstructions')}</p>
 
               <div className="space-y-4 mb-6">
                 <div>
-                  <label className="block text-sm font-medium text-text mb-2">New Owner Name *</label>
+                  <label className="block text-sm font-medium text-text mb-2">{t('archive.newOwnerNameLabel')}</label>
                   <input
                     type="text"
                     value={archiveData.ownerName}
@@ -1127,7 +1127,7 @@ export default function ListingsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-text mb-2">New Owner Phone *</label>
+                  <label className="block text-sm font-medium text-text mb-2">{t('archive.newOwnerPhoneLabel')}</label>
                   <input
                     type="tel"
                     value={archiveData.ownerPhone}
@@ -1137,7 +1137,7 @@ export default function ListingsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-text mb-2">Final Sold Price ($) *</label>
+                  <label className="block text-sm font-medium text-text mb-2">{t('archive.finalSoldPriceLabel')}</label>
                   <input
                     type="number"
                     value={archiveData.soldPrice}

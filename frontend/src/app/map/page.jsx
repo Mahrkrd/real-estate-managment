@@ -3018,15 +3018,15 @@ export default function MapPage() {
                     <p className="text-xs font-bold text-text">{selectedApartment.area || 0}m²</p>
                   </div>
                   <div className="text-center p-1.5 bg-gray-50 rounded-lg">
-                    <p className="text-[9px] text-gray-500 uppercase">Rooms</p>
+                    <p className="text-[9px] text-gray-500 uppercase">{t('property.rooms')}</p>
                     <p className="text-xs font-bold text-text">{selectedApartment.rooms || 0}</p>
                   </div>
                   <div className="text-center p-1.5 bg-gray-50 rounded-lg">
-                    <p className="text-[9px] text-gray-500 uppercase">Beds</p>
+                    <p className="text-[9px] text-gray-500 uppercase">{t('property.beds')}</p>
                     <p className="text-xs font-bold text-text">{selectedApartment.bedrooms || 0}</p>
                   </div>
                   <div className="text-center p-1.5 bg-gray-50 rounded-lg">
-                    <p className="text-[9px] text-gray-500 uppercase">Baths</p>
+                    <p className="text-[9px] text-gray-500 uppercase">{t('property.baths')}</p>
                     <p className="text-xs font-bold text-text">{selectedApartment.bathrooms || 0}</p>
                   </div>
                 </div>
@@ -3069,8 +3069,8 @@ export default function MapPage() {
                       >
                         {can('create_contracts')
                           ? <>{selectedApartment.status === 'Rent' ? <Home size={14} /> : <ShoppingBag size={14} />}
-                              {selectedApartment.status === 'Rent' ? 'Mark as Rented / Create Rent Contract' : 'Mark as Sold / Create Contract'}</>
-                          : <><Archive size={14} /> Archive Property</>
+                              {selectedApartment.status === 'Rent' ? t('actions.markAsRentedOrCreateRentContract') : t('actions.markAsSoldOrCreateContract')}</>
+                          : <><Archive size={14} /> {t('actions.archiveProperty')}</>
                         }
                       </button>
                     )}

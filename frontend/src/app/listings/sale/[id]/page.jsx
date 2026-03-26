@@ -818,7 +818,7 @@ export default function SaleContractPage() {
                           onChange={(e) => handleInputChange('companyName', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none bg-white text-sm text-right"
                           dir={contractLang === 'en' ? 'ltr' : 'rtl'}
-                          placeholder={t('contracts.companyName')}
+                          placeholder={t('placeholders.officeName')}
                         />
                       </div>
                       {/* companyOwner removed per request */}
@@ -829,7 +829,7 @@ export default function SaleContractPage() {
                           value={contractData.companyPhone1}
                           onChange={(e) => handleInputChange('companyPhone1', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none bg-white text-sm"
-                          placeholder="0751 744 7374"
+                          placeholder={t('placeholders.phone1')}
                         />
                       </div>
                       <div>
@@ -839,7 +839,7 @@ export default function SaleContractPage() {
                           value={contractData.companyPhone2}
                           onChange={(e) => handleInputChange('companyPhone2', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none bg-white text-sm"
-                          placeholder="0750 429 5601"
+                          placeholder={t('placeholders.phone2')}
                         />
                       </div>
                       <div className="sm:col-span-2">
@@ -850,7 +850,7 @@ export default function SaleContractPage() {
                           onChange={(e) => handleInputChange('companyManager', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none bg-white text-sm text-right"
                           dir="rtl"
-                          placeholder={t('contracts.companyManager')}
+                          placeholder={t('placeholders.managerName')}
                         />
                       </div>
                       <div className="sm:col-span-2">
@@ -861,7 +861,7 @@ export default function SaleContractPage() {
                           onChange={(e) => handleInputChange('companyAddress', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none bg-white text-sm text-right"
                           dir="rtl"
-                          placeholder="دەهوك - قەسارا"
+                          placeholder={t('placeholders.address')}
                         />
                       </div>
 
@@ -903,7 +903,7 @@ export default function SaleContractPage() {
                           value={contractData.sellerName}
                           onChange={(e) => handleInputChange('sellerName', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white text-sm"
-                          placeholder={t('user.name')}
+                          placeholder={t('placeholders.ownerName')}
                         />
                       </div>
                       <div>
@@ -913,7 +913,7 @@ export default function SaleContractPage() {
                           value={contractData.sellerPhone}
                           onChange={(e) => handleInputChange('sellerPhone', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white text-sm"
-                          placeholder="+964 750 000 0000"
+                          placeholder={t('placeholders.phone')}
                         />
                       </div>
                     </div>
@@ -933,7 +933,7 @@ export default function SaleContractPage() {
                           value={contractData.buyerName}
                           onChange={(e) => handleInputChange('buyerName', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none bg-white text-sm"
-                          placeholder={t('user.name')}
+                          placeholder={t('placeholders.buyerName')}
                           required
                         />
                       </div>
@@ -944,7 +944,7 @@ export default function SaleContractPage() {
                           value={contractData.buyerPhone}
                           onChange={(e) => handleInputChange('buyerPhone', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none bg-white text-sm"
-                          placeholder="+964 750 000 0000"
+                          placeholder={t('placeholders.phone')}
                           required
                         />
                       </div>
@@ -1018,6 +1018,7 @@ export default function SaleContractPage() {
                           value={contractData.houseNumber}
                           onChange={(e) => handleInputChange('houseNumber', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm"
+                          placeholder={t('placeholders.houseNumber')}
                         />
                       </div>
                       <div>
@@ -1027,6 +1028,7 @@ export default function SaleContractPage() {
                           value={contractData.chainNumber}
                           onChange={(e) => handleInputChange('chainNumber', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm"
+                          placeholder={t('placeholders.registrationNumber')}
                         />
                       </div>
                       <div>
@@ -1036,6 +1038,7 @@ export default function SaleContractPage() {
                           value={contractData.district}
                           onChange={(e) => handleInputChange('district', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm"
+                          placeholder={t('placeholders.district')}
                         />
                       </div>
                       <div>
@@ -1045,6 +1048,7 @@ export default function SaleContractPage() {
                           value={contractData.parcelNumber}
                           onChange={(e) => handleInputChange('parcelNumber', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm"
+                          placeholder={t('placeholders.parcelNumber')}
                         />
                       </div>
                       <div>
@@ -1054,6 +1058,7 @@ export default function SaleContractPage() {
                           value={contractData.sectorNumber}
                           onChange={(e) => handleInputChange('sectorNumber', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm"
+                          placeholder={t('placeholders.sectorNumber')}
                         />
                       </div>
                       <div>
@@ -1063,6 +1068,7 @@ export default function SaleContractPage() {
                           value={contractData.sectorName}
                           onChange={(e) => handleInputChange('sectorName', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm"
+                          placeholder={t('placeholders.sectorName')}
                         />
                       </div>
                     </div>
@@ -1082,6 +1088,7 @@ export default function SaleContractPage() {
                           value={contractData.salePrice}
                           onChange={(e) => handleInputChange('salePrice', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none bg-white text-sm"
+                          placeholder={t('placeholders.salePrice')}
                           required
                         />
                       </div>
@@ -1092,6 +1099,7 @@ export default function SaleContractPage() {
                           value={contractData.paidAmount}
                           onChange={(e) => handleInputChange('paidAmount', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none bg-white text-sm"
+                          placeholder={t('placeholders.paidAmount')}
                           required
                         />
                       </div>
@@ -1102,6 +1110,7 @@ export default function SaleContractPage() {
                           value={contractData.remainingAmount}
                           readOnly
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-gray-100 text-gray-600 text-sm"
+                          placeholder={t('placeholders.remainingAmount')}
                         />
                       </div>
                       <div>
@@ -1111,6 +1120,7 @@ export default function SaleContractPage() {
                           value={contractData.paymentDeadline}
                           onChange={(e) => handleInputChange('paymentDeadline', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm"
+                          placeholder={t('placeholders.paymentDeadline')}
                         />
                       </div>
                     </div>
@@ -1121,6 +1131,7 @@ export default function SaleContractPage() {
                         value={contractData.vacateDate}
                         onChange={(e) => handleInputChange('vacateDate', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm"
+                        placeholder={t('placeholders.vacateDate')}
                       />
                     </div>
                   </div>
@@ -1139,7 +1150,7 @@ export default function SaleContractPage() {
                           value={contractData.term2Details}
                           onChange={(e) => handleInputChange('term2Details', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 outline-none bg-white text-sm"
-                          placeholder="ئەو ل سەر پێک هاتین..."
+                          placeholder={t('placeholders.term2Details')}
                           dir="rtl"
                         />
                       </div>
@@ -1150,7 +1161,7 @@ export default function SaleContractPage() {
                           value={contractData.term2Currency}
                           onChange={(e) => handleInputChange('term2Currency', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 outline-none bg-white text-sm"
-                          placeholder="دۆلار، دینار..."
+                          placeholder={t('placeholders.currency')}
                           dir="rtl"
                         />
                       </div>
@@ -1161,7 +1172,7 @@ export default function SaleContractPage() {
                           value={contractData.term3Penalty}
                           onChange={(e) => handleInputChange('term3Penalty', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 outline-none bg-white text-sm"
-                          placeholder="کوژمی دراڤ بۆ سزا..."
+                          placeholder={t('placeholders.penaltySeller')}
                           dir="rtl"
                         />
                       </div>
@@ -1172,7 +1183,7 @@ export default function SaleContractPage() {
                           value={contractData.term5Details}
                           onChange={(e) => handleInputChange('term5Details', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 outline-none bg-white text-sm"
-                          placeholder="و مەزاختنێن دی دێ بۆ..."
+                          placeholder={t('placeholders.saleCosts')}
                           dir="rtl"
                         />
                       </div>
@@ -1183,7 +1194,7 @@ export default function SaleContractPage() {
                           value={contractData.guarantor}
                           onChange={(e) => handleInputChange('guarantor', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 outline-none bg-white text-sm"
-                          placeholder="ناڤێ کەفیلی..."
+                          placeholder={t('placeholders.guarantor')}
                           dir="rtl"
                         />
                       </div>
@@ -1194,7 +1205,7 @@ export default function SaleContractPage() {
                           value={contractData.commissionPercent}
                           onChange={(e) => handleInputChange('commissionPercent', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 outline-none bg-white text-sm"
-                          placeholder="بۆ نموونە 2%"
+                          placeholder={t('placeholders.commissionPercent')}
                         />
                       </div>
                       <div>
@@ -1204,7 +1215,7 @@ export default function SaleContractPage() {
                           value={contractData.brokerName}
                           onChange={(e) => handleInputChange('brokerName', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 outline-none bg-white text-sm"
-                          placeholder="ناڤێ دەلالی..."
+                          placeholder={t('placeholders.brokerName')}
                           dir="rtl"
                         />
                       </div>
@@ -1215,7 +1226,7 @@ export default function SaleContractPage() {
                           value={contractData.witnessDetails}
                           onChange={(e) => handleInputChange('witnessDetails', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 outline-none bg-white text-sm"
-                          placeholder="زانیاریێن شاهدان..."
+                          placeholder={t('placeholders.witnessDetails')}
                           dir="rtl"
                         />
                       </div>
@@ -1236,7 +1247,7 @@ export default function SaleContractPage() {
                           value={contractData.sellerSignatureName}
                           onChange={(e) => handleInputChange('sellerSignatureName', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white text-sm"
-                          placeholder="ناڤ ونیمزا فروشیاری..."
+                          placeholder={t('placeholders.sellerSignature')}
                           dir="rtl"
                         />
                       </div>
@@ -1247,7 +1258,7 @@ export default function SaleContractPage() {
                           value={contractData.buyerSignatureName}
                           onChange={(e) => handleInputChange('buyerSignatureName', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white text-sm"
-                          placeholder="ناڤ ونیمزا بکری..."
+                          placeholder={t('placeholders.buyerSignature')}
                           dir="rtl"
                         />
                       </div>
@@ -1258,7 +1269,7 @@ export default function SaleContractPage() {
                           value={contractData.witness1}
                           onChange={(e) => handleInputChange('witness1', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white text-sm"
-                          placeholder="ناڤێ شاهیدی یەکەم..."
+                          placeholder={t('placeholders.witness1')}
                           dir="rtl"
                         />
                       </div>
@@ -1269,7 +1280,7 @@ export default function SaleContractPage() {
                           value={contractData.witness2}
                           onChange={(e) => handleInputChange('witness2', e.target.value)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white text-sm"
-                          placeholder="ناڤێ شاهیدی دووەم..."
+                          placeholder={t('placeholders.witness2')}
                           dir="rtl"
                         />
                       </div>
@@ -1284,7 +1295,7 @@ export default function SaleContractPage() {
                       onChange={(e) => handleInputChange('notes', e.target.value)}
                       rows={3}
                       className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none resize-none text-sm"
-                      placeholder="هەر مەرجەکێ دی..."
+                      placeholder={t('placeholders.notes')}
                       dir={contractLang === 'en' ? 'ltr' : 'rtl'}
                     />
                   </div>

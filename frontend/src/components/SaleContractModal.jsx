@@ -280,6 +280,7 @@ function ContractForm({ data, onChange, property, t }) {
               value={data.contractNumber}
               onChange={(e) => onChange('contractNumber', e.target.value)}
               className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all"
+              placeholder={t('placeholders.contractNumber')}
             />
           </div>
           <div>
@@ -289,6 +290,7 @@ function ContractForm({ data, onChange, property, t }) {
               value={data.contractDate}
               onChange={(e) => onChange('contractDate', e.target.value)}
               className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all"
+              placeholder={t('placeholders.contractDate')}
             />
           </div>
         </div>
@@ -320,7 +322,7 @@ function ContractForm({ data, onChange, property, t }) {
                 value={data.sellerPhone}
                 onChange={(e) => onChange('sellerPhone', e.target.value)}
                 className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white transition-all"
-                placeholder="+964 750 000 0000"
+                placeholder={t('placeholders.phone')}
               />
             </div>
           </div>
@@ -340,7 +342,7 @@ function ContractForm({ data, onChange, property, t }) {
                 value={data.buyerName}
                 onChange={(e) => onChange('buyerName', e.target.value)}
                 className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none bg-white transition-all"
-                placeholder={t('placeholders.ownerName')}
+                placeholder={t('placeholders.buyerName')}
                 required
               />
             </div>
@@ -351,7 +353,7 @@ function ContractForm({ data, onChange, property, t }) {
                 value={data.buyerPhone}
                 onChange={(e) => onChange('buyerPhone', e.target.value)}
                 className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none bg-white transition-all"
-                placeholder="+964 750 000 0000"
+                placeholder={t('placeholders.buyerPhone')}
                 required
               />
             </div>
@@ -387,6 +389,7 @@ function ContractForm({ data, onChange, property, t }) {
               value={data.houseNumber}
               onChange={(e) => onChange('houseNumber', e.target.value)}
               className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none bg-white transition-all"
+              placeholder={t('placeholders.houseNumber')}
             />
           </div>
           <div>
@@ -396,6 +399,7 @@ function ContractForm({ data, onChange, property, t }) {
               value={data.sectorNumber}
               onChange={(e) => onChange('sectorNumber', e.target.value)}
               className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none bg-white transition-all"
+              placeholder={t('placeholders.sectorNumber')}
             />
           </div>
           <div>
@@ -405,6 +409,7 @@ function ContractForm({ data, onChange, property, t }) {
               value={data.sectorName}
               onChange={(e) => onChange('sectorName', e.target.value)}
               className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none bg-white transition-all"
+              placeholder={t('placeholders.sectorName')}
             />
           </div>
           <div>
@@ -414,6 +419,7 @@ function ContractForm({ data, onChange, property, t }) {
               value={data.parcelNumber}
               onChange={(e) => onChange('parcelNumber', e.target.value)}
               className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none bg-white transition-all"
+              placeholder={t('placeholders.parcelNumber')}
             />
           </div>
           <div>
@@ -423,6 +429,7 @@ function ContractForm({ data, onChange, property, t }) {
               value={data.registrationNumber}
               onChange={(e) => onChange('registrationNumber', e.target.value)}
               className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none bg-white transition-all"
+              placeholder={t('placeholders.registrationNumber')}
             />
           </div>
           <div>
@@ -432,7 +439,7 @@ function ContractForm({ data, onChange, property, t }) {
               value={data.areaDonum}
               onChange={(e) => onChange('areaDonum', e.target.value)}
               className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none bg-white transition-all"
-              placeholder={t('contracts.donum')}
+              placeholder={t('placeholders.areaDonum')}
             />
           </div>
           <div>
@@ -442,6 +449,7 @@ function ContractForm({ data, onChange, property, t }) {
               value={data.areaMeter}
               onChange={(e) => onChange('areaMeter', e.target.value)}
               className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none bg-white transition-all"
+              placeholder={t('placeholders.areaMeter')}
             />
           </div>
         </div>
@@ -456,25 +464,25 @@ function ContractForm({ data, onChange, property, t }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.salePrice')} *</label>
-            <input
-              type="number"
-              value={data.salePrice}
-              onChange={(e) => onChange('salePrice', e.target.value)}
-              className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none bg-white transition-all"
-              placeholder="Total price"
-              required
-            />
+              <input
+                type="number"
+                value={data.salePrice}
+                onChange={(e) => onChange('salePrice', e.target.value)}
+                className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none bg-white transition-all"
+                placeholder={t('placeholders.salePrice')}
+                required
+              />
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.paidAmount')} *</label>
-            <input
-              type="number"
-              value={data.paidAmount}
-              onChange={(e) => onChange('paidAmount', e.target.value)}
-              className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none bg-white transition-all"
-              placeholder="Amount paid"
-              required
-            />
+              <input
+                type="number"
+                value={data.paidAmount}
+                onChange={(e) => onChange('paidAmount', e.target.value)}
+                className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none bg-white transition-all"
+                placeholder={t('placeholders.paidAmount')}
+                required
+              />
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.remaining')}</label>
@@ -483,6 +491,7 @@ function ContractForm({ data, onChange, property, t }) {
               value={data.remainingAmount}
               readOnly
               className="w-full px-4 py-2.5 border border-gray-200 rounded-xl bg-gray-100 text-gray-600 outline-none"
+              placeholder={t('placeholders.remainingAmount')}
             />
           </div>
           <div>
@@ -492,6 +501,7 @@ function ContractForm({ data, onChange, property, t }) {
               value={data.paymentDeadline}
               onChange={(e) => onChange('paymentDeadline', e.target.value)}
               className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 outline-none bg-white transition-all"
+              placeholder={t('placeholders.paymentDeadline')}
             />
           </div>
         </div>
@@ -505,7 +515,7 @@ function ContractForm({ data, onChange, property, t }) {
           onChange={(e) => onChange('notes', e.target.value)}
           rows={3}
           className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none resize-none transition-all"
-          placeholder="Any additional terms or conditions..."
+          placeholder={t('placeholders.notes')}
         />
       </div>
     </div>

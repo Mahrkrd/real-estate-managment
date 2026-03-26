@@ -551,31 +551,31 @@ export default function RentContractPage() {
                       <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.companyName')}</label>
                       <input type="text" value={contractData.companyName} onChange={(e) => handleInputChange('companyName', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white text-sm text-right"
-                        dir={contractLang === 'en' ? 'ltr' : 'rtl'} placeholder={t('contracts.companyName')} />
+                        dir={contractLang === 'en' ? 'ltr' : 'rtl'} placeholder={t('placeholders.officeName')} />
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.phone')} 1</label>
                       <input type="tel" value={contractData.companyPhone1} onChange={(e) => handleInputChange('companyPhone1', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white text-sm"
-                        placeholder="0751 744 7374" />
+                        placeholder={t('placeholders.phone1')} />
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.phone')} 2</label>
                       <input type="tel" value={contractData.companyPhone2} onChange={(e) => handleInputChange('companyPhone2', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white text-sm"
-                        placeholder="0750 429 5601" />
+                        placeholder={t('placeholders.phone2')} />
                     </div>
                     <div className="sm:col-span-2">
                       <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.companyManager')}</label>
                       <input type="text" value={contractData.companyManager} onChange={(e) => handleInputChange('companyManager', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white text-sm text-right"
-                        dir="rtl" placeholder={t('contracts.companyManager')} />
+                        dir="rtl" placeholder={t('placeholders.managerName')} />
                     </div>
                     <div className="sm:col-span-2">
                       <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.address')}</label>
                       <input type="text" value={contractData.companyAddress} onChange={(e) => handleInputChange('companyAddress', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white text-sm text-right"
-                        dir="rtl" placeholder="دەهوك - قەسارا" />
+                        dir="rtl" placeholder={t('placeholders.address')} />
                     </div>
                     {/* Logo Upload */}
                     <div className="sm:col-span-2">
@@ -623,13 +623,13 @@ export default function RentContractPage() {
                       <label className="block text-xs font-medium text-gray-600 mb-1">{t('user.name')} *</label>
                       <input type="text" value={contractData.landlordName} onChange={(e) => handleInputChange('landlordName', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white text-sm"
-                        placeholder={t('user.name')} />
+                        placeholder={t('placeholders.ownerName')} />
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.phone')}</label>
                       <input type="tel" value={contractData.landlordPhone} onChange={(e) => handleInputChange('landlordPhone', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white text-sm"
-                        placeholder="+964 750 000 0000" />
+                        placeholder={t('placeholders.phone')} />
                     </div>
                   </div>
                 </div>
@@ -645,13 +645,13 @@ export default function RentContractPage() {
                       <label className="block text-xs font-medium text-gray-600 mb-1">{t('user.name')} *</label>
                       <input type="text" value={contractData.tenantName} onChange={(e) => handleInputChange('tenantName', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white text-sm"
-                        placeholder={t('user.name')} required />
+                        placeholder={t('placeholders.buyerName')} required />
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.phone')} *</label>
                       <input type="tel" value={contractData.tenantPhone} onChange={(e) => handleInputChange('tenantPhone', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white text-sm"
-                        placeholder="+964 750 000 0000" required />
+                        placeholder={t('placeholders.phone')} required />
                     </div>
                   </div>
                 </div>
@@ -678,32 +678,32 @@ export default function RentContractPage() {
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.houseNo')}</label>
                       <input type="text" value={contractData.houseNumber} onChange={(e) => handleInputChange('houseNumber', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm" />
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm" placeholder={t('placeholders.houseNumber')} />
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.chainNo')}</label>
                       <input type="text" value={contractData.chainNumber} onChange={(e) => handleInputChange('chainNumber', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm" />
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm" placeholder={t('placeholders.registrationNumber')} />
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.district')}</label>
                       <input type="text" value={contractData.district} onChange={(e) => handleInputChange('district', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm" />
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm" placeholder={t('placeholders.district')} />
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.parcelNo')}</label>
                       <input type="text" value={contractData.parcelNumber} onChange={(e) => handleInputChange('parcelNumber', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm" />
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm" placeholder={t('placeholders.parcelNumber')} />
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.sectorNo')}</label>
                       <input type="text" value={contractData.sectorNumber} onChange={(e) => handleInputChange('sectorNumber', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm" />
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm" placeholder={t('placeholders.sectorNumber')} />
                     </div>
                     <div className="sm:col-span-2">
                       <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.sectorName')}</label>
                       <input type="text" value={contractData.sectorName} onChange={(e) => handleInputChange('sectorName', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm" />
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg outline-none bg-white text-sm" placeholder={t('placeholders.sectorName')} />
                     </div>
                   </div>
                 </div>
@@ -718,7 +718,7 @@ export default function RentContractPage() {
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{rt('monthlyRent', 'Monthly Rent')} *</label>
                       <input type="number" value={contractData.monthlyRent} onChange={(e) => handleInputChange('monthlyRent', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none bg-white text-sm" required />
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none bg-white text-sm" placeholder={t('placeholders.monthlyRent')} required />
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.currency')}</label>
@@ -731,23 +731,23 @@ export default function RentContractPage() {
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{rt('deposit', 'Security Deposit')}</label>
                       <input type="number" value={contractData.depositAmount} onChange={(e) => handleInputChange('depositAmount', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none bg-white text-sm" />
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none bg-white text-sm" placeholder={t('placeholders.depositAmount')} />
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{rt('startDate', 'Start Date')}</label>
                       <input type="date" value={contractData.rentStartDate} onChange={(e) => handleInputChange('rentStartDate', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none bg-white text-sm" />
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none bg-white text-sm" placeholder={t('placeholders.rentStartDate')} />
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{rt('duration', 'Duration (Months)')}</label>
                       <input type="number" value={contractData.rentDurationMonths} onChange={(e) => handleInputChange('rentDurationMonths', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none bg-white text-sm"
-                        placeholder="12" />
+                        placeholder={t('placeholders.rentDuration')} />
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{rt('endDate', 'End Date')}</label>
                       <input type="date" value={contractData.rentEndDate} onChange={(e) => handleInputChange('rentEndDate', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-gray-50 outline-none text-sm" readOnly />
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg bg-gray-50 outline-none text-sm" placeholder={t('placeholders.rentEndDate')} readOnly />
                     </div>
                     <div className="sm:col-span-3">
                       <label className="block text-xs font-medium text-gray-600 mb-1">{rt('paymentMethod', 'Payment Method')}</label>
@@ -775,25 +775,25 @@ export default function RentContractPage() {
                       <label className="block text-xs font-medium text-gray-600 mb-1">{rt('landlordSig', 'Landlord Signature')}</label>
                       <input type="text" value={contractData.landlordSignatureName} onChange={(e) => handleInputChange('landlordSignatureName', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white text-sm"
-                        placeholder="ناڤ و نیشانەی خاوەنخانوو..." dir="rtl" />
+                        placeholder={t('placeholders.sellerSignature')} dir="rtl" />
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{rt('tenantSig', 'Tenant Signature')}</label>
                       <input type="text" value={contractData.tenantSignatureName} onChange={(e) => handleInputChange('tenantSignatureName', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white text-sm"
-                        placeholder="ناڤ و نیشانەی کرێچی..." dir="rtl" />
+                        placeholder={t('placeholders.buyerSignature')} dir="rtl" />
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.witness1')}</label>
                       <input type="text" value={contractData.witness1} onChange={(e) => handleInputChange('witness1', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white text-sm"
-                        placeholder="ناڤێ شاهیدی یەکەم..." dir="rtl" />
+                        placeholder={t('placeholders.witness1')} dir="rtl" />
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.witness2')}</label>
                       <input type="text" value={contractData.witness2} onChange={(e) => handleInputChange('witness2', e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white text-sm"
-                        placeholder="ناڤێ شاهیدی دووەم..." dir="rtl" />
+                        placeholder={t('placeholders.witness2')} dir="rtl" />
                     </div>
                   </div>
                 </div>
@@ -820,7 +820,7 @@ export default function RentContractPage() {
                       }
                     }}
                     className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none resize-none text-sm"
-                    placeholder="هەر مەرجەکێ دی..." dir={contractLang === 'en' ? 'ltr' : 'rtl'}
+                    placeholder={t('placeholders.notes')} dir={contractLang === 'en' ? 'ltr' : 'rtl'}
                   />
                   <div className="flex justify-end mt-0.5">
                     <span className={`text-xs ${contractData.notes.split('\n').length >= 4 ? 'text-red-400 font-semibold' : 'text-gray-400'

@@ -565,7 +565,7 @@ export default function SalesArchivePage() {
                         <div className={`px-3 py-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider ${isCurrent ? (isRecordRent ? 'bg-blue-50 text-blue-700' : 'bg-rose-50 text-rose-700') : 'bg-gray-50 text-gray-500'}`}>
                           <span className="flex items-center gap-1.5">
                             {isCurrent && <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${isRecordRent ? 'bg-blue-500' : 'bg-rose-500'}`} />}
-                            {isRecordRent ? (isCurrent ? 'Current Tenant' : `Previous Tenant #${history.length - idx}`) : (isCurrent ? 'Current Owner' : `Previous Owner #${history.length - idx}`)}
+                            {isRecordRent ? (isCurrent ? t('archive.currentTenant') : `${t('archive.previousTenant')} #${history.length - idx}`) : (isCurrent ? t('archive.currentOwner') : `${t('archive.previousOwner')} #${history.length - idx}`)}
                           </span>
                           <span className="flex items-center gap-1 text-gray-400 font-medium normal-case">
                             <Calendar size={10} /> {formatDate(record.soldDate)}
@@ -581,7 +581,7 @@ export default function SalesArchivePage() {
                               </p>
                             </div>
                             <div className="text-right flex-shrink-0 ml-3">
-                              <p className="text-[10px] text-gray-400 font-medium">{isRecordRent ? 'Rent Price' : 'Sale Price'}</p>
+                              <p className="text-[10px] text-gray-400 font-medium">{isRecordRent ? t('archive.rentPrice') : t('archive.salePrice')}</p>
                               <p className={`text-base font-extrabold ${isCurrent ? (isRecordRent ? 'text-blue-700' : 'text-rose-700') : 'text-gray-700'}`}>
                                 ${parseFloat(record.soldPrice).toLocaleString()}
                               </p>
@@ -1371,7 +1371,7 @@ export default function SalesArchivePage() {
                         <div className={`px-3 py-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider ${isCurrent ? 'bg-rose-50 text-rose-700' : 'bg-gray-50 text-gray-500'}`}>
                           <span className="flex items-center gap-1.5">
                             {isCurrent && <span className="w-1.5 h-1.5 rounded-full animate-pulse bg-rose-500" />}
-                            {isCurrent ? 'Current Owner' : `Previous Owner #${idx + 1}`}
+                            {isCurrent ? t('archive.currentOwner') : `${t('archive.previousOwner')} #${idx + 1}`}
                           </span>
                           <span className="flex items-center gap-1 text-gray-400 font-medium normal-case">
                             <Calendar size={10} /> {formatDate(owner.soldDate)}
@@ -1387,7 +1387,7 @@ export default function SalesArchivePage() {
                               </p>
                             </div>
                             <div className="text-right flex-shrink-0 ml-3">
-                              <p className="text-[10px] text-gray-400 font-medium">Sale Price</p>
+                              <p className="text-[10px] text-gray-400 font-medium">{t('archive.salePrice')}</p>
                               <p className={`text-base font-extrabold ${isCurrent ? 'text-rose-700' : 'text-gray-700'}`}>
                                 ${parseFloat(owner.soldPrice).toLocaleString()}
                               </p>
@@ -1450,7 +1450,7 @@ export default function SalesArchivePage() {
                       <div className={`px-3 py-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider ${isCurrent ? (isOwnerRent ? 'bg-blue-50 text-blue-700' : 'bg-rose-50 text-rose-700') : 'bg-gray-50 text-gray-500'}`}>
                         <span className="flex items-center gap-1.5">
                           {isCurrent && <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${isOwnerRent ? 'bg-blue-500' : 'bg-rose-500'}`} />}
-                          {isOwnerRent ? (isCurrent ? 'Current Tenant' : `Previous Tenant #${ownerHistory.length - idx}`) : (isCurrent ? 'Current Owner' : `Previous Owner #${ownerHistory.length - idx}`)}
+                          {isOwnerRent ? (isCurrent ? t('archive.currentTenant') : `${t('archive.previousTenant')} #${ownerHistory.length - idx}`) : (isCurrent ? t('archive.currentOwner') : `${t('archive.previousOwner')} #${ownerHistory.length - idx}`)}
                         </span>
                         <span className="flex items-center gap-1 text-gray-400 font-medium normal-case">
                           <Calendar size={10} /> {formatDate(owner.soldDate)}
@@ -1466,7 +1466,7 @@ export default function SalesArchivePage() {
                             </p>
                           </div>
                           <div className="text-right flex-shrink-0 ml-3">
-                            <p className="text-[10px] text-gray-400 font-medium">{isOwnerRent ? 'Rent Price' : 'Sale Price'}</p>
+                            <p className="text-[10px] text-gray-400 font-medium">{isOwnerRent ? t('archive.rentPrice') : t('archive.salePrice')}</p>
                             <p className={`text-base font-extrabold ${isCurrent ? (isOwnerRent ? 'text-blue-700' : 'text-rose-700') : 'text-gray-700'}`}>
                               ${parseFloat(owner.soldPrice).toLocaleString()}
                             </p>
@@ -1476,7 +1476,7 @@ export default function SalesArchivePage() {
                           <div className="flex items-center gap-2 mt-2 pt-2 border-t border-gray-100">
                             {owner.transactionType && (
                               <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${isOwnerRent ? 'bg-blue-100 text-blue-700' : 'bg-rose-100 text-rose-700'}`}>
-                                {isOwnerRent ? 'Rent' : 'Sale'}
+                                {isOwnerRent ? t('archive.rentBadge') : t('archive.saleBadge')}
                               </span>
                             )}
                             {owner.contractNumber && (
@@ -1522,15 +1522,15 @@ export default function SalesArchivePage() {
 
             <div className="mb-6">
               <div className="p-3 bg-emerald-50 border border-emerald-100 rounded-xl mb-4">
-                <p className="text-xs font-bold text-emerald-800 uppercase tracking-widest mb-1">Restoring Property</p>
+                <p className="text-xs font-bold text-emerald-800 uppercase tracking-widest mb-1">{t('archive.restoringProperty')}</p>
                 <p className="text-sm font-black text-emerald-900 line-clamp-1">
-                  {archivedProperties?.find(p => p.id === restorePropertyId)?.title || archivedProperties?.find(p => p.propertyId === restorePropertyId)?.propertyData?.title || 'Selected Property'}
+                  {archivedProperties?.find(p => p.id === restorePropertyId)?.title || archivedProperties?.find(p => p.propertyId === restorePropertyId)?.propertyData?.title || t('archive.selectedProperty')}
                 </p>
               </div>
 
               <div className="space-y-4">
                 <div className="relative">
-                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">New Selling Price ($) *</label>
+                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">{t('archive.newSellingPrice')}</label>
                   <div className="relative">
                     <DollarSign size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                     <input
@@ -1539,13 +1539,13 @@ export default function SalesArchivePage() {
                       value={restoreData.price}
                       onChange={(e) => setRestoreData({ ...restoreData, price: e.target.value })}
                       className="w-full pl-10 pr-4 py-3 bg-gray-50 border-2 border-transparent focus:border-emerald-500 focus:bg-white rounded-xl outline-none transition-all font-bold text-lg text-gray-900 placeholder:text-gray-300"
-                      placeholder="0.00"
+                      placeholder={t('placeholders.price')}
                     />
                   </div>
                 </div>
 
                 <div className="relative">
-                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">Owner Name *</label>
+                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">{t('archive.ownerNameLabel')}</label>
                   <div className="relative">
                     <User size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                     <input
@@ -1553,13 +1553,13 @@ export default function SalesArchivePage() {
                       value={restoreData.ownerName}
                       onChange={(e) => setRestoreData({ ...restoreData, ownerName: e.target.value })}
                       className="w-full pl-10 pr-4 py-3 bg-gray-50 border-2 border-transparent focus:border-emerald-500 focus:bg-white rounded-xl outline-none transition-all font-medium text-sm text-gray-900 placeholder:text-gray-300"
-                      placeholder="Owner name"
+                      placeholder={t('placeholders.ownerName')}
                     />
                   </div>
                 </div>
 
                 <div className="relative">
-                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">Owner Phone *</label>
+                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">{t('archive.ownerPhoneLabel')}</label>
                   <div className="relative">
                     <Phone size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                     <input
@@ -1567,7 +1567,7 @@ export default function SalesArchivePage() {
                       value={restoreData.ownerPhone}
                       onChange={(e) => setRestoreData({ ...restoreData, ownerPhone: e.target.value })}
                       className="w-full pl-10 pr-4 py-3 bg-gray-50 border-2 border-transparent focus:border-emerald-500 focus:bg-white rounded-xl outline-none transition-all font-medium text-sm text-gray-900 placeholder:text-gray-300"
-                      placeholder="Phone number"
+                      placeholder={t('placeholders.phone')}
                     />
                   </div>
                 </div>
