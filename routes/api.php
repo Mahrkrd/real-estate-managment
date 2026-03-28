@@ -14,6 +14,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UploadController;
 use App\Http\Controllers\BuildingController;
 use App\Http\Controllers\FavoriteController;
+use App\Http\Controllers\ProjectController;
 
 Route::post('/login', [AuthController::class, 'login']);
 
@@ -79,6 +80,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('finance-contracts/{id}', [FinanceContractController::class, 'destroy']);
 
     Route::apiResource('languages', LanguageController::class);
+
+    // Residential Projects
+    Route::get('projects', [ProjectController::class, 'index']);
+    Route::post('projects', [ProjectController::class, 'store']);
+    Route::get('projects/{id}', [ProjectController::class, 'show']);
+    Route::put('projects/{id}', [ProjectController::class, 'update']);
+    Route::delete('projects/{id}', [ProjectController::class, 'destroy']);
+    Route::post('projects/{id}/listings/{listingId}', [ProjectController::class, 'assignListing']);
+    Route::delete('projects/{id}/listings/{listingId}', [ProjectController::class, 'removeListing']);
 
     Route::get('map/listings', [MapController::class, 'index']);
 

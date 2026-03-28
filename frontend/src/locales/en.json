@@ -7,6 +7,7 @@
   "navigation": {
     "dashboard": "Dashboard",
     "map": "Map",
+    "projects": "Projects",
     "listings": "Listings",
     "favorites": "Favorites",
     "sold": "Sold",
@@ -188,6 +189,7 @@
     "center": "Go to Center",
     "addMarker": "Add Property Marker",
     "clickToPlace": "Click on map to place marker",
+    "pickOnMap": "Pick Location on Map",
     "newPropertyLocation": "New Property Location",
     "propertyDetails": "Property Details",
     "coordinates": "Coordinates",
@@ -605,5 +607,37 @@
       "seller": "Sort by Seller",
       "price": "Sort by Price"
     }
+  },
+  "projects": {
+    "title": "Residential Projects",
+    "projects": "Projects",
+    "listings": "Listings",
+    "create": "Create Project",
+    "name": "Project Name",
+    "developerName": "Developer Name",
+    "country": "Country",
+    "active": "Active",
+    "completed": "Completed",
+    "noProjects": "No projects found",
+    "notFound": "Project not found",
+    "backToProjects": "Back to Projects",
+    "confirmDelete": "Are you sure you want to delete this project? Listings will remain but will no longer be associated with this project.",
+    "confirmRemoveListing": "Remove this listing from the project?",
+    "assignListing": "Add Listing to Project",
+    "assign": "Assign",
+    "removeListing": "Remove from Project",
+    "noListingsInTab": "No listings in this category",
+    "noAvailableListings": "No available listings to assign",
+    "editProject": "Edit Project",
+    "all": "All",
+    "viewProject": "View Project",
+    "searchProjects": "Search projects...",
+    "searchListings": "Search listings...",
+    "lat": "Latitude",
+    "lng": "Longitude",
+    "description": "Description",
+    "images": "Images",
+    "status": "Status",
+    "city": "City"
   }
 }

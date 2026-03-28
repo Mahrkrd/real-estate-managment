@@ -4,7 +4,7 @@ import { useEffect, useState, useRef, useCallback } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { useAuthStore } from '../../lib/auth'
-import { usePropertyStore, useLanguageStore, useAdminStore, useBuildingStore, cities } from '../../lib/data'
+import { usePropertyStore, useLanguageStore, useAdminStore, useBuildingStore, useProjectStore, cities } from '../../lib/data'
 import { apiClient } from '../../lib/api'
 import Pagination from '../../components/Pagination'
 import 'leaflet/dist/leaflet.css'
@@ -485,6 +485,7 @@ export default function MapPage() {
   const { fetchProperties, properties: storeProperties, getProperties, addProperty, setSelectedProperty, selectedProperty, toggleFavorite, isFavorite, archiveProperty, getArchiveHistory, getCityLandStats, getLandsByCity, addApartment, removeApartment, updateProperty, triggerListingsRefresh, refreshListings } = usePropertyStore()
   const { getAdminById } = useAdminStore()
   const { buildings, fetchBuildings, addBuilding, addListingToBuilding } = useBuildingStore()
+  const { projects, fetchProjects } = useProjectStore()
   const [properties, setProperties] = useState([])
   const [standaloneProperties, setStandaloneProperties] = useState([]) // listings without a building
   const [cityLandStats, setCityLandStats] = useState([])
@@ -495,6 +496,7 @@ export default function MapPage() {
   const [newMarkerPosition, setNewMarkerPosition] = useState(null)
   const [isClient, setIsClient] = useState(false)
   const [isAddMode, setIsAddMode] = useState(false)
+  const [createProjectMode, setCreateProjectMode] = useState(false)
   const [zoomedImage, setZoomedImage] = useState(null)
   const [galleryView, setGalleryView] = useState(null) // {propertyId, imageIndex}
 
@@ -630,8 +632,16 @@ export default function MapPage() {
     if (isClient && user) {
       fetchProperties()
       fetchBuildings()
+      fetchProjects()
+      
+      // Check if we're in create project mode
+      const mode = searchParams.get('mode')
+      if (mode === 'create-project') {
+        setCreateProjectMode(true)
+        setIsAddMode(true)
+      }
     }
-  }, [isClient, user, fetchProperties, fetchBuildings])
+  }, [isClient, user, fetchProperties, fetchBuildings, fetchProjects, searchParams])
 
   useEffect(() => {
     setIsClient(true)
@@ -840,18 +850,25 @@ export default function MapPage() {
   }, [])
 
   const handleMapClick = useCallback(async (e) => {
+    const { lat, lng } = e.latlng
+    
+    // If in create project mode, redirect back to projects page with coordinates
+    if (createProjectMode) {
+      router.push(`/projects?lat=${lat}&lng=${lng}`)
+      return
+    }
+    
     if (!isAddMode) return
     // Only admins may add markers — super_admin is read-only
     if (user?.role !== 'admin') return
 
-    const { lat, lng } = e.latlng
     setNewMarkerPosition([lat, lng])
     setShowAddModal(true)
     setIsAddMode(false)
 
     // Auto-detect location name via reverse geocoding
     reverseGeocode(lat, lng)
-  }, [isAddMode, user, reverseGeocode])
+  }, [isAddMode, user, reverseGeocode, createProjectMode, router])
 
   const flyToProperty = useCallback((property) => {
     if (mapRef.current) {
@@ -1306,6 +1323,31 @@ export default function MapPage() {
 
   return (
     <div className="h-full flex flex-col gap-4 overflow-hidden">
+      {/* Create Project Mode Banner */}
+      {createProjectMode && (
+        <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-indigo-100 rounded-lg">
+              <MapPin className="h-5 w-5 text-indigo-600" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-indigo-900">{t('projects.pickOnMap') || 'Pick Project Location'}</p>
+              <p className="text-xs text-indigo-700">{t('map.clickToPlace') || 'Click on the map to place your project marker'}</p>
+            </div>
+          </div>
+          <button
+            onClick={() => {
+              setCreateProjectMode(false)
+              setIsAddMode(false)
+              router.push('/projects')
+            }}
+            className="p-2 hover:bg-indigo-100 rounded-lg transition-colors text-indigo-600"
+          >
+            <X size={18} />
+          </button>
+        </div>
+      )}
+      
       {/* Breadcrumb / View Mode Indicator */}
       {(() => {
         const urlAdminId = searchParams.get('adminId')
@@ -2026,6 +2068,89 @@ export default function MapPage() {
                 )
               })()
             }
+
+              {/* ── Project Markers (one marker per project) ── */}
+              {projects.filter(p => p.lat && p.lng).map((project) => {
+                let L
+                if (typeof window !== 'undefined') {
+                  L = require('leaflet')
+                }
+
+                const projectMarkerHtml = `
+                <div style="position: relative; width: 52px; height: 72px; transition: all 0.3s ease; transform-origin: bottom center;">
+                  <svg width="52" height="72" viewBox="0 0 52 72" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0 4px 8px rgba(99,102,241,0.4));">
+                    <defs>
+                      <linearGradient id="projectGrad-${project.id}" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" style="stop-color:#818CF8;stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:#4F46E5;stop-opacity:1" />
+                      </linearGradient>
+                    </defs>
+                    <path d="M26 2C15.5 2 7 10.5 7 21C7 35 26 70 26 70C26 70 45 35 45 21C45 10.5 36.5 2 26 2Z" fill="url(#projectGrad-${project.id})"/>
+                    <circle cx="26" cy="21" r="12" fill="white" fill-opacity="0.95"/>
+                    <text x="26" y="26" text-anchor="middle" font-size="14" fill="#4F46E5">🏘</text>
+                  </svg>
+                  <div style="position:absolute;top:-6px;right:-6px;background:#4F46E5;color:white;border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;border:2px solid white;">${(project.listingsCount || 0)}</div>
+                </div>`
+
+                const projectIcon = L?.divIcon({
+                  className: 'bg-transparent border-0',
+                  html: projectMarkerHtml,
+                  iconSize: [52, 72],
+                  iconAnchor: [26, 70],
+                  popupAnchor: [0, -70],
+                })
+
+                return (
+                  <Marker
+                    key={`project-${project.id}`}
+                    position={[project.lat, project.lng]}
+                    icon={projectIcon}
+                  >
+                    <Popup
+                      className="custom-popup"
+                      maxWidth={300}
+                      minWidth={240}
+                      closeOnClick={true}
+                      autoClose={true}
+                      closeButton={true}
+                    >
+                      <div className="p-0" style={{ maxWidth: '280px' }}>
+                        {project.images && project.images.length > 0 && (
+                          <img
+                            src={project.images[0]}
+                            alt={project.name}
+                            className="w-full h-28 object-cover rounded-t-lg"
+                          />
+                        )}
+                        <div className="p-3 space-y-2">
+                          <div>
+                            <h3 className="font-bold text-base text-text">🏘 {project.name}</h3>
+                            {project.developerName && (
+                              <p className="text-xs text-gray-500 mt-0.5">{project.developerName}</p>
+                            )}
+                            {project.city && (
+                              <p className="text-xs text-gray-500">📍 {project.city}{project.country ? `, ${project.country}` : ''}</p>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2 text-xs">
+                            <span className="bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded font-medium">{project.listingsCount || 0} {t('projects.listings') || 'Listings'}</span>
+                            <span className={`px-2 py-0.5 rounded font-medium ${project.status === 'completed' ? 'bg-green-50 text-green-700' : 'bg-blue-50 text-blue-700'}`}>
+                              {project.status === 'completed' ? (t('projects.completed') || 'Completed') : (t('projects.active') || 'Active')}
+                            </span>
+                          </div>
+                          <a
+                            href={`/projects/${project.id}`}
+                            className="block w-full text-center px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg transition-colors"
+                          >
+                            {t('projects.viewProject') || 'View Project'}
+                          </a>
+                        </div>
+                      </div>
+                    </Popup>
+                  </Marker>
+                )
+              })}
+
           </MapContainer >
         </div >
 

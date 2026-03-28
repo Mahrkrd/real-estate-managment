@@ -1383,3 +1383,105 @@ export const useBuildingStore = create((set, get) => ({
     return buildings.filter(b => String(b.addedBy) === String(user.id));
   }
 }))
+
+// ──────────────────────────────────────────────────────────────
+// Project Store
+// ──────────────────────────────────────────────────────────────
+function normalizeProject(item) {
+  return {
+    id: item.id,
+    name: item.name,
+    description: item.description || '',
+    lat: item.lat ? parseFloat(item.lat) : null,
+    lng: item.lng ? parseFloat(item.lng) : null,
+    images: item.images || [],
+    developerName: item.developer_name || '',
+    city: item.city || '',
+    country: item.country || '',
+    status: item.status || 'active',
+    addedBy: item.admin_id,
+    listingsCount: item.listings_count || 0,
+    listings: (item.listings || []).map(l => ({
+      id: l.id,
+      title: l.title,
+      type: l.type,
+      status: l.status,
+      listingStatus: l.listing_status || 'active',
+      price: parseFloat(l.price) || 0,
+      area: parseFloat(l.area) || 0,
+      city: l.city || '',
+      images: l.images || [],
+      ownerName: l.owner_name || '',
+      ownerPhone: l.owner_phone || '',
+      rooms: l.rooms || 0,
+      bedrooms: l.bedrooms || 0,
+      bathrooms: l.bathrooms || 0,
+      floors: l.floors || 0,
+      lat: l.lat ? parseFloat(l.lat) : null,
+      lng: l.lng ? parseFloat(l.lng) : null,
+      addedBy: l.admin_id,
+      projectId: l.project_id,
+      dateAdded: l.created_at ? l.created_at.split('T')[0] : null,
+    })),
+    createdAt: item.created_at,
+  }
+}
+
+export const useProjectStore = create((set, get) => ({
+  projects: [],
+  isLoading: false,
+  error: null,
+
+  fetchProjects: async () => {
+    set({ isLoading: true, error: null })
+    try {
+      const data = await apiClient.get('/projects')
+      const normalized = (Array.isArray(data) ? data : data.data || []).map(normalizeProject)
+      set({ projects: normalized, isLoading: false })
+    } catch (err) {
+      set({ isLoading: false, error: err.message })
+    }
+  },
+
+  fetchProject: async (id) => {
+    set({ isLoading: true, error: null })
+    try {
+      const data = await apiClient.get(`/projects/${id}`)
+      return normalizeProject(data)
+    } catch (err) {
+      set({ isLoading: false, error: err.message })
+      throw err
+    } finally {
+      set({ isLoading: false })
+    }
+  },
+
+  createProject: async (projectData) => {
+    const data = await apiClient.post('/projects', projectData)
+    const normalized = normalizeProject(data)
+    set(state => ({ projects: [normalized, ...state.projects] }))
+    return normalized
+  },
+
+  updateProject: async (id, projectData) => {
+    const data = await apiClient.put(`/projects/${id}`, projectData)
+    const normalized = normalizeProject(data)
+    set(state => ({
+      projects: state.projects.map(p => p.id === id ? normalized : p)
+    }))
+    return normalized
+  },
+
+  deleteProject: async (id) => {
+    await apiClient.delete(`/projects/${id}`)
+    set(state => ({ projects: state.projects.filter(p => p.id !== id) }))
+  },
+
+  assignListing: async (projectId, listingId) => {
+    await apiClient.post(`/projects/${projectId}/listings/${listingId}`, {})
+  },
+
+  removeListing: async (projectId, listingId) => {
+    await apiClient.delete(`/projects/${projectId}/listings/${listingId}`)
+  },
+}))
