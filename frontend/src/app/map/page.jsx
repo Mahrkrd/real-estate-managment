@@ -652,7 +652,7 @@ export default function MapPage() {
       if (urlAdminId) {
         const adminProperties = getProperties(user).filter(p => p.addedBy === parseInt(urlAdminId))
         setProperties(adminProperties)
-        setStandaloneProperties(adminProperties.filter(p => !p.building_id))
+        setStandaloneProperties(adminProperties.filter(p => !p.building_id && !p.projectId))
 
         // Build admin name map for Super Admin
         if (user.role === 'super_admin') {
@@ -671,7 +671,7 @@ export default function MapPage() {
         // Normal behavior - show user's own or all properties
         const userProperties = getProperties(user)
         setProperties(userProperties)
-        setStandaloneProperties(userProperties.filter(p => !p.building_id))
+        setStandaloneProperties(userProperties.filter(p => !p.building_id && !p.projectId))
         // Calculate city land statistics
         const stats = getCityLandStats(user)
         setCityLandStats(stats)

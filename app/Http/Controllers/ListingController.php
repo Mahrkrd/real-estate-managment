@@ -52,6 +52,9 @@ class ListingController extends Controller
             // Always show only top-level (non-child) listings in the main list by default
             $query->whereNull('parent_listing_id');
 
+            // Exclude listings that belong to a project — they are only visible within their project
+            $query->whereNull('project_id');
+
             // If listing_status is NOT explicitly provided, default to showing only available
             if (!$request->filled('listing_status')) {
                 $query->where(function ($q) {

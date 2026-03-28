@@ -139,6 +139,7 @@ const normalizeProperty = (item) => {
     updatedAt: item.updated_at ? item.updated_at.split('T')[0] : null,
     image: item.images && item.images.length > 0 ? item.images[0] : null,
     salesHistory: item.sales_history || [],
+    projectId: item.project_id || null,
     apartment_listings_count: item.apartment_listings_count || normalizedApartmentListings.length,
     activeApartmentCount: item.active_apartment_listings_count ?? activeApartmentListings.length,
     archivedApartmentCount: item.archived_apartment_listings_count || archivedApartmentListings.length,
