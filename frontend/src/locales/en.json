@@ -624,6 +624,7 @@
     "confirmDelete": "Are you sure you want to delete this project? Listings will remain but will no longer be associated with this project.",
     "confirmRemoveListing": "Remove this listing from the project?",
     "assignListing": "Add Listing to Project",
+    "addListing": "Add Listing",
     "assign": "Assign",
     "removeListing": "Remove from Project",
     "noListingsInTab": "No listings in this category",

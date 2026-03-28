@@ -174,6 +174,7 @@ class ListingController extends Controller
             'areaNumber'  => 'area_number',
             'addedBy'     => 'admin_id',
             'fullAddress' => 'full_address',
+            'projectId'   => 'project_id',
         ] as $camel => $snake) {
             if (isset($data[$camel]) && !isset($data[$snake])) {
                 $data[$snake] = $data[$camel];
@@ -207,6 +208,7 @@ class ListingController extends Controller
             'lng'            => 'nullable|numeric',
             'images'         => 'nullable|array',
             'listing_status' => 'sometimes|string',
+            'project_id'     => 'sometimes|nullable|integer|exists:projects,id',
         ]);
 
         if ($validator->fails()) {
@@ -268,6 +270,7 @@ class ListingController extends Controller
             'yearBuilt'   => 'year_built',
             'areaNumber'  => 'area_number',
             'fullAddress' => 'full_address',
+            'projectId'   => 'project_id',
         ] as $camel => $snake) {
             if (isset($data[$camel]) && !isset($data[$snake])) {
                 $data[$snake] = $data[$camel];
@@ -298,6 +301,7 @@ class ListingController extends Controller
             'lng'            => 'sometimes|nullable|numeric',
             'images'         => 'sometimes|nullable|array',
             'listing_status' => 'sometimes|string',
+            'project_id'     => 'sometimes|nullable|integer|exists:projects,id',
         ]);
 
         if ($validator->fails()) {
