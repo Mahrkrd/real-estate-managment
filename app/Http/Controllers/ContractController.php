@@ -60,6 +60,21 @@ class ContractController extends Controller
             $query->where('status', '!=', 'cancelled');
         }
 
+        // If filtering by project_id: show only contracts whose listing belongs to that project
+        if ($request->filled('project_id')) {
+            $query->whereHas('listing', function($q) use ($request) {
+                $q->where('project_id', $request->get('project_id'));
+            });
+        } else {
+            // By default, exclude contracts that belong to project listings
+            $query->where(function($q) {
+                $q->whereDoesntHave('listing')
+                  ->orWhereHas('listing', function($lq) {
+                      $lq->whereNull('project_id');
+                  });
+            });
+        }
+
         // Sorting
         $sortBy    = $request->get('sort_by', 'id');
         $sortOrder = $request->get('sort_order', 'desc');

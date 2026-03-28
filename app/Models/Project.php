@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\Building;
 
 class Project extends Model
 {
@@ -36,5 +37,10 @@ class Project extends Model
     public function listings()
     {
         return $this->hasMany(Listing::class);
+    }
+
+    public function buildings()
+    {
+        return $this->hasMany(Building::class)->orderBy('priority')->orderByDesc('id');
     }
 }

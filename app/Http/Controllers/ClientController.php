@@ -14,6 +14,16 @@ class ClientController extends Controller
         \Illuminate\Support\Facades\DB::statement('SET SESSION sort_buffer_size = 67108864');
         $query = Client::orderByDesc('id');
 
+        // Project-scoped: only clients who have contracts linked to this project's listings
+        if ($request->filled('project_id')) {
+            $projectId = $request->get('project_id');
+            $query->whereHas('contracts', function ($cq) use ($projectId) {
+                $cq->whereHas('listing', function ($lq) use ($projectId) {
+                    $lq->where('project_id', $projectId);
+                });
+            });
+        }
+
         if ($request->filled('search')) {
             $q = $request->search;
             $query->where(function ($sub) use ($q) {

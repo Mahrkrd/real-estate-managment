@@ -11,6 +11,7 @@ class Building extends Model
 
     protected $fillable = [
         'admin_id',
+        'project_id',
         'name',
         'owner_name',
         'owner_phone',
@@ -26,17 +27,24 @@ class Building extends Model
         'lng',
         'images',
         'status',
+        'priority',
     ];
 
     protected $casts = [
-        'images' => 'array',
-        'lat'    => 'double',
-        'lng'    => 'double',
+        'images'   => 'array',
+        'lat'      => 'double',
+        'lng'      => 'double',
+        'priority' => 'integer',
     ];
 
     public function admin()
     {
         return $this->belongsTo(Admin::class);
+    }
+
+    public function project()
+    {
+        return $this->belongsTo(Project::class);
     }
 
     public function listings()

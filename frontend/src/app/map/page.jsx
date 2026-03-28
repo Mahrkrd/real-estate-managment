@@ -3223,12 +3223,12 @@ export default function MapPage() {
                 </div>
                 <form onSubmit={handleCreateBuilding} className="space-y-3">
                   <div>
-                    <label className="text-xs font-semibold text-gray-600">Building Name *</label>
+                    <label className="text-xs font-semibold text-gray-600">Building Name</label>
                     <input type="text" required value={buildingFormData.name} onChange={e => setBuildingFormData(p => ({ ...p, name: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent" placeholder="e.g. Sunrise Tower" />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs font-semibold text-gray-600">City *</label>
+                      <label className="text-xs font-semibold text-gray-600">City</label>
                       <input type="text" required value={buildingFormData.city} onChange={e => setBuildingFormData(p => ({ ...p, city: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
                     </div>
                     <div>

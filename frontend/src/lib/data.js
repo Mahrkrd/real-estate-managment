@@ -1388,6 +1388,67 @@ export const useBuildingStore = create((set, get) => ({
 // ──────────────────────────────────────────────────────────────
 // Project Store
 // ──────────────────────────────────────────────────────────────
+function normalizeProjectListing(l) {
+  return {
+    id: l.id,
+    title: l.title,
+    type: l.type,
+    status: l.status,
+    listingStatus: l.listing_status || 'active',
+    price: parseFloat(l.price) || 0,
+    area: parseFloat(l.area) || 0,
+    city: l.city || '',
+    images: l.images || [],
+    ownerName: l.owner_name || '',
+    ownerPhone: l.owner_phone || '',
+    rooms: l.rooms || 0,
+    bedrooms: l.bedrooms || 0,
+    bathrooms: l.bathrooms || 0,
+    floors: l.floors || 0,
+    unitNumber: l.unit_number || '',
+    facing: l.facing || '',
+    areaNumber: l.area_number || '',
+    description: l.description || '',
+    lat: l.lat ? parseFloat(l.lat) : null,
+    lng: l.lng ? parseFloat(l.lng) : null,
+    addedBy: l.admin_id,
+    projectId: l.project_id,
+    buildingId: l.building_id,
+    parentListingId: l.parent_listing_id,
+    is_favorite: l.is_favorite || false,
+    isFavorite: l.is_favorite || false,
+    salesHistory: (l.sales_history || l.salesHistory || []),
+    dateAdded: l.created_at ? l.created_at.split('T')[0] : null,
+  }
+}
+
+function normalizeProjectBuilding(b) {
+  return {
+    id: b.id,
+    name: b.name,
+    city: b.city || '',
+    country: b.country || '',
+    district: b.district || '',
+    fullAddress: b.full_address || '',
+    areaNumber: b.area_number || '',
+    totalFloors: b.total_floors || 0,
+    yearBuilt: b.year_built || null,
+    ownerName: b.owner_name || '',
+    ownerPhone: b.owner_phone || '',
+    description: b.description || '',
+    images: b.images || [],
+    status: b.status || 'available',
+    priority: b.priority || 0,
+    lat: b.lat ? parseFloat(b.lat) : null,
+    lng: b.lng ? parseFloat(b.lng) : null,
+    addedBy: b.admin_id,
+    projectId: b.project_id,
+    listingsCount: b.listings_count || (b.listings ? b.listings.length : 0),
+    listings: (b.listings || []).map(normalizeProjectListing),
+    dateAdded: b.created_at ? b.created_at.split('T')[0] : null,
+  }
+}
+
 function normalizeProject(item) {
   return {
     id: item.id,
@@ -1402,28 +1463,8 @@ function normalizeProject(item) {
     status: item.status || 'active',
     addedBy: item.admin_id,
     listingsCount: item.listings_count || 0,
-    listings: (item.listings || []).map(l => ({
-      id: l.id,
-      title: l.title,
-      type: l.type,
-      status: l.status,
-      listingStatus: l.listing_status || 'active',
-      price: parseFloat(l.price) || 0,
-      area: parseFloat(l.area) || 0,
-      city: l.city || '',
-      images: l.images || [],
-      ownerName: l.owner_name || '',
-      ownerPhone: l.owner_phone || '',
-      rooms: l.rooms || 0,
-      bedrooms: l.bedrooms || 0,
-      bathrooms: l.bathrooms || 0,
-      floors: l.floors || 0,
-      lat: l.lat ? parseFloat(l.lat) : null,
-      lng: l.lng ? parseFloat(l.lng) : null,
-      addedBy: l.admin_id,
-      projectId: l.project_id,
-      dateAdded: l.created_at ? l.created_at.split('T')[0] : null,
-    })),
+    listings: (item.listings || []).map(normalizeProjectListing),
+    buildings: (item.buildings || []).map(normalizeProjectBuilding),
     createdAt: item.created_at,
   }
 }
@@ -1484,5 +1525,10 @@ export const useProjectStore = create((set, get) => ({
 
   removeListing: async (projectId, listingId) => {
     await apiClient.delete(`/projects/${projectId}/listings/${listingId}`)
+  },
+
+  addProjectBuilding: async (projectId, buildingData) => {
+    const data = await apiClient.post(`/projects/${projectId}/buildings`, buildingData)
+    return normalizeProjectBuilding(data)
   },
 }))

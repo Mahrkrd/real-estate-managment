@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Listing;
 use App\Models\Project;
+use App\Models\Building;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -83,17 +84,54 @@ class ProjectController extends Controller
 
     /**
      * GET /projects/{id}
-     * Show a project with all its listings.
+     * Show a project with all its listings and buildings.
      */
     public function show($id)
     {
         $project = Project::with([
             'admin',
             'listings' => function ($q) {
-                $q->where('listing_status', '!=', 'archived')
-                  ->orderByDesc('id');
+                $q->with(['salesHistory' => function($sq) {
+                    $sq->orderBy('sold_date', 'desc');
+                }])->orderByDesc('id');
+            },
+            'buildings' => function ($q) {
+                $q->with([
+                    'listings' => function ($lq) {
+                        $lq->with(['salesHistory' => function($sq) {
+                            $sq->orderBy('sold_date', 'desc');
+                        }])->orderBy('created_at', 'asc');
+                    },
+                    'admin',
+                ])->withCount('listings');
             },
         ])->findOrFail($id);
+
+        // Append is_favorite for the authenticated user
+        $adminId = request()->user()?->id;
+        if ($adminId) {
+            // Collect all listing IDs: direct project listings + building apartment listings
+            $listingIds = $project->listings->pluck('id')->toArray();
+            foreach ($project->buildings as $building) {
+                foreach ($building->listings as $apt) {
+                    $listingIds[] = $apt->id;
+                }
+            }
+            if (!empty($listingIds)) {
+                $favIds = \App\Models\Favorite::where('admin_id', $adminId)
+                    ->whereIn('listing_id', $listingIds)
+                    ->pluck('listing_id')
+                    ->toArray();
+                foreach ($project->listings as $listing) {
+                    $listing->is_favorite = in_array($listing->id, $favIds);
+                }
+                foreach ($project->buildings as $building) {
+                    foreach ($building->listings as $apt) {
+                        $apt->is_favorite = in_array($apt->id, $favIds);
+                    }
+                }
+            }
+        }
 
         return response()->json($project);
     }
@@ -196,5 +234,104 @@ class ProjectController extends Controller
         $listing->update(['project_id' => null]);
 
         return response()->json(['message' => 'Listing removed from project.']);
+    }
+
+    /**
+     * GET /projects/{id}/buildings
+     * List all buildings belonging to this project.
+     */
+    public function listBuildings(Request $request, $id)
+    {
+        $project = Project::findOrFail($id);
+
+        $buildings = Building::with([
+            'listings' => function ($q) {
+                $q->with(['salesHistory' => function($sq) {
+                    $sq->orderBy('sold_date', 'desc');
+                }])->orderBy('created_at', 'asc');
+            },
+            'admin',
+        ])->withCount('listings')
+          ->where('project_id', $project->id)
+          ->orderBy('priority')
+          ->orderByDesc('id')
+          ->get();
+
+        return response()->json($buildings);
+    }
+
+    /**
+     * POST /projects/{id}/buildings
+     * Create a new building inside a project.
+     */
+    public function storeBuilding(Request $request, $id)
+    {
+        $project = Project::findOrFail($id);
+        $user    = $request->user();
+
+        if ($user->role !== 'super_admin' && $project->admin_id !== $user->id) {
+            return response()->json(['message' => 'Unauthorized.'], 403);
+        }
+
+        $data = $request->all();
+
+        // camelCase → snake_case
+        foreach ([
+            'fullAddress'  => 'full_address',
+            'areaNumber'   => 'area_number',
+            'totalFloors'  => 'total_floors',
+            'yearBuilt'    => 'year_built',
+            'ownerName'    => 'owner_name',
+            'ownerPhone'   => 'owner_phone',
+        ] as $camel => $snake) {
+            if (isset($data[$camel]) && !isset($data[$snake])) {
+                $data[$snake] = $data[$camel];
+            }
+        }
+
+        $data['admin_id']   = $user->id;
+        $data['project_id'] = $project->id;
+
+        // Inherit project coordinates / city when not provided
+        if (empty($data['lat']))  $data['lat']  = $project->lat;
+        if (empty($data['lng']))  $data['lng']  = $project->lng;
+        if (empty($data['city'])) $data['city'] = $project->city ?? '';
+
+        $validator = Validator::make($data, [
+            'name'         => 'required|string|max:255',
+            'city'         => 'nullable|string|max:255',
+            'country'      => 'nullable|string|max:255',
+            'district'     => 'nullable|string|max:255',
+            'full_address' => 'nullable|string',
+            'area_number'  => 'nullable|string|max:100',
+            'total_floors' => 'nullable|integer|min:1',
+            'year_built'   => 'nullable|integer|min:1800|max:2100',
+            'owner_name'   => 'nullable|string|max:255',
+            'owner_phone'  => 'nullable|string|max:50',
+            'description'  => 'nullable|string',
+            'images'       => 'nullable|array',
+            'priority'     => 'nullable|integer|min:0',
+            'lat'          => 'nullable|numeric',
+            'lng'          => 'nullable|numeric',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['message' => 'Validation error', 'errors' => $validator->errors()], 422);
+        }
+
+        try {
+            $validated                = $validator->validated();
+            $validated['admin_id']    = $data['admin_id'];
+            $validated['project_id']  = $data['project_id'];
+
+            $building = Building::create($validated);
+            $building->load(['listings', 'admin']);
+            $building->loadCount('listings');
+
+            return response()->json($building, 201);
+        } catch (\Exception $e) {
+            Log::error('Project Building Creation Error: ' . $e->getMessage());
+            return response()->json(['message' => 'Server error while saving building.'], 500);
+        }
     }
 }
