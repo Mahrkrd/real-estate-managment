@@ -363,6 +363,7 @@ class ContractController extends Controller
 
             // Only restore if no other contracts exist for this listing
             if ($otherContractsCount === 0) {
+                /** @var \App\Models\Listing|null $listing */
                 $listing = \App\Models\Listing::find($listingId);
                 if ($listing && in_array($listing->listing_status, ['archived', 'rented'])) {
                     $listing->update(['listing_status' => 'available']);
@@ -372,6 +373,7 @@ class ContractController extends Controller
                     // BUILDING APARTMENT STATUS SYNCRONIZATION
                     // ──────────────────────────────────────────────
                     if ($listing->parent_listing_id) {
+                        /** @var \App\Models\Listing|null $parent */
                         $parent = \App\Models\Listing::find($listing->parent_listing_id);
                         if ($parent && in_array($parent->listing_status, ['archived', 'rented'])) {
                             // Since at least one apartment is now available, the building must be available
