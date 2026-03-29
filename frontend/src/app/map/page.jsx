@@ -36,6 +36,7 @@ import {
   Check,
   CheckCircle,
   Globe,
+  User,
   Users,
   ShoppingBag,
   ChevronRight as ChevronRightIcon,
