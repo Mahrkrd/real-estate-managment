@@ -1,3 +1,0 @@
-ID: 1 | Name: Super Admin | Role: super_admin
-ID: 2 | Name: Ahmad ali | Role: admin
-ID: 3 | Name: maher zahdii | Role: admin

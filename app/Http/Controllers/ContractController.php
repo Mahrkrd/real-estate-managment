@@ -19,7 +19,7 @@ class ContractController extends Controller
     {
         \Illuminate\Support\Facades\DB::statement('SET SESSION sort_buffer_size = 67108864');
         $user  = $request->user();
-        $query = Contract::with('admin', 'client', 'listing', 'landContract', 'financeContract', 'rentContract');
+        $query = Contract::with('admin', 'listing', 'landContract', 'financeContract', 'rentContract');
 
         // Regular admins only see their own contracts, unless searching
         if ($user && $user->role !== 'super_admin' && !$request->filled('search')) {
@@ -181,18 +181,6 @@ class ContractController extends Controller
             }
         }
 
-        // Auto-create/find client from buyer_phone if client_id missing
-        if (empty($data['client_id']) && !empty($data['buyer_phone'])) {
-            $client = \App\Models\Client::firstOrCreate(
-                ['phone' => $data['buyer_phone']],
-                [
-                    'name'          => $data['buyer_name'] ?? 'Unknown Client',
-                    'client_number' => ((int) \App\Models\Client::max('client_number')) + 1,
-                ]
-            );
-            $data['client_id'] = $client->id;
-        }
-
         // Also ensure sale_price has a value
         if (empty($data['sale_price'])) {
             $data['sale_price'] = $data['paid_amount'] ?? $data['amount'] ?? $data['totalAmount'] ?? 0;
@@ -200,7 +188,6 @@ class ContractController extends Controller
 
         // Validate using $data (not $request) so our auto-set fields are included
         $validator = \Illuminate\Support\Facades\Validator::make($data, [
-            'client_id'       => 'required|exists:clients,id',
             'listing_id'      => 'nullable|exists:listings,id',
             'contract_number' => 'required|string|unique:contracts,contract_number',
             'contract_date'   => 'required|date',
@@ -280,7 +267,7 @@ class ContractController extends Controller
                 throw new \Exception('Failed to generate unique contract number after ' . $maxAttempts . ' attempts');
             });
             
-            return response()->json($contract->load(['admin', 'client', 'listing', 'landContract', 'financeContract', 'rentContract']), 201);
+            return response()->json($contract->load(['admin', 'listing', 'landContract', 'financeContract', 'rentContract']), 201);
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('Contract Creation Error: ' . $e->getMessage());
             return response()->json(['message' => 'Server error: ' . $e->getMessage()], 500);
@@ -289,14 +276,13 @@ class ContractController extends Controller
 
     public function show($id)
     {
-        $contract = Contract::with('admin', 'client', 'listing', 'landContract', 'financeContract', 'rentContract')->findOrFail($id);
+        $contract = Contract::with('admin', 'listing', 'landContract', 'financeContract', 'rentContract')->findOrFail($id);
         return response()->json($contract);
     }
 
     public function update(Request $request, $id)
     {
         $validated = $request->validate([
-            'client_id'       => 'sometimes|required|exists:clients,id',
             'listing_id'      => 'sometimes|nullable|exists:listings,id',
             'contract_number' => 'sometimes|required|string|unique:contracts,contract_number,' . $id,
             'contract_date'   => 'sometimes|required|date',

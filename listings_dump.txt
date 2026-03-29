@@ -1,5 +1,0 @@
-ID: 4 | Title: maya building | Admin: 2 | Parent: NULL | Status: available
-ID: 5 | Title: dsfs | Admin: 2 | Parent: NULL | Status: available
-ID: 6 | Title: fdgfdg | Admin: 2 | Parent: NULL | Status: available
-ID: 7 | Title: sakjbdlksaufgsekuf | Admin: 2 | Parent: 5 | Status: rented
-ID: 8 | Title: Unit bfjsdhlyfg | Admin: 2 | Parent: 5 | Status: available

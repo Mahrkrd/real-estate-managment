@@ -19,7 +19,7 @@ export default function OwnersPage() {
   const [showAddModal, setShowAddModal] = useState(false)
   const [showEditModal, setShowEditModal] = useState(false)
   const [editOwner, setEditOwner] = useState(null)
-  const [form, setForm] = useState({ name: '', phone: '', email: '', address: '', notes: '' })
+  const [form, setForm] = useState({ name: '', phone: '', phone2: '', default_phone: 'phone', email: '', address: '', notes: '' })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -43,13 +43,25 @@ export default function OwnersPage() {
     setSaving(true)
     setError('')
     try {
-      await addOwner(form)
+      // Resolve default_phone from radio label to actual phone value
+      const defaultPhone = form.default_phone === 'phone2'
+        ? (form.phone2.trim() || form.phone.trim())
+        : (form.phone.trim() || form.phone2.trim())
+      await addOwner({
+        name: form.name.trim(),
+        phone: form.phone.trim() || null,
+        phone2: form.phone2.trim() || null,
+        default_phone: defaultPhone || null,
+        email: form.email.trim() || null,
+        address: form.address.trim() || null,
+        notes: form.notes.trim() || null,
+      })
       setShowAddModal(false)
-      setForm({ name: '', phone: '', email: '', address: '', notes: '' })
+      setForm({ name: '', phone: '', phone2: '', default_phone: 'phone', email: '', address: '', notes: '' })
     } catch (err) {
       setError(err?.response?.data?.errors
         ? Object.values(err.response.data.errors).flat().join(', ')
-        : (err.message || 'Failed'))
+        : (err?.response?.data?.message || err.message || 'Failed'))
     } finally {
       setSaving(false)
     }
@@ -61,14 +73,28 @@ export default function OwnersPage() {
     setSaving(true)
     setError('')
     try {
-      await updateOwner(editOwner.id, form)
+      // Resolve default_phone from radio state to actual phone value
+      const defaultPhone = form.default_phone === 'phone2'
+        ? (form.phone2.trim() || form.phone.trim())
+        : form.default_phone === 'phone'
+          ? (form.phone.trim() || form.phone2.trim())
+          : form.default_phone // already a real value from DB
+      await updateOwner(editOwner.id, {
+        name: form.name.trim(),
+        phone: form.phone.trim() || null,
+        phone2: form.phone2.trim() || null,
+        default_phone: defaultPhone || null,
+        email: form.email.trim() || null,
+        address: form.address.trim() || null,
+        notes: form.notes.trim() || null,
+      })
       setShowEditModal(false)
       setEditOwner(null)
-      setForm({ name: '', phone: '', email: '', address: '', notes: '' })
+      setForm({ name: '', phone: '', phone2: '', default_phone: 'phone', email: '', address: '', notes: '' })
     } catch (err) {
       setError(err?.response?.data?.errors
         ? Object.values(err.response.data.errors).flat().join(', ')
-        : (err.message || 'Failed'))
+        : (err?.response?.data?.message || err.message || 'Failed'))
     } finally {
       setSaving(false)
     }
@@ -85,7 +111,7 @@ export default function OwnersPage() {
 
   const openEdit = (owner) => {
     setEditOwner(owner)
-    setForm({ name: owner.name || '', phone: owner.phone || '', email: owner.email || '', address: owner.address || '', notes: owner.notes || '' })
+    setForm({ name: owner.name || '', phone: owner.phone || '', phone2: owner.phone2 || '', default_phone: owner.default_phone || owner.phone || '', email: owner.email || '', address: owner.address || '', notes: owner.notes || '' })
     setError('')
     setShowEditModal(true)
   }
@@ -101,7 +127,7 @@ export default function OwnersPage() {
               <p className="text-white/70 text-sm mt-1">{filtered.length} {t('owners.total') || 'owner profiles'}</p>
             </div>
             <button
-              onClick={() => { setForm({ name: '', phone: '', email: '', address: '', notes: '' }); setError(''); setShowAddModal(true) }}
+              onClick={() => { setForm({ name: '', phone: '', phone2: '', default_phone: 'phone', email: '', address: '', notes: '' }); setError(''); setShowAddModal(true) }}
               className="flex items-center gap-2 px-5 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl font-semibold text-sm transition-all backdrop-blur-sm border border-white/20"
             >
               <Plus size={18} /> {t('actions.add') || 'Add Owner'}
@@ -150,11 +176,12 @@ export default function OwnersPage() {
                     <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary/10 to-primary/20 flex items-center justify-center shrink-0 group-hover:from-primary/20 group-hover:to-primary/30 transition-colors">
                       <User size={22} className="text-primary" />
                     </div>
-                    <div className="flex-1 min-w-0">
+                  <div className="flex-1 min-w-0">
                       <h3 className="font-bold text-gray-900 truncate text-sm">{owner.name}</h3>
-                      {owner.phone && (
+                      {(owner.default_phone || owner.phone) && (
                         <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
-                          <Phone size={10} /> {owner.phone}
+                          <Phone size={10} /> {owner.default_phone || owner.phone}
+                          {owner.phone2 && <span className="text-gray-300 ml-1">· {owner.phone2}</span>}
                         </p>
                       )}
                       {owner.email && (
@@ -213,10 +240,29 @@ export default function OwnersPage() {
                 <input type="text" required value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
                   className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm" placeholder={t('placeholders.ownerName') || 'Full name'} />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{t('contracts.phone') || 'Phone'}</label>
-                <input type="text" value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm" placeholder="+964..." />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="flex items-center gap-2">
+                    {t('contracts.phone') || 'Phone'} 1
+                    <input type="radio" name="addDefaultPhone" checked={form.default_phone === 'phone' || form.default_phone === form.phone}
+                      onChange={() => setForm(p => ({ ...p, default_phone: p.phone }))}
+                      className="accent-primary" />
+                    <span className="text-xs text-primary">{(form.default_phone === form.phone || form.default_phone === 'phone') ? '★ default' : ''}</span>
+                  </label>
+                  <input type="tel" value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))}
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm" placeholder={t('placeholders.phone') || '+964...'} />
+                </div>
+                <div>
+                  <label className="flex items-center gap-2">
+                    {t('contracts.phone') || 'Phone'} 2
+                    <input type="radio" name="addDefaultPhone" checked={form.default_phone === form.phone2 && !!form.phone2}
+                      onChange={() => setForm(p => ({ ...p, default_phone: p.phone2 }))}
+                      className="accent-primary" />
+                    <span className="text-xs text-primary">{form.default_phone === form.phone2 && form.phone2 ? '★ default' : ''}</span>
+                  </label>
+                  <input type="tel" value={form.phone2} onChange={e => setForm(p => ({ ...p, phone2: e.target.value }))}
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm" placeholder={t('placeholders.phone2') || 'Optional'} />
+                </div>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">{t('user.email') || 'Email'}</label>
@@ -264,10 +310,29 @@ export default function OwnersPage() {
                 <input type="text" required value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
                   className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm" />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">{t('contracts.phone') || 'Phone'}</label>
-                <input type="text" value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm" />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="flex items-center gap-2">
+                    {t('contracts.phone') || 'Phone'} 1
+                    <input type="radio" name="editDefaultPhone" checked={form.default_phone === form.phone || !form.default_phone}
+                      onChange={() => setForm(p => ({ ...p, default_phone: p.phone }))}
+                      className="accent-primary" />
+                    <span className="text-xs text-primary">{(form.default_phone === form.phone || !form.default_phone) && form.phone ? '★ default' : ''}</span>
+                  </label>
+                  <input type="tel" value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))}
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm" />
+                </div>
+                <div>
+                  <label className="flex items-center gap-2">
+                    {t('contracts.phone') || 'Phone'} 2
+                    <input type="radio" name="editDefaultPhone" checked={form.default_phone === form.phone2 && !!form.phone2}
+                      onChange={() => setForm(p => ({ ...p, default_phone: p.phone2 }))}
+                      className="accent-primary" />
+                    <span className="text-xs text-primary">{form.default_phone === form.phone2 && form.phone2 ? '★ default' : ''}</span>
+                  </label>
+                  <input type="tel" value={form.phone2} onChange={e => setForm(p => ({ ...p, phone2: e.target.value }))}
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm" placeholder={t('placeholders.phone2') || 'Optional'} />
+                </div>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">{t('user.email') || 'Email'}</label>

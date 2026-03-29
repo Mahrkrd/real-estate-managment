@@ -1170,106 +1170,6 @@ export const useAdminStore = create((set, get) => ({
   }
 }))
 
-// Client profiles store: keyed by normalized phone number
-export const useClientStore = create((set, get) => ({
-  clients: [],
-  isLoading: false,
-  error: null,
-
-  fetchClients: async (params = {}) => {
-    set({ isLoading: true });
-    try {
-      let page = 1, allItems = [], lastPage = 1
-      do {
-        const response = await apiClient.get('/clients', { params: { ...params, page, per_page: 500 } })
-        const body = response
-        const pageItems = Array.isArray(body) ? body : (body.data || [])
-        allItems = [...allItems, ...pageItems]
-        lastPage = body.last_page || 1
-        if (Array.isArray(body)) break
-        page++
-      } while (page <= lastPage)
-      // Sort clients by creation date (newest first)
-      const sortedItems = allItems.sort((a, b) => new Date(b.created_at || b.createdAt || 0) - new Date(a.created_at || a.createdAt || 0))
-      set({ clients: sortedItems, isLoading: false });
-    } catch (error) {
-      set({ error: error.message, isLoading: false });
-    }
-  },
-
-  getAllClients: () => get().clients,
-
-  getClientByPhone: (phone) => {
-    const p = String(phone).replace(/[^0-9+]/g, '');
-    return get().clients.find(c => String(c.phone).replace(/[^0-9+]/g, '') === p);
-  },
-
-  addClient: async (clientData) => {
-    set({ isLoading: true });
-    try {
-      const response = await apiClient.post('/clients', clientData);
-      set(state => ({ clients: [response, ...state.clients], isLoading: false }));
-      return response;
-    } catch (error) {
-      set({ error: error.message, isLoading: false });
-      throw error;
-    }
-  },
-
-  updateClient: async (id, updates) => {
-    set({ isLoading: true });
-    try {
-      const response = await apiClient.put(`/clients/${id}`, updates);
-      set(state => ({
-        clients: state.clients.map(c => c.id === id ? response : c),
-        isLoading: false
-      }));
-      return response;
-    } catch (error) {
-      set({ error: error.message, isLoading: false });
-      throw error;
-    }
-  },
-
-  deleteClient: async (id) => {
-    set({ isLoading: true });
-    try {
-      await apiClient.delete(`/clients/${id}`);
-      set(state => ({
-        clients: state.clients.filter(c => String(c.id) !== String(id)),
-        isLoading: false
-      }));
-    } catch (error) {
-      set({ error: error.message, isLoading: false });
-      throw error;
-    }
-  },
-
-  getClients: (user, targetAdminId = null) => {
-    const { clients } = get();
-    if (!user) return [];
-
-    if (user.role === 'super_admin') {
-      if (targetAdminId) {
-        // Find contracts associated with this targetAdminId and extract clientIds
-        const contracts = useContractStore.getState().contracts.filter(c => String(c.createdBy) === String(targetAdminId));
-        const clientIds = new Set(contracts.map(c => String(c.client_id || c.clientId)));
-        return clients.filter(c => clientIds.has(String(c.id)));
-      }
-      return clients;
-    }
-
-    // For normal admins, return clients they have contracts with
-    const contracts = useContractStore.getState().contracts.filter(c => String(c.createdBy) === String(user.id));
-    const clientIds = new Set(contracts.map(c => String(c.client_id || c.clientId)));
-    return clients.filter(c => clientIds.has(String(c.id)));
-  },
-
-  clearAllClients: () => {
-    set({ clients: [] })
-  }
-}))
-
 // ─── Building Store ───────────────────────────────────
 // A building is a physical structure with one map marker.
 // Each building can contain multiple listings/apartments.
@@ -1567,8 +1467,10 @@ export const useOwnerStore = create((set, get) => ({
     set({ isLoading: true })
     try {
       const response = await apiClient.post('/owners', ownerData)
-      set(state => ({ owners: [response, ...state.owners], isLoading: false }))
-      return response
+      // Handle {success, data} wrapper from controller
+      const owner = response?.data || response
+      set(state => ({ owners: [owner, ...state.owners], isLoading: false }))
+      return owner
     } catch (error) {
       set({ error: error.message, isLoading: false })
       throw error
@@ -1579,11 +1481,12 @@ export const useOwnerStore = create((set, get) => ({
     set({ isLoading: true })
     try {
       const response = await apiClient.put(`/owners/${id}`, updates)
+      const owner = response?.data || response
       set(state => ({
-        owners: state.owners.map(o => o.id === id ? response : o),
+        owners: state.owners.map(o => o.id === id ? owner : o),
         isLoading: false,
       }))
-      return response
+      return owner
     } catch (error) {
       set({ error: error.message, isLoading: false })
       throw error

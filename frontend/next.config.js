@@ -1,15 +1,13 @@
 /** @type {import('next').NextConfig} */
-// Allow self-signed certs in dev (Herd uses a local CA for *.test domains)
-if (process.env.NODE_ENV !== 'production') {
-  process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
-}
-
 const nextConfig = {
   images: {
     domains: ['localhost', 'example.com', 'images.unsplash.com', 'real-estate-managment.test'],
   },
   async rewrites() {
-    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://real-estate-managment.test';
+    // Use Herd's internal HTTP port (60) for the dev proxy.
+    // Port 80 redirects to HTTPS, and Node.js v24 can't verify Herd's local CA cert
+    // over HTTPS — so we bypass SSL entirely for the local proxy.
+    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://real-estate-managment.test:60';
     return [
       {
         source: '/backend-api/:path*',

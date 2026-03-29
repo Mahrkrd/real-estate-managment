@@ -5,7 +5,6 @@ import { useRouter, useParams } from 'next/navigation'
 import { useAuthStore } from '../../../../lib/auth'
 import { usePropertyStore, useContractStore, useLanguageStore } from '../../../../lib/data'
 import { apiClient } from '../../../../lib/api'
-import ClientSelectionModal from '../../../../components/ClientSelectionModal'
 import OwnerSelectionModal from '../../../../components/OwnerSelectionModal'
 import {
   ArrowLeft,
@@ -48,8 +47,6 @@ export default function RentContractPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [notFound, setNotFound] = useState(false)
   const [companyLogo, setCompanyLogo] = useState(null)
-  const [selectedClient, setSelectedClient] = useState(null)
-  const [showClientModal, setShowClientModal] = useState(false)
   const [selectedOwner, setSelectedOwner] = useState(null)
   const [showOwnerModal, setShowOwnerModal] = useState(false)
 
@@ -138,13 +135,14 @@ export default function RentContractPage() {
       if (prop.owner) {
         setSelectedOwner(prop.owner)
       } else if (prop.owner_id || prop.ownerId) {
-        setSelectedOwner({ id: prop.owner_id || prop.ownerId, name: prop.ownerName || prop.owner_name || '', phone: prop.ownerPhone || prop.owner_phone || '' })
+        setSelectedOwner({ id: prop.owner_id || prop.ownerId, name: prop.ownerName || prop.owner_name || '', phone: prop.ownerPhone || prop.owner_phone || '', default_phone: prop.ownerPhone || prop.owner_phone || '' })
       }
+      const ownerPhone = prop.owner?.default_phone || prop.owner?.phone || prop.ownerPhone || prop.owner_phone || ''
       setContractData(prev => ({
         ...prev,
         contractNumber: getNextContractNumber(user?.id),
         landlordName: prop.ownerName || prop.owner_name || '',
-        landlordPhone: prop.ownerPhone || prop.owner_phone || '',
+        landlordPhone: ownerPhone,
         propertyType: prop.type || 'House',
         houseNumber: prop.areaNumber || prop.area_number || '',
         sectorName: prop.city || '',
@@ -312,7 +310,6 @@ export default function RentContractPage() {
         seller_phone: contractData.landlordPhone,
         buyer_name: contractData.tenantName,
         buyer_phone: contractData.tenantPhone,
-        client_id: selectedClient?.id || null,
         owner_id: selectedOwner?.id || null,
 
         listing_id: numId,
@@ -654,31 +651,38 @@ export default function RentContractPage() {
                   )}
                 </div>
 
-                {/* Tenant (Client Profile) */}
+                {/* Tenant Info (auto-filled from owner, editable) */}
                 <div className="bg-indigo-50 rounded-xl p-4 border border-indigo-100">
                   <h4 className="text-sm font-semibold text-indigo-700 mb-3 flex items-center gap-2">
                     <User className="w-4 h-4" />
                     {rt('tenant', 'Tenant')} *
                   </h4>
-                  {selectedClient ? (
-                    <div className="flex items-center gap-3 p-3 bg-gradient-to-r from-indigo-100/50 to-indigo-50 rounded-lg border border-indigo-200">
-                      <div className="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center">
-                        <User size={18} className="text-indigo-600" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-bold text-gray-900 truncate">{selectedClient.name}</p>
-                        <p className="text-xs text-gray-500">{selectedClient.phone}{selectedClient.client_number ? ` · #${selectedClient.client_number}` : ''}</p>
-                      </div>
-                      <button type="button" onClick={() => setShowClientModal(true)}
-                        className="px-3 py-1.5 text-xs font-semibold text-indigo-600 border border-indigo-300 rounded-lg hover:bg-indigo-50 transition-colors">
-                        {t('actions.change') || 'Change'}
-                      </button>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{rt('tenant', 'Tenant')} {t('user.name') || 'Name'} *</label>
+                      <input
+                        type="text"
+                        required
+                        value={contractData.tenantName}
+                        onChange={(e) => handleInputChange('tenantName', e.target.value)}
+                        className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none text-sm"
+                        placeholder={t('placeholders.tenantName') || 'Tenant full name'}
+                      />
                     </div>
-                  ) : (
-                    <button type="button" onClick={() => setShowClientModal(true)}
-                      className="w-full py-3 border-2 border-dashed border-indigo-300 rounded-lg text-sm text-indigo-500 hover:border-indigo-400 hover:text-indigo-600 hover:bg-indigo-100/50 transition-colors flex items-center justify-center gap-2">
-                      <User size={16} /> {t('property.chooseClient') || 'Choose Client Profile'}
-                    </button>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{rt('tenant', 'Tenant')} {t('contracts.phone') || 'Phone'} *</label>
+                      <input
+                        type="tel"
+                        required
+                        value={contractData.tenantPhone}
+                        onChange={(e) => handleInputChange('tenantPhone', e.target.value)}
+                        className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none text-sm"
+                        placeholder={t('placeholders.phone') || 'Phone number'}
+                      />
+                    </div>
+                  </div>
+                  {selectedOwner && !contractData.tenantName && (
+                    <p className="mt-2 text-xs text-indigo-600">Auto-filled from owner profile — you can edit if needed</p>
                   )}
                 </div>
 
@@ -1131,27 +1135,17 @@ export default function RentContractPage() {
         onClose={() => setShowOwnerModal(false)}
         onSelect={(owner) => {
           setSelectedOwner(owner)
+          const defaultPh = owner.default_phone || owner.phone || ''
           handleInputChange('landlordName', owner.name)
-          handleInputChange('landlordPhone', owner.phone || '')
+          handleInputChange('landlordPhone', defaultPh)
           handleInputChange('landlordSignatureName', owner.name)
+          handleInputChange('tenantName', owner.name)
+          handleInputChange('tenantPhone', defaultPh)
+          handleInputChange('tenantSignatureName', owner.name)
           setShowOwnerModal(false)
         }}
         t={t}
         preSelected={selectedOwner}
-      />
-
-      {/* Client Selection Modal (Tenant) */}
-      <ClientSelectionModal
-        open={showClientModal}
-        onClose={() => setShowClientModal(false)}
-        onSelect={(client) => {
-          setSelectedClient(client)
-          handleInputChange('tenantName', client.name)
-          handleInputChange('tenantPhone', client.phone || '')
-          setShowClientModal(false)
-        }}
-        t={t}
-        preSelected={selectedClient}
       />
     </div>
   )

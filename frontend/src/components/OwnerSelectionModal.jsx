@@ -30,7 +30,7 @@ export default function OwnerSelectionModal({ open, onClose, onSelect, t, preSel
   const [showCreate, setShowCreate] = useState(false)
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState('')
-  const [newOwner, setNewOwner] = useState({ name: '', phone: '', email: '', address: '', notes: '' })
+  const [newOwner, setNewOwner] = useState({ name: '', phone: '', phone2: '', default_phone: 'phone', email: '', address: '', notes: '' })
   const [selected, setSelected] = useState(preSelected)
 
   const searchRef = useRef(null)
@@ -78,9 +78,14 @@ export default function OwnerSelectionModal({ open, onClose, onSelect, t, preSel
     setCreating(true)
     setCreateError('')
     try {
+      const defaultPhone = newOwner.default_phone === 'phone2'
+        ? (newOwner.phone2.trim() || newOwner.phone.trim())
+        : (newOwner.phone.trim() || newOwner.phone2.trim())
       const created = await addOwner({
         name: newOwner.name.trim(),
         phone: newOwner.phone.trim() || null,
+        phone2: newOwner.phone2.trim() || null,
+        default_phone: defaultPhone || null,
         email: newOwner.email.trim() || null,
         address: newOwner.address.trim() || null,
         notes: newOwner.notes.trim() || null,
@@ -89,7 +94,7 @@ export default function OwnerSelectionModal({ open, onClose, onSelect, t, preSel
       setSelected(created)
       onSelect(created)
       setShowCreate(false)
-      setNewOwner({ name: '', phone: '', email: '', address: '', notes: '' })
+      setNewOwner({ name: '', phone: '', phone2: '', default_phone: 'phone', email: '', address: '', notes: '' })
     } catch (err) {
       setCreateError(err?.response?.data?.message || err.message || 'Failed to create owner')
     } finally {
@@ -195,20 +200,39 @@ export default function OwnerSelectionModal({ open, onClose, onSelect, t, preSel
                   </div>
                 </div>
 
-                {/* Phone */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    {t('contracts.phone') || 'Phone'}
-                  </label>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input
-                      type="tel"
-                      value={newOwner.phone}
-                      onChange={(e) => setNewOwner(p => ({ ...p, phone: e.target.value }))}
-                      className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none text-sm"
-                      placeholder={t('placeholders.phone') || 'Phone number'}
-                    />
+                {/* Phone 1 & Phone 2 */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="flex items-center gap-1">
+                      {t('contracts.phone') || 'Phone'} 1
+                      <input type="radio" name="defaultPhone" checked={newOwner.default_phone === 'phone'}
+                        onChange={() => setNewOwner(p => ({ ...p, default_phone: 'phone' }))}
+                        className="ml-2 accent-primary" />
+                      <span className="text-xs text-primary font-normal">{newOwner.default_phone === 'phone' ? '★ default' : ''}</span>
+                    </label>
+                    <div className="relative">
+                      <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                      <input type="tel" value={newOwner.phone}
+                        onChange={(e) => setNewOwner(p => ({ ...p, phone: e.target.value }))}
+                        className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none text-sm"
+                        placeholder={t('placeholders.phone') || 'Phone 1'} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="flex items-center gap-1">
+                      {t('contracts.phone') || 'Phone'} 2
+                      <input type="radio" name="defaultPhone" checked={newOwner.default_phone === 'phone2'}
+                        onChange={() => setNewOwner(p => ({ ...p, default_phone: 'phone2' }))}
+                        className="ml-2 accent-primary" />
+                      <span className="text-xs text-primary font-normal">{newOwner.default_phone === 'phone2' ? '★ default' : ''}</span>
+                    </label>
+                    <div className="relative">
+                      <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                      <input type="tel" value={newOwner.phone2}
+                        onChange={(e) => setNewOwner(p => ({ ...p, phone2: e.target.value }))}
+                        className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none text-sm"
+                        placeholder={t('placeholders.phone2') || 'Phone 2 (optional)'} />
+                    </div>
                   </div>
                 </div>
 
@@ -344,11 +368,23 @@ export default function OwnerSelectionModal({ open, onClose, onSelect, t, preSel
                           <h4 className="font-semibold text-gray-900 text-sm truncate">
                             {owner.name}
                           </h4>
-                          {owner.phone && (
-                            <p className="text-xs text-gray-500 flex items-center gap-1 mt-1">
-                              <Phone className="w-3 h-3" />
-                              {owner.phone}
-                            </p>
+                          {(owner.phone || owner.phone2) && (
+                            <div className="mt-1 space-y-0.5">
+                              {owner.phone && (
+                                <p className="text-xs text-gray-500 flex items-center gap-1">
+                                  <Phone className="w-3 h-3" />
+                                  {owner.phone}
+                                  {owner.default_phone === owner.phone && <span className="text-primary font-bold">★</span>}
+                                </p>
+                              )}
+                              {owner.phone2 && (
+                                <p className="text-xs text-gray-400 flex items-center gap-1">
+                                  <Phone className="w-3 h-3" />
+                                  {owner.phone2}
+                                  {owner.default_phone === owner.phone2 && <span className="text-primary font-bold">★</span>}
+                                </p>
+                              )}
+                            </div>
                           )}
                           {owner.email && (
                             <p className="text-xs text-gray-400 flex items-center gap-1 mt-0.5">

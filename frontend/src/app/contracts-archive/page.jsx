@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
-import { useContractStore, useClientStore, useLanguageStore, usePropertyStore } from '../../lib/data'
+import { useContractStore, useLanguageStore, usePropertyStore } from '../../lib/data'
 import {
     Search,
     FileText,

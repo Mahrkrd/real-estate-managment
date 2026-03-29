@@ -3,7 +3,6 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AdminController;
-use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ListingController;
 use App\Http\Controllers\ContractController;
 use App\Http\Controllers\LandContractController;
@@ -32,13 +31,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('admins/{id}/activate', [AdminController::class, 'activate'])->middleware('role:super_admin');
     Route::post('admins/{id}/upgrade', [AdminController::class, 'upgrade'])->middleware('role:super_admin');
     
-    // Clients — view always allowed; create/update/delete blocked for view_only admins
-    Route::get('clients', [ClientController::class, 'index']);
-    Route::get('clients/{id}', [ClientController::class, 'show']);
-    Route::post('clients', [ClientController::class, 'store']);
-    Route::put('clients/{id}', [ClientController::class, 'update']);
-    Route::delete('clients/{id}', [ClientController::class, 'destroy']);
-
     // Owners
     Route::get('owners', [OwnerController::class, 'index']);
     Route::get('owners/{id}', [OwnerController::class, 'show']);

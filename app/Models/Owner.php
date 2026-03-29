@@ -13,6 +13,8 @@ class Owner extends Model
         'admin_id',
         'name',
         'phone',
+        'phone2',
+        'default_phone',
         'email',
         'address',
         'notes',

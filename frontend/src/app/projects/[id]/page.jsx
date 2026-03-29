@@ -124,12 +124,10 @@ export default function ProjectDetailPage() {
   const [addApartmentSaving, setAddApartmentSaving] = useState(false)
   const [addApartmentError, setAddApartmentError] = useState('')
 
-  // Page-level tab: listings | favorites | archive | contracts | clients
+  // Page-level tab: listings | favorites | archive | contracts
   const [pageTab, setPageTab] = useState('listings')
   const [contracts, setContracts] = useState([])
   const [contractsLoading, setContractsLoading] = useState(false)
-  const [clients, setClients] = useState([])
-  const [clientsLoading, setClientsLoading] = useState(false)
 
   // Track image indices for each listing card
   const [cardImageIndices, setCardImageIndices] = useState({})
@@ -173,9 +171,7 @@ export default function ProjectDetailPage() {
     if (projectId && pageTab === 'contracts') {
       loadContracts()
     }
-    if (projectId && pageTab === 'clients') {
-      loadClients()
-    }
+
   }, [pageTab, projectId])
 
   const loadProject = async () => {
@@ -221,18 +217,7 @@ export default function ProjectDetailPage() {
     }
   }
 
-  const loadClients = async () => {
-    setClientsLoading(true)
-    try {
-      const response = await apiClient.get('/clients', { params: { project_id: projectId, per_page: 500 } })
-      const items = Array.isArray(response) ? response : (response.data || [])
-      setClients(items)
-    } catch (err) {
-      console.error('Failed to load clients', err)
-    } finally {
-      setClientsLoading(false)
-    }
-  }
+
 
   const toggleProjectFavorite = async (listingId) => {
     try {
@@ -808,7 +793,6 @@ export default function ProjectDetailPage() {
               { id: 'favorites', label: t('nav.favorites') || 'Favorites', icon: <Heart size={13} />, count: favoriteListings().length },
               { id: 'archive', label: t('nav.archive') || 'Archive', icon: <Archive size={13} />, count: archivedListings().length },
               { id: 'contracts', label: t('nav.contracts') || 'Contracts', icon: <ScrollText size={13} />, count: contracts.length },
-              { id: 'clients', label: t('nav.clients') || 'Clients', icon: <Users size={13} />, count: clients.length },
             ].map(tab => (
               <button key={tab.id} onClick={() => setPageTab(tab.id)}
                 className={`flex items-center gap-1.5 px-4 py-3.5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
@@ -1548,43 +1532,7 @@ export default function ProjectDetailPage() {
           </>
         )}
 
-        {/* ── CLIENTS TAB ── */}
-        {pageTab === 'clients' && (
-          <>
-            {clientsLoading ? (
-              <div className="flex items-center justify-center py-20"><Loader2 size={28} className="animate-spin text-primary" /></div>
-            ) : clients.length === 0 ? (
-              <div className="bg-white rounded-2xl shadow-lg shadow-gray-200/50 p-12 text-center border border-gray-100">
-                <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center bg-gray-50 rounded-2xl">
-                  <Users size={28} className="text-gray-300" />
-                </div>
-                <h3 className="text-lg font-bold text-gray-900 mb-2">{t('clients.noClients') || 'No Clients Yet'}</h3>
-                <p className="text-sm text-gray-500">{t('projects.clientsHint') || 'Clients appear when contracts are created for this project.'}</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                {clients.map(c => (
-                  <div key={c.id} className="bg-white p-4 rounded-xl border border-gray-200 hover:shadow-sm transition-all hover:border-gray-300">
-                    <div className="flex items-center gap-3 mb-3">
-                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                        <Users size={18} className="text-primary" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-bold text-sm text-gray-900 truncate">{c.name}</p>
-                        {c.phone && <p className="text-xs text-gray-500">{c.phone}</p>}
-                      </div>
-                    </div>
-                    <div className="text-xs text-gray-400 border-t border-gray-100 pt-2 space-y-0.5">
-                      {c.client_number && <p>{t('clients.clientNumber') || 'Client #'}: <span className="font-semibold text-gray-700">{c.client_number}</span></p>}
-                      {c.address && <p className="truncate">{c.address}</p>}
-                      {c.contracts_count > 0 && <p className="font-medium text-primary">{c.contracts_count} {t('nav.contracts') || 'Contracts'}</p>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </>
-        )}
+
 
       </div>{/* end max-width content */}
 

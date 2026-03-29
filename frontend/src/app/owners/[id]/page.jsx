@@ -21,7 +21,7 @@ export default function OwnerDetailPage() {
   const [owner, setOwner] = useState(null)
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState(false)
-  const [form, setForm] = useState({ name: '', phone: '', email: '', address: '', notes: '' })
+  const [form, setForm] = useState({ name: '', phone: '', phone2: '', default_phone: '', email: '', address: '', notes: '' })
   const [saving, setSaving] = useState(false)
   const [activeTab, setActiveTab] = useState('listings')
 
@@ -29,9 +29,10 @@ export default function OwnerDetailPage() {
     if (!ownerId) return
     setLoading(true)
     apiClient.get(`/owners/${ownerId}`)
-      .then(data => {
+      .then(res => {
+        const data = res?.data || res
         setOwner(data)
-        setForm({ name: data.name || '', phone: data.phone || '', email: data.email || '', address: data.address || '', notes: data.notes || '' })
+    setForm({ name: data.name || '', phone: data.phone || '', phone2: data.phone2 || '', default_phone: data.default_phone || data.phone || '', email: data.email || '', address: data.address || '', notes: data.notes || '' })
       })
       .catch(() => setOwner(null))
       .finally(() => setLoading(false))
@@ -41,7 +42,8 @@ export default function OwnerDetailPage() {
     e.preventDefault()
     setSaving(true)
     try {
-      const updated = await apiClient.put(`/owners/${ownerId}`, form)
+      const res = await apiClient.put(`/owners/${ownerId}`, form)
+      const updated = res?.data || res
       setOwner(prev => ({ ...prev, ...updated }))
       setEditing(false)
     } catch (err) {
@@ -118,13 +120,33 @@ export default function OwnerDetailPage() {
                   <input type="text" required value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
                     className="w-full px-3 py-2 rounded-lg bg-white/20 text-white placeholder-white/40 text-lg font-bold outline-none focus:bg-white/30 border border-white/20" />
                   <div className="grid grid-cols-2 gap-3">
-                    <input type="text" value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))}
-                      className="px-3 py-2 rounded-lg bg-white/20 text-white placeholder-white/40 text-sm outline-none focus:bg-white/30 border border-white/20" placeholder={t('contracts.phone') || 'Phone'} />
-                    <input type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))}
-                      className="px-3 py-2 rounded-lg bg-white/20 text-white placeholder-white/40 text-sm outline-none focus:bg-white/30 border border-white/20" placeholder={t('user.email') || 'Email'} />
+                    <div>
+                      <label className="flex items-center gap-1">
+                        Phone 1
+                        <input type="radio" name="defaultPhone" checked={form.default_phone === form.phone || !form.default_phone}
+                          onChange={() => setForm(p => ({ ...p, default_phone: p.phone }))}
+                          className="ml-1 accent-white" />
+                        <span className="text-yellow-300 text-xs">{(form.default_phone === form.phone || !form.default_phone) && form.phone ? '★' : ''}</span>
+                      </label>
+                      <input type="text" value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))}
+                        className="px-3 py-2 rounded-lg bg-white/20 text-white placeholder-white/40 text-sm outline-none focus:bg-white/30 border border-white/20 w-full" placeholder="Phone 1" />
+                    </div>
+                    <div>
+                      <label className="flex items-center gap-1">
+                        Phone 2
+                        <input type="radio" name="defaultPhone" checked={form.default_phone === form.phone2 && !!form.phone2}
+                          onChange={() => setForm(p => ({ ...p, default_phone: p.phone2 }))}
+                          className="ml-1 accent-white" />
+                        <span className="text-yellow-300 text-xs">{form.default_phone === form.phone2 && form.phone2 ? '★' : ''}</span>
+                      </label>
+                      <input type="text" value={form.phone2} onChange={e => setForm(p => ({ ...p, phone2: e.target.value }))}
+                        className="px-3 py-2 rounded-lg bg-white/20 text-white placeholder-white/40 text-sm outline-none focus:bg-white/30 border border-white/20 w-full" placeholder="Phone 2" />
+                    </div>
                   </div>
                   <input type="text" value={form.address} onChange={e => setForm(p => ({ ...p, address: e.target.value }))}
                     className="w-full px-3 py-2 rounded-lg bg-white/20 text-white placeholder-white/40 text-sm outline-none focus:bg-white/30 border border-white/20" placeholder={t('property.address') || 'Address'} />
+                  <input type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-lg bg-white/20 text-white placeholder-white/40 text-sm outline-none focus:bg-white/30 border border-white/20" placeholder={t('user.email') || 'Email'} />
                   <textarea rows={2} value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
                     className="w-full px-3 py-2 rounded-lg bg-white/20 text-white placeholder-white/40 text-sm outline-none focus:bg-white/30 border border-white/20 resize-none" placeholder={t('property.notes') || 'Notes'} />
                   <div className="flex gap-2">
@@ -132,7 +154,7 @@ export default function OwnerDetailPage() {
                       className="flex items-center gap-1.5 px-4 py-2 bg-white/20 hover:bg-white/30 text-white rounded-lg text-sm font-semibold transition-colors disabled:opacity-60">
                       {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} {t('actions.save') || 'Save'}
                     </button>
-                    <button type="button" onClick={() => { setEditing(false); setForm({ name: owner.name || '', phone: owner.phone || '', email: owner.email || '', address: owner.address || '', notes: owner.notes || '' }) }}
+                    <button type="button" onClick={() => { setEditing(false); setForm({ name: owner.name || '', phone: owner.phone || '', phone2: owner.phone2 || '', default_phone: owner.default_phone || '', email: owner.email || '', address: owner.address || '', notes: owner.notes || '' }) }}
                       className="flex items-center gap-1.5 px-4 py-2 bg-white/10 hover:bg-white/20 text-white/70 rounded-lg text-sm transition-colors">
                       <X size={14} /> {t('actions.cancel') || 'Cancel'}
                     </button>
@@ -142,7 +164,8 @@ export default function OwnerDetailPage() {
                 <>
                   <h1 className="text-2xl font-bold text-white truncate">{owner.name}</h1>
                   <div className="flex flex-wrap items-center gap-4 mt-2 text-white/70 text-sm">
-                    {owner.phone && <span className="flex items-center gap-1"><Phone size={14} /> {owner.phone}</span>}
+                    {(owner.default_phone || owner.phone) && <span className="flex items-center gap-1"><Phone size={14} /> {owner.default_phone || owner.phone} <span className="text-yellow-300 text-xs">★</span></span>}
+                    {owner.phone2 && owner.phone2 !== owner.default_phone && <span className="flex items-center gap-1"><Phone size={14} /> {owner.phone2}</span>}
                     {owner.email && <span className="flex items-center gap-1"><Mail size={14} /> {owner.email}</span>}
                     {owner.address && <span className="flex items-center gap-1"><MapPin size={14} /> {owner.address}</span>}
                   </div>

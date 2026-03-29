@@ -42,23 +42,36 @@ export const apiClient = {
             const response = await fetch(url, config);
 
             if (response.status === 401) {
-                // Only clear auth state if this is NOT the login endpoint itself
-                // to avoid clearing tokens on unrelated 401s
                 if (typeof window !== 'undefined' && !endpoint.includes('/login')) {
-                    // Redirect to login instead of silently clearing
                     localStorage.removeItem('auth-token');
                     localStorage.removeItem('auth-user');
-                    // Only redirect if we're not already on the login page
                     if (!window.location.pathname.includes('/login')) {
                         window.location.href = '/login';
                     }
                 }
             }
 
-            const data = await response.json();
+            // Safely parse JSON — if response is not JSON, handle gracefully
+            let data;
+            const contentType = response.headers.get('content-type') || '';
+            const text = await response.text();
+            
+            if (text && contentType.includes('application/json')) {
+                try {
+                    data = JSON.parse(text);
+                } catch {
+                    console.error('API: Invalid JSON response:', text.substring(0, 200));
+                    data = { success: false, message: text.substring(0, 200) || 'Invalid server response' };
+                }
+            } else if (text) {
+                // Non-JSON response (HTML error page, plain text, etc.)
+                console.error('API: Non-JSON response:', response.status, text.substring(0, 200));
+                data = { success: false, message: `Server error (${response.status})` };
+            } else {
+                data = { success: false, message: `Empty response (${response.status})` };
+            }
 
             if (!response.ok) {
-                // Attach full response data to the error so callers can read errors/message
                 const err = new Error(data.message || `Request failed with status ${response.status}`);
                 err.status = response.status;
                 err.response = { status: response.status, data };
@@ -67,8 +80,20 @@ export const apiClient = {
 
             return data;
         } catch (error) {
-            console.error('API Error:', error);
-            throw error;
+            // If it's already our structured error, re-throw as-is
+            if (error.status && error.response) {
+                throw error;
+            }
+            // Network errors (no response at all)
+            console.error('API Network Error:', error);
+            const networkErr = new Error(
+                error.message === 'Failed to fetch'
+                    ? 'Cannot connect to server — check if the backend is running'
+                    : (error.message || 'Network error')
+            );
+            networkErr.status = 0;
+            networkErr.response = { status: 0, data: { success: false, message: networkErr.message } };
+            throw networkErr;
         }
     },
 
