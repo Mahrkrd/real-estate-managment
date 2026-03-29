@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { useAuthStore } from '../../../../lib/auth'
-import { usePropertyStore, useContractStore, useLanguageStore } from '../../../../lib/data'
+import { usePropertyStore, useContractStore, useLanguageStore, useListingTypeStore } from '../../../../lib/data'
 import { apiClient } from '../../../../lib/api'
 import {
   ArrowLeft,
@@ -28,6 +28,7 @@ import {
 } from 'lucide-react'
 import FinancialReceiptA5 from '../../../../components/FinancialReceiptA5'
 import OwnerSelectionModal from '../../../../components/OwnerSelectionModal'
+import TypeSelect from '../../../../components/TypeSelect'
 
 export default function SaleContractPage() {
   const router = useRouter()
@@ -40,6 +41,7 @@ export default function SaleContractPage() {
   const { getPropertyById, archiveProperty } = usePropertyStore()
   const { addContract, getNextContractNumber, updateContract } = useContractStore()
   const { t, language, tForLang } = useLanguageStore()
+  const { fetchTypes: fetchListingTypes } = useListingTypeStore()
   const [contractLang, setContractLang] = useState(language)
 
   const [property, setProperty] = useState(null)
@@ -52,6 +54,8 @@ export default function SaleContractPage() {
   const [showOwnerModal, setShowOwnerModal] = useState(false)
 
   // Sync contract language with user preference or system language
+  useEffect(() => { fetchListingTypes() }, [])
+
   useEffect(() => {
     if (user?.contractLanguage) {
       setContractLang(user.contractLanguage)
@@ -1011,17 +1015,11 @@ export default function SaleContractPage() {
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       <div>
                         <label className="block text-xs font-medium text-gray-600 mb-1">{t('property.type')}</label>
-                        <select
+                        <TypeSelect
                           value={contractData.propertyType}
-                          onChange={(e) => handleInputChange('propertyType', e.target.value)}
+                          onChange={(name) => handleInputChange('propertyType', name)}
                           className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none bg-white text-sm"
-                        >
-                          <option value="House">{t('property.house')}</option>
-                          <option value="Villa">{t('property.villa')}</option>
-                          <option value="Building">{t('property.building') || 'Building'}</option>
-                          <option value="Land">{t('property.land')}</option>
-                          <option value="Apartment">{t('property.apartment')}</option>
-                        </select>
+                        />
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.houseNo')}</label>

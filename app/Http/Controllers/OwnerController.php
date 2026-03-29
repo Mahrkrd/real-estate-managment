@@ -117,7 +117,7 @@ class OwnerController extends Controller
             if (!$user) {
                 return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
             }
-            $owner = Owner::with(['listings', 'contracts.listing'])->findOrFail($id);
+            $owner = Owner::with(['listings.project', 'contracts.listing.project'])->findOrFail($id);
 
             if ($user->role !== 'super_admin' && $owner->admin_id !== $user->id) {
                 return response()->json(['success' => false, 'message' => 'Forbidden'], 403);

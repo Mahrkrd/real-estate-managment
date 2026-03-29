@@ -82,6 +82,55 @@ export const cities = [
 // NOTE: All property data comes from the MySQL database via API.
 // No mock/static data arrays are used anywhere in this store.
 
+// ─── Listing Type Store ───────────────────────────────────────────────────────
+// Single shared store for all listing types fetched once from the API.
+// Usage: const { types, fetchTypes, getFieldsFor, isLoaded } = useListingTypeStore()
+export const useListingTypeStore = create((set, get) => ({
+  types:    [],
+  isLoaded: false,
+
+  fetchTypes: async () => {
+    if (get().isLoaded) return get().types
+    try {
+      const res = await apiClient.get('/listing-types')
+      const data = Array.isArray(res) ? res : (res?.data || [])
+      set({ types: data, isLoaded: true })
+      return data
+    } catch (e) {
+      console.error('Failed to load listing types', e)
+      return []
+    }
+  },
+
+  // Returns which fields are relevant for a given type name or id.
+  // Falls back to showing all fields for unknown types.
+  getFieldsFor: (typeNameOrId) => {
+    const { types } = get()
+    const found = types.find(t =>
+      t.name === typeNameOrId || t.id === typeNameOrId || t.slug === typeNameOrId
+    )
+    return found?.allowed_fields || [
+      'area','price','bedrooms','bathrooms','rooms','floors',
+      'facing','furnished','year_built','balcony','unit_number','area_number'
+    ]
+  },
+
+  // Convenience: does the given type allow a specific field?
+  typeAllows: (typeNameOrId, field) => {
+    return get().getFieldsFor(typeNameOrId).includes(field)
+  },
+}))
+
+// Backward-compat helper: group types by category for dropdowns
+export const groupTypesByCategory = (types) => {
+  const groups = { residential: [], commercial: [], land: [] }
+  types.forEach(t => {
+    if (groups[t.category]) groups[t.category].push(t)
+    else groups.residential.push(t)
+  })
+  return groups
+}
+
 
 
 // Helper functions for localStorage persistence

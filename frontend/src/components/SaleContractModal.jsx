@@ -1,9 +1,10 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import { useLanguageStore } from '../lib/data'
+import { useLanguageStore, useListingTypeStore } from '../lib/data'
 import { useAuthStore } from '../lib/auth'
 import ContractLogo from './ContractLogo'
+import TypeSelect from './TypeSelect'
 import {
   X,
   FileText,
@@ -370,17 +371,11 @@ function ContractForm({ data, onChange, property, t }) {
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.unitType')}</label>
-            <select
+            <TypeSelect
               value={data.propertyType}
-              onChange={(e) => onChange('propertyType', e.target.value)}
+              onChange={(name) => onChange('propertyType', name)}
               className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none bg-white transition-all"
-            >
-              <option value="House">{t('property.house')}</option>
-              <option value="Villa">{t('property.villa')}</option>
-              <option value="Building">{t('property.building')}</option>
-              <option value="Land">{t('property.land')}</option>
-              <option value="Apartment">{t('property.apartment')}</option>
-            </select>
+            />
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.houseNo')}</label>

@@ -48,6 +48,15 @@ class ListingController extends Controller
                     $q->where('listing_status', 'available')->orWhereNull('listing_status');
                 });
             }
+
+            // For status-based queries (e.g. archive page) that are NOT scoped to a specific
+            // project or building, exclude project listings — they belong to the project pages only.
+            if ($request->filled('listing_status')
+                && !$request->filled('project_id')
+                && !$request->has('building_id')
+                && !$request->has('include_all')) {
+                $query->whereNull('project_id');
+            }
         } else {
             // Always show only top-level (non-child) listings in the main list by default
             $query->whereNull('parent_listing_id');
@@ -171,14 +180,15 @@ class ListingController extends Controller
 
         // Support camelCase → snake_case mapping from frontend
         foreach ([
-            'ownerName'   => 'owner_name',
-            'ownerPhone'  => 'owner_phone',
-            'ownerId'     => 'owner_id',
-            'yearBuilt'   => 'year_built',
-            'areaNumber'  => 'area_number',
-            'addedBy'     => 'admin_id',
-            'fullAddress' => 'full_address',
-            'projectId'   => 'project_id',
+            'ownerName'     => 'owner_name',
+            'ownerPhone'    => 'owner_phone',
+            'ownerId'       => 'owner_id',
+            'yearBuilt'     => 'year_built',
+            'areaNumber'    => 'area_number',
+            'addedBy'       => 'admin_id',
+            'fullAddress'   => 'full_address',
+            'projectId'     => 'project_id',
+            'listingTypeId' => 'listing_type_id',
         ] as $camel => $snake) {
             if (isset($data[$camel]) && !isset($data[$snake])) {
                 $data[$snake] = $data[$camel];
@@ -194,6 +204,14 @@ class ListingController extends Controller
             if ($owner) {
                 $data['owner_name']  = $owner->name;
                 $data['owner_phone'] = $owner->phone ?? '';
+            }
+        }
+
+        // listing_type_id → auto-fill the legacy `type` string for backward compatibility
+        if (!empty($data['listing_type_id'])) {
+            $lt = \App\Models\ListingType::find($data['listing_type_id']);
+            if ($lt) {
+                $data['type'] = $lt->name;
             }
         }
 
@@ -226,6 +244,7 @@ class ListingController extends Controller
             'images'         => 'nullable|array',
             'listing_status' => 'sometimes|string',
             'project_id'     => 'sometimes|nullable|integer|exists:projects,id',
+            'listing_type_id' => 'sometimes|nullable|integer|exists:listing_types,id',
         ]);
 
         if ($validator->fails()) {
@@ -285,16 +304,25 @@ class ListingController extends Controller
         // Support camelCase → snake_case mapping from frontend (same as store)
         $data = $request->all();
         foreach ([
-            'ownerName'   => 'owner_name',
-            'ownerPhone'  => 'owner_phone',
-            'ownerId'     => 'owner_id',
-            'yearBuilt'   => 'year_built',
-            'areaNumber'  => 'area_number',
-            'fullAddress' => 'full_address',
-            'projectId'   => 'project_id',
+            'ownerName'     => 'owner_name',
+            'ownerPhone'    => 'owner_phone',
+            'ownerId'       => 'owner_id',
+            'yearBuilt'     => 'year_built',
+            'areaNumber'    => 'area_number',
+            'fullAddress'   => 'full_address',
+            'projectId'     => 'project_id',
+            'listingTypeId' => 'listing_type_id',
         ] as $camel => $snake) {
             if (isset($data[$camel]) && !isset($data[$snake])) {
                 $data[$snake] = $data[$camel];
+            }
+        }
+
+        // listing_type_id → sync legacy `type` string
+        if (!empty($data['listing_type_id'])) {
+            $lt = \App\Models\ListingType::find($data['listing_type_id']);
+            if ($lt) {
+                $data['type'] = $lt->name;
             }
         }
 
@@ -333,6 +361,7 @@ class ListingController extends Controller
             'images'         => 'sometimes|nullable|array',
             'listing_status' => 'sometimes|string',
             'project_id'     => 'sometimes|nullable|integer|exists:projects,id',
+            'listing_type_id' => 'sometimes|nullable|integer|exists:listing_types,id',
         ]);
 
         if ($validator->fails()) {

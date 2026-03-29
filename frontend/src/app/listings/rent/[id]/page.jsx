@@ -3,9 +3,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { useAuthStore } from '../../../../lib/auth'
-import { usePropertyStore, useContractStore, useLanguageStore } from '../../../../lib/data'
+import { usePropertyStore, useContractStore, useLanguageStore, useListingTypeStore } from '../../../../lib/data'
 import { apiClient } from '../../../../lib/api'
 import OwnerSelectionModal from '../../../../components/OwnerSelectionModal'
+import TypeSelect from '../../../../components/TypeSelect'
 import {
   ArrowLeft,
   Printer,
@@ -41,6 +42,7 @@ export default function RentContractPage() {
   const { getPropertyById, archiveProperty, rentProperty } = usePropertyStore()
   const { addContract, getNextContractNumber } = useContractStore()
   const { t, language, tForLang } = useLanguageStore()
+  const { fetchTypes: fetchListingTypes } = useListingTypeStore()
   const [contractLang, setContractLang] = useState(language)
 
   const [property, setProperty] = useState(null)
@@ -51,6 +53,8 @@ export default function RentContractPage() {
   const [showOwnerModal, setShowOwnerModal] = useState(false)
 
   // Sync contract language with user preference or system language
+  useEffect(() => { fetchListingTypes() }, [])
+
   useEffect(() => {
     if (user?.contractLanguage) {
       setContractLang(user.contractLanguage)
@@ -695,15 +699,11 @@ export default function RentContractPage() {
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{t('property.type')}</label>
-                      <select value={contractData.propertyType} onChange={(e) => handleInputChange('propertyType', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none bg-white text-sm">
-                        <option value="House">{t('property.house')}</option>
-                        <option value="Villa">{t('property.villa')}</option>
-                        <option value="Building">{t('property.building') || 'Building'}</option>
-                        <option value="Apartment">{t('property.apartment')}</option>
-                        <option value="Shop">{rt('shop', 'Shop')}</option>
-                        <option value="Office">{rt('office', 'Office')}</option>
-                      </select>
+                      <TypeSelect
+                        value={contractData.propertyType}
+                        onChange={(name) => handleInputChange('propertyType', name)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 outline-none bg-white text-sm"
+                      />
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.houseNo')}</label>

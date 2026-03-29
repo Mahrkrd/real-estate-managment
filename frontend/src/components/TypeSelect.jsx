@@ -1,0 +1,70 @@
+'use client'
+
+/**
+ * TypeSelect — dynamic listing type dropdown driven by the database.
+ *
+ * Props:
+ *   value      : current type name string (e.g. "House")
+ *   onChange   : (typeName, typeObj) => void
+ *   className  : extra CSS classes for the <select>
+ *   required   : bool
+ *   showAll    : bool — prepend an "All Types" option (for filters)
+ *   allLabel   : string — label for the "All" option (default "All Types")
+ */
+
+import { useEffect } from 'react'
+import { useListingTypeStore, groupTypesByCategory } from '../lib/data'
+
+const CATEGORY_LABELS = {
+  residential: 'Residential',
+  commercial:  'Commercial',
+  land:        'Land',
+}
+
+export default function TypeSelect({
+  value,
+  onChange,
+  className = '',
+  required = false,
+  showAll = false,
+  allLabel = 'All Types',
+  disabled = false,
+}) {
+  const { types, isLoaded, fetchTypes } = useListingTypeStore()
+
+  useEffect(() => {
+    if (!isLoaded) fetchTypes()
+  }, [isLoaded, fetchTypes])
+
+  const grouped = groupTypesByCategory(types)
+
+  const handleChange = (e) => {
+    const name = e.target.value
+    const found = types.find(t => t.name === name)
+    onChange(name, found || null)
+  }
+
+  return (
+    <select
+      value={value || ''}
+      onChange={handleChange}
+      required={required}
+      disabled={disabled || !isLoaded}
+      className={className}
+    >
+      {showAll && <option value="">{allLabel}</option>}
+      {!isLoaded && <option disabled>Loading…</option>}
+      {Object.entries(grouped).map(([cat, items]) =>
+        items.length > 0 ? (
+          <optgroup key={cat} label={CATEGORY_LABELS[cat] || cat}>
+            {items.map(t => (
+              <option key={t.id} value={t.name}>
+                {t.name}
+              </option>
+            ))}
+          </optgroup>
+        ) : null
+      )}
+    </select>
+  )
+}

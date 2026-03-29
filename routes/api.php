@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\ListingController;
+use App\Http\Controllers\ListingTypeController;
 use App\Http\Controllers\ContractController;
 use App\Http\Controllers\LandContractController;
 use App\Http\Controllers\FinanceContractController;
@@ -37,6 +38,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('owners', [OwnerController::class, 'store']);
     Route::put('owners/{id}', [OwnerController::class, 'update']);
     Route::delete('owners/{id}', [OwnerController::class, 'destroy']);
+
+    // Listing Types — read for all, write for super_admin only
+    Route::get('listing-types', [ListingTypeController::class, 'index']);
+    Route::post('listing-types', [ListingTypeController::class, 'store'])->middleware('role:super_admin');
+    Route::put('listing-types/{id}', [ListingTypeController::class, 'update'])->middleware('role:super_admin');
+    Route::delete('listing-types/{id}', [ListingTypeController::class, 'destroy'])->middleware('role:super_admin');
 
     // Listings — read always allowed; write actions gated by permission
     Route::get('listings', [ListingController::class, 'index']);

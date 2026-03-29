@@ -8,7 +8,7 @@ import { apiClient } from '../../../lib/api'
 import {
   ArrowLeft, User, Phone, Mail, MapPin, FileText,
   Edit3, Save, Loader2, X, Building2, DollarSign,
-  Home, Calendar, Trash2, ChevronRight
+  Home, Calendar, Trash2, ChevronRight, Layers
 } from 'lucide-react'
 
 export default function OwnerDetailPage() {
@@ -85,8 +85,10 @@ export default function OwnerDetailPage() {
 
   const listings = owner.listings || []
   const contracts = owner.contracts || []
-  const activeListings = listings.filter(l => l.status !== 'archived')
-  const archivedListings = listings.filter(l => l.status === 'archived')
+  const activeListings = listings.filter(l => l.listing_status !== 'archived' && l.listing_status !== 'rented')
+  const archivedListings = listings.filter(l => l.listing_status === 'archived' || l.listing_status === 'rented')
+  const projectListingsCount = listings.filter(l => l.project_id).length
+  const projectContractsCount = contracts.filter(c => c.listing?.project_id).length
 
   const tabs = [
     { id: 'listings', label: t('navigation.listings') || 'Listings', count: activeListings.length },
@@ -194,6 +196,12 @@ export default function OwnerDetailPage() {
                 <p className="text-2xl font-bold text-white">{contracts.length}</p>
                 <p className="text-white/60 text-xs">{t('navigation.contracts-archive') || 'Contracts'}</p>
               </div>
+              {projectListingsCount + projectContractsCount > 0 && (
+                <div className="text-center px-4 py-3 rounded-xl bg-white/10 backdrop-blur-sm border border-white/15">
+                  <p className="text-2xl font-bold text-white">{projectListingsCount + projectContractsCount}</p>
+                  <p className="text-white/60 text-xs">{t('navigation.projects') || 'In Projects'}</p>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -236,7 +244,7 @@ export default function OwnerDetailPage() {
                 {activeListings.map(listing => (
                   <div
                     key={listing.id}
-                    onClick={() => router.push(`/listings`)}
+                    onClick={() => listing.project_id ? router.push(`/projects/${listing.project_id}`) : router.push(`/listings`)}
                     className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all cursor-pointer overflow-hidden group"
                   >
                     {listing.images?.[0] && (
@@ -251,6 +259,13 @@ export default function OwnerDetailPage() {
                           {listing.status}
                         </span>
                       </div>
+                      {listing.project && (
+                        <div className="flex items-center gap-1 mb-1.5">
+                          <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-violet-100 text-violet-700">
+                            <Layers size={9} /> {listing.project.name}
+                          </span>
+                        </div>
+                      )}
                       <div className="flex items-center gap-3 text-xs text-gray-500">
                         {listing.city && <span className="flex items-center gap-1"><MapPin size={10} />{listing.city}</span>}
                         {listing.price && <span className="flex items-center gap-1"><DollarSign size={10} />{Number(listing.price).toLocaleString()}</span>}
@@ -282,7 +297,7 @@ export default function OwnerDetailPage() {
                   <div
                     key={contract.id}
                     className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 hover:shadow-md transition-all cursor-pointer flex items-center gap-4"
-                    onClick={() => router.push('/contracts-archive')}
+                    onClick={() => contract.listing?.project_id ? router.push(`/projects/${contract.listing.project_id}`) : router.push('/contracts-archive')}
                   >
                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                       contract.contract_type === 'rent' ? 'bg-blue-100' : 'bg-green-100'
@@ -295,6 +310,11 @@ export default function OwnerDetailPage() {
                         <span className={`ml-2 px-2 py-0.5 rounded-full text-xs font-semibold ${
                           contract.contract_type === 'rent' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'
                         }`}>{contract.contract_type || 'sale'}</span>
+                        {contract.listing?.project && (
+                          <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-semibold bg-violet-100 text-violet-700 inline-flex items-center gap-1">
+                            <Layers size={9} /> {contract.listing.project.name}
+                          </span>
+                        )}
                       </p>
                       <div className="flex items-center gap-3 mt-1 text-xs text-gray-500">
                         {contract.buyer_name && <span>{contract.buyer_name}</span>}
@@ -324,11 +344,20 @@ export default function OwnerDetailPage() {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {archivedListings.map(listing => (
-                  <div key={listing.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 opacity-75">
+                  <div key={listing.id}
+                    onClick={() => listing.project_id ? router.push(`/projects/${listing.project_id}`) : router.push('/archive')}
+                    className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 opacity-75 cursor-pointer hover:opacity-100 transition-opacity">
                     <div className="flex items-center justify-between mb-2">
                       <h4 className="font-bold text-sm text-gray-700 truncate">{listing.title}</h4>
-                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-500">Archived</span>
+                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-500">
+                        {listing.listing_status === 'rented' ? 'Rented' : 'Archived'}
+                      </span>
                     </div>
+                    {listing.project && (
+                      <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-violet-100 text-violet-700 w-fit mb-1.5">
+                        <Layers size={9} /> {listing.project.name}
+                      </span>
+                    )}
                     <div className="flex items-center gap-3 text-xs text-gray-400">
                       {listing.city && <span>{listing.city}</span>}
                       {listing.type && <span>· {listing.type}</span>}

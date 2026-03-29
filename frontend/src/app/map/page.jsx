@@ -4,10 +4,11 @@ import { useEffect, useState, useRef, useCallback } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { useAuthStore } from '../../lib/auth'
-import { usePropertyStore, useLanguageStore, useAdminStore, useBuildingStore, useProjectStore, useOwnerStore, cities } from '../../lib/data'
+import { usePropertyStore, useLanguageStore, useAdminStore, useBuildingStore, useProjectStore, useOwnerStore, useListingTypeStore, cities } from '../../lib/data'
 import { apiClient } from '../../lib/api'
 import Pagination from '../../components/Pagination'
 import OwnerSelectionModal from '../../components/OwnerSelectionModal'
+import TypeSelect from '../../components/TypeSelect'
 import 'leaflet/dist/leaflet.css'
 import {
   MapPin,
@@ -28,6 +29,7 @@ import {
   Compass,
   Move,
   Image as ImageIcon,
+
   Upload,
   Trash2,
   ChevronLeft,
@@ -489,6 +491,9 @@ export default function MapPage() {
   const { buildings, fetchBuildings, addBuilding, addListingToBuilding } = useBuildingStore()
   const { projects, fetchProjects } = useProjectStore()
   const { searchOwners } = useOwnerStore()
+  const { fetchTypes: fetchListingTypes } = useListingTypeStore()
+
+  useEffect(() => { fetchListingTypes() }, [])
   const [selectedOwner, setSelectedOwner] = useState(null) // owner profile for the add-listing form
   const [showOwnerModal, setShowOwnerModal] = useState(false) // owner selection step before add form
   const [showEditOwnerModal, setShowEditOwnerModal] = useState(false)
@@ -2304,16 +2309,12 @@ export default function MapPage() {
                     {/* Type */}
                     <div className="sm:col-span-2">
                       <label className="block text-sm font-medium text-text mb-1">{t('forms.type')} *</label>
-                      <select
-                        className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation font-medium bg-gray-50 text-gray-800"
+                      <TypeSelect
                         value={formData.type}
-                        onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                      >
-                        <option value="House">{t('property.house')}</option>
-                        <option value="Villa">{t('property.villa')}</option>
-                        <option value="Building">{t('property.building')}</option>
-                        <option value="Land">{t('property.land')}</option>
-                      </select>
+                        onChange={(name) => setFormData({ ...formData, type: name })}
+                        required
+                        className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation font-medium bg-gray-50 text-gray-800"
+                      />
                     </div>
 
                     {/* Title */}
@@ -3388,13 +3389,12 @@ export default function MapPage() {
                     </div>
                     <div>
                       <label className="text-xs font-semibold text-gray-600">Type *</label>
-                      <select required value={buildingListingFormData.type} onChange={e => setBuildingListingFormData(p => ({ ...p, type: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500">
-                        <option value="Apartment">{t('property.apartment')}</option>
-                        <option value="Office">{t('property.office')}</option>
-                        <option value="Shop">{t('property.shop')}</option>
-                        <option value="Studio">{t('property.other')}</option>
-                        <option value="Penthouse">{t('property.villa')}</option>
-                      </select>
+                      <TypeSelect
+                        value={buildingListingFormData.type}
+                        onChange={(name) => setBuildingListingFormData(p => ({ ...p, type: name }))}
+                        required
+                        className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500"
+                      />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">

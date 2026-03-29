@@ -15,6 +15,7 @@ class Listing extends Model
         'building_id',
         'parent_listing_id',
         'project_id',
+        'listing_type_id',
         'title',
         'description',
         'price',
@@ -71,6 +72,11 @@ class Listing extends Model
     public function project()
     {
         return $this->belongsTo(Project::class);
+    }
+
+    public function listingType()
+    {
+        return $this->belongsTo(ListingType::class);
     }
 
     // Parent building listing (for apartments)

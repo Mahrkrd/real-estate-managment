@@ -3,12 +3,13 @@
 import { useEffect, useState, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
-import { usePropertyStore, useLanguageStore, useAdminStore } from '../../lib/data'
+import { usePropertyStore, useLanguageStore, useAdminStore, useListingTypeStore } from '../../lib/data'
 import { apiClient } from '../../lib/api'
 import Pagination from '../../components/Pagination'
 import OwnerSearchSelect from '../../components/OwnerSearchSelect'
 import PropertyCard from '../../components/PropertyCard'
 import PropertyListItem from '../../components/PropertyListItem'
+import TypeSelect from '../../components/TypeSelect'
 import {
   Building,
   MapPin,
@@ -43,6 +44,9 @@ export default function ListingsPage() {
   const { t } = useLanguageStore()
   const { fetchProperties, isLoading, properties: storeProperties, getProperties, deleteProperty, toggleFavorite, isFavorite, archiveProperty, updateProperty } = usePropertyStore()
   const { fetchAdmins, getAdminById } = useAdminStore()
+  const { fetchTypes: fetchListingTypes, typeAllows } = useListingTypeStore()
+
+  useEffect(() => { fetchListingTypes() }, [])
   const [properties, setProperties] = useState([])
   const [filteredProperties, setFilteredProperties] = useState([])
   const [viewMode, setViewMode] = useState('grid')
@@ -714,17 +718,13 @@ export default function ListingsPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-5 p-5 bg-gray-50/50 rounded-2xl border border-gray-100 animate-in slide-in-from-top-2 duration-300">
                 <div className="space-y-1.5">
                   <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ps-1">{t('listings.typeFilter')}</label>
-                  <select
-                    value={filters.type}
-                    onChange={(e) => setFilters({ ...filters, type: e.target.value })}
+                  <TypeSelect
+                    value={filters.type === 'all' ? '' : filters.type}
+                    onChange={(name) => setFilters({ ...filters, type: name || 'all' })}
+                    showAll
+                    allLabel={t('listings.allTypes') || 'All Types'}
                     className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-primary/5 focus:border-primary outline-none text-sm font-bold shadow-sm"
-                  >
-                    <option value="all">{t('listings.allTypes')}</option>
-                    <option value="House">{t('property.house')}</option>
-                    <option value="Villa">{t('property.villa')}</option>
-                    <option value="Building">{t('property.building')}</option>
-                    <option value="Land">{t('property.land')}</option>
-                  </select>
+                  />
                 </div>
 
                 <div className="space-y-1.5">
@@ -839,7 +839,7 @@ export default function ListingsPage() {
                   <input type="text" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.title} onChange={(e) => setEditProperty({ ...editProperty, title: e.target.value })} />
                 </div>
 
-                {editProperty.type?.toLowerCase() !== 'building' && (
+                {typeAllows(editProperty.type, 'price') && editProperty.type?.toLowerCase() !== 'building' && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       {t('property.price')} {editProperty.type?.toLowerCase() !== 'land' ? '($) *' : '*'}
@@ -856,6 +856,16 @@ export default function ListingsPage() {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.city')}</label>
                   <input type="text" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.city || ''} onChange={(e) => setEditProperty({ ...editProperty, city: e.target.value })} />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.type') || 'Type'} *</label>
+                  <TypeSelect
+                    value={editProperty.type || ''}
+                    onChange={(name) => setEditProperty({ ...editProperty, type: name })}
+                    required
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white"
+                  />
                 </div>
 
                 <div>
@@ -883,7 +893,7 @@ export default function ListingsPage() {
                   />
                 </div>
 
-                {editProperty.type !== 'Building' && editProperty.type !== 'Land' && (
+                {(typeAllows(editProperty.type, 'bedrooms') || typeAllows(editProperty.type, 'bathrooms') || typeAllows(editProperty.type, 'rooms')) && editProperty.type !== 'Building' && editProperty.type !== 'Land' && (
                   <>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.bedrooms')}</label>
@@ -902,14 +912,14 @@ export default function ListingsPage() {
                   </>
                 )}
 
-                {editProperty.type !== 'Land' && (
+                {typeAllows(editProperty.type, 'floors') && editProperty.type !== 'Land' && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.floors')}</label>
                     <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.floors || 0} onChange={(e) => setEditProperty({ ...editProperty, floors: e.target.value })} />
                   </div>
                 )}
 
-                {editProperty.type !== 'Land' && (
+                {typeAllows(editProperty.type, 'year_built') && editProperty.type !== 'Land' && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.yearBuilt')}</label>
                     <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.yearBuilt || ''} onChange={(e) => setEditProperty({ ...editProperty, yearBuilt: e.target.value })} />

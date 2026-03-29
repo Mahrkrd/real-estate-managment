@@ -21,7 +21,8 @@ import {
     Mail,
     ArrowLeft,
     LogOut,
-    Clock
+    Clock,
+    Tag,
 } from 'lucide-react'
 
 export default function SettingsPage() {
@@ -250,6 +251,27 @@ export default function SettingsPage() {
                             <p className="text-xs text-primary-100/70 font-medium italic">{t('settings.brandingNote')}</p>
                         </div>
                     </div>
+
+                    {/* Listing Types — super_admin only */}
+                    {user?.role === 'super_admin' && (
+                        <button
+                            onClick={() => router.push('/settings/listing-types')}
+                            className="w-full p-4 bg-emerald-50 hover:bg-emerald-100 rounded-2xl flex items-center justify-between group transition-all"
+                        >
+                            <div className="flex items-center gap-4">
+                                <div className="w-10 h-10 bg-emerald-500 rounded-xl flex items-center justify-center text-white shadow-lg group-hover:-rotate-6 transition-all">
+                                    <Tag size={20} />
+                                </div>
+                                <div className="text-left">
+                                    <p className="text-[10px] font-black text-emerald-500 uppercase tracking-widest leading-none">Admin</p>
+                                    <p className="text-sm font-black text-emerald-700 tracking-tight">Listing Types</p>
+                                </div>
+                            </div>
+                            <div className="p-2 border border-emerald-200 rounded-xl text-emerald-400 group-hover:translate-x-1 transition-all">
+                                <ArrowLeft size={16} className="rotate-180" />
+                            </div>
+                        </button>
+                    )}
 
                     {/* Quick Logout */}
                     <button

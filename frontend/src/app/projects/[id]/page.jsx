@@ -1,11 +1,12 @@
-'use client'
+﻿'use client'
 
 import { useEffect, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { useAuthStore } from '../../../lib/auth'
-import { useProjectStore, usePropertyStore, useLanguageStore, useBuildingStore } from '../../../lib/data'
+import { useProjectStore, usePropertyStore, useLanguageStore, useBuildingStore, useListingTypeStore } from '../../../lib/data'
 import { apiClient } from '../../../lib/api'
 import OwnerSelectionModal from '../../../components/OwnerSelectionModal'
+import TypeSelect from '../../../components/TypeSelect'
 import {
   Building2,
   MapPin,
@@ -67,8 +68,9 @@ export default function ProjectDetailPage() {
   const { user } = useAuthStore()
   const { t } = useLanguageStore()
   const { fetchProject, updateProject, removeListing, addProjectBuilding } = useProjectStore()
-  const { addProperty, updateProperty, deleteProperty, fetchApartmentsPaginated } = usePropertyStore()
+  const { addProperty, updateProperty, deleteProperty, fetchApartmentsPaginated, toggleFavorite, isFavorite } = usePropertyStore()
   const { addListingToBuilding } = useBuildingStore()
+  const { fetchTypes: fetchListingTypes, typeAllows, types: listingTypes } = useListingTypeStore()
 
   const [project, setProject] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -167,6 +169,8 @@ export default function ProjectDetailPage() {
     }
   }, [user, projectId])
 
+  useEffect(() => { fetchListingTypes() }, [])
+
   useEffect(() => {
     if (projectId && pageTab === 'contracts') {
       loadContracts()
@@ -219,45 +223,6 @@ export default function ProjectDetailPage() {
 
 
 
-  const toggleProjectFavorite = async (listingId) => {
-    try {
-      await apiClient.post(`/favorites/${listingId}`)
-      // Update local project state for listings
-      setProject(prev => ({
-        ...prev,
-        listings: prev.listings.map(l => {
-          if (l.id === listingId) {
-            const currentFav = l.isFavorite || l.is_favorite || false
-            return { ...l, isFavorite: !currentFav, is_favorite: !currentFav }
-          }
-          return l
-        }),
-      }))
-    } catch (err) {
-      console.error('Failed to toggle favorite', err)
-    }
-  }
-
-  const toggleBuildingFavorite = async (buildingId) => {
-    try {
-      await apiClient.post(`/favorites/${buildingId}`)
-      // Update local project state for buildings - handle undefined is_favorite
-      setProject(prev => ({
-        ...prev,
-        buildings: (prev.buildings || []).map(b => {
-          if (b.id === buildingId) {
-            const currentFavorite = b.is_favorite || false
-            return { ...b, is_favorite: !currentFavorite, isFavorite: !currentFavorite }
-          }
-          return b
-        }),
-      }))
-    } catch (err) {
-      console.error('Failed to toggle building favorite', err)
-      alert('Failed to toggle favorite. Please try again.')
-    }
-  }
-
   const handleRestoreListing = async (listing) => {
     if (!confirm(t('listings.confirmRestore') || 'Restore this listing to active?')) return
     try {
@@ -299,7 +264,7 @@ export default function ProjectDetailPage() {
   // Favorites = active listings that are favorited
   const favoriteListings = () => {
     if (!project?.listings) return []
-    return project.listings.filter(l => (l.isFavorite || l.is_favorite))
+    return project.listings.filter(l => isFavorite(l.id, user?.id))
   }
 
   // Archived / rented listings
@@ -531,9 +496,9 @@ export default function ProjectDetailPage() {
     setAddApartmentError('')
     setAddApartmentSaving(true)
     const type = apartmentForm.type
-    const showLiving = ['Apartment', 'Penthouse'].includes(type)
-    const showStudioBath = type === 'Studio'
-    const showFloorFacing = type !== 'Shop'
+    const showLiving = typeAllows(type, 'bedrooms')
+    const showStudioBath = typeAllows(type, 'bathrooms') && !typeAllows(type, 'bedrooms')
+    const showFloorFacing = typeAllows(type, 'floors')
     try {
       const imageUrls = await Promise.all(
         apartmentImages.map(img => img.file ? apiClient.uploadImage(img.file) : Promise.resolve(img.url))
@@ -793,6 +758,7 @@ export default function ProjectDetailPage() {
               { id: 'favorites', label: t('nav.favorites') || 'Favorites', icon: <Heart size={13} />, count: favoriteListings().length },
               { id: 'archive', label: t('nav.archive') || 'Archive', icon: <Archive size={13} />, count: archivedListings().length },
               { id: 'contracts', label: t('nav.contracts') || 'Contracts', icon: <ScrollText size={13} />, count: contracts.length },
+              { id: 'owners', label: t('navigation.owners') || 'Owners', icon: <Users size={13} />, count: (project?.owners || []).length },
             ].map(tab => (
               <button key={tab.id} onClick={() => setPageTab(tab.id)}
                 className={`flex items-center gap-1.5 px-4 py-3.5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${
@@ -876,7 +842,7 @@ export default function ProjectDetailPage() {
                 {(activeTab === 'all' || activeTab === 'buildings') && (project?.buildings || []).sort((a, b) => a.priority - b.priority).map(building => {
                       const bImgs = building.images && building.images.length > 0 ? building.images : []
                       const bIdx = buildingCardImageIndices[building.id] || 0
-                      const favorited = building.isFavorite || building.is_favorite
+                      const favorited = isFavorite(building.id, user?.id)
                       return (
                         <div key={building.id} className="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 group flex flex-col h-full">
                           {/* Image Section */}
@@ -919,7 +885,7 @@ export default function ProjectDetailPage() {
                                   {t('property.building') || 'Building'}
                                 </span>
                               </div>
-                              <button onClick={() => toggleBuildingFavorite(building.id)}
+                              <button onClick={() => toggleFavorite(building.id, user?.id)}
                                 className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${favorited ? 'bg-red-500 text-white' : 'bg-white/90 text-gray-600 hover:bg-white hover:text-red-500'}`}>
                                 <Heart size={16} className={favorited ? 'fill-current' : ''} />
                               </button>
@@ -993,7 +959,7 @@ export default function ProjectDetailPage() {
                   const images = listing.images || [listing.image]
                   const currentImageIndex = cardImageIndices[listing.id] || 0
                   const currentImage = images[currentImageIndex]
-                  const favorited = listing.isFavorite || listing.is_favorite
+                  const favorited = isFavorite(listing.id, user?.id)
 
                   const setCurrentImageIndex = (index) => {
                     setCardImageIndices(prev => ({ ...prev, [listing.id]: index }))
@@ -1046,7 +1012,7 @@ export default function ProjectDetailPage() {
                               <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-red-600 text-white flex items-center gap-1 shadow">🏷️ {t('status.sold') || 'Sold'}</span>
                             )}
                           </div>
-                          <button onClick={() => toggleProjectFavorite(listing.id)}
+                          <button onClick={() => toggleFavorite(listing.id, user?.id)}
                             className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${favorited ? 'bg-red-500 text-white' : 'bg-white/90 text-gray-600 hover:bg-white hover:text-red-500'}`}>
                             <Heart size={16} className={favorited ? 'fill-current' : ''} />
                           </button>
@@ -1099,9 +1065,6 @@ export default function ProjectDetailPage() {
                               <button onClick={() => handleEditListing(listing)}
                                 className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all"
                                 title={t('actions.edit') || 'Edit'}><Edit size={14} /></button>
-                              <button onClick={() => handleContractClick(listing)}
-                                className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-all"
-                                title={t('actions.contract') || 'Contract'}><FileText size={14} /></button>
                               <button onClick={() => handleDeleteListing(listing.id)}
                                 className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
                                 title={t('actions.delete') || 'Delete'}><Trash2 size={14} /></button>
@@ -1171,147 +1134,7 @@ export default function ProjectDetailPage() {
               </div>
             )}
 
-            {/* Listing cards grid — now merged into unified grid above */}
-            {false && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-6 sm:gap-8">
-                {displayedListings.map(listing => {
-                  const images = listing.images || [listing.image]
-                  const currentImageIndex = cardImageIndices[listing.id] || 0
-                  const currentImage = images[currentImageIndex]
-                  const favorited = listing.isFavorite || listing.is_favorite
 
-                  const setCurrentImageIndex = (index) => {
-                    setCardImageIndices(prev => ({ ...prev, [listing.id]: index }))
-                  }
-
-                  return (
-                    <div key={listing.id} className="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow group flex flex-col h-full animate-in fade-in slide-in-from-bottom-3 duration-500">
-                      {/* Image Section */}
-                      <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
-                        {images && images.length > 0 ? (
-                          <img src={currentImage} alt={listing.title}
-                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 cursor-pointer" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-gray-100">
-                            <Home size={32} className="text-gray-300" />
-                          </div>
-                        )}
-                        {images.length > 1 && (
-                          <>
-                            <button onClick={() => setCurrentImageIndex(currentImageIndex === 0 ? images.length - 1 : currentImageIndex - 1)}
-                              className="absolute start-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
-                              <ChevronLeft size={18} className="text-gray-700" />
-                            </button>
-                            <button onClick={() => setCurrentImageIndex(currentImageIndex === images.length - 1 ? 0 : currentImageIndex + 1)}
-                              className="absolute end-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
-                              <ChevronRight size={18} className="text-gray-700" />
-                            </button>
-                            <div className="absolute bottom-3 start-1/2 -translate-x-1/2 flex gap-1">
-                              {images.slice(0, 5).map((_, idx) => (
-                                <span key={idx} className={`w-1.5 h-1.5 rounded-full transition-colors ${idx === currentImageIndex ? 'bg-white' : 'bg-white/50'}`} />
-                              ))}
-                              {images.length > 5 && <span className="text-white text-xs ms-1">+{images.length - 5}</span>}
-                            </div>
-                          </>
-                        )}
-                        <div className="absolute top-3 start-3 end-3 flex justify-between items-start">
-                          <div className="flex flex-col gap-1">
-                            <span className={`px-2.5 py-1 text-xs font-medium rounded-full ${listing.status === 'Sale' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white'}`}>
-                              {listing.status === 'Sale' ? t('property.forSale') || 'For Sale' : t('property.forRent') || 'For Rent'}
-                            </span>
-                            {(listing.listingStatus === 'available' || !listing.listingStatus) && (
-                              <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-900/70 backdrop-blur-sm text-white flex items-center gap-1">
-                                <CheckCircle size={10} /> {t('status.active') || 'Active'}
-                              </span>
-                            )}
-                            {listing.listingStatus === 'rented' && (
-                              <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-blue-700 text-white flex items-center gap-1 shadow">🏠 {t('status.rented') || 'Rented'}</span>
-                            )}
-                            {listing.listingStatus === 'archived' && (
-                              <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-red-600 text-white flex items-center gap-1 shadow">🏷️ {t('status.sold') || 'Sold'}</span>
-                            )}
-                          </div>
-                          <button onClick={() => toggleProjectFavorite(listing.id)}
-                            className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${favorited ? 'bg-red-500 text-white' : 'bg-white/90 text-gray-600 hover:bg-white hover:text-red-500'}`}>
-                            <Heart size={16} className={favorited ? 'fill-current' : ''} />
-                          </button>
-                        </div>
-                        <button onClick={() => {}}
-                          className="absolute bottom-3 end-3 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Maximize2 size={14} className="text-gray-700" />
-                        </button>
-                      </div>
-                      {/* Content */}
-                      <div className="p-2 sm:p-3 flex flex-col flex-1 bg-white">
-                        <div className="flex items-baseline justify-between mb-1.5 flex-wrap gap-1">
-                          <div className="flex items-baseline gap-1">
-                            <span className="text-base sm:text-[17px] 2xl:text-xl font-bold text-gray-900 leading-tight">${listing.price?.toLocaleString()}</span>
-                            {listing.status === 'Rent' && <span className="text-[10px] 2xl:text-xs text-gray-500">/{t('listings.monthAbbr') || 'mo'}</span>}
-                          </div>
-                          <span className="text-[9px] 2xl:text-[11px] font-semibold text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded border border-gray-100 uppercase tracking-tight">
-                            {t(`property.${listing.type?.toLowerCase()}`) || listing.type}
-                          </span>
-                        </div>
-                        <h3 className="text-[13px] 2xl:text-base font-bold text-gray-900 mb-1 line-clamp-1 leading-tight">{listing.title}</h3>
-                        <div className="flex items-center text-[11px] 2xl:text-[13px] text-gray-500 mb-2 truncate">
-                          <MapPin className="me-1 flex-shrink-0 text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
-                          <span className="truncate">{listing.city || project.city || `${project.lat?.toFixed(2)}, ${project.lng?.toFixed(2)}`}</span>
-                        </div>
-                        {/* Quick Stats — row 1: beds + baths */}
-                        <div className="flex items-center gap-3 text-[11px] 2xl:text-[13px] text-gray-600 mb-1.5">
-                          {listing.bedrooms > 0 && (
-                            <div className="flex items-center gap-1"><Bed className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" /><span>{listing.bedrooms}</span></div>
-                          )}
-                          {listing.bathrooms > 0 && (
-                            <div className="flex items-center gap-1"><Bath className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" /><span>{listing.bathrooms}</span></div>
-                          )}
-                        </div>
-                        {/* Area Row — dedicated, with separator */}
-                        {listing.area > 0 && (
-                          <div className="flex items-center gap-1 text-[11px] 2xl:text-[13px] text-gray-600 mb-2.5 pb-2 border-b border-gray-50">
-                            <Square className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
-                            <span className="font-medium">{listing.area}m²</span>
-                          </div>
-                        )}
-                        <div className="mb-3 bg-gray-50/50 p-1.5 rounded-lg border border-gray-100/50">
-                          <div className="flex items-start gap-1.5 mb-0.5">
-                            <div className="w-1.5 h-1.5 rounded-full bg-primary/40 mt-1 flex-shrink-0"></div>
-                            <p className="text-[11px] font-bold text-gray-900 leading-tight break-words">{listing.ownerName}</p>
-                          </div>
-                          {listing.ownerPhone && <p className="text-[10px] text-primary font-medium ps-3">{listing.ownerPhone}</p>}
-                        </div>
-                        <div className="mt-auto space-y-1.5">
-                          {canEdit && (
-                            <div className="flex gap-1.5 items-center justify-end">
-                              <button onClick={() => handleEditListing(listing)}
-                                className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all"
-                                title={t('actions.edit') || 'Edit'}><Edit size={14} /></button>
-                              <button onClick={() => handleContractClick(listing)}
-                                className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-all"
-                                title={t('actions.contract') || 'Contract'}><FileText size={14} /></button>
-                              <button onClick={() => handleDeleteListing(listing.id)}
-                                className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
-                                title={t('actions.delete') || 'Delete'}><Trash2 size={14} /></button>
-                            </div>
-                          )}
-                          {canEdit && (
-                            <button onClick={() => handleContractClick(listing)}
-                              className={`w-full px-3 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
-                                listing.status === 'Rent'
-                                  ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm shadow-blue-600/25'
-                                  : 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-sm shadow-emerald-500/25'
-                              }`}>
-                              {listing.status === 'Rent' ? <Home size={15} /> : <ShoppingBag size={15} />}
-                              <span>{listing.status === 'Rent' ? t('property.rentContract') || 'Rent Contract' : t('property.saleContract') || 'Sale Contract'}</span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
           </>
         )}
 
@@ -1343,7 +1166,7 @@ export default function ProjectDetailPage() {
                           <span className={`px-2.5 py-1 text-xs font-medium rounded-full ${listing.status === 'Sale' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white'}`}>
                             {listing.status === 'Sale' ? t('property.forSale') || 'For Sale' : t('property.forRent') || 'For Rent'}
                           </span>
-                          <button onClick={() => toggleProjectFavorite(listing.id)}
+                          <button onClick={() => toggleFavorite(listing.id, user?.id)}
                             className="w-8 h-8 flex items-center justify-center rounded-full bg-red-500 text-white">
                             <Heart size={16} className="fill-current" />
                           </button>
@@ -1385,9 +1208,6 @@ export default function ProjectDetailPage() {
                               <button onClick={() => handleEditListing(listing)}
                                 className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all"
                                 title={t('actions.edit') || 'Edit'}><Edit size={14} /></button>
-                              <button onClick={() => handleContractClick(listing)}
-                                className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition-all"
-                                title={t('actions.contract') || 'Contract'}><FileText size={14} /></button>
                               <button onClick={() => handleDeleteListing(listing.id)}
                                 className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
                                 title={t('actions.delete') || 'Delete'}><Trash2 size={14} /></button>
@@ -1527,6 +1347,43 @@ export default function ProjectDetailPage() {
                     </div>
                   )
                 })}
+              </div>
+            )}
+          </>
+        )}
+        {/* ── OWNERS TAB ── */}
+        {pageTab === 'owners' && (
+          <>
+            {(project?.owners || []).length === 0 ? (
+              <div className="bg-white rounded-2xl shadow-lg shadow-gray-200/50 p-12 text-center border border-gray-100">
+                <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center bg-gray-50 rounded-2xl">
+                  <Users size={28} className="text-gray-300" />
+                </div>
+                <h3 className="text-lg font-bold text-gray-900 mb-2">{t('owners.noOwners') || 'No Owners Yet'}</h3>
+                <p className="text-sm text-gray-500">{t('projects.ownersHint') || 'Owners will appear here once listings or contracts are linked to this project.'}</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {(project.owners).map(owner => (
+                  <div
+                    key={owner.id}
+                    onClick={() => router.push(`/owners/${owner.id}`)}
+                    className="bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all cursor-pointer p-5 flex items-center gap-4 group"
+                  >
+                    <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-colors">
+                      <User size={20} className="text-primary" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold text-sm text-gray-900 truncate">{owner.name}</p>
+                      {(owner.default_phone || owner.phone) && (
+                        <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
+                          <Phone size={10} /> {owner.default_phone || owner.phone}
+                        </p>
+                      )}
+                    </div>
+                    <ChevronRight size={14} className="text-gray-300 shrink-0" />
+                  </div>
+                ))}
               </div>
             )}
           </>
@@ -1835,6 +1692,17 @@ export default function ProjectDetailPage() {
                     </div>
                   </div>
                 )}
+
+                {/* Type */}
+                <div>
+                  <label className="block text-sm font-medium text-text mb-1">{t('property.type') || 'Type'}</label>
+                  <TypeSelect
+                    value={addListingForm.type}
+                    onChange={(name) => setAddListingForm(prev => ({ ...prev, type: name }))}
+                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none bg-white"
+                    required
+                  />
+                </div>
 
                 {/* Status & Price */}
                 <div className="grid grid-cols-2 gap-3">
@@ -2306,6 +2174,12 @@ export default function ProjectDetailPage() {
                         <div className="flex items-start justify-between mb-2 gap-2">
                           <h3 className="text-sm font-bold text-gray-900 leading-snug break-words flex-1">{apt.title}</h3>
                           <div className="flex flex-col items-end gap-1 shrink-0">
+                            {user?.role !== 'super_admin' && (
+                              <button onClick={() => toggleFavorite(apt.id, user?.id)}
+                                className={`w-7 h-7 flex items-center justify-center rounded-full transition-all ${isFavorite(apt.id, user?.id) ? 'bg-red-500 text-white' : 'bg-gray-100 text-gray-400 hover:text-red-500 hover:bg-red-50'}`}>
+                                <Heart size={13} className={isFavorite(apt.id, user?.id) ? 'fill-current' : ''} />
+                              </button>
+                            )}
                             <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
                               apt.status === 'Sale' ? 'bg-orange-500 text-white' :
                               apt.status === 'Rent' ? 'bg-blue-600 text-white' : 'bg-emerald-500 text-white'
@@ -2366,11 +2240,6 @@ export default function ProjectDetailPage() {
                           {canEdit && !isArchived && (
                             <div className="space-y-1.5">
                               <div className="flex gap-1.5 items-center justify-end">
-                                <button onClick={() => handleContractClick(apt)}
-                                  className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-all"
-                                  title={t('actions.contract') || 'Contract'}>
-                                  <FileText size={14} />
-                                </button>
                                 <button onClick={() => handleDeleteApartment(apt.id)}
                                   className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
                                   title={t('actions.delete') || 'Delete'}>
@@ -2402,9 +2271,9 @@ export default function ProjectDetailPage() {
       {/* ── Add Apartment Modal ── */}
       {showAddApartmentModal && selectedBuilding && (() => {
         const aptType = apartmentForm.type
-        const showLiving = ['Apartment', 'Penthouse'].includes(aptType)
-        const showStudioBath = aptType === 'Studio'
-        const showFloorFacing = aptType !== 'Shop'
+        const showLiving = typeAllows(aptType, 'bedrooms')
+        const showStudioBath = typeAllows(aptType, 'bathrooms') && !typeAllows(aptType, 'bedrooms')
+        const showFloorFacing = typeAllows(aptType, 'floors')
         const typeColors = {
           Apartment: 'emerald', Penthouse: 'violet', Studio: 'sky', Office: 'amber', Shop: 'orange'
         }
@@ -2437,26 +2306,33 @@ export default function ProjectDetailPage() {
                   {/* Step 1: Type + Status — most important, shown first */}
                   <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2.5">Unit Type & Listing</p>
-                    <div className="grid grid-cols-5 gap-2 mb-3">
-                      {[
-                        { v: 'Apartment', icon: '🏢', label: t('property.apartment') || 'Apt' },
-                        { v: 'Studio',    icon: '🛋️', label: 'Studio' },
-                        { v: 'Penthouse', icon: '🌆', label: 'Pent.' },
-                        { v: 'Office',    icon: '💼', label: t('property.office') || 'Office' },
-                        { v: 'Shop',      icon: '🏪', label: t('property.shop') || 'Shop' },
-                      ].map(({ v, icon, label }) => (
-                        <button key={v} type="button"
-                          onClick={() => setApartmentForm(p => ({ ...p, type: v }))}
-                          className={`flex flex-col items-center gap-1 py-2 px-1 rounded-xl border-2 transition-all text-center ${
-                            aptType === v
-                              ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
-                              : 'border-gray-200 bg-white text-gray-500 hover:border-emerald-300'
-                          }`}>
-                          <span className="text-lg leading-none">{icon}</span>
-                          <span className="text-[10px] font-bold leading-none">{label}</span>
-                        </button>
-                      ))}
-                    </div>
+                    {(() => {
+                      const TYPE_ICONS = { Apartment:'🏢', Studio:'🛋️', Penthouse:'🌆', Office:'💼', Shop:'🏪', House:'🏠', Villa:'🏡', Land:'🌍', Building:'🏗️', Farm:'🌾', Chalet:'🏕️' }
+                      const items = listingTypes.length > 0 ? listingTypes : [
+                        { name: 'Apartment' }, { name: 'Studio' }, { name: 'Penthouse' }, { name: 'Office' }, { name: 'Shop' }
+                      ]
+                      const colsStyle = { display: 'grid', gridTemplateColumns: `repeat(${Math.min(items.length, 5)}, minmax(0, 1fr))`, gap: '0.5rem', marginBottom: '0.75rem' }
+                      return (
+                        <div style={colsStyle}>
+                          {items.map((typeItem) => {
+                            const v = typeItem.name
+                            const icon = TYPE_ICONS[v] || '🏠'
+                            return (
+                              <button key={v} type="button"
+                                onClick={() => setApartmentForm(p => ({ ...p, type: v }))}
+                                className={`flex flex-col items-center gap-1 py-2 px-1 rounded-xl border-2 transition-all text-center ${
+                                  aptType === v
+                                    ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
+                                    : 'border-gray-200 bg-white text-gray-500 hover:border-emerald-300'
+                                }`}>
+                                <span className="text-lg leading-none">{icon}</span>
+                                <span className="text-[10px] font-bold leading-none">{v}</span>
+                              </button>
+                            )
+                          })}
+                        </div>
+                      )
+                    })()}
                     <div className="grid grid-cols-2 gap-2">
                       {['Sale', 'Rent'].map(s => (
                         <button key={s} type="button"

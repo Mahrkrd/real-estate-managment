@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Listing;
 use App\Models\Project;
 use App\Models\Building;
+use App\Models\Contract;
+use App\Models\Owner;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
@@ -132,6 +134,22 @@ class ProjectController extends Controller
                 }
             }
         }
+
+        // Aggregate owners who have listings or contracts within this project
+        $ownerIdsFromListings = $project->listings->pluck('owner_id')->filter()->unique();
+        // Also collect owner ids from flat-listing apartments inside project buildings
+        foreach ($project->buildings as $building) {
+            foreach ($building->listings as $apt) {
+                if ($apt->owner_id) {
+                    $ownerIdsFromListings->push($apt->owner_id);
+                }
+            }
+        }
+        $ownerIdsFromContracts = Contract::whereHas('listing', fn($q) => $q->where('project_id', $id))
+            ->whereNotNull('owner_id')
+            ->pluck('owner_id');
+        $allOwnerIds = $ownerIdsFromListings->merge($ownerIdsFromContracts)->unique()->values()->toArray();
+        $project->owners = Owner::whereIn('id', $allOwnerIds)->orderBy('name')->get();
 
         return response()->json($project);
     }
