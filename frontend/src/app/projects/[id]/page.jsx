@@ -537,6 +537,10 @@ export default function ProjectDetailPage() {
         ownerName: apartmentForm.ownerName,
         ownerPhone: apartmentForm.ownerPhone,
         description: apartmentForm.description,
+        city: selectedBuilding.city,
+        country: selectedBuilding.country,
+        district: selectedBuilding.district,
+        full_address: selectedBuilding.fullAddress,
         images: imageUrls,
       })
       setShowAddApartmentModal(false)

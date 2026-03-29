@@ -174,7 +174,26 @@ class ProjectController extends Controller
         }
 
         $project->update($validator->validated());
-        $project->load('admin');
+        
+        // Reload with full relationships to match the show() method
+        $project->load([
+            'admin',
+            'listings' => function ($q) {
+                $q->with(['salesHistory' => function($sq) {
+                    $sq->orderBy('sold_date', 'desc');
+                }])->orderByDesc('id');
+            },
+            'buildings' => function ($q) {
+                $q->with([
+                    'listings' => function ($lq) {
+                        $lq->with(['salesHistory' => function($sq) {
+                            $sq->orderBy('sold_date', 'desc');
+                        }])->orderBy('created_at', 'asc');
+                    },
+                    'admin',
+                ])->withCount('listings');
+            },
+        ]);
         $project->loadCount('listings');
 
         return response()->json($project);

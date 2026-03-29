@@ -273,10 +273,10 @@ class BuildingController extends Controller
             $validated['building_id'] = $building->id;
             $validated['lat']        = $building->lat;
             $validated['lng']        = $building->lng;
-            $validated['city']       = $data['city'];
-            $validated['country']    = $data['country'];
-            $validated['district']   = $data['district'];
-            $validated['full_address'] = $data['full_address'];
+            $validated['city']       = $data['city'] ?? $building->city ?? '';
+            $validated['country']    = $data['country'] ?? $building->country ?? '';
+            $validated['district']   = $data['district'] ?? $building->district ?? '';
+            $validated['full_address'] = $data['full_address'] ?? $building->full_address ?? '';
 
             $listing = Listing::create($validated);
 
@@ -289,7 +289,7 @@ class BuildingController extends Controller
 
             return response()->json($building, 201);
         } catch (\Exception $e) {
-            Log::error('Building Listing Creation Error: ' . $e->getMessage());
+            Log::error('Building Listing Creation Error: ' . $e->getMessage() . ' | Stack: ' . $e->getTraceAsString());
             return response()->json(['message' => 'Server error while saving listing.'], 500);
         }
     }
