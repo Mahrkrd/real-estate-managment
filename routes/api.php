@@ -14,6 +14,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\UploadController;
 use App\Http\Controllers\BuildingController;
 use App\Http\Controllers\FavoriteController;
+use App\Http\Controllers\OwnerController;
 use App\Http\Controllers\ProjectController;
 
 Route::post('/login', [AuthController::class, 'login']);
@@ -37,6 +38,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('clients', [ClientController::class, 'store']);
     Route::put('clients/{id}', [ClientController::class, 'update']);
     Route::delete('clients/{id}', [ClientController::class, 'destroy']);
+
+    // Owners
+    Route::get('owners', [OwnerController::class, 'index']);
+    Route::get('owners/{id}', [OwnerController::class, 'show']);
+    Route::post('owners', [OwnerController::class, 'store']);
+    Route::put('owners/{id}', [OwnerController::class, 'update']);
+    Route::delete('owners/{id}', [OwnerController::class, 'destroy']);
 
     // Listings — read always allowed; write actions gated by permission
     Route::get('listings', [ListingController::class, 'index']);

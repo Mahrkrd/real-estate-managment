@@ -1532,3 +1532,75 @@ export const useProjectStore = create((set, get) => ({
     return normalizeProjectBuilding(data)
   },
 }))
+
+// ──────────────────────────────────────────────────────────────
+// Owner Store
+// ──────────────────────────────────────────────────────────────
+export const useOwnerStore = create((set, get) => ({
+  owners: [],
+  isLoading: false,
+  error: null,
+
+  fetchOwners: async (params = {}) => {
+    set({ isLoading: true })
+    try {
+      const response = await apiClient.get('/owners', { params: { per_page: 500, ...params } })
+      const items = Array.isArray(response) ? response : (response.data || [])
+      set({ owners: items, isLoading: false })
+      return items
+    } catch (error) {
+      set({ error: error.message, isLoading: false })
+      return []
+    }
+  },
+
+  searchOwners: async (query) => {
+    try {
+      const response = await apiClient.get('/owners', { params: { search: query, per_page: 20 } })
+      return Array.isArray(response) ? response : (response.data || [])
+    } catch (error) {
+      return []
+    }
+  },
+
+  addOwner: async (ownerData) => {
+    set({ isLoading: true })
+    try {
+      const response = await apiClient.post('/owners', ownerData)
+      set(state => ({ owners: [response, ...state.owners], isLoading: false }))
+      return response
+    } catch (error) {
+      set({ error: error.message, isLoading: false })
+      throw error
+    }
+  },
+
+  updateOwner: async (id, updates) => {
+    set({ isLoading: true })
+    try {
+      const response = await apiClient.put(`/owners/${id}`, updates)
+      set(state => ({
+        owners: state.owners.map(o => o.id === id ? response : o),
+        isLoading: false,
+      }))
+      return response
+    } catch (error) {
+      set({ error: error.message, isLoading: false })
+      throw error
+    }
+  },
+
+  deleteOwner: async (id) => {
+    set({ isLoading: true })
+    try {
+      await apiClient.delete(`/owners/${id}`)
+      set(state => ({
+        owners: state.owners.filter(o => String(o.id) !== String(id)),
+        isLoading: false,
+      }))
+    } catch (error) {
+      set({ error: error.message, isLoading: false })
+      throw error
+    }
+  },
+}))

@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation'
 import { useAuthStore } from '../../../../lib/auth'
 import { usePropertyStore, useContractStore, useLanguageStore } from '../../../../lib/data'
 import { apiClient } from '../../../../lib/api'
+import ClientSearchSelect from '../../../../components/ClientSearchSelect'
 import {
   ArrowLeft,
   Printer,
@@ -46,6 +47,7 @@ export default function RentContractPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [notFound, setNotFound] = useState(false)
   const [companyLogo, setCompanyLogo] = useState(null)
+  const [selectedClient, setSelectedClient] = useState(null)
 
   // Sync contract language with user preference or system language
   useEffect(() => {
@@ -300,6 +302,7 @@ export default function RentContractPage() {
         seller_phone: contractData.landlordPhone,
         buyer_name: contractData.tenantName,
         buyer_phone: contractData.tenantPhone,
+        client_id: selectedClient?.id || null,
 
         listing_id: numId,
         sale_price: parseFloat(contractData.monthlyRent) || 0,
@@ -640,13 +643,23 @@ export default function RentContractPage() {
                     <User className="w-4 h-4" />
                     {rt('tenant', 'Tenant')} *
                   </h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('user.name')} *</label>
-                      <input type="text" value={contractData.tenantName} onChange={(e) => handleInputChange('tenantName', e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none bg-white text-sm"
-                        placeholder={t('placeholders.buyerName')} required />
-                    </div>
+                  <div className="space-y-3">
+                    <ClientSearchSelect
+                      value={selectedClient}
+                      onChange={(client) => {
+                        setSelectedClient(client)
+                        if (client) {
+                          handleInputChange('tenantName', client.name)
+                          handleInputChange('tenantPhone', client.phone || '')
+                        } else {
+                          handleInputChange('tenantName', '')
+                          handleInputChange('tenantPhone', '')
+                        }
+                      }}
+                      t={t}
+                      required
+                      placeholder={t('placeholders.buyerName')}
+                    />
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.phone')} *</label>
                       <input type="tel" value={contractData.tenantPhone} onChange={(e) => handleInputChange('tenantPhone', e.target.value)}

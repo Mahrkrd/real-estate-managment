@@ -173,6 +173,7 @@ class ListingController extends Controller
         foreach ([
             'ownerName'   => 'owner_name',
             'ownerPhone'  => 'owner_phone',
+            'ownerId'     => 'owner_id',
             'yearBuilt'   => 'year_built',
             'areaNumber'  => 'area_number',
             'addedBy'     => 'admin_id',
@@ -186,6 +187,18 @@ class ListingController extends Controller
 
         // Always override admin_id with authenticated user
         $data['admin_id'] = $request->user()->id;
+
+        // If owner_id is provided, populate owner_name / owner_phone from the owner profile
+        if (!empty($data['owner_id'])) {
+            $owner = \App\Models\Owner::find($data['owner_id']);
+            if ($owner) {
+                $data['owner_name']  = $owner->name;
+                $data['owner_phone'] = $owner->phone ?? '';
+            }
+        }
+
+        // owner_name/owner_phone are required — either typed directly or resolved from owner_id
+        $ownerRequired = empty($data['owner_id']) ? 'required|string' : 'nullable|string';
 
         $validator = \Illuminate\Support\Facades\Validator::make($data, [
             'title'          => 'required|string|max:255',
@@ -205,8 +218,9 @@ class ListingController extends Controller
             'year_built'     => 'nullable|integer',
             'facing'         => 'nullable|string',
             'area_number'    => 'nullable|string',
-            'owner_name'     => 'required|string',
-            'owner_phone'    => 'required|string',
+            'owner_id'       => 'nullable|integer|exists:owners,id',
+            'owner_name'     => $ownerRequired,
+            'owner_phone'    => $ownerRequired,
             'lat'            => 'nullable|numeric',
             'lng'            => 'nullable|numeric',
             'images'         => 'nullable|array',
@@ -225,6 +239,9 @@ class ListingController extends Controller
         try {
             $validated               = $validator->validated();
             $validated['admin_id']   = $data['admin_id'];
+            // Ensure denormalized name/phone are always set even when resolved from owner_id
+            if (!empty($data['owner_name'])) $validated['owner_name'] = $data['owner_name'];
+            if (!empty($data['owner_phone'])) $validated['owner_phone'] = $data['owner_phone'];
             $listing                 = $this->listingService->createListing($validated);
             return response()->json($listing, 201);
         } catch (\Exception $e) {
@@ -270,6 +287,7 @@ class ListingController extends Controller
         foreach ([
             'ownerName'   => 'owner_name',
             'ownerPhone'  => 'owner_phone',
+            'ownerId'     => 'owner_id',
             'yearBuilt'   => 'year_built',
             'areaNumber'  => 'area_number',
             'fullAddress' => 'full_address',
@@ -277,6 +295,15 @@ class ListingController extends Controller
         ] as $camel => $snake) {
             if (isset($data[$camel]) && !isset($data[$snake])) {
                 $data[$snake] = $data[$camel];
+            }
+        }
+
+        // If owner_id is provided, resolve owner_name / owner_phone from the owner profile
+        if (!empty($data['owner_id'])) {
+            $owner = \App\Models\Owner::find($data['owner_id']);
+            if ($owner) {
+                $data['owner_name']  = $owner->name;
+                $data['owner_phone'] = $owner->phone ?? '';
             }
         }
 
@@ -298,6 +325,7 @@ class ListingController extends Controller
             'year_built'     => 'sometimes|nullable|integer',
             'facing'         => 'sometimes|nullable|string',
             'area_number'    => 'sometimes|nullable|string',
+            'owner_id'       => 'sometimes|nullable|integer|exists:owners,id',
             'owner_name'     => 'sometimes|required|string',
             'owner_phone'    => 'sometimes|required|string',
             'lat'            => 'sometimes|nullable|numeric',

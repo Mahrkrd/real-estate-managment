@@ -6,6 +6,7 @@ import { useAuthStore } from '../../lib/auth'
 import { usePropertyStore, useLanguageStore, useAdminStore } from '../../lib/data'
 import { apiClient } from '../../lib/api'
 import Pagination from '../../components/Pagination'
+import OwnerSearchSelect from '../../components/OwnerSearchSelect'
 import PropertyCard from '../../components/PropertyCard'
 import PropertyListItem from '../../components/PropertyListItem'
 import {
@@ -72,6 +73,7 @@ export default function ListingsPage() {
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [deletePropertyId, setDeletePropertyId] = useState(null)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [selectedEditOwner, setSelectedEditOwner] = useState(null)
 
   // Handle edit query parameter
   useEffect(() => {
@@ -423,6 +425,7 @@ export default function ListingsPage() {
     setEditProperty({ ...property })
     setEditImages(property.images ? property.images.map(url => ({ url, file: null })) : [])
     setEditImageError('')
+    setSelectedEditOwner(property.owner_id ? { id: property.owner_id, name: property.ownerName, phone: property.ownerPhone } : null)
     setShowEditModal(true)
   }
 
@@ -457,6 +460,7 @@ export default function ListingsPage() {
     setEditProperty(null)
     setEditImages([])
     setEditImageError('')
+    setSelectedEditOwner(null)
   }
 
   const handleEditSave = async (e) => {
@@ -486,6 +490,7 @@ export default function ListingsPage() {
         city: editProperty.city,
         ownerName: editProperty.ownerName,
         ownerPhone: editProperty.ownerPhone,
+        ownerId: selectedEditOwner?.id || null,
         images: imageUrls,
         description: editProperty.description || '',
         rooms: parseInt(editProperty.rooms) || 0,
@@ -863,12 +868,19 @@ export default function ListingsPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.owner')} *</label>
-                  <input type="text" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.ownerName || ''} onChange={(e) => setEditProperty({ ...editProperty, ownerName: e.target.value })} />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.phone')} *</label>
-                  <input type="tel" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.ownerPhone || ''} onChange={(e) => setEditProperty({ ...editProperty, ownerPhone: e.target.value })} />
+                  <OwnerSearchSelect
+                    value={selectedEditOwner}
+                    onChange={(owner) => {
+                      setSelectedEditOwner(owner)
+                      setEditProperty(p => ({
+                        ...p,
+                        ownerName: owner?.name || p.ownerName || '',
+                        ownerPhone: owner?.phone || p.ownerPhone || '',
+                      }))
+                    }}
+                    t={t}
+                    required
+                  />
                 </div>
 
                 {editProperty.type !== 'Building' && editProperty.type !== 'Land' && (

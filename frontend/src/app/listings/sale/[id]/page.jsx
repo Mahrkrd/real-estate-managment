@@ -27,6 +27,7 @@ import {
   Globe,
 } from 'lucide-react'
 import FinancialReceiptA5 from '../../../../components/FinancialReceiptA5'
+import ClientSearchSelect from '../../../../components/ClientSearchSelect'
 
 export default function SaleContractPage() {
   const router = useRouter()
@@ -47,6 +48,7 @@ export default function SaleContractPage() {
   const [companyLogo, setCompanyLogo] = useState(null)
   const [savedContract, setSavedContract] = useState(null)
   const [activeStep, setActiveStep] = useState(1) // 1: Land, 2: Finance
+  const [selectedClient, setSelectedClient] = useState(null) // buyer profile
 
   // Sync contract language with user preference or system language
   useEffect(() => {
@@ -386,6 +388,7 @@ export default function SaleContractPage() {
         seller_phone: contractData.sellerPhone,
         buyer_name: contractData.buyerName,
         buyer_phone: contractData.buyerPhone,
+        client_id: selectedClient?.id || null,
 
         listing_id: numId,
         sale_price: contractData.salePrice,
@@ -925,18 +928,23 @@ export default function SaleContractPage() {
                       <User className="w-4 h-4" />
                       {t('contracts.buyer')} *
                     </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-3">
                       <div>
                         <label className="block text-xs font-medium text-gray-600 mb-1">{t('user.name')} *</label>
-                        <input
-                          type="text"
-                          value={contractData.buyerName}
-                          onChange={(e) => handleInputChange('buyerName', e.target.value)}
-                          className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none bg-white text-sm"
-                          placeholder={t('placeholders.buyerName')}
+                        <ClientSearchSelect
+                          value={selectedClient}
+                          onChange={(client) => {
+                            setSelectedClient(client)
+                            if (client) {
+                              handleInputChange('buyerName', client.name)
+                              handleInputChange('buyerPhone', client.phone || '')
+                            }
+                          }}
+                          t={t}
                           required
                         />
                       </div>
+                      {/* Allow manual phone override when client has no phone or user wants to change */}
                       <div>
                         <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.phone')} *</label>
                         <input
