@@ -27,7 +27,8 @@ import {
   Globe,
 } from 'lucide-react'
 import FinancialReceiptA5 from '../../../../components/FinancialReceiptA5'
-import ClientSearchSelect from '../../../../components/ClientSearchSelect'
+import ClientSelectionModal from '../../../../components/ClientSelectionModal'
+import OwnerSelectionModal from '../../../../components/OwnerSelectionModal'
 
 export default function SaleContractPage() {
   const router = useRouter()
@@ -49,6 +50,9 @@ export default function SaleContractPage() {
   const [savedContract, setSavedContract] = useState(null)
   const [activeStep, setActiveStep] = useState(1) // 1: Land, 2: Finance
   const [selectedClient, setSelectedClient] = useState(null) // buyer profile
+  const [showClientModal, setShowClientModal] = useState(false)
+  const [selectedOwner, setSelectedOwner] = useState(null) // seller profile
+  const [showOwnerModal, setShowOwnerModal] = useState(false)
 
   // Sync contract language with user preference or system language
   useEffect(() => {
@@ -166,6 +170,12 @@ export default function SaleContractPage() {
     const applyProp = (prop) => {
       setProperty(prop)
       setNotFound(false)
+      // Pre-select owner profile if available
+      if (prop.owner) {
+        setSelectedOwner(prop.owner)
+      } else if (prop.owner_id || prop.ownerId) {
+        setSelectedOwner({ id: prop.owner_id || prop.ownerId, name: prop.ownerName || prop.owner_name || '', phone: prop.ownerPhone || prop.owner_phone || '' })
+      }
       setContractData(prev => ({
         ...prev,
         contractNumber: getNextContractNumber(user?.id),
@@ -389,6 +399,7 @@ export default function SaleContractPage() {
         buyer_name: contractData.buyerName,
         buyer_phone: contractData.buyerPhone,
         client_id: selectedClient?.id || null,
+        owner_id: selectedOwner?.id || null,
 
         listing_id: numId,
         sale_price: contractData.salePrice,
@@ -892,71 +903,60 @@ export default function SaleContractPage() {
                     </div>
                   </div>
 
-                  {/* Seller */}
+                  {/* Seller (Owner Profile) */}
                   <div className="bg-blue-50 rounded-xl p-4 border border-blue-100">
                     <h4 className="text-sm font-semibold text-blue-700 mb-3 flex items-center gap-2">
                       <User className="w-4 h-4" />
                       {t('contracts.seller')}
                     </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('user.name')} *</label>
-                        <input
-                          type="text"
-                          value={contractData.sellerName}
-                          onChange={(e) => handleInputChange('sellerName', e.target.value)}
-                          className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white text-sm"
-                          placeholder={t('placeholders.ownerName')}
-                        />
+                    {selectedOwner ? (
+                      <div className="flex items-center gap-3 p-3 bg-gradient-to-r from-blue-100/50 to-blue-50 rounded-lg border border-blue-200">
+                        <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
+                          <User size={18} className="text-blue-600" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold text-gray-900 truncate">{selectedOwner.name}</p>
+                          <p className="text-xs text-gray-500">{selectedOwner.phone}{selectedOwner.email ? ` · ${selectedOwner.email}` : ''}</p>
+                        </div>
+                        <button type="button" onClick={() => setShowOwnerModal(true)}
+                          className="px-3 py-1.5 text-xs font-semibold text-blue-600 border border-blue-300 rounded-lg hover:bg-blue-50 transition-colors">
+                          {t('actions.change') || 'Change'}
+                        </button>
                       </div>
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.phone')}</label>
-                        <input
-                          type="tel"
-                          value={contractData.sellerPhone}
-                          onChange={(e) => handleInputChange('sellerPhone', e.target.value)}
-                          className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white text-sm"
-                          placeholder={t('placeholders.phone')}
-                        />
-                      </div>
-                    </div>
+                    ) : (
+                      <button type="button" onClick={() => setShowOwnerModal(true)}
+                        className="w-full py-3 border-2 border-dashed border-blue-300 rounded-lg text-sm text-blue-500 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-100/50 transition-colors flex items-center justify-center gap-2">
+                        <User size={16} /> {t('property.chooseOwner') || 'Choose Owner Profile'}
+                      </button>
+                    )}
                   </div>
 
-                  {/* Buyer */}
+                  {/* Buyer (Client Profile) */}
                   <div className="bg-emerald-50 rounded-xl p-4 border border-emerald-100">
                     <h4 className="text-sm font-semibold text-emerald-700 mb-3 flex items-center gap-2">
                       <User className="w-4 h-4" />
                       {t('contracts.buyer')} *
                     </h4>
-                    <div className="space-y-3">
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('user.name')} *</label>
-                        <ClientSearchSelect
-                          value={selectedClient}
-                          onChange={(client) => {
-                            setSelectedClient(client)
-                            if (client) {
-                              handleInputChange('buyerName', client.name)
-                              handleInputChange('buyerPhone', client.phone || '')
-                            }
-                          }}
-                          t={t}
-                          required
-                        />
+                    {selectedClient ? (
+                      <div className="flex items-center gap-3 p-3 bg-gradient-to-r from-emerald-100/50 to-emerald-50 rounded-lg border border-emerald-200">
+                        <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
+                          <User size={18} className="text-emerald-600" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold text-gray-900 truncate">{selectedClient.name}</p>
+                          <p className="text-xs text-gray-500">{selectedClient.phone}{selectedClient.client_number ? ` · #${selectedClient.client_number}` : ''}</p>
+                        </div>
+                        <button type="button" onClick={() => setShowClientModal(true)}
+                          className="px-3 py-1.5 text-xs font-semibold text-emerald-600 border border-emerald-300 rounded-lg hover:bg-emerald-50 transition-colors">
+                          {t('actions.change') || 'Change'}
+                        </button>
                       </div>
-                      {/* Allow manual phone override when client has no phone or user wants to change */}
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.phone')} *</label>
-                        <input
-                          type="tel"
-                          value={contractData.buyerPhone}
-                          onChange={(e) => handleInputChange('buyerPhone', e.target.value)}
-                          className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none bg-white text-sm"
-                          placeholder={t('placeholders.phone')}
-                          required
-                        />
-                      </div>
-                    </div>
+                    ) : (
+                      <button type="button" onClick={() => setShowClientModal(true)}
+                        className="w-full py-3 border-2 border-dashed border-emerald-300 rounded-lg text-sm text-emerald-500 hover:border-emerald-400 hover:text-emerald-600 hover:bg-emerald-100/50 transition-colors flex items-center justify-center gap-2">
+                        <User size={16} /> {t('property.chooseClient') || 'Choose Client Profile'}
+                      </button>
+                    )}
                   </div>
 
                   {/* Property Details */}
@@ -1798,6 +1798,34 @@ export default function SaleContractPage() {
           </div>
         </div>
       )}
+
+      {/* Owner Selection Modal (Seller) */}
+      <OwnerSelectionModal
+        open={showOwnerModal}
+        onClose={() => setShowOwnerModal(false)}
+        onSelect={(owner) => {
+          setSelectedOwner(owner)
+          handleInputChange('sellerName', owner.name)
+          handleInputChange('sellerPhone', owner.phone || '')
+          setShowOwnerModal(false)
+        }}
+        t={t}
+        preSelected={selectedOwner}
+      />
+
+      {/* Client Selection Modal (Buyer) */}
+      <ClientSelectionModal
+        open={showClientModal}
+        onClose={() => setShowClientModal(false)}
+        onSelect={(client) => {
+          setSelectedClient(client)
+          handleInputChange('buyerName', client.name)
+          handleInputChange('buyerPhone', client.phone || '')
+          setShowClientModal(false)
+        }}
+        t={t}
+        preSelected={selectedClient}
+      />
     </div>
   )
 }

@@ -5,10 +5,12 @@ import { useRouter, useParams } from 'next/navigation'
 import { useAuthStore } from '../../../lib/auth'
 import { useProjectStore, usePropertyStore, useLanguageStore, useBuildingStore } from '../../../lib/data'
 import { apiClient } from '../../../lib/api'
+import OwnerSelectionModal from '../../../components/OwnerSelectionModal'
 import {
   Building2,
   MapPin,
   Users,
+  User,
   ChevronLeft,
   ChevronRight,
   X,
@@ -148,6 +150,18 @@ export default function ProjectDetailPage() {
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [deleteListingId, setDeleteListingId] = useState(null)
   const [isDeleting, setIsDeleting] = useState(false)
+
+  // Owner selection modals
+  const [showOwnerModalListing, setShowOwnerModalListing] = useState(false)
+  const [selectedListingOwner, setSelectedListingOwner] = useState(null)
+  const [showOwnerModalEditListing, setShowOwnerModalEditListing] = useState(false)
+  const [selectedEditListingOwner, setSelectedEditListingOwner] = useState(null)
+  const [showOwnerModalBuilding, setShowOwnerModalBuilding] = useState(false)
+  const [selectedBuildingOwner, setSelectedBuildingOwner] = useState(null)
+  const [showOwnerModalEditBuilding, setShowOwnerModalEditBuilding] = useState(false)
+  const [selectedEditBuildingOwner, setSelectedEditBuildingOwner] = useState(null)
+  const [showOwnerModalApartment, setShowOwnerModalApartment] = useState(false)
+  const [selectedApartmentOwner, setSelectedApartmentOwner] = useState(null)
 
   useEffect(() => {
     if (user && projectId) {
@@ -357,8 +371,12 @@ export default function ProjectDetailPage() {
         lng: project.lng,
         city: project.city,
         images: imageUrls,
+        ownerId: selectedListingOwner?.id || undefined,
+        ownerName: selectedListingOwner?.name || '',
+        ownerPhone: selectedListingOwner?.phone || '',
       })
       setShowAddListingModal(false)
+      setSelectedListingOwner(null)
       setAddListingForm({
         type: 'Villa', status: 'Sale', price: '', area: '', areaNumber: '',
         rooms: '', bedrooms: '', bathrooms: '', floors: '',
@@ -389,6 +407,13 @@ export default function ProjectDetailPage() {
   const handleEditListing = (listing) => {
     setEditListingData({ ...listing })
     setEditListingImages((listing.images || []).map(url => ({ url, file: null })))
+    if (listing.owner) {
+      setSelectedEditListingOwner(listing.owner)
+    } else if (listing.ownerId || listing.owner_id) {
+      setSelectedEditListingOwner({ id: listing.ownerId || listing.owner_id, name: listing.ownerName || listing.owner_name, phone: listing.ownerPhone || listing.owner_phone })
+    } else {
+      setSelectedEditListingOwner(null)
+    }
     setShowEditListingModal(true)
   }
 
@@ -404,8 +429,9 @@ export default function ProjectDetailPage() {
         title: editListingData.title,
         price: parseFloat(editListingData.price) || 0,
         area: parseFloat(editListingData.area) || 0,
-        ownerName: editListingData.ownerName,
-        ownerPhone: editListingData.ownerPhone,
+        ownerId: selectedEditListingOwner?.id || undefined,
+        ownerName: selectedEditListingOwner?.name || editListingData.ownerName || '',
+        ownerPhone: selectedEditListingOwner?.phone || editListingData.ownerPhone || '',
         status: editListingData.status,
         rooms: parseInt(editListingData.rooms) || 0,
         bedrooms: parseInt(editListingData.bedrooms) || 0,
@@ -418,6 +444,7 @@ export default function ProjectDetailPage() {
       })
       setShowEditListingModal(false)
       setEditListingData(null)
+      setSelectedEditListingOwner(null)
       await loadProject()
     } catch (err) {
       alert(err.message)
@@ -469,8 +496,12 @@ export default function ProjectDetailPage() {
         yearBuilt: buildingForm.yearBuilt ? parseInt(buildingForm.yearBuilt) : undefined,
         priority: buildingForm.priority !== '' ? parseInt(buildingForm.priority) : 0,
         images: imageUrls,
+        ownerId: selectedBuildingOwner?.id || undefined,
+        ownerName: selectedBuildingOwner?.name || '',
+        ownerPhone: selectedBuildingOwner?.phone || '',
       })
       setShowAddBuildingModal(false)
+      setSelectedBuildingOwner(null)
       resetBuildingForm()
       await loadProject()
     } catch (err) {
@@ -534,8 +565,9 @@ export default function ProjectDetailPage() {
         bathrooms: (showLiving || showStudioBath) ? (parseInt(apartmentForm.bathrooms) || 0) : 0,
         floors: showFloorFacing ? (parseInt(apartmentForm.floors) || 0) : 0,
         facing: showFloorFacing ? apartmentForm.facing : null,
-        ownerName: apartmentForm.ownerName,
-        ownerPhone: apartmentForm.ownerPhone,
+        ownerName: selectedApartmentOwner?.name || apartmentForm.ownerName || '',
+        ownerPhone: selectedApartmentOwner?.phone || apartmentForm.ownerPhone || '',
+        ownerId: selectedApartmentOwner?.id || undefined,
         description: apartmentForm.description,
         city: selectedBuilding.city,
         country: selectedBuilding.country,
@@ -544,6 +576,7 @@ export default function ProjectDetailPage() {
         images: imageUrls,
       })
       setShowAddApartmentModal(false)
+      setSelectedApartmentOwner(null)
       setApartmentForm({
         title: '', unitNumber: '', type: 'Apartment', status: 'Sale', price: '', area: '',
         rooms: '', bedrooms: '', bathrooms: '', floors: '', facing: 'North',
@@ -607,8 +640,9 @@ export default function ProjectDetailPage() {
         areaNumber: editBuildingData.areaNumber,
         totalFloors: editBuildingData.totalFloors ? parseInt(editBuildingData.totalFloors) : undefined,
         yearBuilt: editBuildingData.yearBuilt ? parseInt(editBuildingData.yearBuilt) : undefined,
-        ownerName: editBuildingData.ownerName,
-        ownerPhone: editBuildingData.ownerPhone,
+        ownerName: selectedEditBuildingOwner?.name || editBuildingData.ownerName || '',
+        ownerPhone: selectedEditBuildingOwner?.phone || editBuildingData.ownerPhone || '',
+        ownerId: selectedEditBuildingOwner?.id || undefined,
         description: editBuildingData.description,
         priority: editBuildingData.priority !== '' ? parseInt(editBuildingData.priority) : 0,
         images: imageUrls,
@@ -616,6 +650,7 @@ export default function ProjectDetailPage() {
       setShowEditBuildingModal(false)
       setEditBuildingData(null)
       setEditBuildingImages([])
+      setSelectedEditBuildingOwner(null)
       await loadProject()
     } catch (err) {
       alert(err.message || 'Failed to update building')
@@ -815,11 +850,11 @@ export default function ProjectDetailPage() {
               </div>
               {canEdit && (
                 <div className="flex items-center gap-2 shrink-0">
-                  <button onClick={() => setShowAddListingModal(true)}
+                  <button onClick={() => setShowOwnerModalListing(true)}
                     className="flex items-center gap-1.5 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl text-sm font-bold transition-all shadow-sm shadow-emerald-500/20 whitespace-nowrap">
                     <Plus size={15} /> {t('property.villa') || 'Villa'}
                   </button>
-                  <button onClick={() => setShowAddBuildingModal(true)}
+                  <button onClick={() => setShowOwnerModalBuilding(true)}
                     className="flex items-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-bold transition-all shadow-sm shadow-indigo-600/20 whitespace-nowrap">
                     <Building size={15} /> {t('property.building') || 'Building'}
                   </button>
@@ -942,7 +977,17 @@ export default function ProjectDetailPage() {
                             <div className="mt-auto space-y-1.5">
                               {canEdit && (
                                 <div className="flex gap-1.5 items-center justify-end">
-                                  <button onClick={() => { setEditBuildingData(building); setShowEditBuildingModal(true) }}
+                                  <button onClick={() => {
+                                    setEditBuildingData(building)
+                                    if (building.owner) {
+                                      setSelectedEditBuildingOwner(building.owner)
+                                    } else if (building.ownerName || building.owner_name) {
+                                      setSelectedEditBuildingOwner({ name: building.ownerName || building.owner_name, phone: building.ownerPhone || building.owner_phone })
+                                    } else {
+                                      setSelectedEditBuildingOwner(null)
+                                    }
+                                    setShowEditBuildingModal(true)
+                                  }}
                                     className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all"
                                     title={t('actions.edit') || 'Edit'}><Edit size={14} /></button>
                                   <button onClick={() => handleDeleteBuilding(building.id)}
@@ -1122,11 +1167,11 @@ export default function ProjectDetailPage() {
                 <p className="text-sm text-gray-500 mb-5">{t('dashboard.noProperties') || 'Start adding villas or buildings to this project.'}</p>
                 {canEdit && (
                   <div className="flex items-center justify-center gap-3">
-                    <button onClick={() => setShowAddListingModal(true)}
+                    <button onClick={() => setShowOwnerModalListing(true)}
                       className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-500 text-white rounded-2xl text-sm font-bold shadow-sm shadow-emerald-500/20">
                       <Plus size={15} /> {t('property.villa') || 'Villa'}
                     </button>
-                    <button onClick={() => setShowAddBuildingModal(true)}
+                    <button onClick={() => setShowOwnerModalBuilding(true)}
                       className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white rounded-2xl text-sm font-bold shadow-sm shadow-indigo-600/20">
                       <Plus size={15} /> {t('property.building') || 'Building'}
                     </button>
@@ -1715,17 +1760,28 @@ export default function ProjectDetailPage() {
                     </select>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">{t('property.ownerName') || 'Owner Name'} *</label>
-                    <input type="text" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
-                      value={editListingData.ownerName || ''} onChange={e => setEditListingData(prev => ({ ...prev, ownerName: e.target.value }))} />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">{t('property.ownerPhone') || 'Owner Phone'} *</label>
-                    <input type="text" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
-                      value={editListingData.ownerPhone || ''} onChange={e => setEditListingData(prev => ({ ...prev, ownerPhone: e.target.value }))} />
-                  </div>
+                <div>
+                  <label className="block text-sm font-medium text-text mb-1">{t('property.owner') || 'Owner Profile'}</label>
+                  {selectedEditListingOwner ? (
+                    <div className="flex items-center gap-3 p-3 bg-gradient-to-r from-primary/5 to-primary/10 rounded-xl border border-primary/20">
+                      <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
+                        <User size={18} className="text-primary" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-bold text-gray-900 truncate">{selectedEditListingOwner.name}</p>
+                        <p className="text-xs text-gray-500">{selectedEditListingOwner.phone}</p>
+                      </div>
+                      <button type="button" onClick={() => setShowOwnerModalEditListing(true)}
+                        className="px-3 py-1.5 text-xs font-semibold text-primary border border-primary/30 rounded-lg hover:bg-primary/10 transition-colors">
+                        {t('actions.change') || 'Change'}
+                      </button>
+                    </div>
+                  ) : (
+                    <button type="button" onClick={() => setShowOwnerModalEditListing(true)}
+                      className="w-full py-3 border-2 border-dashed border-gray-300 rounded-xl text-sm text-gray-500 hover:border-primary hover:text-primary hover:bg-primary/5 transition-colors flex items-center justify-center gap-2">
+                      <User size={16} /> {t('property.chooseOwner') || 'Choose Owner Profile'}
+                    </button>
+                  )}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-text mb-2">{t('property.images') || 'Images'}</label>
@@ -1812,6 +1868,26 @@ export default function ProjectDetailPage() {
 
             <div className="flex-1 overflow-y-auto p-5">
               <form id="add-listing-form" onSubmit={handleAddListingSubmit} className="space-y-4">
+                {/* Owner Profile Badge */}
+                {selectedListingOwner && (
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-1">{t('property.owner') || 'Owner Profile'}</label>
+                    <div className="flex items-center gap-3 p-3 bg-gradient-to-r from-emerald-50 to-emerald-100/50 rounded-xl border border-emerald-200">
+                      <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
+                        <User size={18} className="text-emerald-600" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-bold text-gray-900 truncate">{selectedListingOwner.name}</p>
+                        <p className="text-xs text-gray-500">{selectedListingOwner.phone}</p>
+                      </div>
+                      <button type="button" onClick={() => { setShowAddListingModal(false); setShowOwnerModalListing(true) }}
+                        className="px-3 py-1.5 text-xs font-semibold text-emerald-600 border border-emerald-300 rounded-lg hover:bg-emerald-50 transition-colors">
+                        {t('actions.change') || 'Change'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 {/* Status & Price */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
@@ -1985,17 +2061,28 @@ export default function ProjectDetailPage() {
                   <input type="text" value={editBuildingData.fullAddress || ''} onChange={e => setEditBuildingData(p => ({ ...p, fullAddress: e.target.value }))}
                     className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600">{t('property.ownerName') || 'Owner Name'}</label>
-                    <input type="text" value={editBuildingData.ownerName || ''} onChange={e => setEditBuildingData(p => ({ ...p, ownerName: e.target.value }))}
-                      className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600">{t('property.ownerPhone') || 'Owner Phone'}</label>
-                    <input type="text" value={editBuildingData.ownerPhone || ''} onChange={e => setEditBuildingData(p => ({ ...p, ownerPhone: e.target.value }))}
-                      className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
-                  </div>
+                <div>
+                  <label className="text-xs font-semibold text-gray-600">{t('property.owner') || 'Owner Profile'}</label>
+                  {selectedEditBuildingOwner ? (
+                    <div className="flex items-center gap-3 mt-1 p-3 bg-gradient-to-r from-indigo-50 to-indigo-100/50 rounded-lg border border-indigo-200">
+                      <div className="w-9 h-9 rounded-full bg-indigo-100 flex items-center justify-center">
+                        <User size={16} className="text-indigo-600" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-bold text-gray-900 truncate">{selectedEditBuildingOwner.name}</p>
+                        <p className="text-xs text-gray-500">{selectedEditBuildingOwner.phone}</p>
+                      </div>
+                      <button type="button" onClick={() => setShowOwnerModalEditBuilding(true)}
+                        className="px-2.5 py-1 text-xs font-semibold text-indigo-600 border border-indigo-300 rounded-md hover:bg-indigo-50 transition-colors">
+                        {t('actions.change') || 'Change'}
+                      </button>
+                    </div>
+                  ) : (
+                    <button type="button" onClick={() => setShowOwnerModalEditBuilding(true)}
+                      className="w-full mt-1 py-2.5 border-2 border-dashed border-gray-300 rounded-lg text-sm text-gray-500 hover:border-indigo-400 hover:text-indigo-600 hover:bg-indigo-50/50 transition-colors flex items-center justify-center gap-2">
+                      <User size={14} /> {t('property.chooseOwner') || 'Choose Owner Profile'}
+                    </button>
+                  )}
                 </div>
                 <div className="grid grid-cols-3 gap-3">
                   <div>
@@ -2115,17 +2202,28 @@ export default function ProjectDetailPage() {
                   <input type="text" value={buildingForm.fullAddress} onChange={e => setBuildingForm(p => ({ ...p, fullAddress: e.target.value }))}
                     className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600">{t('property.ownerName') || 'Owner Name'}</label>
-                    <input type="text" value={buildingForm.ownerName} onChange={e => setBuildingForm(p => ({ ...p, ownerName: e.target.value }))}
-                      className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" placeholder="Building Owner" />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600">{t('property.ownerPhone') || 'Owner Phone'}</label>
-                    <input type="text" value={buildingForm.ownerPhone} onChange={e => setBuildingForm(p => ({ ...p, ownerPhone: e.target.value }))}
-                      className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" placeholder="+964..." />
-                  </div>
+                <div>
+                  <label className="text-xs font-semibold text-gray-600">{t('property.owner') || 'Owner Profile'}</label>
+                  {selectedBuildingOwner ? (
+                    <div className="flex items-center gap-3 mt-1 p-3 bg-gradient-to-r from-indigo-50 to-indigo-100/50 rounded-lg border border-indigo-200">
+                      <div className="w-9 h-9 rounded-full bg-indigo-100 flex items-center justify-center">
+                        <User size={16} className="text-indigo-600" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-bold text-gray-900 truncate">{selectedBuildingOwner.name}</p>
+                        <p className="text-xs text-gray-500">{selectedBuildingOwner.phone}</p>
+                      </div>
+                      <button type="button" onClick={() => setShowOwnerModalBuilding(true)}
+                        className="px-2.5 py-1 text-xs font-semibold text-indigo-600 border border-indigo-300 rounded-md hover:bg-indigo-50 transition-colors">
+                        {t('actions.change') || 'Change'}
+                      </button>
+                    </div>
+                  ) : (
+                    <button type="button" onClick={() => setShowOwnerModalBuilding(true)}
+                      className="w-full mt-1 py-2.5 border-2 border-dashed border-gray-300 rounded-lg text-sm text-gray-500 hover:border-indigo-400 hover:text-indigo-600 hover:bg-indigo-50/50 transition-colors flex items-center justify-center gap-2">
+                      <User size={14} /> {t('property.chooseOwner') || 'Choose Owner Profile'}
+                    </button>
+                  )}
                 </div>
                 <div className="grid grid-cols-3 gap-3">
                   <div>
@@ -2526,21 +2624,28 @@ export default function ProjectDetailPage() {
                   )}
 
                   {/* Owner info */}
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-xs font-semibold text-gray-600">{t('property.ownerName') || 'Owner Name'}</label>
-                      <input type="text" value={apartmentForm.ownerName}
-                        onChange={e => setApartmentForm(p => ({ ...p, ownerName: e.target.value }))}
-                        className="w-full mt-1 px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500"
-                        placeholder={selectedBuilding.ownerName || t('property.owner') || 'Owner'} />
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-gray-600">{t('property.ownerPhone') || 'Owner Phone'}</label>
-                      <input type="text" value={apartmentForm.ownerPhone}
-                        onChange={e => setApartmentForm(p => ({ ...p, ownerPhone: e.target.value }))}
-                        className="w-full mt-1 px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500"
-                        placeholder={selectedBuilding.ownerPhone || '+964...'} />
-                    </div>
+                  <div>
+                    <label className="text-xs font-semibold text-gray-600">{t('property.owner') || 'Owner Profile'}</label>
+                    {selectedApartmentOwner ? (
+                      <div className="flex items-center gap-3 mt-1 p-3 bg-gradient-to-r from-emerald-50 to-emerald-100/50 rounded-lg border border-emerald-200">
+                        <div className="w-9 h-9 rounded-full bg-emerald-100 flex items-center justify-center">
+                          <User size={16} className="text-emerald-600" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold text-gray-900 truncate">{selectedApartmentOwner.name}</p>
+                          <p className="text-xs text-gray-500">{selectedApartmentOwner.phone}</p>
+                        </div>
+                        <button type="button" onClick={() => setShowOwnerModalApartment(true)}
+                          className="px-2.5 py-1 text-xs font-semibold text-emerald-600 border border-emerald-300 rounded-md hover:bg-emerald-50 transition-colors">
+                          {t('actions.change') || 'Change'}
+                        </button>
+                      </div>
+                    ) : (
+                      <button type="button" onClick={() => setShowOwnerModalApartment(true)}
+                        className="w-full mt-1 py-2.5 border-2 border-dashed border-gray-300 rounded-lg text-sm text-gray-500 hover:border-emerald-400 hover:text-emerald-600 hover:bg-emerald-50/50 transition-colors flex items-center justify-center gap-2">
+                        <User size={14} /> {t('property.chooseOwner') || 'Choose Owner Profile'}
+                      </button>
+                    )}
                   </div>
 
                   {/* Description */}
@@ -2596,6 +2701,60 @@ export default function ProjectDetailPage() {
           </div>
         )
       })()}
+
+      {/* Owner Selection Modals */}
+      <OwnerSelectionModal
+        open={showOwnerModalListing}
+        onClose={() => setShowOwnerModalListing(false)}
+        onSelect={(owner) => {
+          setSelectedListingOwner(owner)
+          setShowOwnerModalListing(false)
+          setShowAddListingModal(true)
+        }}
+        t={t}
+        preSelected={selectedListingOwner}
+      />
+      <OwnerSelectionModal
+        open={showOwnerModalEditListing}
+        onClose={() => setShowOwnerModalEditListing(false)}
+        onSelect={(owner) => {
+          setSelectedEditListingOwner(owner)
+          setShowOwnerModalEditListing(false)
+        }}
+        t={t}
+        preSelected={selectedEditListingOwner}
+      />
+      <OwnerSelectionModal
+        open={showOwnerModalBuilding}
+        onClose={() => setShowOwnerModalBuilding(false)}
+        onSelect={(owner) => {
+          setSelectedBuildingOwner(owner)
+          setShowOwnerModalBuilding(false)
+          setShowAddBuildingModal(true)
+        }}
+        t={t}
+        preSelected={selectedBuildingOwner}
+      />
+      <OwnerSelectionModal
+        open={showOwnerModalEditBuilding}
+        onClose={() => setShowOwnerModalEditBuilding(false)}
+        onSelect={(owner) => {
+          setSelectedEditBuildingOwner(owner)
+          setShowOwnerModalEditBuilding(false)
+        }}
+        t={t}
+        preSelected={selectedEditBuildingOwner}
+      />
+      <OwnerSelectionModal
+        open={showOwnerModalApartment}
+        onClose={() => setShowOwnerModalApartment(false)}
+        onSelect={(owner) => {
+          setSelectedApartmentOwner(owner)
+          setShowOwnerModalApartment(false)
+        }}
+        t={t}
+        preSelected={selectedApartmentOwner}
+      />
     </div>
   )
 }

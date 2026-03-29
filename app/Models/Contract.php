@@ -12,6 +12,7 @@ class Contract extends Model
     protected $fillable = [
         'admin_id',
         'client_id',
+        'owner_id',
         'listing_id',
         'contract_number',
         'contract_date',
@@ -40,6 +41,11 @@ class Contract extends Model
     public function client()
     {
         return $this->belongsTo(Client::class);
+    }
+
+    public function owner()
+    {
+        return $this->belongsTo(Owner::class);
     }
 
     public function listing()

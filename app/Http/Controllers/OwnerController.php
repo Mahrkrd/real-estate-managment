@@ -59,7 +59,7 @@ class OwnerController extends Controller
     public function show($id)
     {
         $user  = request()->user();
-        $owner = Owner::findOrFail($id);
+        $owner = Owner::with(['listings', 'contracts.listing'])->findOrFail($id);
 
         if ($user->role !== 'super_admin' && $owner->admin_id !== $user->id) {
             return response()->json(['message' => 'Forbidden'], 403);

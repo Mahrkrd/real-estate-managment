@@ -7,7 +7,7 @@ import { useAuthStore } from '../../lib/auth'
 import { usePropertyStore, useLanguageStore, useAdminStore, useBuildingStore, useProjectStore, useOwnerStore, cities } from '../../lib/data'
 import { apiClient } from '../../lib/api'
 import Pagination from '../../components/Pagination'
-import OwnerSearchSelect from '../../components/OwnerSearchSelect'
+import OwnerSelectionModal from '../../components/OwnerSelectionModal'
 import 'leaflet/dist/leaflet.css'
 import {
   MapPin,
@@ -489,6 +489,8 @@ export default function MapPage() {
   const { projects, fetchProjects } = useProjectStore()
   const { searchOwners } = useOwnerStore()
   const [selectedOwner, setSelectedOwner] = useState(null) // owner profile for the add-listing form
+  const [showOwnerModal, setShowOwnerModal] = useState(false) // owner selection step before add form
+  const [showEditOwnerModal, setShowEditOwnerModal] = useState(false)
   const [properties, setProperties] = useState([])
   const [standaloneProperties, setStandaloneProperties] = useState([]) // listings without a building
   const [cityLandStats, setCityLandStats] = useState([])
@@ -867,7 +869,8 @@ export default function MapPage() {
     if (user?.role !== 'admin') return
 
     setNewMarkerPosition([lat, lng])
-    setShowAddModal(true)
+    // Step 1: Show owner selection modal FIRST
+    setShowOwnerModal(true)
     setIsAddMode(false)
 
     // Auto-detect location name via reverse geocoding
@@ -1306,6 +1309,7 @@ export default function MapPage() {
         ownerPhone: ''
       })
       setSelectedOwner(null)
+      setShowOwnerModal(false)
       await fetchProperties()
       await fetchBuildings()
     } catch (error) {
@@ -1315,10 +1319,12 @@ export default function MapPage() {
 
   const closeModal = () => {
     setShowAddModal(false)
+    setShowOwnerModal(false)
     setNewMarkerPosition(null)
     setSelectedImages([])
     setImageError('')
     setDetectedLocation(null)
+    setSelectedOwner(null)
   }
 
   if (!isClient) {
@@ -2554,23 +2560,28 @@ export default function MapPage() {
                       </div>
                     )}
 
-                    {/* Owner — searchable profile selector */}
-                    <div>
-                      <label className="block text-sm font-medium text-text mb-1">{t('forms.ownerName')} *</label>
-                      <OwnerSearchSelect
-                        value={selectedOwner}
-                        onChange={(owner) => {
-                          setSelectedOwner(owner)
-                          setFormData(f => ({
-                            ...f,
-                            ownerName: owner?.name || '',
-                            ownerPhone: owner?.phone || '',
-                          }))
-                        }}
-                        t={t}
-                        required
-                      />
-                    </div>
+                    {/* Owner Profile Badge (selected in previous step) */}
+                    {selectedOwner && (
+                      <div className="sm:col-span-2">
+                        <label className="block text-sm font-medium text-text mb-1">{t('property.owner') || 'Owner'}</label>
+                        <div className="flex items-center gap-3 p-3 bg-primary/5 border border-primary/20 rounded-xl">
+                          <div className="w-9 h-9 rounded-lg bg-primary text-white flex items-center justify-center flex-shrink-0">
+                            <User size={16} />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-semibold text-gray-900 truncate">{selectedOwner.name}</p>
+                            {selectedOwner.phone && <p className="text-xs text-gray-500">{selectedOwner.phone}</p>}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setShowOwnerModal(true)}
+                            className="text-xs text-primary hover:underline font-medium"
+                          >
+                            {t('actions.change') || 'Change'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Buttons */}
@@ -2596,6 +2607,41 @@ export default function MapPage() {
           </div>
         )
       }
+
+      {/* Owner Selection Modal (Add form) */}
+      <OwnerSelectionModal
+        open={showOwnerModal}
+        onClose={closeModal}
+        onSelect={(owner) => {
+          setSelectedOwner(owner)
+          setFormData(f => ({
+            ...f,
+            ownerName: owner?.name || '',
+            ownerPhone: owner?.phone || '',
+          }))
+          setShowOwnerModal(false)
+          setShowAddModal(true)
+        }}
+        t={t}
+        preSelected={selectedOwner}
+      />
+
+      {/* Owner Selection Modal (Edit form) */}
+      <OwnerSelectionModal
+        open={showEditOwnerModal}
+        onClose={() => setShowEditOwnerModal(false)}
+        onSelect={(owner) => {
+          setSelectedEditOwner(owner)
+          setEditProperty(p => ({
+            ...p,
+            ownerName: owner?.name || '',
+            ownerPhone: owner?.phone || '',
+          }))
+          setShowEditOwnerModal(false)
+        }}
+        t={t}
+        preSelected={selectedEditOwner}
+      />
 
       {/* Archive Property Modal */}
       {
@@ -3486,19 +3532,25 @@ export default function MapPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.owner')} *</label>
-                  <OwnerSearchSelect
-                    value={selectedEditOwner}
-                    onChange={(owner) => {
-                      setSelectedEditOwner(owner)
-                      setEditProperty(p => ({
-                        ...p,
-                        ownerName: owner?.name || p.ownerName || '',
-                        ownerPhone: owner?.phone || p.ownerPhone || '',
-                      }))
-                    }}
-                    t={t}
-                    required
-                  />
+                  {selectedEditOwner ? (
+                    <div className="flex items-center gap-3 p-3 bg-primary/5 border border-primary/20 rounded-xl">
+                      <div className="w-9 h-9 rounded-lg bg-primary text-white flex items-center justify-center flex-shrink-0">
+                        <User size={16} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold text-gray-900 truncate">{selectedEditOwner.name}</p>
+                        {selectedEditOwner.phone && <p className="text-xs text-gray-500">{selectedEditOwner.phone}</p>}
+                      </div>
+                      <button type="button" onClick={() => setShowEditOwnerModal(true)} className="text-xs text-primary hover:underline font-medium">
+                        {t('actions.change') || 'Change'}
+                      </button>
+                    </div>
+                  ) : (
+                    <button type="button" onClick={() => setShowEditOwnerModal(true)} className="w-full px-3 py-2.5 border-2 border-dashed border-gray-300 rounded-xl text-sm text-gray-500 hover:border-primary hover:text-primary transition-colors flex items-center justify-center gap-2">
+                      <Plus size={16} />
+                      {t('owners.selectProfile') || 'Choose Owner Profile'}
+                    </button>
+                  )}
                 </div>
 
                 {editProperty.type !== 'Building' && editProperty.type !== 'Land' && (

@@ -23,6 +23,11 @@ class Owner extends Model
         return $this->belongsTo(Admin::class);
     }
 
+    public function contracts()
+    {
+        return $this->hasMany(Contract::class);
+    }
+
     public function listings()
     {
         return $this->hasMany(Listing::class);
