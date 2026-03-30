@@ -1,19 +1,24 @@
 'use client'
 
 import { useState, useEffect, useMemo } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useOwnerStore, useLanguageStore } from '../../lib/data'
 import { useAuthStore } from '../../lib/auth'
 import {
   Search, Plus, User, Phone, Mail, MapPin, FileText,
-  Trash2, Edit3, X, Save, Loader2, Eye, Building2, ChevronRight
+  Trash2, Edit3, X, Save, Loader2, Eye, Building2, ChevronRight, CheckCircle2
 } from 'lucide-react'
 
 export default function OwnersPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const { user } = useAuthStore()
   const { t } = useLanguageStore()
   const { owners, fetchOwners, addOwner, updateOwner, deleteOwner, isLoading } = useOwnerStore()
+
+  // Selection mode for contract creation workflow
+  const selectionMode = searchParams.get('mode') === 'select'
+  const returnUrl = searchParams.get('returnUrl') || '/listings'
 
   const [query, setQuery] = useState('')
   const [showAddModal, setShowAddModal] = useState(false)
@@ -47,7 +52,7 @@ export default function OwnersPage() {
       const defaultPhone = form.default_phone === 'phone2'
         ? (form.phone2.trim() || form.phone.trim())
         : (form.phone.trim() || form.phone2.trim())
-      await addOwner({
+      const newOwner = await addOwner({
         name: form.name.trim(),
         phone: form.phone.trim() || null,
         phone2: form.phone2.trim() || null,
@@ -58,6 +63,12 @@ export default function OwnersPage() {
       })
       setShowAddModal(false)
       setForm({ name: '', phone: '', phone2: '', default_phone: 'phone', email: '', address: '', notes: '' })
+      
+      // If in selection mode, auto-select the new owner and redirect back
+      if (selectionMode && newOwner?.id) {
+        const separator = returnUrl.includes('?') ? '&' : '?'
+        router.push(`${returnUrl}${separator}owner_id=${newOwner.id}`)
+      }
     } catch (err) {
       setError(err?.response?.data?.errors
         ? Object.values(err.response.data.errors).flat().join(', ')
@@ -119,18 +130,27 @@ export default function OwnersPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-50">
       {/* Header */}
-      <div className="bg-gradient-to-r from-primary to-primary-700 px-6 py-8">
+      <div className={`${selectionMode ? 'bg-gradient-to-r from-emerald-600 to-emerald-700' : 'bg-gradient-to-r from-primary to-primary-700'} px-6 py-8`}>
         <div className="max-w-7xl mx-auto">
+          {selectionMode && (
+            <div className="mb-4 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl p-4">
+              <p className="text-white font-semibold flex items-center gap-2">
+                <CheckCircle2 size={18} />
+                {t('owners.contractSelectionMode') || 'Contract Creation: Select or Create Owner Profile'}
+              </p>
+              <p className="text-white/70 text-xs mt-1">{t('owners.selectionHint') || 'Choose an existing owner or create a new one to continue with contract creation'}</p>
+            </div>
+          )}
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold text-white">{t('navigation.owners') || 'Owners'}</h1>
+              <h1 className="text-2xl font-bold text-white">{selectionMode ? (t('owners.selectOwner') || 'Select Owner Profile') : (t('navigation.owners') || 'Owners')}</h1>
               <p className="text-white/70 text-sm mt-1">{filtered.length} {t('owners.total') || 'owner profiles'}</p>
             </div>
             <button
               onClick={() => { setForm({ name: '', phone: '', phone2: '', default_phone: 'phone', email: '', address: '', notes: '' }); setError(''); setShowAddModal(true) }}
               className="flex items-center gap-2 px-5 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl font-semibold text-sm transition-all backdrop-blur-sm border border-white/20"
             >
-              <Plus size={18} /> {t('actions.add') || 'Add Owner'}
+              <Plus size={18} /> {selectionMode ? (t('owners.createAndSelect') || 'Create & Select') : (t('actions.add') || 'Add Owner')}
             </button>
           </div>
 
@@ -167,8 +187,19 @@ export default function OwnersPage() {
             {filtered.map(owner => (
               <div
                 key={owner.id}
-                className="group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg hover:border-primary/20 transition-all duration-300 overflow-hidden cursor-pointer"
-                onClick={() => router.push(`/owners/${owner.id}`)}
+                className={`group bg-white rounded-2xl border shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden cursor-pointer ${
+                  selectionMode 
+                    ? 'border-emerald-200 hover:border-emerald-400 hover:ring-2 hover:ring-emerald-200' 
+                    : 'border-gray-100 hover:border-primary/20'
+                }`}
+                onClick={() => {
+                  if (selectionMode) {
+                    const separator = returnUrl.includes('?') ? '&' : '?'
+                    router.push(`${returnUrl}${separator}owner_id=${owner.id}`)
+                  } else {
+                    router.push(`/owners/${owner.id}`)
+                  }
+                }}
               >
                 {/* Card Header */}
                 <div className="p-5 pb-3">
@@ -202,23 +233,29 @@ export default function OwnersPage() {
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button
-                      onClick={(e) => { e.stopPropagation(); openEdit(owner) }}
-                      className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
-                      title={t('actions.edit') || 'Edit'}
-                    >
-                      <Edit3 size={14} />
-                    </button>
-                    <button
-                      onClick={(e) => { e.stopPropagation(); handleDelete(owner.id) }}
-                      className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                      title={t('actions.delete') || 'Delete'}
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                    <ChevronRight size={14} className="text-gray-300 ml-1" />
-                  </div>
+                  {selectionMode ? (
+                    <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 text-emerald-600 rounded-lg text-xs font-bold border border-emerald-200">
+                      <CheckCircle2 size={14} /> {t('actions.select') || 'Select'}
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); openEdit(owner) }}
+                        className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                        title={t('actions.edit') || 'Edit'}
+                      >
+                        <Edit3 size={14} />
+                      </button>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); handleDelete(owner.id) }}
+                        className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                        title={t('actions.delete') || 'Delete'}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                      <ChevronRight size={14} className="text-gray-300 ml-1" />
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
