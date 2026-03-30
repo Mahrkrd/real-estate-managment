@@ -269,6 +269,23 @@ class BuildingController extends Controller
 
         try {
             $validated               = $validator->validated();
+            
+            // ── Validate fields against listing type allowed_fields ──
+            $listingType = \App\Models\ListingType::where('name', $validated['type'])->first();
+            if ($listingType && !empty($listingType->allowed_fields)) {
+                $allowedFields = $listingType->allowed_fields;
+                $restrictedFields = ['price', 'bedrooms', 'bathrooms', 'rooms', 'floors', 'facing', 
+                                   'area_number', 'year_built', 'furnished', 'balcony', 'unit_number'];
+                
+                foreach ($restrictedFields as $field) {
+                    // If field is submitted but not allowed for this type, clear it
+                    if (isset($validated[$field]) && !in_array($field, $allowedFields)) {
+                        unset($validated[$field]);
+                        \Illuminate\Support\Facades\Log::info("Removed field '{$field}' not allowed for type '{$validated['type']}'");
+                    }
+                }
+            }
+            
             $validated['admin_id']   = $data['admin_id'];
             $validated['building_id'] = $building->id;
             $validated['lat']        = $building->lat;

@@ -72,6 +72,26 @@ export default function ProjectDetailPage() {
   const { addListingToBuilding } = useBuildingStore()
   const { fetchTypes: fetchListingTypes, typeAllows, types: listingTypes, getSubunitTypes } = useListingTypeStore()
 
+  // Helper: Clear form fields that are not allowed for the selected type
+  const clearIrrelevantFields = (typeName, currentFormData) => {
+    const baseFields = { type: typeName, status: currentFormData.status || 'Sale' }
+    const fieldMapping = {
+      price: 'price', area: 'area', areaNumber: 'areaNumber',
+      bedrooms: 'bedrooms', bathrooms: 'bathrooms', rooms: 'rooms',
+      floors: 'floors', facing: 'facing', description: 'description',
+      yearBuilt: 'year_built', furnished: 'furnished', balcony: 'balcony'
+    }
+    Object.keys(fieldMapping).forEach(formKey => {
+      const dbField = fieldMapping[formKey]
+      if (typeAllows(typeName, dbField)) {
+        baseFields[formKey] = currentFormData[formKey] || ''
+      } else {
+        baseFields[formKey] = '' // Clear field not allowed for this type
+      }
+    })
+    return baseFields
+  }
+
   const [project, setProject] = useState(null)
   const [loading, setLoading] = useState(true)
   const [imageIndex, setImageIndex] = useState(0)
@@ -1692,15 +1712,18 @@ export default function ProjectDetailPage() {
                   <label className="block text-sm font-medium text-text mb-1">{t('property.type') || 'Type'}</label>
                   <TypeSelect
                     value={addListingForm.type}
-                    onChange={(name) => setAddListingForm(prev => ({ ...prev, type: name }))}
+                    onChange={(name) => {
+                      const clearedForm = clearIrrelevantFields(name, addListingForm)
+                      setAddListingForm(clearedForm)
+                    }}
                     className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none bg-white"
                     required
                     excludeSubunits={true}
                   />
                 </div>
 
-                {/* Status & Price - Hidden for Building */}
-                {addListingForm.type !== 'Building' && (
+                {/* Status & Price - Conditional based on type */}
+                {typeAllows(addListingForm.type, 'price') && (
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-sm font-medium text-text mb-1">{t('property.status') || 'Status'}</label>
@@ -1711,7 +1734,7 @@ export default function ProjectDetailPage() {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-text mb-1">{t('property.price') || 'Price'}</label>
+                      <label className="block text-sm font-medium text-text mb-1">{t('property.price') || 'Price'} ($)</label>
                       <input type="number" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                         value={addListingForm.price} onChange={e => setAddListingForm(prev => ({ ...prev, price: e.target.value }))} />
                     </div>
@@ -1748,58 +1771,77 @@ export default function ProjectDetailPage() {
                   )}
                 </div>
 
-                {/* Area */}
+                {/* Area - Always required */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium text-text mb-1">{t('property.area') || 'Area'} (m²)</label>
+                    <label className="block text-sm font-medium text-text mb-1">{t('property.area') || 'Area'} (m²) *</label>
                     <input type="number" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                       value={addListingForm.area} onChange={e => setAddListingForm(prev => ({ ...prev, area: e.target.value }))} />
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">{t('property.areaNumber') || 'Plot / Area No.'}</label>
-                    <input type="text" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
-                      value={addListingForm.areaNumber} onChange={e => setAddListingForm(prev => ({ ...prev, areaNumber: e.target.value }))} />
-                  </div>
+                  {typeAllows(addListingForm.type, 'area_number') && (
+                    <div>
+                      <label className="block text-sm font-medium text-text mb-1">{t('property.areaNumber') || 'Plot / Area No.'}</label>
+                      <input type="text" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                        value={addListingForm.areaNumber} onChange={e => setAddListingForm(prev => ({ ...prev, areaNumber: e.target.value }))} />
+                    </div>
+                  )}
                 </div>
 
-                {/* Rooms / Beds / Baths - Hidden for Building */}
-                {addListingForm.type !== 'Building' && (
+                {/* Residential Fields - Beds/Baths/Rooms - Conditional */}
+                {(typeAllows(addListingForm.type, 'bedrooms') || typeAllows(addListingForm.type, 'bathrooms') || typeAllows(addListingForm.type, 'rooms')) && (
                   <div className="grid grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-sm font-medium text-text mb-1">{t('property.rooms') || 'Rooms'}</label>
-                      <input type="number" min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
-                        value={addListingForm.rooms} onChange={e => setAddListingForm(prev => ({ ...prev, rooms: e.target.value }))} />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-text mb-1">{t('property.bedrooms') || 'Beds'}</label>
-                      <input type="number" min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
-                        value={addListingForm.bedrooms} onChange={e => setAddListingForm(prev => ({ ...prev, bedrooms: e.target.value }))} />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-text mb-1">{t('property.bathrooms') || 'Baths'}</label>
-                      <input type="number" min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
-                        value={addListingForm.bathrooms} onChange={e => setAddListingForm(prev => ({ ...prev, bathrooms: e.target.value }))} />
-                    </div>
+                    {typeAllows(addListingForm.type, 'rooms') && (
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-1">{t('property.rooms') || 'Rooms'}</label>
+                        <input type="number" min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                          value={addListingForm.rooms} onChange={e => setAddListingForm(prev => ({ ...prev, rooms: e.target.value }))} />
+                      </div>
+                    )}
+                    {typeAllows(addListingForm.type, 'bedrooms') && (
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-1">{t('property.bedrooms') || 'Beds'}</label>
+                        <input type="number" min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                          value={addListingForm.bedrooms} onChange={e => setAddListingForm(prev => ({ ...prev, bedrooms: e.target.value }))} />
+                      </div>
+                    )}
+                    {typeAllows(addListingForm.type, 'bathrooms') && (
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-1">{t('property.bathrooms') || 'Baths'}</label>
+                        <input type="number" min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                          value={addListingForm.bathrooms} onChange={e => setAddListingForm(prev => ({ ...prev, bathrooms: e.target.value }))} />
+                      </div>
+                    )}
                   </div>
                 )}
 
-                {/* Floors */}
-                <div>
-                  <label className="block text-sm font-medium text-text mb-1">{t('property.floors') || 'Floors'}</label>
-                  <input type="number" min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
-                    value={addListingForm.floors} onChange={e => setAddListingForm(prev => ({ ...prev, floors: e.target.value }))} />
+                {/* Floors & Facing - Conditional */}
+                <div className="grid grid-cols-2 gap-3">
+                  {typeAllows(addListingForm.type, 'floors') && (
+                    <div>
+                      <label className="block text-sm font-medium text-text mb-1">{t('property.floors') || 'Floors'}</label>
+                      <input type="number" min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                        value={addListingForm.floors} onChange={e => setAddListingForm(prev => ({ ...prev, floors: e.target.value }))} />
+                    </div>
+                  )}
+                  {typeAllows(addListingForm.type, 'facing') && (
+                    <div>
+                      <label className="block text-sm font-medium text-text mb-1">{t('property.facing') || 'Facing'}</label>
+                      <select className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                        value={addListingForm.facing} onChange={e => setAddListingForm(prev => ({ ...prev, facing: e.target.value }))}>
+                        {['North', 'South', 'East', 'West', 'NE', 'NW', 'SE', 'SW'].map(dir => (
+                          <option key={dir} value={dir}>{dir}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                 </div>
 
-                {/* Facing - Hidden for Building */}
-                {addListingForm.type !== 'Building' && (
+                {/* Year Built - Conditional */}
+                {typeAllows(addListingForm.type, 'year_built') && (
                   <div>
-                    <label className="block text-sm font-medium text-text mb-1">{t('property.facing') || 'Facing'}</label>
-                    <select className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
-                      value={addListingForm.facing} onChange={e => setAddListingForm(prev => ({ ...prev, facing: e.target.value }))}>
-                      {['North', 'South', 'East', 'West', 'NE', 'NW', 'SE', 'SW'].map(dir => (
-                        <option key={dir} value={dir}>{dir}</option>
-                      ))}
-                    </select>
+                    <label className="block text-sm font-medium text-text mb-1">{t('property.yearBuilt') || 'Year Built'}</label>
+                    <input type="number" min="1900" max="2100" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                      value={addListingForm.yearBuilt} onChange={e => setAddListingForm(prev => ({ ...prev, yearBuilt: e.target.value }))} />
                   </div>
                 )}
 

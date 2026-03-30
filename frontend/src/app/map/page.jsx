@@ -554,6 +554,34 @@ export default function MapPage() {
   const [buildingListingImages, setBuildingListingImages] = useState([])
   const [apartmentImages, setApartmentImages] = useState([])
 
+  // Helper: Clear form fields that are not allowed for the selected type
+  const clearIrrelevantFields = (typeName, currentFormData) => {
+    const baseFields = { 
+      type: typeName, 
+      status: currentFormData.status || 'Sale',
+      title: currentFormData.title || '',
+      city: currentFormData.city || '',
+      country: currentFormData.country || '',
+      district: currentFormData.district || '',
+      fullAddress: currentFormData.fullAddress || ''
+    }
+    const fieldMapping = {
+      price: 'price', area: 'area', areaNumber: 'area_number',
+      bedrooms: 'bedrooms', bathrooms: 'bathrooms', rooms: 'rooms',
+      floors: 'floors', facing: 'facing', description: 'description',
+      yearBuilt: 'year_built', furnished: 'furnished', balcony: 'balcony'
+    }
+    Object.keys(fieldMapping).forEach(formKey => {
+      const dbField = fieldMapping[formKey]
+      if (typeAllows(typeName, dbField)) {
+        baseFields[formKey] = currentFormData[formKey] || ''
+      } else {
+        baseFields[formKey] = '' // Clear field not allowed for this type
+      }
+    })
+    return baseFields
+  }
+
   const [formData, setFormData] = useState({
     title: '',
     city: '',
@@ -2312,7 +2340,10 @@ export default function MapPage() {
                       <label className="block text-sm font-medium text-text mb-1">{t('forms.type')} *</label>
                       <TypeSelect
                         value={formData.type}
-                        onChange={(name) => setFormData({ ...formData, type: name })}
+                        onChange={(name) => {
+                          const clearedForm = clearIrrelevantFields(name, formData)
+                          setFormData(clearedForm)
+                        }}
                         required
                         excludeSubunits={true}
                         className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation font-medium bg-gray-50 text-gray-800"
@@ -2419,7 +2450,7 @@ export default function MapPage() {
                     </div>
 
                     {/* Status */}
-                    {formData.type !== 'Building' && (
+                    {typeAllows(formData.type, 'price') && (
                       <div>
                         <label className="block text-sm font-medium text-text mb-1">{t('forms.status')}</label>
                         <select
@@ -2434,14 +2465,14 @@ export default function MapPage() {
                     )}
 
                     {/* Price */}
-                    {formData.type !== 'Building' && (
+                    {typeAllows(formData.type, 'price') && (
                       <div>
                         <label className="block text-sm font-medium text-text mb-1">
                           {t('forms.price')} (${formData.status === 'Rent' ? '/' + t('property.month') : ''}) *
                         </label>
                         <input
                           type="number"
-                          required={formData.type !== 'Building'}
+                          required
                           className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
                           value={formData.price}
                           onChange={(e) => setFormData({ ...formData, price: e.target.value })}
@@ -2464,19 +2495,21 @@ export default function MapPage() {
                     </div>
 
                     {/* Area Number */}
-                    <div>
-                      <label className="block text-sm font-medium text-text mb-1">{t('forms.areaNumber')}</label>
-                      <input
-                        type="text"
-                        className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
-                        value={formData.areaNumber}
-                        onChange={(e) => setFormData({ ...formData, areaNumber: e.target.value })}
-                        placeholder="e.g., A-1, Zone 5"
-                      />
-                    </div>
+                    {typeAllows(formData.type, 'area_number') && (
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-1">{t('forms.areaNumber')}</label>
+                        <input
+                          type="text"
+                          className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                          value={formData.areaNumber}
+                          onChange={(e) => setFormData({ ...formData, areaNumber: e.target.value })}
+                          placeholder="e.g., A-1, Zone 5"
+                        />
+                      </div>
+                    )}
 
                     {/* Rooms */}
-                    {formData.type !== 'Building' && (
+                    {typeAllows(formData.type, 'rooms') && (
                       <div>
                         <label className="block text-sm font-medium text-text mb-1">{t('forms.totalRooms')}</label>
                         <input
@@ -2490,7 +2523,7 @@ export default function MapPage() {
                     )}
 
                     {/* Bedrooms */}
-                    {formData.type !== 'Building' && (
+                    {typeAllows(formData.type, 'bedrooms') && (
                       <div>
                         <label className="block text-sm font-medium text-text mb-1">{t('forms.bedrooms')}</label>
                         <input
@@ -2504,7 +2537,7 @@ export default function MapPage() {
                     )}
 
                     {/* Bathrooms */}
-                    {formData.type !== 'Building' && (
+                    {typeAllows(formData.type, 'bathrooms') && (
                       <div>
                         <label className="block text-sm font-medium text-text mb-1">{t('forms.bathrooms')}</label>
                         <input
@@ -2518,19 +2551,21 @@ export default function MapPage() {
                     )}
 
                     {/* Floors */}
-                    <div>
-                      <label className="block text-sm font-medium text-text mb-1">{t('forms.floors')}</label>
-                      <input
-                        type="number"
-                        className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
-                        value={formData.floors}
-                        onChange={(e) => setFormData({ ...formData, floors: e.target.value })}
-                        placeholder="2"
-                      />
-                    </div>
+                    {typeAllows(formData.type, 'floors') && (
+                      <div>
+                        <label className="block text-sm font-medium text-text mb-1">{t('forms.floors')}</label>
+                        <input
+                          type="number"
+                          className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
+                          value={formData.floors}
+                          onChange={(e) => setFormData({ ...formData, floors: e.target.value })}
+                          placeholder="2"
+                        />
+                      </div>
+                    )}
 
                     {/* Year Built */}
-                    {formData.type !== 'Building' && (
+                    {typeAllows(formData.type, 'year_built') && (
                       <div>
                         <label className="block text-sm font-medium text-text mb-1">{t('forms.yearBuilt')}</label>
                         <input
@@ -2544,7 +2579,7 @@ export default function MapPage() {
                     )}
 
                     {/* Facing */}
-                    {formData.type !== 'Building' && (
+                    {typeAllows(formData.type, 'facing') && (
                       <div>
                         <label className="block text-sm font-medium text-text mb-1">{t('property.facing')}</label>
                         <select
