@@ -14,11 +14,14 @@ class ListingType extends Model
         'allowed_fields',
         'sort_order',
         'is_active',
+        'is_subunit',
+        'parent_type_slug',
     ];
 
     protected $casts = [
         'allowed_fields' => 'array',
         'is_active'      => 'boolean',
+        'is_subunit'     => 'boolean',
         'sort_order'     => 'integer',
     ];
 

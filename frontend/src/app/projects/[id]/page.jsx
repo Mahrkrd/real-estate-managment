@@ -70,7 +70,7 @@ export default function ProjectDetailPage() {
   const { fetchProject, updateProject, removeListing, addProjectBuilding } = useProjectStore()
   const { addProperty, updateProperty, deleteProperty, fetchApartmentsPaginated, toggleFavorite, isFavorite } = usePropertyStore()
   const { addListingToBuilding } = useBuildingStore()
-  const { fetchTypes: fetchListingTypes, typeAllows, types: listingTypes } = useListingTypeStore()
+  const { fetchTypes: fetchListingTypes, typeAllows, types: listingTypes, getSubunitTypes } = useListingTypeStore()
 
   const [project, setProject] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -799,16 +799,10 @@ export default function ProjectDetailPage() {
                 )}
               </div>
               {canEdit && (
-                <div className="flex items-center gap-2 shrink-0">
-                  <button onClick={() => setShowOwnerModalListing(true)}
-                    className="flex items-center gap-1.5 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl text-sm font-bold transition-all shadow-sm shadow-emerald-500/20 whitespace-nowrap">
-                    <Plus size={15} /> {t('property.villa') || 'Villa'}
-                  </button>
-                  <button onClick={() => setShowOwnerModalBuilding(true)}
-                    className="flex items-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-sm font-bold transition-all shadow-sm shadow-indigo-600/20 whitespace-nowrap">
-                    <Building size={15} /> {t('property.building') || 'Building'}
-                  </button>
-                </div>
+                <button onClick={() => setShowOwnerModalListing(true)}
+                  className="flex items-center gap-1.5 px-4 py-2.5 bg-primary hover:bg-blue-700 text-white rounded-2xl text-sm font-bold transition-all shadow-sm shadow-primary/20 whitespace-nowrap">
+                  <Plus size={15} /> {t('property.addListing') || 'Add Listing'}
+                </button>
               )}
             </div>
 
@@ -1701,25 +1695,28 @@ export default function ProjectDetailPage() {
                     onChange={(name) => setAddListingForm(prev => ({ ...prev, type: name }))}
                     className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none bg-white"
                     required
+                    excludeSubunits={true}
                   />
                 </div>
 
-                {/* Status & Price */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">{t('property.status') || 'Status'}</label>
-                    <select required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
-                      value={addListingForm.status} onChange={e => setAddListingForm(prev => ({ ...prev, status: e.target.value }))}>
-                      <option value="Sale">Sale</option>
-                      <option value="Rent">Rent</option>
-                    </select>
+                {/* Status & Price - Hidden for Building */}
+                {addListingForm.type !== 'Building' && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-sm font-medium text-text mb-1">{t('property.status') || 'Status'}</label>
+                      <select required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                        value={addListingForm.status} onChange={e => setAddListingForm(prev => ({ ...prev, status: e.target.value }))}>
+                        <option value="Sale">Sale</option>
+                        <option value="Rent">Rent</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-text mb-1">{t('property.price') || 'Price'}</label>
+                      <input type="number" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                        value={addListingForm.price} onChange={e => setAddListingForm(prev => ({ ...prev, price: e.target.value }))} />
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">{t('property.price') || 'Price'}</label>
-                    <input type="number" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
-                      value={addListingForm.price} onChange={e => setAddListingForm(prev => ({ ...prev, price: e.target.value }))} />
-                  </div>
-                </div>
+                )}
 
                 {/* Images */}
                 <div>
@@ -1765,24 +1762,26 @@ export default function ProjectDetailPage() {
                   </div>
                 </div>
 
-                {/* Rooms / Beds / Baths */}
-                <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">{t('property.rooms') || 'Rooms'}</label>
-                    <input type="number" min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
-                      value={addListingForm.rooms} onChange={e => setAddListingForm(prev => ({ ...prev, rooms: e.target.value }))} />
+                {/* Rooms / Beds / Baths - Hidden for Building */}
+                {addListingForm.type !== 'Building' && (
+                  <div className="grid grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-sm font-medium text-text mb-1">{t('property.rooms') || 'Rooms'}</label>
+                      <input type="number" min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                        value={addListingForm.rooms} onChange={e => setAddListingForm(prev => ({ ...prev, rooms: e.target.value }))} />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-text mb-1">{t('property.bedrooms') || 'Beds'}</label>
+                      <input type="number" min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                        value={addListingForm.bedrooms} onChange={e => setAddListingForm(prev => ({ ...prev, bedrooms: e.target.value }))} />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-text mb-1">{t('property.bathrooms') || 'Baths'}</label>
+                      <input type="number" min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                        value={addListingForm.bathrooms} onChange={e => setAddListingForm(prev => ({ ...prev, bathrooms: e.target.value }))} />
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">{t('property.bedrooms') || 'Beds'}</label>
-                    <input type="number" min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
-                      value={addListingForm.bedrooms} onChange={e => setAddListingForm(prev => ({ ...prev, bedrooms: e.target.value }))} />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-text mb-1">{t('property.bathrooms') || 'Baths'}</label>
-                    <input type="number" min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
-                      value={addListingForm.bathrooms} onChange={e => setAddListingForm(prev => ({ ...prev, bathrooms: e.target.value }))} />
-                  </div>
-                </div>
+                )}
 
                 {/* Floors */}
                 <div>
@@ -1791,16 +1790,18 @@ export default function ProjectDetailPage() {
                     value={addListingForm.floors} onChange={e => setAddListingForm(prev => ({ ...prev, floors: e.target.value }))} />
                 </div>
 
-                {/* Facing */}
-                <div>
-                  <label className="block text-sm font-medium text-text mb-1">{t('property.facing') || 'Facing'}</label>
-                  <select className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
-                    value={addListingForm.facing} onChange={e => setAddListingForm(prev => ({ ...prev, facing: e.target.value }))}>
-                    {['North', 'South', 'East', 'West', 'NE', 'NW', 'SE', 'SW'].map(dir => (
-                      <option key={dir} value={dir}>{dir}</option>
-                    ))}
-                  </select>
-                </div>
+                {/* Facing - Hidden for Building */}
+                {addListingForm.type !== 'Building' && (
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-1">{t('property.facing') || 'Facing'}</label>
+                    <select className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                      value={addListingForm.facing} onChange={e => setAddListingForm(prev => ({ ...prev, facing: e.target.value }))}>
+                      {['North', 'South', 'East', 'West', 'NE', 'NW', 'SE', 'SW'].map(dir => (
+                        <option key={dir} value={dir}>{dir}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
                 {/* Description */}
                 <div>
@@ -2308,7 +2309,8 @@ export default function ProjectDetailPage() {
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2.5">Unit Type & Listing</p>
                     {(() => {
                       const TYPE_ICONS = { Apartment:'🏢', Studio:'🛋️', Penthouse:'🌆', Office:'💼', Shop:'🏪', House:'🏠', Villa:'🏡', Land:'🌍', Building:'🏗️', Farm:'🌾', Chalet:'🏕️' }
-                      const items = listingTypes.length > 0 ? listingTypes : [
+                      // Only show sub-unit types (Apartment, Studio, Office, Shop, etc.) - not main listings
+                      const items = getSubunitTypes().length > 0 ? getSubunitTypes() : [
                         { name: 'Apartment' }, { name: 'Studio' }, { name: 'Penthouse' }, { name: 'Office' }, { name: 'Shop' }
                       ]
                       const colsStyle = { display: 'grid', gridTemplateColumns: `repeat(${Math.min(items.length, 5)}, minmax(0, 1fr))`, gap: '0.5rem', marginBottom: '0.75rem' }

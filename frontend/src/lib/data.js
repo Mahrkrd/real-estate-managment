@@ -119,6 +119,16 @@ export const useListingTypeStore = create((set, get) => ({
   typeAllows: (typeNameOrId, field) => {
     return get().getFieldsFor(typeNameOrId).includes(field)
   },
+
+  // Get only main listing types (not subunits like Apartment/Office inside Building)
+  getMainTypes: () => {
+    return get().types.filter(t => !t.is_subunit)
+  },
+
+  // Get sub-unit types that can be added inside a building
+  getSubunitTypes: () => {
+    return get().types.filter(t => t.is_subunit)
+  },
 }))
 
 // Backward-compat helper: group types by category for dropdowns

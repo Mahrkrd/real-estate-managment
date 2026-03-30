@@ -4,12 +4,14 @@
  * TypeSelect — dynamic listing type dropdown driven by the database.
  *
  * Props:
- *   value      : current type name string (e.g. "House")
- *   onChange   : (typeName, typeObj) => void
- *   className  : extra CSS classes for the <select>
- *   required   : bool
- *   showAll    : bool — prepend an "All Types" option (for filters)
- *   allLabel   : string — label for the "All" option (default "All Types")
+ *   value             : current type name string (e.g. "House")
+ *   onChange          : (typeName, typeObj) => void
+ *   className         : extra CSS classes for the <select>
+ *   required          : bool
+ *   showAll           : bool — prepend an "All Types" option (for filters)
+ *   allLabel          : string — label for the "All" option (default "All Types")
+ *   excludeSubunits   : bool — only show main listing types (no Apartment/Office inside building)
+ *   onlySubunits      : bool — only show sub-unit types (Apartment, Office, Shop for inside buildings)
  */
 
 import { useEffect } from 'react'
@@ -29,18 +31,28 @@ export default function TypeSelect({
   showAll = false,
   allLabel = 'All Types',
   disabled = false,
+  excludeSubunits = false,
+  onlySubunits = false,
 }) {
-  const { types, isLoaded, fetchTypes } = useListingTypeStore()
+  const { types, isLoaded, fetchTypes, getMainTypes, getSubunitTypes } = useListingTypeStore()
 
   useEffect(() => {
     if (!isLoaded) fetchTypes()
   }, [isLoaded, fetchTypes])
 
-  const grouped = groupTypesByCategory(types)
+  // Filter types based on props
+  let filteredTypes = types
+  if (excludeSubunits && !onlySubunits) {
+    filteredTypes = getMainTypes()
+  } else if (onlySubunits && !excludeSubunits) {
+    filteredTypes = getSubunitTypes()
+  }
+  
+  const grouped = groupTypesByCategory(filteredTypes)
 
   const handleChange = (e) => {
     const name = e.target.value
-    const found = types.find(t => t.name === name)
+    const found = filteredTypes.find(t => t.name === name)
     onChange(name, found || null)
   }
 
