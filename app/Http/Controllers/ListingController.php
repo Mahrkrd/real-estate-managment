@@ -131,6 +131,11 @@ class ListingController extends Controller
             });
         }
 
+        // Filter by owner_id (for owner profile page)
+        if ($request->filled('owner_id')) {
+            $query->where('owner_id', $request->owner_id);
+        }
+
         // Paginate — default 100 per page, max 500 per request (unless -1)
         $requestPerPage = (int) $request->get('per_page', 100);
         $perPage = $requestPerPage === -1 ? 10000 : min($requestPerPage, 10000);

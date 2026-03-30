@@ -60,6 +60,15 @@ class ContractController extends Controller
             $query->where('status', '!=', 'cancelled');
         }
 
+        // Filter by owner_id (seller or buyer) — for owner profile page
+        if ($request->filled('owner_id')) {
+            $ownerId = $request->get('owner_id');
+            $query->where(function($q) use ($ownerId) {
+                $q->where('owner_id', $ownerId)
+                  ->orWhere('buyer_owner_id', $ownerId);
+            });
+        }
+
         // If filtering by project_id: show only contracts whose listing belongs to that project
         if ($request->filled('project_id')) {
             $query->whereHas('listing', function($q) use ($request) {
