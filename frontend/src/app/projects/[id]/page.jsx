@@ -68,7 +68,7 @@ export default function ProjectDetailPage() {
   const { user } = useAuthStore()
   const { t } = useLanguageStore()
   const { fetchProject, updateProject, removeListing, addProjectBuilding } = useProjectStore()
-  const { addProperty, updateProperty, deleteProperty, fetchApartmentsPaginated, toggleFavorite, isFavorite } = usePropertyStore()
+  const { addProperty, updateProperty, deleteProperty, fetchApartmentsPaginated, toggleFavorite, isFavorite, archiveProperty } = usePropertyStore()
   const { addListingToBuilding } = useBuildingStore()
   const { fetchTypes: fetchListingTypes, typeAllows, types: listingTypes, getSubunitTypes } = useListingTypeStore()
 
@@ -146,6 +146,14 @@ export default function ProjectDetailPage() {
   const [addApartmentSaving, setAddApartmentSaving] = useState(false)
   const [addApartmentError, setAddApartmentError] = useState('')
 
+  // Edit Apartment modal
+  const [showEditApartmentModal, setShowEditApartmentModal] = useState(false)
+  const [editApartmentData, setEditApartmentData] = useState(null)
+  const [editApartmentImages, setEditApartmentImages] = useState([])
+  const [editApartmentSaving, setEditApartmentSaving] = useState(false)
+  const [showOwnerModalEditApartment, setShowOwnerModalEditApartment] = useState(false)
+  const [selectedEditApartmentOwner, setSelectedEditApartmentOwner] = useState(null)
+
   // Page-level tab: listings | favorites | archive | contracts
   const [pageTab, setPageTab] = useState('listings')
   const [contracts, setContracts] = useState([])
@@ -170,6 +178,11 @@ export default function ProjectDetailPage() {
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [deleteListingId, setDeleteListingId] = useState(null)
   const [isDeleting, setIsDeleting] = useState(false)
+
+  // Archive Listing
+  const [showArchiveModal, setShowArchiveModal] = useState(false)
+  const [archiveListingId, setArchiveListingId] = useState(null)
+  const [archiveData, setArchiveData] = useState({ ownerName: '', ownerPhone: '', soldPrice: '' })
 
   // Owner selection modals
   const [showOwnerModalListing, setShowOwnerModalListing] = useState(false)
@@ -451,6 +464,27 @@ export default function ProjectDetailPage() {
     }
   }
 
+  const handleArchiveListing = (listing) => {
+    setArchiveListingId(listing.id)
+    setShowArchiveModal(true)
+  }
+
+  const handleArchiveSubmit = () => {
+    if (archiveListingId && archiveData.ownerName && archiveData.ownerPhone && archiveData.soldPrice) {
+      archiveProperty(archiveListingId, archiveData.ownerName, archiveData.ownerPhone, parseFloat(archiveData.soldPrice))
+      setShowArchiveModal(false)
+      setArchiveListingId(null)
+      setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
+      loadProject()
+    }
+  }
+
+  const closeArchiveModal = () => {
+    setShowArchiveModal(false)
+    setArchiveListingId(null)
+    setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
+  }
+
   // ── Building handlers ──────────────────────────────────────
   const handleAddBuildingSubmit = async (e) => {
     e.preventDefault()
@@ -510,6 +544,66 @@ export default function ProjectDetailPage() {
     }
   }
 
+  const handleEditApartment = (apartment) => {
+    setEditApartmentData({ ...apartment })
+    setEditApartmentImages((apartment.images || []).map(url => ({ url, file: null })))
+    if (apartment.owner) {
+      setSelectedEditApartmentOwner(apartment.owner)
+    } else if (apartment.ownerId || apartment.owner_id) {
+      setSelectedEditApartmentOwner({ id: apartment.ownerId || apartment.owner_id, name: apartment.ownerName || apartment.owner_name, phone: apartment.ownerPhone || apartment.owner_phone })
+    } else {
+      setSelectedEditApartmentOwner(null)
+    }
+    setShowEditApartmentModal(true)
+  }
+
+  const handleEditApartmentSave = async (e) => {
+    e.preventDefault()
+    if (!editApartmentData) return
+    setEditApartmentSaving(true)
+    try {
+      const imageUrls = await Promise.all(
+        editApartmentImages.map(img => img.file ? apiClient.uploadImage(img.file) : Promise.resolve(img.url))
+      )
+      await updateProperty(editApartmentData.id, {
+        title: editApartmentData.title,
+        unitNumber: editApartmentData.unitNumber,
+        type: editApartmentData.type,
+        status: editApartmentData.status,
+        price: parseFloat(editApartmentData.price) || 0,
+        area: parseFloat(editApartmentData.area) || 0,
+        rooms: parseInt(editApartmentData.rooms) || 0,
+        bedrooms: parseInt(editApartmentData.bedrooms) || 0,
+        bathrooms: parseInt(editApartmentData.bathrooms) || 0,
+        floors: parseInt(editApartmentData.floors) || 0,
+        facing: editApartmentData.facing || '',
+        description: editApartmentData.description || '',
+        ownerId: selectedEditApartmentOwner?.id || undefined,
+        ownerName: selectedEditApartmentOwner?.name || editApartmentData.ownerName || '',
+        ownerPhone: selectedEditApartmentOwner?.phone || editApartmentData.ownerPhone || '',
+        images: imageUrls,
+      })
+      setShowEditApartmentModal(false)
+      setEditApartmentData(null)
+      setSelectedEditApartmentOwner(null)
+      await loadBuildingApartments(selectedBuilding.id)
+    } catch (err) {
+      alert(err.message)
+    } finally {
+      setEditApartmentSaving(false)
+    }
+  }
+
+  const handleDeleteApartment = async (aptId) => {
+    if (!confirm(t('listings.confirmDelete') || 'Delete this unit?')) return
+    try {
+      await deleteProperty(aptId)
+      await loadBuildingApartments(selectedBuilding.id)
+    } catch (err) {
+      alert(err.message)
+    }
+  }
+
   const handleAddApartmentSubmit = async (e) => {
     e.preventDefault()
     if (!selectedBuilding) return
@@ -562,16 +656,6 @@ export default function ProjectDetailPage() {
       setAddApartmentError(msg)
     } finally {
       setAddApartmentSaving(false)
-    }
-  }
-
-  const handleDeleteApartment = async (aptId) => {
-    if (!confirm('Delete this apartment?')) return
-    try {
-      await deleteProperty(aptId)
-      setBuildingApartments(prev => prev.filter(a => a.id !== aptId))
-    } catch (err) {
-      alert(err.message)
     }
   }
 
@@ -1079,6 +1163,9 @@ export default function ProjectDetailPage() {
                               <button onClick={() => handleEditListing(listing)}
                                 className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all"
                                 title={t('actions.edit') || 'Edit'}><Edit size={14} /></button>
+                              <button onClick={() => handleArchiveListing(listing)}
+                                className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-all"
+                                title={t('actions.archive') || 'Archive'}><Archive size={14} /></button>
                               <button onClick={() => handleDeleteListing(listing.id)}
                                 className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
                                 title={t('actions.delete') || 'Delete'}><Trash2 size={14} /></button>
@@ -2283,6 +2370,11 @@ export default function ProjectDetailPage() {
                           {canEdit && !isArchived && (
                             <div className="space-y-1.5">
                               <div className="flex gap-1.5 items-center justify-end">
+                                <button onClick={() => handleEditApartment(apt)}
+                                  className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all"
+                                  title={t('actions.edit') || 'Edit'}>
+                                  <Edit size={14} />
+                                </button>
                                 <button onClick={() => handleDeleteApartment(apt.id)}
                                   className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
                                   title={t('actions.delete') || 'Delete'}>
@@ -2623,6 +2715,72 @@ export default function ProjectDetailPage() {
         t={t}
         preSelected={selectedApartmentOwner}
       />
+
+      {/* Archive Listing Modal */}
+      {showArchiveModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full mx-4 overflow-hidden">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-text">{t('actions.archiveProperty') || 'Archive Listing'}</h2>
+                <button onClick={closeArchiveModal} className="p-2 hover:bg-gray-100 rounded-xl transition-colors">
+                  <X size={20} />
+                </button>
+              </div>
+
+              <p className="text-gray-600 mb-4">{t('archive.archiveInstructions') || 'Enter the new owner details and final sale price to archive this listing.'}</p>
+
+              <div className="space-y-4 mb-6">
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">{t('archive.newOwnerNameLabel') || 'New Owner Name'}</label>
+                  <input
+                    type="text"
+                    value={archiveData.ownerName}
+                    onChange={(e) => setArchiveData({ ...archiveData, ownerName: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
+                    placeholder={t('placeholders.ownerName') || 'Enter owner name'}
+                    autoFocus
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">{t('archive.newOwnerPhoneLabel') || 'New Owner Phone'}</label>
+                  <input
+                    type="tel"
+                    value={archiveData.ownerPhone}
+                    onChange={(e) => setArchiveData({ ...archiveData, ownerPhone: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
+                    placeholder={t('placeholders.phone') || 'Enter phone number'}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">{t('archive.finalSoldPriceLabel') || 'Final Sale Price'}</label>
+                  <input
+                    type="number"
+                    value={archiveData.soldPrice}
+                    onChange={(e) => setArchiveData({ ...archiveData, soldPrice: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
+                    placeholder={t('placeholders.price') || 'Enter price'}
+                  />
+                </div>
+              </div>
+
+              <div className="flex space-x-3">
+                <button onClick={closeArchiveModal} className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors">
+                  Cancel
+                </button>
+                <button
+                  onClick={handleArchiveSubmit}
+                  disabled={!archiveData.ownerName || !archiveData.ownerPhone || !archiveData.soldPrice}
+                  className="flex-1 px-4 py-3 bg-purple-600 text-white rounded-xl hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2"
+                >
+                  <Archive size={16} />
+                  <span>Archive</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

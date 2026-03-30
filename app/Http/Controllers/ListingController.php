@@ -19,10 +19,11 @@ class ListingController extends Controller
 
     public function index(Request $request)
     {
-        // Bump MySQL session sort buffer to handle large datasets
-        \Illuminate\Support\Facades\DB::statement('SET SESSION sort_buffer_size = 67108864'); // 64MB
+        try {
+            // Bump MySQL session sort buffer to handle large datasets
+            \Illuminate\Support\Facades\DB::statement('SET SESSION sort_buffer_size = 67108864'); // 64MB
 
-        $user  = $request->user();
+            $user  = $request->user();
         // Default search: only top-level buildings/houses
         // EXCEPT if they are archived/rented (so they show in archive)
         // OR if the user is explicitly searching for children of a listing/building
@@ -40,6 +41,13 @@ class ListingController extends Controller
             $q->whereIn('listing_status', ['archived', 'rented']);
         }]);
 
+        // CRITICAL: Exclude project listings from normal listings page
+        // Project listings should ONLY appear within their respective project pages
+        // Exception: when explicitly fetching by project_id or include_all flag
+        if (!$request->filled('project_id') && !$request->has('include_all')) {
+            $query->whereNull('project_id');
+        }
+
         if ($request->has('include_all') || $request->has('parent_listing_id') || $request->has('building_id') || $request->filled('listing_status')) {
             // No orphan filter if specifically requested, searching children, or filtering by status (e.g. archive)
             // DEFAULT: Hide archived/rented for child listings unless explicitly requesting them
@@ -48,21 +56,9 @@ class ListingController extends Controller
                     $q->where('listing_status', 'available')->orWhereNull('listing_status');
                 });
             }
-
-            // For status-based queries (e.g. archive page) that are NOT scoped to a specific
-            // project or building, exclude project listings — they belong to the project pages only.
-            if ($request->filled('listing_status')
-                && !$request->filled('project_id')
-                && !$request->has('building_id')
-                && !$request->has('include_all')) {
-                $query->whereNull('project_id');
-            }
         } else {
             // Always show only top-level (non-child) listings in the main list by default
             $query->whereNull('parent_listing_id');
-
-            // Exclude listings that belong to a project — they are only visible within their project
-            $query->whereNull('project_id');
 
             // If listing_status is NOT explicitly provided, default to showing only available
             if (!$request->filled('listing_status')) {
@@ -165,13 +161,26 @@ class ListingController extends Controller
             }
         }
 
-        return response()->json([
-            'data'         => $items,
-            'total'        => $total,
-            'per_page'     => $perPage,
-            'current_page' => $page,
-            'last_page'    => (int) ceil($total / max(1, $perPage)),
-        ]);
+            return response()->json([
+                'data'         => $items,
+                'total'        => $total,
+                'per_page'     => $perPage,
+                'current_page' => $page,
+                'last_page'    => (int) ceil($total / max(1, $perPage)),
+            ]);
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('ListingController@index Error: ' . $e->getMessage(), [
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            return response()->json([
+                'error' => 'Failed to fetch listings',
+                'message' => config('app.debug') ? $e->getMessage() : 'Internal server error',
+                'file' => config('app.debug') ? $e->getFile() : null,
+                'line' => config('app.debug') ? $e->getLine() : null,
+            ], 500);
+        }
     }
 
     public function store(Request $request)

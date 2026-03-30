@@ -588,6 +588,7 @@ export const usePropertyStore = create((set, get) => ({
     const filtered = base.filter(p =>
       !p.parentListing &&
       !p.parent_listing_id &&
+      !p.project_id &&
       p.listingStatus !== 'archived' &&
       p.listingStatus !== 'rented'
     );

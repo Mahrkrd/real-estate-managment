@@ -50,8 +50,10 @@ export default function SaleContractPage() {
   const [companyLogo, setCompanyLogo] = useState(null)
   const [savedContract, setSavedContract] = useState(null)
   const [activeStep, setActiveStep] = useState(1) // 1: Land, 2: Finance
-  const [selectedOwner, setSelectedOwner] = useState(null) // seller profile
-  const [showOwnerModal, setShowOwnerModal] = useState(false)
+  const [selectedSellerOwner, setSelectedSellerOwner] = useState(null) // seller profile - REQUIRED
+  const [showSellerOwnerModal, setShowSellerOwnerModal] = useState(false)
+  const [selectedBuyerOwner, setSelectedBuyerOwner] = useState(null) // buyer profile - REQUIRED
+  const [showBuyerOwnerModal, setShowBuyerOwnerModal] = useState(false)
 
   // Sync contract language with user preference or system language
   useEffect(() => { fetchListingTypes() }, [])
@@ -235,6 +237,32 @@ export default function SaleContractPage() {
     })
   }
 
+  // Handle buyer owner selection
+  const handleBuyerOwnerSelect = (owner) => {
+    setSelectedBuyerOwner(owner)
+    const buyerPhone = owner.default_phone || owner.phone || ''
+    setContractData(prev => ({
+      ...prev,
+      buyerName: owner.name || '',
+      buyerPhone: buyerPhone,
+      buyerSignatureName: owner.name || ''
+    }))
+    setShowBuyerOwnerModal(false)
+  }
+
+  // Handle seller owner selection
+  const handleSellerOwnerSelect = (owner) => {
+    setSelectedSellerOwner(owner)
+    const sellerPhone = owner.default_phone || owner.phone || ''
+    setContractData(prev => ({
+      ...prev,
+      sellerName: owner.name || '',
+      sellerPhone: sellerPhone,
+      sellerSignatureName: owner.name || ''
+    }))
+    setShowSellerOwnerModal(false)
+  }
+
 
 
   const handlePrint = async () => {
@@ -372,6 +400,16 @@ export default function SaleContractPage() {
   }
 
   const handleSubmit = async () => {
+    // ENFORCE: Must select seller from Owner Profile
+    if (!selectedSellerOwner) {
+      alert(t('errors.selectSellerOwner') || 'You must select a Seller from Owner Profiles first!')
+      return
+    }
+    // ENFORCE: Must select buyer from Owner Profile
+    if (!selectedBuyerOwner) {
+      alert(t('errors.selectBuyerOwner') || 'You must select a Buyer from Owner Profiles first!')
+      return
+    }
     if (!contractData.buyerName || !contractData.buyerPhone || !contractData.salePrice) {
       alert(t('errors.fillRequired'))
       return
@@ -398,9 +436,10 @@ export default function SaleContractPage() {
 
         seller_name: contractData.sellerName,
         seller_phone: contractData.sellerPhone,
+        owner_id: selectedSellerOwner?.id,  // Link seller owner profile - REQUIRED
+        buyer_owner_id: selectedBuyerOwner?.id,  // Link buyer owner profile - REQUIRED
         buyer_name: contractData.buyerName,
         buyer_phone: contractData.buyerPhone,
-        owner_id: selectedOwner?.id || null,
 
         listing_id: numId,
         sale_price: contractData.salePrice,
@@ -904,66 +943,125 @@ export default function SaleContractPage() {
                     </div>
                   </div>
 
-                  {/* Seller (Owner Profile) */}
+                  {/* Seller (Owner Profile) - REQUIRED */}
                   <div className="bg-blue-50 rounded-xl p-4 border border-blue-100">
                     <h4 className="text-sm font-semibold text-blue-700 mb-3 flex items-center gap-2">
                       <User className="w-4 h-4" />
-                      {t('contracts.seller')}
+                      {t('contracts.seller')} * {!selectedSellerOwner && <span className="text-xs text-red-600 font-normal ml-2">({t('errors.required') || 'Required'})</span>}
                     </h4>
-                    {selectedOwner ? (
-                      <div className="flex items-center gap-3 p-3 bg-gradient-to-r from-blue-100/50 to-blue-50 rounded-lg border border-blue-200">
-                        <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
-                          <User size={18} className="text-blue-600" />
+                    {selectedSellerOwner ? (
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-3 p-3 bg-gradient-to-r from-blue-100/50 to-blue-50 rounded-lg border border-blue-200">
+                          <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
+                            <User size={18} className="text-blue-600" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-bold text-gray-900 truncate">{selectedSellerOwner.name}</p>
+                            <p className="text-xs text-gray-500">{selectedSellerOwner.phone}{selectedSellerOwner.email ? ` · ${selectedSellerOwner.email}` : ''}</p>
+                          </div>
+                          <button type="button" onClick={() => setShowSellerOwnerModal(true)}
+                            className="px-3 py-1.5 text-xs font-semibold text-blue-600 border border-blue-300 rounded-lg hover:bg-blue-50 transition-colors">
+                            {t('actions.change') || 'Change'}
+                          </button>
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-bold text-gray-900 truncate">{selectedOwner.name}</p>
-                          <p className="text-xs text-gray-500">{selectedOwner.phone}{selectedOwner.email ? ` · ${selectedOwner.email}` : ''}</p>
+                        {/* Editable fields auto-filled from owner */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.seller')} {t('user.name') || 'Name'} *</label>
+                            <input
+                              type="text"
+                              required
+                              value={contractData.sellerName}
+                              onChange={(e) => handleInputChange('sellerName', e.target.value)}
+                              className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm bg-blue-50/30"
+                              placeholder={t('placeholders.sellerName') || 'Seller full name'}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.seller')} {t('contracts.phone') || 'Phone'} *</label>
+                            <input
+                              type="tel"
+                              required
+                              value={contractData.sellerPhone}
+                              onChange={(e) => handleInputChange('sellerPhone', e.target.value)}
+                              className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-sm bg-blue-50/30"
+                              placeholder={t('placeholders.phone') || 'Phone number'}
+                            />
+                          </div>
                         </div>
-                        <button type="button" onClick={() => setShowOwnerModal(true)}
-                          className="px-3 py-1.5 text-xs font-semibold text-blue-600 border border-blue-300 rounded-lg hover:bg-blue-50 transition-colors">
-                          {t('actions.change') || 'Change'}
-                        </button>
+                        <p className="text-xs text-blue-600 px-1">✓ {t('contracts.autoFilledFromOwner') || 'Auto-filled from owner profile — you can edit if needed'}</p>
                       </div>
                     ) : (
-                      <button type="button" onClick={() => setShowOwnerModal(true)}
-                        className="w-full py-3 border-2 border-dashed border-blue-300 rounded-lg text-sm text-blue-500 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-100/50 transition-colors flex items-center justify-center gap-2">
-                        <User size={16} /> {t('property.chooseOwner') || 'Choose Owner Profile'}
-                      </button>
+                      <div className="space-y-3">
+                        <button type="button" onClick={() => setShowSellerOwnerModal(true)}
+                          className="w-full py-4 border-2 border-dashed border-blue-300 rounded-lg text-sm text-blue-500 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-100/50 transition-colors flex items-center justify-center gap-2 font-semibold">
+                          <User size={18} /> {t('property.chooseOwner') || 'Choose Seller from Owner Profiles'}
+                        </button>
+                        <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-800">
+                          <strong>{t('errors.important') || 'Important'}:</strong> {t('errors.mustSelectSellerOwner') || 'You must select a seller from the Owner Profiles before creating the contract. This ensures data consistency and proper linking.'}
+                        </div>
+                      </div>
                     )}
                   </div>
 
-                  {/* Buyer Info (auto-filled from owner, editable) */}
+                  {/* Buyer Info (REQUIRED: Must select from Owner Profile) */}
                   <div className="bg-emerald-50 rounded-xl p-4 border border-emerald-100">
                     <h4 className="text-sm font-semibold text-emerald-700 mb-3 flex items-center gap-2">
                       <User className="w-4 h-4" />
-                      {t('contracts.buyer')} *
+                      {t('contracts.buyer')} * {!selectedBuyerOwner && <span className="text-xs text-red-600 font-normal ml-2">({t('errors.required') || 'Required'})</span>}
                     </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.buyer')} {t('user.name') || 'Name'} *</label>
-                        <input
-                          type="text"
-                          required
-                          value={contractData.buyerName}
-                          onChange={(e) => handleInputChange('buyerName', e.target.value)}
-                          className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none text-sm"
-                          placeholder={t('placeholders.buyerName') || 'Buyer full name'}
-                        />
+                    {selectedBuyerOwner ? (
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-3 p-3 bg-gradient-to-r from-emerald-100/50 to-emerald-50 rounded-lg border border-emerald-200">
+                          <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
+                            <User size={18} className="text-emerald-600" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-bold text-gray-900 truncate">{selectedBuyerOwner.name}</p>
+                            <p className="text-xs text-gray-500">{selectedBuyerOwner.phone}{selectedBuyerOwner.email ? ` · ${selectedBuyerOwner.email}` : ''}</p>
+                          </div>
+                          <button type="button" onClick={() => setShowBuyerOwnerModal(true)}
+                            className="px-3 py-1.5 text-xs font-semibold text-emerald-600 border border-emerald-300 rounded-lg hover:bg-emerald-50 transition-colors">
+                            {t('actions.change') || 'Change'}
+                          </button>
+                        </div>
+                        {/* Editable fields auto-filled from owner */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.buyer')} {t('user.name') || 'Name'} *</label>
+                            <input
+                              type="text"
+                              required
+                              value={contractData.buyerName}
+                              onChange={(e) => handleInputChange('buyerName', e.target.value)}
+                              className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none text-sm bg-emerald-50/30"
+                              placeholder={t('placeholders.buyerName') || 'Buyer full name'}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.buyer')} {t('contracts.phone') || 'Phone'} *</label>
+                            <input
+                              type="tel"
+                              required
+                              value={contractData.buyerPhone}
+                              onChange={(e) => handleInputChange('buyerPhone', e.target.value)}
+                              className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none text-sm bg-emerald-50/30"
+                              placeholder={t('placeholders.phone') || 'Phone number'}
+                            />
+                          </div>
+                        </div>
+                        <p className="text-xs text-emerald-600 px-1">✓ {t('contracts.autoFilledFromOwner') || 'Auto-filled from owner profile — you can edit if needed'}</p>
                       </div>
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.buyer')} {t('contracts.phone') || 'Phone'} *</label>
-                        <input
-                          type="tel"
-                          required
-                          value={contractData.buyerPhone}
-                          onChange={(e) => handleInputChange('buyerPhone', e.target.value)}
-                          className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none text-sm"
-                          placeholder={t('placeholders.phone') || 'Phone number'}
-                        />
+                    ) : (
+                      <div className="space-y-3">
+                        <button type="button" onClick={() => setShowBuyerOwnerModal(true)}
+                          className="w-full py-4 border-2 border-dashed border-emerald-300 rounded-lg text-sm text-emerald-500 hover:border-emerald-400 hover:text-emerald-600 hover:bg-emerald-100/50 transition-colors flex items-center justify-center gap-2 font-semibold">
+                          <User size={18} /> {t('property.chooseBuyer') || 'Choose Buyer from Owner Profiles'}
+                        </button>
+                        <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-xs text-red-700">
+                          <strong>{t('errors.important') || 'Important'}:</strong> {t('errors.mustSelectBuyerOwner') || 'You must select a buyer from the Owner Profiles before creating the contract. This ensures data consistency and proper linking.'}
+                        </div>
                       </div>
-                    </div>
-                    {selectedOwner && !contractData.buyerName && (
-                      <p className="mt-2 text-xs text-emerald-600">Auto-filled from owner profile — you can edit if needed</p>
                     )}
                   </div>
 
@@ -1801,23 +1899,22 @@ export default function SaleContractPage() {
         </div>
       )}
 
-      {/* Owner Selection Modal (Seller) */}
+      {/* Owner Selection Modal - Seller */}
       <OwnerSelectionModal
-        open={showOwnerModal}
-        onClose={() => setShowOwnerModal(false)}
-        onSelect={(owner) => {
-          setSelectedOwner(owner)
-          const defaultPh = owner.default_phone || owner.phone || ''
-          handleInputChange('sellerName', owner.name)
-          handleInputChange('sellerPhone', defaultPh)
-          handleInputChange('sellerSignatureName', owner.name)
-          handleInputChange('buyerName', owner.name)
-          handleInputChange('buyerPhone', defaultPh)
-          handleInputChange('buyerSignatureName', owner.name)
-          setShowOwnerModal(false)
-        }}
+        open={showSellerOwnerModal}
+        onClose={() => setShowSellerOwnerModal(false)}
+        onSelect={handleSellerOwnerSelect}
         t={t}
-        preSelected={selectedOwner}
+        preSelected={selectedSellerOwner}
+      />
+
+      {/* Owner Selection Modal - Buyer */}
+      <OwnerSelectionModal
+        open={showBuyerOwnerModal}
+        onClose={() => setShowBuyerOwnerModal(false)}
+        onSelect={handleBuyerOwnerSelect}
+        t={t}
+        preSelected={selectedBuyerOwner}
       />
 
     </div>
