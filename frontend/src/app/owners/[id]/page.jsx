@@ -84,9 +84,23 @@ export default function OwnerDetailPage() {
   }
 
   const listings = owner.listings || []
-  const contracts = owner.contracts || []
+  const sellerContracts = (owner.contracts || []).map(c => ({ ...c, _role: 'seller' }))
+  const buyerContracts = (owner.buyer_contracts || []).map(c => ({ ...c, _role: 'buyer' }))
+  const allContracts = [...sellerContracts, ...buyerContracts]
+    .filter((c, i, arr) => arr.findIndex(x => x.id === c.id) === i) // dedupe if same contract
+    .sort((a, b) => (b.id || 0) - (a.id || 0))
+  const contracts = allContracts
   const activeListings = listings.filter(l => l.listing_status !== 'archived' && l.listing_status !== 'rented')
-  const archivedListings = listings.filter(l => l.listing_status === 'archived' || l.listing_status === 'rented')
+
+  // Archived: seller-side archived listings + buyer-side archived listings (from buyer contracts)
+  const sellerArchivedListings = listings.filter(l => l.listing_status === 'archived' || l.listing_status === 'rented')
+  const buyerArchivedListings = buyerContracts
+    .filter(c => c.listing && (c.listing.listing_status === 'archived' || c.listing.listing_status === 'rented'))
+    .map(c => c.listing)
+    .filter((l, i, arr) => arr.findIndex(x => x.id === l.id) === i) // dedupe
+    .filter(l => !sellerArchivedListings.find(sl => sl.id === l.id)) // avoid duplicates with seller side
+  const archivedListings = [...sellerArchivedListings, ...buyerArchivedListings]
+
   const projectListingsCount = listings.filter(l => l.project_id).length
   const projectContractsCount = contracts.filter(c => c.listing?.project_id).length
 
@@ -310,6 +324,11 @@ export default function OwnerDetailPage() {
                         <span className={`ml-2 px-2 py-0.5 rounded-full text-xs font-semibold ${
                           contract.contract_type === 'rent' ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'
                         }`}>{contract.contract_type || 'sale'}</span>
+                        {contract._role && (
+                          <span className={`ml-2 px-2 py-0.5 rounded-full text-xs font-semibold ${
+                            contract._role === 'buyer' ? 'bg-orange-100 text-orange-700' : 'bg-emerald-100 text-emerald-700'
+                          }`}>{contract._role === 'buyer' ? (contract.contract_type === 'rent' ? 'Tenant' : 'Buyer') : (contract.contract_type === 'rent' ? 'Landlord' : 'Seller')}</span>
+                        )}
                         {contract.listing?.project && (
                           <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-semibold bg-violet-100 text-violet-700 inline-flex items-center gap-1">
                             <Layers size={9} /> {contract.listing.project.name}

@@ -204,6 +204,8 @@ const normalizeProperty = (item) => {
     archivedApartmentCount: item.archived_apartment_listings_count || archivedApartmentListings.length,
     // Apartments are now real listings — normalize each one recursively
     apartmentListings: normalizedApartmentListings,
+    // Contracts linked to this listing (with owner/buyerOwner info)
+    contracts: item.contracts || [],
     // Parent building info for apartments — essential for folder cards
     parentListing: item.parent_listing ? {
       id: item.parent_listing.id,
@@ -733,7 +735,6 @@ export const usePropertyStore = create((set, get) => ({
       await apiClient.put(`/listings/${propertyId}`, {
         listing_status: 'rented',
         owner_name: landlordName,
-        owner_phone: tenantName,
         price: parseFloat(monthlyRent) || 0
       });
       await get().fetchProperties();
@@ -1520,6 +1521,30 @@ export const useOwnerStore = create((set, get) => ({
       return Array.isArray(response) ? response : (response.data || [])
     } catch (error) {
       return []
+    }
+  },
+
+  getOwnerById: async (id) => {
+    if (!id) return null
+
+    const cachedOwner = (get().owners || []).find(o => String(o.id) === String(id))
+    if (cachedOwner) return cachedOwner
+
+    try {
+      const response = await apiClient.get(`/owners/${id}`)
+      const owner = response?.data || response
+
+      if (owner?.id) {
+        set(state => ({
+          owners: state.owners.some(o => String(o.id) === String(owner.id))
+            ? state.owners.map(o => String(o.id) === String(owner.id) ? owner : o)
+            : [owner, ...state.owners],
+        }))
+      }
+
+      return owner || null
+    } catch (error) {
+      return null
     }
   },
 

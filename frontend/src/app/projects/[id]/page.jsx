@@ -195,6 +195,9 @@ export default function ProjectDetailPage() {
   const [selectedEditBuildingOwner, setSelectedEditBuildingOwner] = useState(null)
   const [showOwnerModalApartment, setShowOwnerModalApartment] = useState(false)
   const [selectedApartmentOwner, setSelectedApartmentOwner] = useState(null)
+  const [showContractOwnerModal, setShowContractOwnerModal] = useState(false)
+  const [pendingContractUrl, setPendingContractUrl] = useState('')
+  const [selectedContractOwner, setSelectedContractOwner] = useState(null)
 
   useEffect(() => {
     if (user && projectId) {
@@ -457,11 +460,19 @@ export default function ProjectDetailPage() {
   }
 
   const handleContractClick = (listing) => {
-    if (listing.status === 'Rent') {
-      router.push(`/listings/rent/${listing.id}`)
-    } else {
-      router.push(`/listings/sale/${listing.id}`)
-    }
+    const contractUrl = listing.status === 'Rent'
+      ? `/listings/rent/${listing.id}`
+      : `/listings/sale/${listing.id}`
+
+    setPendingContractUrl(contractUrl)
+    setShowContractOwnerModal(true)
+  }
+
+  const goToContractWithOwner = (ownerId) => {
+    if (!ownerId || !pendingContractUrl) return
+    const separator = pendingContractUrl.includes('?') ? '&' : '?'
+    router.push(`${pendingContractUrl}${separator}owner_id=${ownerId}`)
+    setPendingContractUrl('')
   }
 
   const handleArchiveListing = (listing) => {
@@ -2714,6 +2725,17 @@ export default function ProjectDetailPage() {
         }}
         t={t}
         preSelected={selectedApartmentOwner}
+      />
+      <OwnerSelectionModal
+        open={showContractOwnerModal}
+        onClose={() => setShowContractOwnerModal(false)}
+        onSelect={(owner) => {
+          setSelectedContractOwner(owner)
+          setShowContractOwnerModal(false)
+          goToContractWithOwner(owner?.id)
+        }}
+        t={t}
+        preSelected={selectedContractOwner}
       />
 
       {/* Archive Listing Modal */}

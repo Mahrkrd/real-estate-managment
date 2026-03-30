@@ -33,6 +33,8 @@ class ListingController extends Controller
             $q->with(['salesHistory' => function($sq) {
                 $sq->orderBy('sold_date', 'desc');
             }]);
+        }, 'contracts' => function($q) {
+            $q->where('is_hidden', false)->with(['owner', 'buyerOwner']);
         }])->withCount(['apartmentListings', 'apartmentListings as active_apartment_listings_count' => function($q) {
             $q->where(function($sub) {
                 $sub->where('listing_status', 'available')->orWhereNull('listing_status');
@@ -44,6 +46,8 @@ class ListingController extends Controller
         // CRITICAL: Exclude project listings from normal listings page
         // Project listings should ONLY appear within their respective project pages
         // Exception: when explicitly fetching by project_id or include_all flag
+        // - root_only=true in request: only show non-project listings
+        // - Default behavior (no project_id param): exclude project listings
         if (!$request->filled('project_id') && !$request->has('include_all')) {
             $query->whereNull('project_id');
         }

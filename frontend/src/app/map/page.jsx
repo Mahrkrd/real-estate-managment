@@ -497,6 +497,9 @@ export default function MapPage() {
   const [selectedOwner, setSelectedOwner] = useState(null) // owner profile for the add-listing form
   const [showOwnerModal, setShowOwnerModal] = useState(false) // owner selection step before add form
   const [showEditOwnerModal, setShowEditOwnerModal] = useState(false)
+  const [showContractOwnerModal, setShowContractOwnerModal] = useState(false)
+  const [pendingContractUrl, setPendingContractUrl] = useState('')
+  const [selectedContractOwner, setSelectedContractOwner] = useState(null)
   const [properties, setProperties] = useState([])
   const [standaloneProperties, setStandaloneProperties] = useState([]) // listings without a building
   const [cityLandStats, setCityLandStats] = useState([])
@@ -1173,17 +1176,23 @@ export default function MapPage() {
 
   const handleArchiveApartment = (apt) => {
     if (can('create_contracts')) {
-      // Route to rent or sale contract based on listing status
-      if (apt.status === 'Rent') {
-        router.push(`/listings/rent/${apt.id}`)
-      } else {
-        router.push(`/listings/sale/${apt.id}`)
-      }
+      const contractUrl = apt.status === 'Rent'
+        ? `/listings/rent/${apt.id}`
+        : `/listings/sale/${apt.id}`
+      setPendingContractUrl(contractUrl)
+      setShowContractOwnerModal(true)
     } else {
       // No contract access — open archive modal directly
       setArchivePropertyId(apt.id)
       setShowArchiveModal(true)
     }
+  }
+
+  const goToContractWithOwner = (ownerId) => {
+    if (!ownerId || !pendingContractUrl) return
+    const separator = pendingContractUrl.includes('?') ? '&' : '?'
+    router.push(`${pendingContractUrl}${separator}owner_id=${ownerId}`)
+    setPendingContractUrl('')
   }
   const handleRemoveApartment = async (buildingId, aptId) => {
     if (!confirm(t('dialogs.confirmRemoveApartment'))) return
@@ -2680,6 +2689,18 @@ export default function MapPage() {
         }}
         t={t}
         preSelected={selectedEditOwner}
+      />
+
+      <OwnerSelectionModal
+        open={showContractOwnerModal}
+        onClose={() => setShowContractOwnerModal(false)}
+        onSelect={(owner) => {
+          setSelectedContractOwner(owner)
+          setShowContractOwnerModal(false)
+          goToContractWithOwner(owner?.id)
+        }}
+        t={t}
+        preSelected={selectedContractOwner}
       />
 
       {/* Archive Property Modal */}

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
 import { usePropertyStore, useLanguageStore } from '../../lib/data'
 import Pagination from '../../components/Pagination'
+import OwnerSelectionModal from '../../components/OwnerSelectionModal'
 import PropertyCard from '../../components/PropertyCard'
 import PropertyListItem from '../../components/PropertyListItem'
 import {
@@ -55,6 +56,9 @@ export default function FavoritesPage() {
   const [archivePropertyId, setArchivePropertyId] = useState(null)
   const [archiveData, setArchiveData] = useState({ ownerName: '', ownerPhone: '', soldPrice: '' })
   const [currentPage, setCurrentPage] = useState(1)
+  const [showContractOwnerModal, setShowContractOwnerModal] = useState(false)
+  const [pendingContractUrl, setPendingContractUrl] = useState('')
+  const [selectedContractOwner, setSelectedContractOwner] = useState(null)
   const itemsPerPage = 12
 
   // Helper: compute favorites list from properties
@@ -201,17 +205,23 @@ export default function FavoritesPage() {
 
   const handleArchiveClick = (property) => {
     if (can('create_contracts')) {
-      // Smart routing based on listing type
-      if (property.status === 'Rent') {
-        router.push(`/listings/rent/${property.id}`)
-      } else {
-        router.push(`/listings/sale/${property.id}`)
-      }
+      const contractUrl = property.status === 'Rent'
+        ? `/listings/rent/${property.id}`
+        : `/listings/sale/${property.id}`
+      setPendingContractUrl(contractUrl)
+      setShowContractOwnerModal(true)
     } else {
       // No contract access — open archive modal directly
       setArchivePropertyId(property.id)
       setShowArchiveModal(true)
     }
+  }
+
+  const goToContractWithOwner = (ownerId) => {
+    if (!ownerId || !pendingContractUrl) return
+    const separator = pendingContractUrl.includes('?') ? '&' : '?'
+    router.push(`${pendingContractUrl}${separator}owner_id=${ownerId}`)
+    setPendingContractUrl('')
   }
 
   const handleArchiveSubmit = () => {
@@ -747,11 +757,11 @@ export default function FavoritesPage() {
                                 <button
                                   onClick={() => {
                                     setShowApartmentsModal(false)
-                                    if (apt.status === 'Rent') {
-                                      router.push(`/listings/rent/${apt.id}`)
-                                    } else {
-                                      router.push(`/listings/sale/${apt.id}`)
-                                    }
+                                    const contractUrl = apt.status === 'Rent'
+                                      ? `/listings/rent/${apt.id}`
+                                      : `/listings/sale/${apt.id}`
+                                    setPendingContractUrl(contractUrl)
+                                    setShowContractOwnerModal(true)
                                   }}
                                   className={`w-full px-3 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${apt.status === 'Rent'
                                     ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm shadow-blue-600/25'
@@ -773,6 +783,18 @@ export default function FavoritesPage() {
             </div>
           </div>
         )}
+
+        <OwnerSelectionModal
+          open={showContractOwnerModal}
+          onClose={() => setShowContractOwnerModal(false)}
+          onSelect={(owner) => {
+            setSelectedContractOwner(owner)
+            setShowContractOwnerModal(false)
+            goToContractWithOwner(owner?.id)
+          }}
+          t={t}
+          preSelected={selectedContractOwner}
+        />
       </div>
     </div>
   )

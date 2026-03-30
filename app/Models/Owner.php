@@ -30,6 +30,11 @@ class Owner extends Model
         return $this->hasMany(Contract::class);
     }
 
+    public function buyerContracts()
+    {
+        return $this->hasMany(Contract::class, 'buyer_owner_id');
+    }
+
     public function listings()
     {
         return $this->hasMany(Listing::class);

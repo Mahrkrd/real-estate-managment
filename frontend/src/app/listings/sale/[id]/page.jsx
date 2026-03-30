@@ -53,8 +53,7 @@ export default function SaleContractPage() {
   const [companyLogo, setCompanyLogo] = useState(null)
   const [savedContract, setSavedContract] = useState(null)
   const [activeStep, setActiveStep] = useState(1) // 1: Land, 2: Finance
-  const [selectedBuyerOwner, setSelectedBuyerOwner] = useState(null) //buyer profile - REQUIRED - auto-loaded from query param
-  const [ownerSelectionRequired, setOwnerSelectionRequired] = useState(false) // show redirect UI
+  const [selectedBuyerOwner, setSelectedBuyerOwner] = useState(null) // buyer profile - auto-loaded from query param
 
   // Sync contract language with user preference or system language
   useEffect(() => { fetchListingTypes() }, [])
@@ -67,42 +66,33 @@ export default function SaleContractPage() {
     }
   }, [language, user])
 
-  // CRITICAL: Owner Profile Selection Enforcement
-  // User MUST select an owner before accessing the contract form
+  // Auto-load owner profile from query parameter
   useEffect(() => {
     const ownerId = searchParams.get('owner_id')
     
-    if (!ownerId) {
-      // No owner selected - require selection
-      setOwnerSelectionRequired(true)
-      return
-    }
-
-    // Owner ID provided - load the owner profile
-    const loadOwner = async () => {
-      try {
-        const owner = await getOwnerById(parseInt(ownerId, 10))
-        if (owner) {
-          setSelectedBuyerOwner(owner)
-          setOwnerSelectionRequired(false)
-          // Auto-fill buyer data from owner profile
-          setContractData(prev => ({
-            ...prev,
-            buyerName: owner.name || '',
-            buyerPhone: owner.default_phone || owner.phone || '',
-            buyerSignatureName: owner.name || ''
-          }))
-        } else {
-          // Owner not found - require re-selection
-          setOwnerSelectionRequired(true)
+    if (ownerId) {
+      const loadOwner = async () => {
+        try {
+          const owner = await getOwnerById(parseInt(ownerId, 10))
+          if (owner) {
+            const preferredPhone = (owner.default_phone && owner.default_phone !== 'phone' && owner.default_phone !== 'phone2')
+              ? owner.default_phone
+              : (owner.phone || owner.phone2 || '')
+            setSelectedBuyerOwner(owner)
+            // Auto-fill buyer data from owner profile
+            setContractData(prev => ({
+              ...prev,
+              buyerName: owner.name || '',
+              buyerPhone: preferredPhone,
+              buyerSignatureName: owner.name || ''
+            }))
+          }
+        } catch (err) {
+          console.error('Failed to load owner:', err)
         }
-      } catch (err) {
-        console.error('Failed to load owner:', err)
-        setOwnerSelectionRequired(true)
       }
+      loadOwner()
     }
-
-    loadOwner()
   }, [searchParams, getOwnerById])
 
   // Initialize form with user's office settings
@@ -410,12 +400,7 @@ export default function SaleContractPage() {
   }
 
   const handleSubmit = async () => {
-    // ENFORCE: Buyer owner must be selected (should always be true due to redirect, but double-check)
-    if (!selectedBuyerOwner) {
-      alert(t('errors.selectBuyerOwner') || 'Owner profile is required! Please go back and select an owner.')
-      router.push(`/owners?mode=select&returnUrl=/listings/sale/${propertyId}`)
-      return
-    }
+    // Validate required fields
     if (!contractData.buyerName || !contractData.buyerPhone || !contractData.salePrice) {
       alert(t('errors.fillRequired'))
       return
@@ -665,56 +650,6 @@ export default function SaleContractPage() {
     contractData.buyerPhone &&
     contractData.salePrice &&
     contractData.paidAmount
-
-  // REQUIRED: Owner Profile Selection Screen
-  if (ownerSelectionRequired) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-emerald-50 flex items-center justify-center p-4">
-        <div className="max-w-lg w-full bg-white rounded-3xl shadow-2xl border border-emerald-100 overflow-hidden">
-          {/* Header */}
-          <div className="bg-gradient-to-r from-emerald-600 to-emerald-700 px-8 py-10 text-center">
-            <div className="w-20 h-20 mx-auto mb-4 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
-              <User className="w-10 h-10 text-white" />
-            </div>
-            <h2 className="text-2xl font-bold text-white mb-2">{t('owners.selectOwnerRequired') || 'Owner Profile Required'}</h2>
-            <p className="text-emerald-50 text-sm">{t('owners.contractNeedsOwner') || 'To create a contract, you must first select or create an owner profile'}</p>
-          </div>
-
-          {/* Body */}
-          <div className="p-8 space-y-6">
-            <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-5">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
-                  <AlertCircle className="w-5 h-5 text-emerald-600" />
-                </div>
-                <div className="flex-1">
-                  <h4 className="font-bold text-emerald-900 mb-1">{t('owners.whyRequired') || 'Why is this required?'}</h4>
-                  <p className="text-sm text-emerald-800 leading-relaxed">
-                    {t('owners.ownerExplanation') || 'Owner Profiles ensure data consistency, proper linking between contracts and listings, and maintain a single source of truth for all buyer/seller information.'}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <button
-              onClick={() => router.push(`/owners?mode=select&returnUrl=/listings/sale/${propertyId}`)}
-              className="w-full py-4 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white font-bold rounded-xl transition-all shadow-lg shadow-emerald-200 hover:shadow-emerald-300 hover:-translate-y-0.5 flex items-center justify-center gap-3 text-lg"
-            >
-              <User size={22} />
-              {t('owners.selectOrCreateOwner') || 'Select or Create Owner Profile'}
-            </button>
-
-            <button
-              onClick={() => router.push('/listings')}
-              className="w-full py-3 text-gray-600 hover:text-gray-900 font-semibold rounded-xl hover:bg-gray-50 transition-colors"
-            >
-              {t('actions.cancel') || 'Cancel'}
-            </button>
-          </div>
-        </div>
-      </div>
-    )
-  }
 
   if (notFound) {
     return (

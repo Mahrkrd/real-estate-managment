@@ -7,6 +7,7 @@ import { usePropertyStore, useLanguageStore, useAdminStore, useListingTypeStore 
 import { apiClient } from '../../lib/api'
 import Pagination from '../../components/Pagination'
 import OwnerSearchSelect from '../../components/OwnerSearchSelect'
+import OwnerSelectionModal from '../../components/OwnerSelectionModal'
 import PropertyCard from '../../components/PropertyCard'
 import PropertyListItem from '../../components/PropertyListItem'
 import TypeSelect from '../../components/TypeSelect'
@@ -78,6 +79,9 @@ export default function ListingsPage() {
   const [deletePropertyId, setDeletePropertyId] = useState(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [selectedEditOwner, setSelectedEditOwner] = useState(null)
+  const [showContractOwnerModal, setShowContractOwnerModal] = useState(false)
+  const [pendingContractUrl, setPendingContractUrl] = useState('')
+  const [selectedContractOwner, setSelectedContractOwner] = useState(null)
 
   // Handle edit query parameter
   useEffect(() => {
@@ -348,11 +352,10 @@ export default function ListingsPage() {
                     <button
                       onClick={() => {
                         setShowApartmentsModal(false)
-                        if (apt.status === 'Rent') {
-                          router.push(`/listings/rent/${apt.id}`)
-                        } else {
-                          router.push(`/listings/sale/${apt.id}`)
-                        }
+                        const contractUrl = apt.status === 'Rent'
+                          ? `/listings/rent/${apt.id}`
+                          : `/listings/sale/${apt.id}`
+                        router.push(`/owners?mode=select&returnUrl=${contractUrl}`)
                       }}
                       className={`w-full px-3 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${apt.status === 'Rent'
                         ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm shadow-blue-600/25'
@@ -562,13 +565,18 @@ export default function ListingsPage() {
   }
 
   const handleSaleClick = (property) => {
-    if (property.status === 'Rent') {
-      // Rent listings go to rent contract page
-      router.push(`/listings/rent/${property.id}`)
-    } else {
-      // Sale listings go to sale contract page
-      router.push(`/listings/sale/${property.id}`)
-    }
+    const contractUrl = property.status === 'Rent'
+      ? `/listings/rent/${property.id}`
+      : `/listings/sale/${property.id}`
+    setPendingContractUrl(contractUrl)
+    setShowContractOwnerModal(true)
+  }
+
+  const goToContractWithOwner = (ownerId) => {
+    if (!ownerId || !pendingContractUrl) return
+    const separator = pendingContractUrl.includes('?') ? '&' : '?'
+    router.push(`${pendingContractUrl}${separator}owner_id=${ownerId}`)
+    setPendingContractUrl('')
   }
 
   const handleArchiveDirectClick = (property) => {
@@ -640,7 +648,6 @@ export default function ListingsPage() {
 
           {/* Title Row */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
-            <div>
               <h1 className="text-xl font-bold text-gray-900">{t('listings.title')}</h1>
               <p className="text-sm text-gray-500">
                 {filteredProperties.length === 1
@@ -679,7 +686,6 @@ export default function ListingsPage() {
                 </button>
               )}
             </div>
-          </div>
 
           <div className="mt-5 pt-5 border-t border-gray-100">
             <div className="flex flex-col md:flex-row gap-3">
@@ -1078,6 +1084,18 @@ export default function ListingsPage() {
           </div>
         </div>
       )}
+
+      <OwnerSelectionModal
+        open={showContractOwnerModal}
+        onClose={() => setShowContractOwnerModal(false)}
+        onSelect={(owner) => {
+          setSelectedContractOwner(owner)
+          setShowContractOwnerModal(false)
+          goToContractWithOwner(owner?.id)
+        }}
+        t={t}
+        preSelected={selectedContractOwner}
+      />
 
       {/* Delete Confirmation Modal */}
       {showDeleteModal && (

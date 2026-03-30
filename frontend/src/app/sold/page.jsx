@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
 import { usePropertyStore, useLanguageStore } from '../../lib/data'
 import Pagination from '../../components/Pagination'
+import OwnerSelectionModal from '../../components/OwnerSelectionModal'
 import {
   CheckCircle,
   DollarSign,
@@ -20,14 +21,16 @@ import {
   Maximize,
   ChevronLeft,
   ChevronRight,
-  AlertCircle
+  AlertCircle,
+  RotateCcw,
+  Loader2
 } from 'lucide-react'
 
 export default function SoldPage() {
   const router = useRouter()
   const { user, can } = useAuthStore()
   const { t } = useLanguageStore()
-  const { properties, getProperties, getSoldData, isSold, archiveProperty, fetchProperties } = usePropertyStore()
+  const { properties, getProperties, getSoldData, isSold, archiveProperty, restoreProperty, fetchProperties } = usePropertyStore()
   const [soldProperties, setSoldProperties] = useState([])
   const [filteredProperties, setFilteredProperties] = useState([])
   const [viewMode, setViewMode] = useState('grid')
@@ -43,6 +46,15 @@ export default function SoldPage() {
     ownerPhone: '',
     soldPrice: ''
   })
+  const [showContractOwnerModal, setShowContractOwnerModal] = useState(false)
+  const [pendingContractUrl, setPendingContractUrl] = useState('')
+  const [selectedContractOwner, setSelectedContractOwner] = useState(null)
+
+  // Restore modal state
+  const [showRestoreModal, setShowRestoreModal] = useState(false)
+  const [restorePropertyId, setRestorePropertyId] = useState(null)
+  const [restoreData, setRestoreData] = useState({ price: '', ownerName: '', ownerPhone: '' })
+  const [isRestoring, setIsRestoring] = useState(false)
 
   useEffect(() => {
     if (user) {
@@ -96,8 +108,16 @@ export default function SoldPage() {
   }
 
   const handleArchiveClick = (propertyId) => {
-    // Open sale contract page for this property so buyer info can be entered
-    router.push(`/listings/sale/${propertyId}`)
+    const contractUrl = `/listings/sale/${propertyId}`
+    setPendingContractUrl(contractUrl)
+    setShowContractOwnerModal(true)
+  }
+
+  const goToContractWithOwner = (ownerId) => {
+    if (!ownerId || !pendingContractUrl) return
+    const separator = pendingContractUrl.includes('?') ? '&' : '?'
+    router.push(`${pendingContractUrl}${separator}owner_id=${ownerId}`)
+    setPendingContractUrl('')
   }
 
   const handleArchiveSubmit = () => {
@@ -122,6 +142,42 @@ export default function SoldPage() {
     setShowArchiveModal(false)
     setArchivePropertyId(null)
     setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
+  }
+
+  const handleRestoreClick = (property) => {
+    // Pre-fill with last buyer name and last seller/owner phone
+    const lastContract = (property.contracts || []).filter(c => !c.is_hidden).sort((a, b) => b.id - a.id)[0]
+    const lastSale = (property.salesHistory || property.sales_history || []).slice(-1)[0]
+    setRestorePropertyId(property.id)
+    setRestoreData({
+      price: '',
+      ownerName: lastContract?.buyer_name || lastSale?.owner_name || '',
+      ownerPhone: property.ownerPhone || property.owner_phone || lastContract?.seller_phone || ''
+    })
+    setShowRestoreModal(true)
+  }
+
+  const handleRestoreSubmit = async () => {
+    if (!restorePropertyId) return
+    setIsRestoring(true)
+    try {
+      await restoreProperty(
+        restorePropertyId,
+        restoreData.price || 0,
+        restoreData.ownerName,
+        restoreData.ownerPhone
+      )
+      // Remove from local state
+      setSoldProperties(prev => prev.filter(p => p.id !== restorePropertyId))
+      setFilteredProperties(prev => prev.filter(p => p.id !== restorePropertyId))
+      setShowRestoreModal(false)
+      setRestorePropertyId(null)
+      setRestoreData({ price: '', ownerName: '', ownerPhone: '' })
+    } catch (e) {
+      alert('Failed to restore property')
+    } finally {
+      setIsRestoring(false)
+    }
   }
 
   const handleOpenImageGallery = (propertyId, imageIndex = 0) => {
@@ -156,6 +212,11 @@ export default function SoldPage() {
     const currentIndex = getCardImageIndex(property.id)
     const currentImage = images[currentIndex]
     const soldData = getSoldData(property.id)
+
+    // Get buyer info from the contract linked to this listing
+    const lastContract = (property.contracts || []).filter(c => !c.is_hidden).sort((a, b) => b.id - a.id)[0]
+    const sellerOwner = lastContract?.owner || null
+    const buyerOwner = lastContract?.buyer_owner || null
 
     return (
       <div className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 group">
@@ -258,17 +319,40 @@ export default function SoldPage() {
               </div>
             </div>
 
-            {/* Owner & Sale Date */}
+            {/* Seller & Buyer Info */}
             <div className="border-t pt-3 space-y-2 mb-4">
+              {/* Seller */}
               <div className="flex items-center justify-between">
-                <span className="font-medium text-sm text-text">{property.ownerName}</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700">
+                    {property.listing_status === 'rented' ? 'Landlord' : 'Seller'}
+                  </span>
+                  <span className="font-medium text-sm text-text">{sellerOwner?.name || property.ownerName}</span>
+                </div>
                 <a
-                  href={`tel:${property.ownerPhone}`}
+                  href={`tel:${sellerOwner?.default_phone || sellerOwner?.phone || property.ownerPhone}`}
                   className="flex items-center space-x-1 text-primary hover:text-primary-600 transition-colors"
                 >
                   <Phone size={14} />
                 </a>
               </div>
+              {/* Buyer */}
+              {(buyerOwner || lastContract?.buyer_name) && (
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-700">
+                      {property.listing_status === 'rented' ? 'Tenant' : 'Buyer'}
+                    </span>
+                    <span className="font-medium text-sm text-text">{buyerOwner?.name || lastContract?.buyer_name}</span>
+                  </div>
+                  <a
+                    href={`tel:${buyerOwner?.default_phone || buyerOwner?.phone || lastContract?.buyer_phone}`}
+                    className="flex items-center space-x-1 text-orange-500 hover:text-orange-600 transition-colors"
+                  >
+                    <Phone size={14} />
+                  </a>
+                </div>
+              )}
 
               {soldData && (
                 <div className="flex items-center space-x-1 text-xs text-gray-500">
@@ -288,6 +372,17 @@ export default function SoldPage() {
                 <span>هەڤبەستا فروتنێ</span>
               </button>
             )}
+
+            {/* Restore Button */}
+            {(user?.role === 'super_admin' || property.addedBy === user?.id) && (
+              <button
+                onClick={() => handleRestoreClick(property)}
+                className="w-full px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors flex items-center justify-center space-x-2 touch-manipulation mt-2"
+              >
+                <RotateCcw size={14} />
+                <span>{t('actions.restore') || 'Restore'}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -299,6 +394,11 @@ export default function SoldPage() {
     const images = property.images || [property.image]
     const currentImage = images[0]
     const soldData = getSoldData(property.id)
+
+    // Get buyer info from the contract linked to this listing
+    const lastContract = (property.contracts || []).filter(c => !c.is_hidden).sort((a, b) => b.id - a.id)[0]
+    const sellerOwner = lastContract?.owner || null
+    const buyerOwner = lastContract?.buyer_owner || null
 
     return (
       <div className="bg-white rounded-2xl shadow-lg p-4 hover:shadow-xl transition-shadow group">
@@ -344,9 +444,22 @@ export default function SoldPage() {
                   )}
                 </div>
                 <div>
-                  <p className="text-gray-500">Owner</p>
-                  <p className="font-bold text-text">{property.ownerName}</p>
+                  <p className="text-gray-500">{property.listing_status === 'rented' ? 'Landlord' : 'Seller'}</p>
+                  <p className="font-bold text-text">{sellerOwner?.name || property.ownerName}</p>
                 </div>
+              </div>
+            )}
+
+            {/* Buyer/Tenant info */}
+            {(buyerOwner || lastContract?.buyer_name) && (
+              <div className="flex items-center gap-2 mb-2 text-sm">
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-700">
+                  {property.listing_status === 'rented' ? 'Tenant' : 'Buyer'}
+                </span>
+                <span className="font-medium text-text">{buyerOwner?.name || lastContract?.buyer_name}</span>
+                {(buyerOwner?.default_phone || buyerOwner?.phone || lastContract?.buyer_phone) && (
+                  <span className="text-gray-400">• {buyerOwner?.default_phone || buyerOwner?.phone || lastContract?.buyer_phone}</span>
+                )}
               </div>
             )}
 
@@ -366,6 +479,17 @@ export default function SoldPage() {
               >
                 <Building size={14} />
                 <span>هەڤبەستا فروتنێ</span>
+              </button>
+            )}
+
+            {/* Restore Button */}
+            {(user?.role === 'super_admin' || property.addedBy === user?.id) && (
+              <button
+                onClick={() => handleRestoreClick(property)}
+                className="mt-2 w-full px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors flex items-center justify-center space-x-2 touch-manipulation"
+              >
+                <RotateCcw size={14} />
+                <span>{t('actions.restore') || 'Restore'}</span>
               </button>
             )}
           </div>
@@ -567,6 +691,99 @@ export default function SoldPage() {
                 >
                   <Building size={16} />
                   <span>هەڤبەستا فروتنێ</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <OwnerSelectionModal
+        open={showContractOwnerModal}
+        onClose={() => setShowContractOwnerModal(false)}
+        onSelect={(owner) => {
+          setSelectedContractOwner(owner)
+          setShowContractOwnerModal(false)
+          goToContractWithOwner(owner?.id)
+        }}
+        t={t}
+        preSelected={selectedContractOwner}
+      />
+
+      {/* Restore Property Modal */}
+      {showRestoreModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full mx-4 overflow-hidden">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-text">{t('actions.restore') || 'Restore Property'}</h2>
+                <button
+                  onClick={() => { setShowRestoreModal(false); setRestorePropertyId(null) }}
+                  className="p-2 hover:bg-gray-100 rounded-xl transition-colors"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              <p className="text-gray-600 mb-4">
+                {t('sold.restoreDescription') || 'Restore this property back to available listings.'}
+              </p>
+
+              <div className="space-y-4 mb-6">
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">
+                    {t('forms.newPrice') || 'New Price'} ($)
+                  </label>
+                  <input
+                    type="number"
+                    value={restoreData.price}
+                    onChange={(e) => setRestoreData({ ...restoreData, price: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
+                    placeholder={t('placeholders.leaveEmptyForZero') || 'Leave empty for 0'}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">
+                    {t('forms.ownerName') || 'Owner Name'}
+                  </label>
+                  <input
+                    type="text"
+                    value={restoreData.ownerName}
+                    onChange={(e) => setRestoreData({ ...restoreData, ownerName: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
+                    placeholder={t('placeholders.ownerName') || 'Owner name'}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">
+                    {t('forms.ownerPhone') || 'Owner Phone'}
+                  </label>
+                  <input
+                    type="tel"
+                    value={restoreData.ownerPhone}
+                    onChange={(e) => setRestoreData({ ...restoreData, ownerPhone: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
+                    placeholder="+964 750 000 0000"
+                  />
+                </div>
+              </div>
+
+              <div className="flex space-x-3">
+                <button
+                  onClick={() => { setShowRestoreModal(false); setRestorePropertyId(null) }}
+                  className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors touch-manipulation"
+                >
+                  {t('actions.cancel') || 'Cancel'}
+                </button>
+                <button
+                  onClick={handleRestoreSubmit}
+                  disabled={isRestoring}
+                  className="flex-1 px-4 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2 touch-manipulation"
+                >
+                  {isRestoring ? <Loader2 size={16} className="animate-spin" /> : <RotateCcw size={16} />}
+                  <span>{t('actions.restore') || 'Restore'}</span>
                 </button>
               </div>
             </div>
