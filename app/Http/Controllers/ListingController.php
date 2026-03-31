@@ -139,14 +139,23 @@ class ListingController extends Controller
         // Matches by FK owner_id OR by owner_name+owner_phone so existing
         // listings that were created before the owner system still appear.
         if ($request->filled('owner_id')) {
-            $ownerRecord = \App\Models\Owner::find($request->owner_id);
+            $hasOwnerIdCol = \Illuminate\Support\Facades\Schema::hasColumn('listings', 'owner_id');
+            $ownerRecord = null;
+            try {
+                $ownerRecord = \App\Models\Owner::find($request->owner_id);
+            } catch (\Exception $e) {
+                // owners table may not exist yet
+            }
+
             if ($ownerRecord) {
                 $phones = array_values(array_unique(array_filter([
                     $ownerRecord->phone, $ownerRecord->phone2, $ownerRecord->default_phone
                 ])));
-                $query->where(function ($q) use ($request, $ownerRecord, $phones) {
-                    // Match by FK
-                    $q->where('owner_id', $request->owner_id);
+                $query->where(function ($q) use ($request, $ownerRecord, $phones, $hasOwnerIdCol) {
+                    // Match by FK (if column exists)
+                    if ($hasOwnerIdCol) {
+                        $q->where('owner_id', $request->owner_id);
+                    }
                     // OR match by name + any of the owner's phones
                     if (!empty($phones)) {
                         $q->orWhere(function ($sub) use ($ownerRecord, $phones) {
@@ -155,7 +164,7 @@ class ListingController extends Controller
                         });
                     }
                 });
-            } else {
+            } elseif ($hasOwnerIdCol) {
                 $query->where('owner_id', $request->owner_id);
             }
         }

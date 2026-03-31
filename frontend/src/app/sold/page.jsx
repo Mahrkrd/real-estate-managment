@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAuthStore } from '../../lib/auth'
 import { usePropertyStore, useLanguageStore } from '../../lib/data'
 import Pagination from '../../components/Pagination'
+import OwnerSearchSelect from '../../components/OwnerSearchSelect'
 import OwnerSelectionModal from '../../components/OwnerSelectionModal'
 import {
   CheckCircle,
@@ -53,7 +54,7 @@ export default function SoldPage() {
   // Restore modal state
   const [showRestoreModal, setShowRestoreModal] = useState(false)
   const [restorePropertyId, setRestorePropertyId] = useState(null)
-  const [restoreData, setRestoreData] = useState({ price: '', ownerName: '', ownerPhone: '' })
+  const [restoreData, setRestoreData] = useState({ price: '', selectedOwner: null })
   const [isRestoring, setIsRestoring] = useState(false)
 
   useEffect(() => {
@@ -145,34 +146,31 @@ export default function SoldPage() {
   }
 
   const handleRestoreClick = (property) => {
-    // Pre-fill with last buyer name and last seller/owner phone
-    const lastContract = (property.contracts || []).filter(c => !c.is_hidden).sort((a, b) => b.id - a.id)[0]
-    const lastSale = (property.salesHistory || property.sales_history || []).slice(-1)[0]
     setRestorePropertyId(property.id)
     setRestoreData({
       price: '',
-      ownerName: lastContract?.buyer_name || lastSale?.owner_name || '',
-      ownerPhone: property.ownerPhone || property.owner_phone || lastContract?.seller_phone || ''
+      selectedOwner: null
     })
     setShowRestoreModal(true)
   }
 
   const handleRestoreSubmit = async () => {
-    if (!restorePropertyId) return
+    if (!restorePropertyId || !restoreData.selectedOwner) return
     setIsRestoring(true)
     try {
+      const owner = restoreData.selectedOwner
       await restoreProperty(
         restorePropertyId,
         restoreData.price || 0,
-        restoreData.ownerName,
-        restoreData.ownerPhone
+        owner.name,
+        owner.default_phone || owner.phone,
+        owner.id
       )
-      // Remove from local state
       setSoldProperties(prev => prev.filter(p => p.id !== restorePropertyId))
       setFilteredProperties(prev => prev.filter(p => p.id !== restorePropertyId))
       setShowRestoreModal(false)
       setRestorePropertyId(null)
-      setRestoreData({ price: '', ownerName: '', ownerPhone: '' })
+      setRestoreData({ price: '', selectedOwner: null })
     } catch (e) {
       alert('Failed to restore property')
     } finally {
@@ -745,27 +743,14 @@ export default function SoldPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-text mb-2">
-                    {t('forms.ownerName') || 'Owner Name'}
+                    {t('owners.selectProfile') || 'New Owner Profile'}
                   </label>
-                  <input
-                    type="text"
-                    value={restoreData.ownerName}
-                    onChange={(e) => setRestoreData({ ...restoreData, ownerName: e.target.value })}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
-                    placeholder={t('placeholders.ownerName') || 'Owner name'}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-text mb-2">
-                    {t('forms.ownerPhone') || 'Owner Phone'}
-                  </label>
-                  <input
-                    type="tel"
-                    value={restoreData.ownerPhone}
-                    onChange={(e) => setRestoreData({ ...restoreData, ownerPhone: e.target.value })}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent touch-manipulation"
-                    placeholder="+964 750 000 0000"
+                  <OwnerSearchSelect
+                    value={restoreData.selectedOwner}
+                    onChange={(owner) => setRestoreData({ ...restoreData, selectedOwner: owner })}
+                    t={t}
+                    required
+                    placeholder={t('forms.searchOwner') || 'Search or create owner profile…'}
                   />
                 </div>
               </div>

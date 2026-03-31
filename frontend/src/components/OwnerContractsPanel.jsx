@@ -75,9 +75,9 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
                     sort_order: sortOrder,
                 },
             })
-            const data = res.data
-            setContracts(data.data || data.contracts || [])
-            setTotalItems(data.total ?? data.meta?.total ?? 0)
+            // apiClient.get returns the parsed JSON directly: { data: [...], total, ... }
+            setContracts(res.data || [])
+            setTotalItems(res.total ?? 0)
         } catch (e) {
             console.error('OwnerContractsPanel fetch failed', e)
         } finally {

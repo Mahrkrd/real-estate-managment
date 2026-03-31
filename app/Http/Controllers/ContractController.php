@@ -73,14 +73,21 @@ class ContractController extends Controller
             // so contracts created before the owner system still appear.
             if ($request->filled('owner_id')) {
                 $ownerId = $request->get('owner_id');
-                $ownerRecord = \App\Models\Owner::find($ownerId);
+                $ownerRecord = null;
+                try {
+                    $ownerRecord = \App\Models\Owner::find($ownerId);
+                } catch (\Exception $e) {
+                    // owners table may not exist yet
+                }
                 $hasOwnerCol = Schema::hasColumn('contracts', 'owner_id');
 
                 $query->where(function ($q) use ($ownerId, $ownerRecord, $hasOwnerCol) {
+                    $hasAny = false;
                     // Match by FK columns (if they exist)
                     if ($hasOwnerCol) {
                         $q->where('owner_id', $ownerId)
                           ->orWhere('buyer_owner_id', $ownerId);
+                        $hasAny = true;
                     }
                     // Also match by name + phone on seller or buyer fields
                     if ($ownerRecord) {
@@ -96,7 +103,12 @@ class ContractController extends Controller
                                 $sub->where('buyer_name', $ownerRecord->name)
                                     ->whereIn('buyer_phone', $phones);
                             });
+                            $hasAny = true;
                         }
+                    }
+                    // If no filter was applied, force empty result
+                    if (!$hasAny) {
+                        $q->whereRaw('1 = 0');
                     }
                 });
             }
