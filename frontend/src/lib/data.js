@@ -743,13 +743,15 @@ export const usePropertyStore = create((set, get) => ({
     }
   },
 
-  restoreProperty: async (propertyId, newPrice, newOwnerName, newOwnerPhone) => {
-    await apiClient.put(`/listings/${propertyId}`, {
+  restoreProperty: async (propertyId, newPrice, newOwnerName, newOwnerPhone, newOwnerId = null) => {
+    const body = {
       listing_status: 'available',
       price: parseFloat(newPrice),
       owner_name: newOwnerName,
-      owner_phone: newOwnerPhone
-    });
+      owner_phone: newOwnerPhone,
+    };
+    if (newOwnerId) body.owner_id = newOwnerId;
+    await apiClient.put(`/listings/${propertyId}`, body);
     await get().fetchProperties();
   },
 

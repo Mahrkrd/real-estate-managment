@@ -69,12 +69,35 @@ class ContractController extends Controller
                 $query->where('status', '!=', 'cancelled');
             }
 
-            // Filter by owner_id (seller or buyer) — only when column exists
-            if ($request->filled('owner_id') && Schema::hasColumn('contracts', 'owner_id')) {
+            // Filter by owner_id (seller or buyer) — also matches by name+phone
+            // so contracts created before the owner system still appear.
+            if ($request->filled('owner_id')) {
                 $ownerId = $request->get('owner_id');
-                $query->where(function($q) use ($ownerId) {
-                    $q->where('owner_id', $ownerId)
-                      ->orWhere('buyer_owner_id', $ownerId);
+                $ownerRecord = \App\Models\Owner::find($ownerId);
+                $hasOwnerCol = Schema::hasColumn('contracts', 'owner_id');
+
+                $query->where(function ($q) use ($ownerId, $ownerRecord, $hasOwnerCol) {
+                    // Match by FK columns (if they exist)
+                    if ($hasOwnerCol) {
+                        $q->where('owner_id', $ownerId)
+                          ->orWhere('buyer_owner_id', $ownerId);
+                    }
+                    // Also match by name + phone on seller or buyer fields
+                    if ($ownerRecord) {
+                        $phones = array_values(array_unique(array_filter([
+                            $ownerRecord->phone, $ownerRecord->phone2, $ownerRecord->default_phone
+                        ])));
+                        if (!empty($phones)) {
+                            $q->orWhere(function ($sub) use ($ownerRecord, $phones) {
+                                $sub->where('seller_name', $ownerRecord->name)
+                                    ->whereIn('seller_phone', $phones);
+                            });
+                            $q->orWhere(function ($sub) use ($ownerRecord, $phones) {
+                                $sub->where('buyer_name', $ownerRecord->name)
+                                    ->whereIn('buyer_phone', $phones);
+                            });
+                        }
+                    }
                 });
             }
 

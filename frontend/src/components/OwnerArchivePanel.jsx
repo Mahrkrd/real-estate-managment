@@ -38,6 +38,7 @@ import {
   Archive,
   Users
 } from 'lucide-react'
+import OwnerSearchSelect from './OwnerSearchSelect'
 
 /**
  * Embeddable panel showing archived (sold/rented) listings for a specific owner.
@@ -70,7 +71,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
 
   const [showRestoreModal, setShowRestoreModal] = useState(false)
   const [restorePropertyId, setRestorePropertyId] = useState(null)
-  const [restoreData, setRestoreData] = useState({ price: '', ownerName: '', ownerPhone: '' })
+  const [restoreData, setRestoreData] = useState({ price: '', selectedOwner: null })
   const [isRestoring, setIsRestoring] = useState(false)
   const [restoreError, setRestoreError] = useState('')
 
@@ -223,27 +224,28 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
     setRestorePropertyId(propertyId)
     setRestoreData({
       price: '',
-      ownerName: lastOwner?.ownerName || propData?.ownerName || propData?.owner_name || '',
-      ownerPhone: lastOwner?.ownerPhone || propData?.ownerPhone || propData?.owner_phone || ''
+      selectedOwner: null
     })
     setShowRestoreModal(true)
   }
 
   const handleRestoreSubmit = async () => {
-    if (!restorePropertyId || !restoreData.price || !restoreData.ownerName || !restoreData.ownerPhone) return
+    if (!restorePropertyId || !restoreData.price || !restoreData.selectedOwner) return
 
     setIsRestoring(true)
     setRestoreError('')
     try {
+      const owner = restoreData.selectedOwner
       await restoreProperty(
         restorePropertyId,
         restoreData.price,
-        restoreData.ownerName,
-        restoreData.ownerPhone
+        owner.name,
+        owner.default_phone || owner.phone,
+        owner.id
       )
       setShowRestoreModal(false)
       setRestorePropertyId(null)
-      setRestoreData({ price: '', ownerName: '', ownerPhone: '' })
+      setRestoreData({ price: '', selectedOwner: null })
 
       // Instantly remove restored item from building modal if open
       if (selectedBuilding && selectedBuilding.items) {
@@ -271,7 +273,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
   const closeRestoreModal = () => {
     setShowRestoreModal(false)
     setRestorePropertyId(null)
-    setRestoreData({ price: '', ownerName: '', ownerPhone: '' })
+    setRestoreData({ price: '', selectedOwner: null })
   }
 
   // ─── Gallery handlers ─────────────────────────────────────
@@ -1462,32 +1464,17 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
                   </div>
                 </div>
 
-                <div className="relative">
-                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">{t('archive.ownerNameLabel')}</label>
-                  <div className="relative">
-                    <User size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                    <input
-                      type="text"
-                      value={restoreData.ownerName}
-                      onChange={(e) => setRestoreData({ ...restoreData, ownerName: e.target.value })}
-                      className="w-full pl-10 pr-4 py-3 bg-gray-50 border-2 border-transparent focus:border-emerald-500 focus:bg-white rounded-xl outline-none transition-all font-medium text-sm text-gray-900 placeholder:text-gray-300"
-                      placeholder={t('placeholders.ownerName')}
-                    />
-                  </div>
-                </div>
-
-                <div className="relative">
-                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">{t('archive.ownerPhoneLabel')}</label>
-                  <div className="relative">
-                    <Phone size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                    <input
-                      type="tel"
-                      value={restoreData.ownerPhone}
-                      onChange={(e) => setRestoreData({ ...restoreData, ownerPhone: e.target.value })}
-                      className="w-full pl-10 pr-4 py-3 bg-gray-50 border-2 border-transparent focus:border-emerald-500 focus:bg-white rounded-xl outline-none transition-all font-medium text-sm text-gray-900 placeholder:text-gray-300"
-                      placeholder={t('placeholders.phone')}
-                    />
-                  </div>
+                <div>
+                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">
+                    {t('owners.selectProfile') || 'NEW OWNER PROFILE'}
+                  </label>
+                  <OwnerSearchSelect
+                    value={restoreData.selectedOwner}
+                    onChange={(owner) => setRestoreData({ ...restoreData, selectedOwner: owner })}
+                    t={t}
+                    required
+                    placeholder={t('forms.searchOwner') || 'Search or create owner profile…'}
+                  />
                 </div>
               </div>
             </div>
@@ -1507,7 +1494,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
               </button>
               <button
                 onClick={handleRestoreSubmit}
-                disabled={!restoreData.price || !restoreData.ownerName || !restoreData.ownerPhone || isRestoring}
+                disabled={!restoreData.price || !restoreData.selectedOwner || isRestoring}
                 className="flex-[2] px-4 py-3 bg-emerald-600 text-white font-black text-xs uppercase tracking-widest rounded-xl hover:bg-emerald-700 shadow-lg shadow-emerald-100 disabled:opacity-50 disabled:shadow-none transition-all flex items-center justify-center gap-2"
               >
                 {isRestoring ? (

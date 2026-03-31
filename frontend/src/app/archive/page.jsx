@@ -38,6 +38,7 @@ import {
   Archive,
   Users
 } from 'lucide-react'
+import OwnerSearchSelect from '../../components/OwnerSearchSelect'
 
 export default function SalesArchivePage() {
   const router = useRouter()
@@ -56,8 +57,7 @@ export default function SalesArchivePage() {
   const [restorePropertyId, setRestorePropertyId] = useState(null)
   const [restoreData, setRestoreData] = useState({
     price: '',
-    ownerName: '',
-    ownerPhone: ''
+    selectedOwner: null
   })
   const [currentPage, setCurrentPage] = useState(1)
   const [typeFilter, setTypeFilter] = useState('all') // 'all', 'sold', 'rent'
@@ -213,21 +213,10 @@ export default function SalesArchivePage() {
   }
 
   const handleRestoreClick = (propertyId) => {
-    // Search in archivedProperties or in current building's items
-    const archived = archivedProperties.find(a => a.propertyId === propertyId) 
-      || (selectedBuilding?.items?.find(i => i.propertyId === propertyId));
-      
-    const propData = archived?.propertyData || archived;
-    const ownerHistory = archived?.ownerHistory;
-    const lastOwner = ownerHistory && ownerHistory.length > 0
-      ? ownerHistory[ownerHistory.length - 1]
-      : null;
-
     setRestorePropertyId(propertyId);
     setRestoreData({
       price: '',
-      ownerName: lastOwner?.ownerName || propData?.ownerName || propData?.owner_name || '',
-      ownerPhone: lastOwner?.ownerPhone || propData?.ownerPhone || propData?.owner_phone || ''
+      selectedOwner: null
     });
     setShowRestoreModal(true);
   }
@@ -236,20 +225,22 @@ export default function SalesArchivePage() {
   const [restoreError, setRestoreError] = useState('')
 
   const handleRestoreSubmit = async () => {
-    if (!restorePropertyId || !restoreData.price || !restoreData.ownerName || !restoreData.ownerPhone) return
+    if (!restorePropertyId || !restoreData.price || !restoreData.selectedOwner) return
 
     setIsRestoring(true)
     setRestoreError('')
     try {
+      const owner = restoreData.selectedOwner
       await restoreProperty(
         restorePropertyId,
         restoreData.price,
-        restoreData.ownerName,
-        restoreData.ownerPhone
+        owner.name,
+        owner.default_phone || owner.phone,
+        owner.id
       )
       setShowRestoreModal(false)
       setRestorePropertyId(null)
-      setRestoreData({ price: '', ownerName: '', ownerPhone: '' })
+      setRestoreData({ price: '', selectedOwner: null })
       // Re-fetch archived from backend
       const data = await fetchArchivedPropertiesFromStore({
         page: currentPage,
@@ -342,7 +333,7 @@ export default function SalesArchivePage() {
   const closeRestoreModal = () => {
     setShowRestoreModal(false)
     setRestorePropertyId(null)
-    setRestoreData({ price: '', ownerName: '', ownerPhone: '' })
+    setRestoreData({ price: '', selectedOwner: null })
   }
 
   const formatDate = (dateStr) => {

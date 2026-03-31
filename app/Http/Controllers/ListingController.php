@@ -136,8 +136,28 @@ class ListingController extends Controller
         }
 
         // Filter by owner_id (for owner profile page)
+        // Matches by FK owner_id OR by owner_name+owner_phone so existing
+        // listings that were created before the owner system still appear.
         if ($request->filled('owner_id')) {
-            $query->where('owner_id', $request->owner_id);
+            $ownerRecord = \App\Models\Owner::find($request->owner_id);
+            if ($ownerRecord) {
+                $phones = array_values(array_unique(array_filter([
+                    $ownerRecord->phone, $ownerRecord->phone2, $ownerRecord->default_phone
+                ])));
+                $query->where(function ($q) use ($request, $ownerRecord, $phones) {
+                    // Match by FK
+                    $q->where('owner_id', $request->owner_id);
+                    // OR match by name + any of the owner's phones
+                    if (!empty($phones)) {
+                        $q->orWhere(function ($sub) use ($ownerRecord, $phones) {
+                            $sub->where('owner_name', $ownerRecord->name)
+                                ->whereIn('owner_phone', $phones);
+                        });
+                    }
+                });
+            } else {
+                $query->where('owner_id', $request->owner_id);
+            }
         }
 
         // Paginate — default 100 per page, max 500 per request (unless -1)
