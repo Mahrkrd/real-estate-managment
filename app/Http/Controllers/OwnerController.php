@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Owner;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
@@ -13,6 +14,15 @@ class OwnerController extends Controller
     public function index(Request $request)
     {
         try {
+            // Guard: if owners table doesn't exist yet (migrations pending), return empty
+            if (!\Illuminate\Support\Facades\Schema::hasTable('owners')) {
+                return response()->json([
+                    'data' => [], 'total' => 0, 'per_page' => 100,
+                    'current_page' => 1, 'last_page' => 1,
+                    'message' => 'Owners table not yet created — run: php artisan migrate'
+                ]);
+            }
+
             $user = $request->user();
             if (!$user) {
                 return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
@@ -53,6 +63,9 @@ class OwnerController extends Controller
     public function store(Request $request)
     {
         try {
+            if (!Schema::hasTable('owners')) {
+                return response()->json(['success' => false, 'message' => 'Owners table not yet created — run: php artisan migrate'], 503);
+            }
             $data = $request->validate([
                 'name'          => 'required|string|max:255',
                 'phone'         => 'nullable|string|max:50',
@@ -113,6 +126,9 @@ class OwnerController extends Controller
     public function show($id)
     {
         try {
+            if (!Schema::hasTable('owners')) {
+                return response()->json(['success' => false, 'message' => 'Owners table not yet created — run: php artisan migrate'], 503);
+            }
             $user = request()->user();
             if (!$user) {
                 return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
@@ -135,6 +151,9 @@ class OwnerController extends Controller
     public function update(Request $request, $id)
     {
         try {
+            if (!Schema::hasTable('owners')) {
+                return response()->json(['success' => false, 'message' => 'Owners table not yet created — run: php artisan migrate'], 503);
+            }
             $user = $request->user();
             if (!$user) {
                 return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
@@ -197,6 +216,9 @@ class OwnerController extends Controller
     public function destroy($id)
     {
         try {
+            if (!Schema::hasTable('owners')) {
+                return response()->json(['success' => false, 'message' => 'Owners table not yet created — run: php artisan migrate'], 503);
+            }
             $user = request()->user();
             if (!$user) {
                 return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);

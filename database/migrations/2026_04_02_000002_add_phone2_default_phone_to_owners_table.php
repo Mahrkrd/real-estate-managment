@@ -8,16 +8,27 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('owners', function (Blueprint $table) {
-            $table->string('phone2')->nullable()->after('phone');
-            $table->string('default_phone')->nullable()->after('phone2');
-        });
+        if (Schema::hasTable('owners')) {
+            Schema::table('owners', function (Blueprint $table) {
+                if (!Schema::hasColumn('owners', 'phone2')) {
+                    $table->string('phone2')->nullable()->after('phone');
+                }
+                if (!Schema::hasColumn('owners', 'default_phone')) {
+                    $table->string('default_phone')->nullable()->after('phone2');
+                }
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('owners', function (Blueprint $table) {
-            $table->dropColumn(['phone2', 'default_phone']);
-        });
+        if (Schema::hasTable('owners')) {
+            Schema::table('owners', function (Blueprint $table) {
+                $cols = [];
+                if (Schema::hasColumn('owners', 'phone2')) $cols[] = 'phone2';
+                if (Schema::hasColumn('owners', 'default_phone')) $cols[] = 'default_phone';
+                if (!empty($cols)) $table->dropColumn($cols);
+            });
+        }
     }
 };

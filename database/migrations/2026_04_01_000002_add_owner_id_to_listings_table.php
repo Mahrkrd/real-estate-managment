@@ -8,19 +8,21 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('listings', function (Blueprint $table) {
-            $table->foreignId('owner_id')->nullable()->after('admin_id')
-                ->constrained('owners')->onDelete('set null');
-            $table->index('owner_id');
-        });
+        if (!Schema::hasColumn('listings', 'owner_id')) {
+            Schema::table('listings', function (Blueprint $table) {
+                $table->unsignedBigInteger('owner_id')->nullable()->after('admin_id');
+                $table->index('owner_id');
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('listings', function (Blueprint $table) {
-            $table->dropForeign(['owner_id']);
-            $table->dropIndex(['owner_id']);
-            $table->dropColumn('owner_id');
-        });
+        if (Schema::hasColumn('listings', 'owner_id')) {
+            Schema::table('listings', function (Blueprint $table) {
+                $table->dropIndex(['owner_id']);
+                $table->dropColumn('owner_id');
+            });
+        }
     }
 };

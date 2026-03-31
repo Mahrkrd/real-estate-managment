@@ -38,7 +38,7 @@ class ListingController extends Controller
                 $sq->orderBy('sold_date', 'desc');
             }]);
         }, 'contracts' => function($q) {
-            $q->where('is_hidden', false)->with(['owner', 'buyerOwner']);
+            $q->where('is_hidden', false);
         }])->withCount(['apartmentListings', 'apartmentListings as active_apartment_listings_count' => function($q) {
             $q->where(function($sub) {
                 $sub->where('listing_status', 'available')->orWhereNull('listing_status');
@@ -258,7 +258,7 @@ class ListingController extends Controller
             'year_built'     => 'nullable|integer',
             'facing'         => 'nullable|string',
             'area_number'    => 'nullable|string',
-            'owner_id'       => 'nullable|integer|exists:owners,id',
+            'owner_id'       => 'nullable|integer' . (\Illuminate\Support\Facades\Schema::hasTable('owners') ? '|exists:owners,id' : ''),
             'owner_name'     => $ownerRequired,
             'owner_phone'    => $ownerRequired,
             'lat'            => 'nullable|numeric',
@@ -392,7 +392,7 @@ class ListingController extends Controller
             'year_built'     => 'sometimes|nullable|integer',
             'facing'         => 'sometimes|nullable|string',
             'area_number'    => 'sometimes|nullable|string',
-            'owner_id'       => 'sometimes|nullable|integer|exists:owners,id',
+            'owner_id'       => 'sometimes|nullable|integer' . (\Illuminate\Support\Facades\Schema::hasTable('owners') ? '|exists:owners,id' : ''),
             'owner_name'     => 'sometimes|required|string',
             'owner_phone'    => 'sometimes|required|string',
             'lat'            => 'sometimes|nullable|numeric',

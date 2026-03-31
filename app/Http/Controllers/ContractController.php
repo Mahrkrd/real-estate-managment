@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Contract;
 use App\Services\ContractService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class ContractController extends Controller
 {
@@ -18,103 +21,114 @@ class ContractController extends Controller
     public function index(Request $request)
     {
         try {
-            \Illuminate\Support\Facades\DB::statement('SET SESSION sort_buffer_size = 67108864');
-        } catch (\Exception $e) {
-            // Non-critical: ignore if sort buffer can't be set
-        }
-
-        $user  = $request->user();
-        $query = Contract::with('admin', 'listing', 'landContract', 'financeContract', 'rentContract');
-
-        // Regular admins only see their own contracts, unless searching
-        if ($user && $user->role !== 'super_admin' && !$request->filled('search')) {
-            $query->where('admin_id', $user->id);
-        }
-
-        // Filtering
-        if ($request->filled('search')) {
-            $search = $request->get('search');
-            $query->where(function($q) use ($search) {
-                $q->where('contract_number', 'LIKE', "%{$search}%")
-                  ->orWhere('seller_name', 'LIKE', "%{$search}%")
-                  ->orWhere('seller_phone', 'LIKE', "%{$search}%")
-                  ->orWhere('buyer_name', 'LIKE', "%{$search}%")
-                  ->orWhere('buyer_phone', 'LIKE', "%{$search}%")
-                  ->orWhereHas('listing', function($lq) use ($search) {
-                      $lq->where('title', 'LIKE', "%{$search}%")
-                         ->orWhere('type', 'LIKE', "%{$search}%");
-                  });
-            });
-        }
-
-        if ($request->filled('date')) {
-            $query->whereDate('contract_date', $request->get('date'));
-        }
-
-        if ($request->filled('type')) {
-            $type = $request->get('type');
-            if ($type === 'rent') {
-                $query->where('contract_type', 'rent');
-            } elseif ($type === 'sold') {
-                $query->where('contract_type', '!=', 'rent');
+            try {
+                DB::statement('SET SESSION sort_buffer_size = 67108864');
+            } catch (\Exception $e) {
+                // Non-critical: ignore if sort buffer can't be set
             }
+
+            $user  = $request->user();
+            $query = Contract::with('admin', 'listing', 'landContract', 'financeContract', 'rentContract');
+
+            // Regular admins only see their own contracts, unless searching
+            if ($user && $user->role !== 'super_admin' && !$request->filled('search')) {
+                $query->where('admin_id', $user->id);
+            }
+
+            // Filtering
+            if ($request->filled('search')) {
+                $search = $request->get('search');
+                $query->where(function($q) use ($search) {
+                    $q->where('contract_number', 'LIKE', "%{$search}%")
+                      ->orWhere('seller_name', 'LIKE', "%{$search}%")
+                      ->orWhere('seller_phone', 'LIKE', "%{$search}%")
+                      ->orWhere('buyer_name', 'LIKE', "%{$search}%")
+                      ->orWhere('buyer_phone', 'LIKE', "%{$search}%")
+                      ->orWhereHas('listing', function($lq) use ($search) {
+                          $lq->where('title', 'LIKE', "%{$search}%")
+                             ->orWhere('type', 'LIKE', "%{$search}%");
+                      });
+                });
+            }
+
+            if ($request->filled('date')) {
+                $query->whereDate('contract_date', $request->get('date'));
+            }
+
+            if ($request->filled('type')) {
+                $type = $request->get('type');
+                if ($type === 'rent') {
+                    $query->where('contract_type', 'rent');
+                } elseif ($type === 'sold') {
+                    $query->where('contract_type', '!=', 'rent');
+                }
+            }
+
+            // Default to hiding cancelled contracts unless requested
+            if (!$request->boolean('include_cancelled', false)) {
+                $query->where('status', '!=', 'cancelled');
+            }
+
+            // Filter by owner_id (seller or buyer) — only when column exists
+            if ($request->filled('owner_id') && Schema::hasColumn('contracts', 'owner_id')) {
+                $ownerId = $request->get('owner_id');
+                $query->where(function($q) use ($ownerId) {
+                    $q->where('owner_id', $ownerId)
+                      ->orWhere('buyer_owner_id', $ownerId);
+                });
+            }
+
+            // If filtering by project_id: show only contracts whose listing belongs to that project
+            if ($request->filled('project_id')) {
+                $query->whereHas('listing', function($q) use ($request) {
+                    $q->where('project_id', $request->get('project_id'));
+                });
+            } else {
+                // By default, exclude contracts that belong to project listings
+                $query->where(function($q) {
+                    $q->whereDoesntHave('listing')
+                      ->orWhereHas('listing', function($lq) {
+                          $lq->whereNull('project_id');
+                      });
+                });
+            }
+
+            // Sorting
+            $sortBy    = $request->get('sort_by', 'id');
+            $sortOrder = $request->get('sort_order', 'desc');
+            
+            $sortMap = [
+                'date'   => 'contract_date',
+                'seller' => 'seller_name',
+                'id'     => 'id'
+            ];
+            
+            $dbSortBy = $sortMap[$sortBy] ?? 'id';
+            $query->orderBy($dbSortBy, $sortOrder === 'asc' ? 'asc' : 'desc');
+
+            $perPage = min((int) $request->get('per_page', 15), 500);
+            $paginated = $query->paginate($perPage);
+
+            return response()->json([
+                'data'         => $paginated->items(),
+                'total'        => $paginated->total(),
+                'per_page'     => $paginated->perPage(),
+                'current_page' => $paginated->currentPage(),
+                'last_page'    => $paginated->lastPage(),
+            ]);
+
+        } catch (\Exception $e) {
+            Log::error('ContractController@index Error: ' . $e->getMessage(), [
+                'file'  => $e->getFile(),
+                'line'  => $e->getLine(),
+            ]);
+            return response()->json([
+                'error'   => 'Failed to fetch contracts',
+                'message' => config('app.debug') ? $e->getMessage() : 'Internal server error',
+                'data'    => [],
+                'total'   => 0,
+            ], 500);
         }
-
-        // Default to hiding cancelled contracts unless requested
-        if (!$request->boolean('include_cancelled', false)) {
-            $query->where('status', '!=', 'cancelled');
-        }
-
-        // Filter by owner_id (seller or buyer) — for owner profile page
-        if ($request->filled('owner_id')) {
-            $ownerId = $request->get('owner_id');
-            $query->where(function($q) use ($ownerId) {
-                $q->where('owner_id', $ownerId)
-                  ->orWhere('buyer_owner_id', $ownerId);
-            });
-        }
-
-        // If filtering by project_id: show only contracts whose listing belongs to that project
-        if ($request->filled('project_id')) {
-            $query->whereHas('listing', function($q) use ($request) {
-                $q->where('project_id', $request->get('project_id'));
-            });
-        } else {
-            // By default, exclude contracts that belong to project listings
-            $query->where(function($q) {
-                $q->whereDoesntHave('listing')
-                  ->orWhereHas('listing', function($lq) {
-                      $lq->whereNull('project_id');
-                  });
-            });
-        }
-
-        // Sorting
-        $sortBy    = $request->get('sort_by', 'id');
-        $sortOrder = $request->get('sort_order', 'desc');
-        
-        // Map frontend sort keys to database columns
-        $sortMap = [
-            'date'   => 'contract_date',
-            'seller' => 'seller_name',
-            'id'     => 'id'
-        ];
-        
-        $dbSortBy = $sortMap[$sortBy] ?? 'id';
-        $query->orderBy($dbSortBy, $sortOrder === 'asc' ? 'asc' : 'desc');
-
-        $perPage = min((int) $request->get('per_page', 15), 500);
-        
-        // Use Laravel's built-in paginate which handles meta data automatically
-        $paginated = $query->paginate($perPage);
-
-        return response()->json([
-            'data'         => $paginated->items(),
-            'total'        => $paginated->total(),
-            'per_page'     => $paginated->perPage(),
-            'current_page' => $paginated->currentPage(),
-            'last_page'    => $paginated->lastPage(),
-        ]);
     }
 
     public function store(Request $request)

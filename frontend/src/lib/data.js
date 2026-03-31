@@ -953,36 +953,14 @@ export const useContractStore = create((set, get) => ({
   deleteContract: async (id) => {
     set({ isLoading: true });
     try {
-      // 1. Identify context before deletion
-      const contractToDelete = get().contracts.find(c => String(c.id) === String(id));
-      const clientId = contractToDelete ? (contractToDelete.client_id || contractToDelete.clientId) : null;
-
       const response = await apiClient.delete(`/contracts/${id}`);
 
-      set(state => {
-        const remainingContracts = state.contracts.filter(c => String(c.id) !== String(id));
+      set(state => ({
+        contracts: state.contracts.filter(c => String(c.id) !== String(id)),
+        isLoading: false
+      }));
 
-        // 2. Check for childless client and auto-cleanup
-        if (clientId) {
-          const clientHasOtherContracts = remainingContracts.some(c =>
-            String(c.client_id || c.clientId) === String(clientId)
-          );
-
-          if (!clientHasOtherContracts) {
-            // No more contracts for this client -> Delete the client profile
-            useClientStore.getState().deleteClient(clientId).catch(err => {
-              console.error('Failed to auto-delete client after last contract:', err);
-            });
-          }
-        }
-
-        return {
-          contracts: remainingContracts,
-          isLoading: false
-        };
-      });
-
-      // Trigger a property refresh so any restored listing reappears on the map/listings page
+      // Trigger a property refresh so any restored listing reappears on listings page
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('contract-deleted', {
           detail: { listing_restored: response?.listing_restored ?? false }

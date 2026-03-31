@@ -8,19 +8,21 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('owners', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('admin_id')->constrained('admins')->onDelete('cascade');
-            $table->string('name');
-            $table->string('phone')->nullable();
-            $table->string('email')->nullable();
-            $table->text('address')->nullable();
-            $table->text('notes')->nullable();
-            $table->timestamps();
+        if (!Schema::hasTable('owners')) {
+            Schema::create('owners', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('admin_id')->constrained('admins')->onDelete('cascade');
+                $table->string('name');
+                $table->string('phone')->nullable();
+                $table->string('email')->nullable();
+                $table->text('address')->nullable();
+                $table->text('notes')->nullable();
+                $table->timestamps();
 
-            $table->index('admin_id');
-            $table->index('phone');
-        });
+                $table->index('admin_id');
+                $table->index('phone');
+            });
+        }
     }
 
     public function down(): void

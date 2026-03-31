@@ -19,6 +19,46 @@ use App\Http\Controllers\ProjectController;
 
 Route::post('/login', [AuthController::class, 'login']);
 
+// Health check — no auth required, helps diagnose DB/migration issues
+Route::get('/health', function () {
+    $checks = [];
+    $ok = true;
+
+    try {
+        \Illuminate\Support\Facades\DB::select('SELECT 1');
+        $checks['database'] = 'connected';
+    } catch (\Throwable $e) {
+        $checks['database'] = 'ERROR: ' . $e->getMessage();
+        $ok = false;
+    }
+
+    $tables = ['admins', 'listings', 'contracts', 'owners', 'listing_types', 'projects', 'buildings'];
+    foreach ($tables as $table) {
+        $checks['tables'][$table] = \Illuminate\Support\Facades\Schema::hasTable($table) ? 'exists' : 'MISSING';
+        if ($checks['tables'][$table] === 'MISSING') $ok = false;
+    }
+
+    $columns = [
+        'contracts' => ['owner_id', 'buyer_owner_id', 'is_hidden'],
+        'listings'  => ['owner_id', 'listing_type_id', 'project_id'],
+        'owners'    => ['phone2', 'default_phone'],
+    ];
+    foreach ($columns as $table => $cols) {
+        foreach ($cols as $col) {
+            $exists = \Illuminate\Support\Facades\Schema::hasTable($table)
+                && \Illuminate\Support\Facades\Schema::hasColumn($table, $col);
+            $checks['columns'][$table . '.' . $col] = $exists ? 'exists' : 'MISSING';
+            if (!$exists) $ok = false;
+        }
+    }
+
+    return response()->json([
+        'status' => $ok ? 'healthy' : 'needs_migration',
+        'message' => $ok ? 'All systems operational' : 'Run: php artisan migrate',
+        'checks' => $checks,
+    ], $ok ? 200 : 503);
+});
+
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
