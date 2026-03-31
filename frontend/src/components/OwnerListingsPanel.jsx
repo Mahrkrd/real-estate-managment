@@ -1,0 +1,1107 @@
+'use client'
+
+import { useEffect, useState, useRef, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
+import { useAuthStore } from '../lib/auth'
+import { usePropertyStore, useListingTypeStore } from '../lib/data'
+import { apiClient } from '../lib/api'
+import Pagination from './Pagination'
+import OwnerSearchSelect from './OwnerSearchSelect'
+import OwnerSelectionModal from './OwnerSelectionModal'
+import PropertyCard from './PropertyCard'
+import PropertyListItem from './PropertyListItem'
+import TypeSelect from './TypeSelect'
+import {
+  Building,
+  MapPin,
+  Search,
+  SlidersHorizontal,
+  LayoutGrid,
+  List,
+  Eye,
+  Edit,
+  Trash2,
+  Plus,
+  X,
+  Maximize2,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  Users,
+  Bed,
+  Bath,
+  Square,
+  ShoppingBag,
+  Calendar,
+  Home,
+  CheckCircle,
+  Archive,
+} from 'lucide-react'
+
+export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, user, t, onStatsChange }) {
+  const router = useRouter()
+  const { can } = useAuthStore()
+  const {
+    properties: storeProperties,
+    getProperties,
+    deleteProperty,
+    toggleFavorite,
+    isFavorite,
+    archiveProperty,
+    updateProperty,
+    fetchApartmentsPaginated,
+  } = usePropertyStore()
+  const { fetchTypes: fetchListingTypes, typeAllows } = useListingTypeStore()
+
+  useEffect(() => { fetchListingTypes() }, [])
+
+  const [filteredProperties, setFilteredProperties] = useState([])
+  const [viewMode, setViewMode] = useState('grid')
+  const [searchTerm, setSearchTerm] = useState('')
+  const [galleryView, setGalleryView] = useState(null)
+  const [cardImageIndices, setCardImageIndices] = useState({})
+  const [filters, setFilters] = useState({
+    type: 'all',
+    status: 'all',
+    priceRange: 'all'
+  })
+  const [showFilters, setShowFilters] = useState(false)
+  const [adminMap, setAdminMap] = useState({})
+  const [showEditModal, setShowEditModal] = useState(false)
+  const [editProperty, setEditProperty] = useState(null)
+  const [editImages, setEditImages] = useState([])
+  const [editImageError, setEditImageError] = useState('')
+  const editFileInputRef = useRef(null)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [itemsPerPage] = useState(12)
+  const [totalItems, setTotalItems] = useState(0)
+  const [showApartmentsModal, setShowApartmentsModal] = useState(false)
+  const [selectedBuilding, setSelectedBuilding] = useState(null)
+  const [apartmentCount, setApartmentCount] = useState(null)
+  const [showArchiveModal, setShowArchiveModal] = useState(false)
+  const [archivePropertyId, setArchivePropertyId] = useState(null)
+  const [archiveData, setArchiveData] = useState({ ownerName: '', ownerPhone: '', soldPrice: '' })
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [deletePropertyId, setDeletePropertyId] = useState(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [selectedEditOwner, setSelectedEditOwner] = useState(null)
+  const [showContractOwnerModal, setShowContractOwnerModal] = useState(false)
+  const [pendingContractUrl, setPendingContractUrl] = useState('')
+  const [selectedContractOwner, setSelectedContractOwner] = useState(null)
+  const [internalRefresh, setInternalRefresh] = useState(0)
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [searchTerm, filters])
+
+  const fetchData = useCallback(async () => {
+    if (!user || !ownerId) return
+
+    const params = {
+      page: currentPage,
+      per_page: itemsPerPage,
+      search: searchTerm,
+      type: filters.type === 'all' ? undefined : filters.type,
+      owner_id: ownerId,
+      listing_status: 'available',
+      root_only: true,
+      sort_by: 'created_at',
+      sort_order: 'desc'
+    }
+
+    if (filters.status === 'Sale') {
+      params.status = 'Sale'
+    } else if (filters.status === 'Rent') {
+      params.status = 'Rent'
+    }
+
+    if (filters.priceRange !== 'all') {
+      const ranges = {
+        'under-100k': { max_price: 100000 },
+        '100k-300k': { min_price: 100000, max_price: 300000 },
+        '300k-500k': { min_price: 300000, max_price: 500000 },
+        'over-500k': { min_price: 500000 },
+      }
+      Object.assign(params, ranges[filters.priceRange])
+    }
+
+    try {
+      const result = await usePropertyStore.getState().fetchPaginatedProperties(params)
+      setTotalItems(result.total)
+
+      const visibleItems = searchTerm
+        ? (result.data || [])
+        : (result.data || []).filter(p => !p.parent_listing_id && !p.parentListing)
+      setFilteredProperties(visibleItems)
+    } catch (error) {
+      console.error('Failed to fetch owner listings:', error)
+    }
+  }, [user, ownerId, currentPage, searchTerm, filters, itemsPerPage])
+
+  const refreshListings = usePropertyStore(state => state.refreshListings)
+
+  useEffect(() => {
+    fetchData()
+  }, [fetchData, refreshListings, internalRefresh])
+
+  // ── Apartments Modal Content ──
+  const ApartmentsModalContent = ({ building, onCountUpdate }) => {
+    const { fetchApartmentsPaginated: fetchApts } = usePropertyStore()
+    const [apartments, setApartments] = useState([])
+    const [loading, setLoading] = useState(true)
+    const [reloadTrigger, setReloadTrigger] = useState(0)
+
+    useEffect(() => {
+      const load = async () => {
+        setLoading(true)
+        try {
+          const res = await fetchApts(building.id, 1, 1000, false, true)
+          setApartments(res.data)
+          if (onCountUpdate) onCountUpdate(res.total || res.data.length)
+        } catch (err) {
+          console.error(err)
+        } finally {
+          setLoading(false)
+        }
+      }
+      load()
+    }, [building.id, onCountUpdate, reloadTrigger])
+
+    const handleApartmentDelete = async (aptId) => {
+      try {
+        await deleteProperty(aptId)
+        setReloadTrigger(prev => prev + 1)
+        usePropertyStore.getState().triggerListingsRefresh()
+      } catch (error) {
+        alert(t('errors.failedDeleteApartment') + ': ' + error.message)
+      }
+    }
+
+    const handleApartmentImageClick = (apt) => {
+      if (apt.images && apt.images.length > 0) {
+        setGalleryView({ images: apt.images, imageIndex: 0 })
+      }
+    }
+
+    if (loading) return <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin"></div></div>
+
+    if (apartments.length === 0) return <p className="text-center text-gray-400 py-12">{t('messages.noApartmentsAdded') || 'No apartments added yet'}</p>
+
+    return (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+        {apartments.map((apt) => {
+          const isArchived = apt.listingStatus === 'archived' || apt.listingStatus === 'rented'
+          return (
+            <div key={apt.id} className={`bg-white border rounded-xl p-3 hover:shadow-lg transition-all duration-200 group flex flex-col h-full ${isArchived ? 'border-red-100 bg-red-50/20' : 'border-gray-100 hover:border-primary/20'}`}>
+              {apt.images && apt.images.length > 0 && (
+                <div className="relative mb-2.5 rounded-lg overflow-hidden bg-gray-50 aspect-[4/3]">
+                  <img
+                    src={apt.images[0]}
+                    alt={apt.title}
+                    className="w-full h-full object-cover cursor-zoom-in group-hover:scale-105 transition-transform duration-500"
+                    onClick={() => handleApartmentImageClick(apt)}
+                  />
+                  {apt.images.length > 1 && (
+                    <div className="absolute top-1.5 right-1.5 bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">
+                      +{apt.images.length - 1}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="flex items-start justify-between mb-2 gap-2">
+                <h3 className="text-sm font-bold text-gray-900 leading-snug break-words flex-1">{apt.title}</h3>
+                <div className="flex items-start gap-1.5 shrink-0">
+                  {user?.role !== 'super_admin' && (
+                    <button
+                      onClick={(e) => { e.stopPropagation(); toggleFavorite(apt.id, user?.id) }}
+                      className={`p-1 rounded-full transition-all ${isFavorite(apt.id, user?.id) ? 'text-red-500' : 'text-gray-300 hover:text-red-400'}`}
+                      title={t('tooltips.favorite')}
+                    >
+                      <Heart size={13} className={isFavorite(apt.id, user?.id) ? 'fill-current' : ''} />
+                    </button>
+                  )}
+                  <div className="flex flex-col items-end gap-1">
+                    <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${apt.status === 'Sale' ? 'bg-orange-500 text-white' : apt.status === 'Rent' ? 'bg-blue-600 text-white' : 'bg-emerald-500 text-white'}`}>
+                      {apt.status === 'Sale' ? t('property.forSale') : apt.status === 'Rent' ? t('property.forRent') : apt.status}
+                    </span>
+                    {isArchived && (
+                      <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${apt.listingStatus === 'rented' ? 'bg-indigo-50 border-indigo-200 text-indigo-700' : 'bg-red-50 border-red-200 text-red-700'}`}>
+                        {apt.listingStatus === 'rented' ? t('status.rented') : t('status.sold')}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1 mb-2.5 bg-gray-50/60 p-2.5 rounded-lg border border-gray-100/50 text-xs">
+                {apt.price > 0 && (
+                  <div className="col-span-2">
+                    <p className="text-base font-bold text-slate-900">${apt.price.toLocaleString()}</p>
+                  </div>
+                )}
+                {apt.area > 0 && (
+                  <p className="font-semibold text-gray-600">{apt.area}m²</p>
+                )}
+                {apt.floors > 0 && (
+                  <p className="font-semibold text-gray-600">{t('property.floor')} {apt.floors}</p>
+                )}
+                <div className="col-span-2 pt-1 mt-0.5 border-t border-gray-100 flex items-center gap-2.5">
+                  {apt.bedrooms > 0 && (
+                    <span className="flex items-center gap-1 text-[11px] font-semibold text-gray-500">
+                      <Bed size={12} className="text-gray-400" /> {apt.bedrooms}
+                    </span>
+                  )}
+                  {apt.bathrooms > 0 && (
+                    <span className="flex items-center gap-1 text-[11px] font-semibold text-gray-500">
+                      <Bath size={12} className="text-gray-400" /> {apt.bathrooms}
+                    </span>
+                  )}
+                  {apt.rooms > 0 && (
+                    <span className="flex items-center gap-1 text-[11px] font-semibold text-gray-500">
+                      <Building size={12} className="text-gray-400" /> {apt.rooms}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="mt-auto">
+                {apt.ownerName && (
+                  <div className="pt-2 mb-2.5 border-t border-gray-100">
+                    <p className="text-xs font-bold text-gray-900 break-words leading-tight">{apt.ownerName}</p>
+                    {apt.ownerPhone && (
+                      <p className="text-[11px] font-medium text-primary/80 tracking-tight">{apt.ownerPhone}</p>
+                    )}
+                  </div>
+                )}
+
+                {user?.role !== 'super_admin' && !isArchived && (
+                  <div className="space-y-1.5">
+                    <div className="flex gap-1.5 items-center justify-end">
+                      <button
+                        onClick={() => {
+                          setShowApartmentsModal(false)
+                          handleViewOnMap(apt)
+                        }}
+                        className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-primary hover:bg-gray-100 rounded-lg transition-all"
+                        title={t('tooltips.viewOnMap')}
+                      >
+                        <Eye size={14} />
+                      </button>
+                      <button
+                        onClick={() => {
+                          setShowApartmentsModal(false)
+                          handleEditClick(apt)
+                        }}
+                        className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all"
+                        title={t('actions.edit')}
+                      >
+                        <Edit size={14} />
+                      </button>
+                      <button
+                        onClick={() => handleApartmentDelete(apt.id)}
+                        className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                        title={t('tooltips.delete')}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                    <button
+                      onClick={() => {
+                        setShowApartmentsModal(false)
+                        handleSaleClick(apt)
+                      }}
+                      className={`w-full px-3 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${apt.status === 'Rent'
+                        ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm shadow-blue-600/25'
+                        : 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-sm shadow-emerald-500/25'
+                      }`}
+                    >
+                      {apt.status === 'Rent' ? <Home size={15} /> : <ShoppingBag size={15} />}
+                      <span>{apt.status === 'Rent' ? t('property.createRentContract') : t('property.createSaleContract')}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    )
+  }
+
+  // ── Handlers ──
+
+  const handleViewOnMap = (property) => {
+    if (property.lat && property.lng) {
+      window.open(`https://www.google.com/maps?q=${property.lat},${property.lng}`, '_blank')
+    } else if (property.city) {
+      window.open(`https://www.google.com/maps/search/${encodeURIComponent(property.city + ' ' + (property.address || ''))}`, '_blank')
+    }
+  }
+
+  const handleOpenImageGallery = (propertyId, imageIndex = 0) => {
+    const property = filteredProperties.find(p => p.id === propertyId)
+      || storeProperties.find(p => p.id === propertyId)
+    const images = property?.images || [property?.image]
+    setGalleryView({ images, imageIndex, propertyId })
+  }
+
+  const handlePreviousImage = () => {
+    if (!galleryView) return
+    let images = galleryView.images || []
+    if (images.length === 0) return
+    const newIndex = (galleryView.imageIndex - 1 + images.length) % images.length
+    setGalleryView({ ...galleryView, imageIndex: newIndex })
+  }
+
+  const handleNextImage = () => {
+    if (!galleryView) return
+    let images = galleryView.images || []
+    if (images.length === 0) return
+    const newIndex = (galleryView.imageIndex + 1) % images.length
+    setGalleryView({ ...galleryView, imageIndex: newIndex })
+  }
+
+  const closeGallery = () => {
+    setGalleryView(null)
+  }
+
+  const handleEditClick = (property) => {
+    if (user?.role === 'super_admin') return
+    if (property.addedBy !== user?.id) {
+      alert(t('errors.notAllowedEdit'))
+      return
+    }
+
+    setEditProperty({ ...property })
+    setEditImages(property.images ? property.images.map(url => ({ url, file: null })) : [])
+    setEditImageError('')
+    setSelectedEditOwner(property.owner_id ? { id: property.owner_id, name: property.ownerName, phone: property.ownerPhone } : null)
+    setShowEditModal(true)
+  }
+
+  const handleEditImageSelect = (e) => {
+    const files = Array.from(e.target.files)
+    if (files.length === 0) return
+
+    const totalImages = editImages.length + files.length
+    if (totalImages > 10) {
+      setEditImageError(t('errors.maxImagesExceeded'))
+      return
+    }
+
+    setEditImageError('')
+    files.forEach(file => {
+      const reader = new FileReader()
+      reader.onload = (event) => {
+        setEditImages(prev => [...prev, { url: event.target.result, file }])
+      }
+      reader.readAsDataURL(file)
+    })
+
+    if (editFileInputRef.current) editFileInputRef.current.value = ''
+  }
+
+  const removeEditImage = (url) => {
+    setEditImages(prev => prev.filter(img => img.url !== url))
+  }
+
+  const closeEditModal = () => {
+    setShowEditModal(false)
+    setEditProperty(null)
+    setEditImages([])
+    setEditImageError('')
+    setSelectedEditOwner(null)
+  }
+
+  const handleEditSave = async (e) => {
+    e.preventDefault()
+    if (!editProperty) return
+
+    const isBuilding = editProperty.type?.toLowerCase() === 'building'
+    if (!editProperty.title || (!isBuilding && !editProperty.price) || !editProperty.area || !editProperty.ownerName || !editProperty.ownerPhone) {
+      alert(t('errors.fillRequired'))
+      return
+    }
+
+    try {
+      const imageUrls = await Promise.all(
+        editImages.map(img =>
+          img.file
+            ? apiClient.uploadImage(img.file)
+            : Promise.resolve(img.url)
+        )
+      )
+
+      const updates = {
+        title: editProperty.title,
+        price: parseFloat(editProperty.price),
+        area: parseFloat(editProperty.area),
+        city: editProperty.city,
+        ownerName: editProperty.ownerName,
+        ownerPhone: editProperty.ownerPhone,
+        ownerId: selectedEditOwner?.id || null,
+        images: imageUrls,
+        description: editProperty.description || '',
+        rooms: parseInt(editProperty.rooms) || 0,
+        bedrooms: parseInt(editProperty.bedrooms) || 0,
+        bathrooms: parseInt(editProperty.bathrooms) || 0,
+        floors: parseInt(editProperty.floors) || 0,
+        yearBuilt: editProperty.yearBuilt ? parseInt(editProperty.yearBuilt) : null,
+        facing: editProperty.facing || '',
+        areaNumber: editProperty.areaNumber || '',
+        type: editProperty.type || 'House',
+        status: editProperty.status || 'Sale',
+        lat: typeof editProperty.lat === 'number' ? editProperty.lat : parseFloat(editProperty.lat) || null,
+        lng: typeof editProperty.lng === 'number' ? editProperty.lng : parseFloat(editProperty.lng) || null
+      }
+
+      await updateProperty(editProperty.id, updates)
+      usePropertyStore.getState().triggerListingsRefresh()
+      setInternalRefresh(prev => prev + 1)
+      closeEditModal()
+    } catch (error) {
+      alert(t('errors.failedSaveListing') + ': ' + error.message)
+    }
+  }
+
+  const handleDeleteProperty = (propertyId) => {
+    setDeletePropertyId(propertyId)
+    setShowDeleteModal(true)
+  }
+
+  const confirmDelete = async () => {
+    if (!deletePropertyId) return
+    setIsDeleting(true)
+    try {
+      await deleteProperty(deletePropertyId)
+      usePropertyStore.getState().triggerListingsRefresh()
+      setInternalRefresh(prev => prev + 1)
+      if (onStatsChange) onStatsChange()
+    } catch (error) {
+      alert(t('errors.failedDeleteListing') + ': ' + error.message)
+    } finally {
+      setIsDeleting(false)
+      setShowDeleteModal(false)
+      setDeletePropertyId(null)
+    }
+  }
+
+  const closeDeleteModal = () => {
+    setShowDeleteModal(false)
+    setDeletePropertyId(null)
+  }
+
+  const getCardImageIndex = (propertyId) => {
+    return cardImageIndices[propertyId] || 0
+  }
+
+  const nextCardImage = (propertyId, totalImages) => {
+    setCardImageIndices(prev => ({
+      ...prev,
+      [propertyId]: (getCardImageIndex(propertyId) + 1) % totalImages
+    }))
+  }
+
+  const prevCardImage = (propertyId, totalImages) => {
+    setCardImageIndices(prev => ({
+      ...prev,
+      [propertyId]: (getCardImageIndex(propertyId) - 1 + totalImages) % totalImages
+    }))
+  }
+
+  const handleSaleClick = (property) => {
+    const contractUrl = property.status === 'Rent'
+      ? `/listings/rent/${property.id}`
+      : `/listings/sale/${property.id}`
+    setPendingContractUrl(contractUrl)
+    setShowContractOwnerModal(true)
+  }
+
+  const goToContractWithOwner = (buyerOwnerId) => {
+    if (!buyerOwnerId || !pendingContractUrl) return
+    const separator = pendingContractUrl.includes('?') ? '&' : '?'
+    router.push(`${pendingContractUrl}${separator}owner_id=${buyerOwnerId}`)
+    setPendingContractUrl('')
+  }
+
+  const handleArchiveDirectClick = (property) => {
+    setArchivePropertyId(property.id)
+    setShowArchiveModal(true)
+  }
+
+  const handleArchiveSubmit = async () => {
+    if (archivePropertyId && archiveData.ownerName && archiveData.ownerPhone && archiveData.soldPrice) {
+      await archiveProperty(archivePropertyId, archiveData.ownerName, archiveData.ownerPhone, parseFloat(archiveData.soldPrice))
+      setShowArchiveModal(false)
+      setArchivePropertyId(null)
+      setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
+      usePropertyStore.getState().triggerListingsRefresh()
+      setInternalRefresh(prev => prev + 1)
+      if (onStatsChange) onStatsChange()
+    }
+  }
+
+  const closeArchiveModal = () => {
+    setShowArchiveModal(false)
+    setArchivePropertyId(null)
+    setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
+  }
+
+  // ── Card props bundle ──
+  const cardProps = {
+    user,
+    isFavorite,
+    onToggleFavorite: (propertyId) => toggleFavorite(propertyId, user?.id),
+    onOpenGallery: handleOpenImageGallery,
+    onViewOnMap: handleViewOnMap,
+    onEdit: handleEditClick,
+    onDelete: handleDeleteProperty,
+    onContract: handleSaleClick,
+    onArchive: handleArchiveDirectClick,
+    onShowApartments: (property) => {
+      setSelectedBuilding(property)
+      setApartmentCount(property.activeApartmentCount || 0)
+      setShowApartmentsModal(true)
+    },
+    getCardImageIndex,
+    nextCardImage,
+    prevCardImage,
+    adminMap,
+    t,
+    can,
+  }
+
+  const activeFiltersCount = [filters.type, filters.status, filters.priceRange].filter(f => f !== 'all').length
+
+  return (
+    <div>
+      {/* Header / Toolbar */}
+      <div className="mb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
+          <div>
+            <h2 className="text-lg font-bold text-gray-900">{t('listings.title')}</h2>
+            <p className="text-sm text-gray-500">
+              {totalItems === 1
+                ? t('listings.singlePropertyCount')
+                : t('listings.countSummary', { count: totalItems })}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {/* View Toggle */}
+            <div className="flex items-center bg-gray-100 rounded-lg p-1">
+              <button
+                onClick={() => setViewMode('grid')}
+                className={`p-2 rounded-md transition-colors ${viewMode === 'grid' ? 'bg-white shadow-sm text-gray-900' : 'text-gray-500 hover:text-gray-700'}`}
+              >
+                <LayoutGrid size={18} />
+              </button>
+              <button
+                onClick={() => setViewMode('list')}
+                className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white text-primary shadow-sm ring-1 ring-gray-200' : 'text-gray-400 hover:text-gray-600'}`}
+                title={t('tooltips.listView')}
+              >
+                <List size={18} />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Search & Filter Toggle */}
+        <div className="flex flex-col md:flex-row gap-3">
+          <div className="relative flex-1 group">
+            <Search size={18} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-primary transition-colors" />
+            <input
+              type="text"
+              placeholder={t('listings.searchPlaceholder')}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full ps-11 pe-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-primary/5 focus:border-primary outline-none transition-all font-medium text-sm placeholder:text-gray-400"
+            />
+          </div>
+
+          <button
+            onClick={() => setShowFilters(!showFilters)}
+            className={`flex items-center justify-center gap-2.5 px-6 py-3 rounded-2xl border transition-all font-black text-[11px] uppercase tracking-widest shadow-sm ${showFilters || activeFiltersCount > 0
+              ? 'bg-primary text-white border-primary shadow-primary/20'
+              : 'bg-white text-gray-700 border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+            }`}
+          >
+            <SlidersHorizontal size={18} className={showFilters ? 'animate-spin-once' : ''} />
+            <span>{t('listings.filters')}</span>
+            {activeFiltersCount > 0 && (
+              <span className={`w-5 h-5 flex items-center justify-center text-[10px] rounded-full ring-2 ring-white/20 ${showFilters ? 'bg-white text-primary' : 'bg-primary text-white'}`}>
+                {activeFiltersCount}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {/* Filter Options Panel */}
+        {showFilters && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4 p-5 bg-gray-50/50 rounded-2xl border border-gray-100 animate-in slide-in-from-top-2 duration-300">
+            <div className="space-y-1.5">
+              <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ps-1">{t('listings.typeFilter')}</label>
+              <TypeSelect
+                value={filters.type === 'all' ? '' : filters.type}
+                onChange={(name) => setFilters({ ...filters, type: name || 'all' })}
+                showAll
+                allLabel={t('listings.allTypes') || 'All Types'}
+                className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-primary/5 focus:border-primary outline-none text-sm font-bold shadow-sm"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ps-1">{t('listings.statusFilter')}</label>
+              <select
+                value={filters.status}
+                onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+                className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-primary/5 focus:border-primary outline-none text-sm font-bold shadow-sm"
+              >
+                <option value="all">{t('listings.allStatus')}</option>
+                <option value="Sale">{t('property.forSale')}</option>
+                <option value="Rent">{t('property.forRent')}</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
+              <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ps-1">{t('listings.priceFilter')}</label>
+              <select
+                value={filters.priceRange}
+                onChange={(e) => setFilters({ ...filters, priceRange: e.target.value })}
+                className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-primary/5 focus:border-primary outline-none text-sm font-bold shadow-sm"
+              >
+                <option value="all">{t('listings.allPrices')}</option>
+                <option value="under-100k">{t('listings.under100k')}</option>
+                <option value="100k-300k">{t('listings.100k300k')}</option>
+                <option value="300k-500k">{t('listings.300k500k')}</option>
+                <option value="over-500k">{t('listings.over500k')}</option>
+              </select>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Main Content */}
+      <div>
+        {filteredProperties.length === 0 ? (
+          <div className="bg-white rounded-2xl shadow-lg shadow-gray-200/50 p-12 text-center border border-gray-100">
+            <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center bg-gray-50 rounded-2xl border border-gray-100">
+              <Building className="w-8 h-8 text-gray-300" />
+            </div>
+            <h3 className="text-lg font-bold text-slate-900 mb-2 tracking-tight uppercase">
+              {t('listings.noProperties')}
+            </h3>
+            <p className="text-sm text-gray-500 mb-6 max-w-md mx-auto">
+              {t('dashboard.noProperties')}
+            </p>
+          </div>
+        ) : (
+          <div className={
+            viewMode === 'grid'
+              ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8'
+              : 'flex flex-col gap-6 max-w-5xl mx-auto'
+          }>
+            {filteredProperties.map(property => (
+              viewMode === 'grid' ? (
+                <div key={property.id} className="animate-in fade-in slide-in-from-bottom-3 duration-500 h-full">
+                  <PropertyCard property={property} {...cardProps} />
+                </div>
+              ) : (
+                <div key={property.id} className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+                  <PropertyListItem property={property} {...cardProps} />
+                </div>
+              )
+            ))}
+          </div>
+        )}
+
+        {/* Pagination */}
+        {totalItems > 0 && (
+          <div className="bg-white/90 backdrop-blur-sm border-t border-gray-100 mt-6">
+            <Pagination
+              currentPage={currentPage}
+              totalItems={totalItems}
+              itemsPerPage={itemsPerPage}
+              onPageChange={setCurrentPage}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* ── Edit Modal ── */}
+      {showEditModal && editProperty && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-4">
+          <div className="bg-white rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl">
+            <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-gray-900">{t('actions.edit')} {t('property.title')}</h2>
+              <button onClick={closeEditModal} className="p-1 hover:bg-gray-100 rounded-lg transition-colors">
+                <X size={20} className="text-gray-500" />
+              </button>
+            </div>
+
+            <form onSubmit={handleEditSave} className="p-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.title')} *</label>
+                  <input type="text" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.title} onChange={(e) => setEditProperty({ ...editProperty, title: e.target.value })} />
+                </div>
+
+                {typeAllows(editProperty.type, 'price') && editProperty.type?.toLowerCase() !== 'building' && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                      {t('property.price')} {editProperty.type?.toLowerCase() !== 'land' ? '($) *' : '*'}
+                    </label>
+                    <input type="number" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.price} onChange={(e) => setEditProperty({ ...editProperty, price: e.target.value })} />
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.area')} *</label>
+                  <input type="number" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.area} onChange={(e) => setEditProperty({ ...editProperty, area: e.target.value })} />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.city')}</label>
+                  <input type="text" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.city || ''} onChange={(e) => setEditProperty({ ...editProperty, city: e.target.value })} />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.type') || 'Type'} *</label>
+                  <TypeSelect
+                    value={editProperty.type || ''}
+                    onChange={(name) => setEditProperty({ ...editProperty, type: name })}
+                    required
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.status')}</label>
+                  <select className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white" value={editProperty.status || 'Sale'} onChange={(e) => setEditProperty({ ...editProperty, status: e.target.value })}>
+                    <option value="Sale">{t('property.forSale')}</option>
+                    <option value="Rent">{t('property.forRent')}</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.owner')} *</label>
+                  <OwnerSearchSelect
+                    value={selectedEditOwner}
+                    onChange={(owner) => {
+                      setSelectedEditOwner(owner)
+                      setEditProperty(p => ({
+                        ...p,
+                        ownerName: owner?.name || p.ownerName || '',
+                        ownerPhone: owner?.phone || p.ownerPhone || '',
+                      }))
+                    }}
+                    t={t}
+                    required
+                  />
+                </div>
+
+                {(typeAllows(editProperty.type, 'bedrooms') || typeAllows(editProperty.type, 'bathrooms') || typeAllows(editProperty.type, 'rooms')) && editProperty.type !== 'Building' && editProperty.type !== 'Land' && (
+                  <>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.bedrooms')}</label>
+                      <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.bedrooms || 0} onChange={(e) => setEditProperty({ ...editProperty, bedrooms: e.target.value })} />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.bathrooms')}</label>
+                      <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.bathrooms || 0} onChange={(e) => setEditProperty({ ...editProperty, bathrooms: e.target.value })} />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.rooms')}</label>
+                      <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.rooms || 0} onChange={(e) => setEditProperty({ ...editProperty, rooms: e.target.value })} />
+                    </div>
+                  </>
+                )}
+
+                {typeAllows(editProperty.type, 'floors') && editProperty.type !== 'Land' && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.floors')}</label>
+                    <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.floors || 0} onChange={(e) => setEditProperty({ ...editProperty, floors: e.target.value })} />
+                  </div>
+                )}
+
+                {typeAllows(editProperty.type, 'year_built') && editProperty.type !== 'Land' && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.yearBuilt')}</label>
+                    <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.yearBuilt || ''} onChange={(e) => setEditProperty({ ...editProperty, yearBuilt: e.target.value })} />
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.facing')}</label>
+                  <select className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white" value={editProperty.facing || 'North'} onChange={(e) => setEditProperty({ ...editProperty, facing: e.target.value })}>
+                    <option value="North">{t('property.north')}</option>
+                    <option value="South">{t('property.south')}</option>
+                    <option value="East">{t('property.east')}</option>
+                    <option value="West">{t('property.west')}</option>
+                    <option value="Northeast">{t('property.northeast')}</option>
+                    <option value="Northwest">{t('property.northwest')}</option>
+                    <option value="Southeast">{t('property.southeast')}</option>
+                    <option value="Southwest">{t('property.southwest')}</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.areaNumber')}</label>
+                  <input type="text" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.areaNumber || ''} onChange={(e) => setEditProperty({ ...editProperty, areaNumber: e.target.value })} />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Latitude</label>
+                  <input type="number" step="0.0001" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.lat || ''} onChange={(e) => setEditProperty({ ...editProperty, lat: parseFloat(e.target.value) })} />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('map.longitude')}</label>
+                  <input type="number" step="0.0001" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.lng || ''} onChange={(e) => setEditProperty({ ...editProperty, lng: parseFloat(e.target.value) })} />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                  <textarea rows={3} className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none resize-none" value={editProperty.description || ''} onChange={(e) => setEditProperty({ ...editProperty, description: e.target.value })} />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">{t('property.images')}</label>
+                  <input ref={editFileInputRef} type="file" accept="image/*" multiple className="hidden" onChange={handleEditImageSelect} />
+                  <div className="flex items-center gap-3">
+                    <button type="button" onClick={() => editFileInputRef.current?.click()} className="px-4 py-2 border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+                      {t('actions.add')} Images
+                    </button>
+                    <span className="text-sm text-gray-500">{editImages.length}/10 images</span>
+                  </div>
+                  {editImageError && <p className="text-red-500 text-sm mt-2">{editImageError}</p>}
+                  {editImages.length > 0 && (
+                    <div className="mt-3 grid grid-cols-4 gap-2">
+                      {editImages.map((img) => (
+                        <div key={img.url} className="relative group aspect-square rounded-lg overflow-hidden bg-gray-100">
+                          <img src={img.url} alt="" className="w-full h-full object-cover" />
+                          <button type="button" onClick={() => removeEditImage(img.url)} className="absolute top-1 end-1 w-6 h-6 flex items-center justify-center bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+                            <X size={12} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex gap-3 mt-6 pt-4 border-t border-gray-100">
+                <button type="button" onClick={closeEditModal} className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
+                  {t('actions.cancel')}
+                </button>
+                <button type="submit" className="flex-1 px-4 py-2.5 bg-primary text-white rounded-lg hover:bg-primary-700 transition-colors font-medium">
+                  {t('actions.save')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── Image Gallery Modal ── */}
+      {galleryView && (() => {
+        let images = galleryView.images || []
+        if (!images || images.length === 0 || !images[0]) return null
+        const currentImage = images[galleryView.imageIndex]
+
+        return (
+          <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-[99999] p-4 animate-in fade-in" onClick={closeGallery}>
+            <button
+              onClick={closeGallery}
+              className="absolute top-6 right-6 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50"
+            >
+              <X size={24} />
+            </button>
+
+            <div className="relative w-full h-full flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
+              {images.length > 1 && (
+                <>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); handlePreviousImage() }}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50"
+                  >
+                    <ChevronLeft size={32} />
+                  </button>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); handleNextImage() }}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50"
+                  >
+                    <ChevronRight size={32} />
+                  </button>
+                </>
+              )}
+
+              <img
+                src={currentImage}
+                alt="Gallery"
+                className="max-h-[90vh] max-w-full object-contain shadow-2xl rounded-sm"
+              />
+
+              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 px-5 py-2.5 bg-black/60 backdrop-blur-md text-white/90 text-sm font-bold rounded-full border border-white/10">
+                {galleryView.imageIndex + 1} / {images.length}
+              </div>
+            </div>
+          </div>
+        )
+      })()}
+
+      {/* ── Apartments Modal ── */}
+      {showApartmentsModal && selectedBuilding && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[99999] p-4" onClick={() => setShowApartmentsModal(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
+            <div className="sticky top-0 bg-white border-b px-5 py-3 flex items-center justify-between z-10 shrink-0">
+              <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
+                <Building size={20} className="text-blue-600" />
+                {selectedBuilding.title}
+                <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-lg">
+                  {apartmentCount !== null ? apartmentCount : selectedBuilding.activeApartmentCount} units
+                </span>
+              </h2>
+              <button
+                onClick={() => setShowApartmentsModal(false)}
+                className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="p-4 overflow-y-auto scrollbar-hide">
+              <ApartmentsModalContent building={selectedBuilding} onCountUpdate={setApartmentCount} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Contract Owner Selection Modal ── */}
+      <OwnerSelectionModal
+        open={showContractOwnerModal}
+        onClose={() => setShowContractOwnerModal(false)}
+        onSelect={(owner) => {
+          setSelectedContractOwner(owner)
+          setShowContractOwnerModal(false)
+          goToContractWithOwner(owner?.id)
+        }}
+        t={t}
+        preSelected={selectedContractOwner}
+      />
+
+      {/* ── Delete Confirmation Modal ── */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[99999] p-4" onClick={closeDeleteModal}>
+          <div className="bg-white rounded-2xl max-w-sm w-full mx-4 overflow-hidden shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="p-6 text-center">
+              <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Trash2 size={28} className="text-red-600" />
+              </div>
+              <h3 className="text-xl font-bold text-gray-900 mb-2">Delete Listing</h3>
+              <p className="text-sm text-gray-500 mb-6">
+                Are you sure you want to delete this listing? This action cannot be undone. The listing will be permanently removed from all pages, favorites, and reports.
+              </p>
+              <div className="flex gap-3">
+                <button
+                  onClick={closeDeleteModal}
+                  disabled={isDeleting}
+                  className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={confirmDelete}
+                  disabled={isDeleting}
+                  className="flex-1 px-4 py-3 bg-red-600 text-white rounded-xl hover:bg-red-700 disabled:opacity-60 transition-colors font-semibold flex items-center justify-center gap-2"
+                >
+                  {isDeleting ? (
+                    <>
+                      <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>
+                      Deleting...
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 size={16} />
+                      Delete
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Archive Property Modal ── */}
+      {showArchiveModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full mx-4 overflow-hidden">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-text">{t('actions.archiveProperty')}</h2>
+                <button onClick={closeArchiveModal} className="p-2 hover:bg-gray-100 rounded-xl transition-colors">
+                  <X size={20} />
+                </button>
+              </div>
+
+              <p className="text-gray-600 mb-4">{t('archive.archiveInstructions')}</p>
+
+              <div className="space-y-4 mb-6">
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">{t('archive.newOwnerNameLabel')}</label>
+                  <input
+                    type="text"
+                    value={archiveData.ownerName}
+                    onChange={(e) => setArchiveData({ ...archiveData, ownerName: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
+                    placeholder={t('placeholders.ownerName')}
+                    autoFocus
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">{t('archive.newOwnerPhoneLabel')}</label>
+                  <input
+                    type="tel"
+                    value={archiveData.ownerPhone}
+                    onChange={(e) => setArchiveData({ ...archiveData, ownerPhone: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
+                    placeholder={t('placeholders.phone')}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">{t('archive.finalSoldPriceLabel')}</label>
+                  <input
+                    type="number"
+                    value={archiveData.soldPrice}
+                    onChange={(e) => setArchiveData({ ...archiveData, soldPrice: e.target.value })}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
+                    placeholder={t('placeholders.price')}
+                  />
+                </div>
+              </div>
+
+              <div className="flex space-x-3">
+                <button onClick={closeArchiveModal} className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors">
+                  Cancel
+                </button>
+                <button
+                  onClick={handleArchiveSubmit}
+                  disabled={!archiveData.ownerName || !archiveData.ownerPhone || !archiveData.soldPrice}
+                  className="flex-1 px-4 py-3 bg-purple-600 text-white rounded-xl hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2"
+                >
+                  <Archive size={16} />
+                  <span>Archive</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

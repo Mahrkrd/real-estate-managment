@@ -37,9 +37,15 @@ export default function PropertyListItem({
   t,
   can,
 }) {
-  const images = property.images || [property.image]
+  // Ensure images is always an array
+  let images = []
+  if (Array.isArray(property.images) && property.images.length > 0) {
+    images = property.images
+  } else if (property.image) {
+    images = [property.image]
+  }
   const currentIndex = getCardImageIndex(property.id)
-  const currentImage = images[currentIndex]
+  const currentImage = images[currentIndex] || images[0]
   const favorited = isFavorite(property.id, user?.id) && user?.role !== 'super_admin'
 
   return (
@@ -47,7 +53,7 @@ export default function PropertyListItem({
       {/* Image */}
       <div className="relative flex-shrink-0 w-full sm:w-48 h-40 sm:h-32 rounded-lg overflow-hidden bg-gray-100 group">
         <img
-          src={currentImage}
+          src={currentImage || 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" fill="%23d1d5db" viewBox="0 0 24 24"%3E%3Cpath d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/%3E%3C/svg%3E'}
           alt={property.title}
           className="w-full h-full object-cover cursor-pointer"
           onClick={() => onOpenGallery(property.id, currentIndex)}

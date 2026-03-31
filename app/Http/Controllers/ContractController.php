@@ -17,7 +17,12 @@ class ContractController extends Controller
 
     public function index(Request $request)
     {
-        \Illuminate\Support\Facades\DB::statement('SET SESSION sort_buffer_size = 67108864');
+        try {
+            \Illuminate\Support\Facades\DB::statement('SET SESSION sort_buffer_size = 67108864');
+        } catch (\Exception $e) {
+            // Non-critical: ignore if sort buffer can't be set
+        }
+
         $user  = $request->user();
         $query = Contract::with('admin', 'listing', 'landContract', 'financeContract', 'rentContract');
 
@@ -136,25 +141,48 @@ class ContractController extends Controller
             }
         }
 
-        // Auto-generate contract number if not provided
+        // Auto-generate contract number if not provided or empty
+        // Make 3 attempts to generate a unique contract number
         if (empty($data['contract_number'])) {
-            $year = date('Y');
-
-            // Get the latest contract by number for this year
-            $latestContract = Contract::where('contract_number', 'LIKE', "CNT-{$year}-%")
-                ->orderByDesc('contract_number')
-                ->first();
-
-            // Increment from the latest contract number (if a contract was deleted,
-            // its number slot is automatically reused since the max is now lower)
-            $nextSeq = 1;
-            if ($latestContract) {
-                $parts = explode('-', $latestContract->contract_number);
-                if (count($parts) >= 3) {
-                    $nextSeq = (int)$parts[2] + 1;
+            $maxAttempts = 3;
+            $attempt = 0;
+            $contractNumber = null;
+            
+            while ($attempt < $maxAttempts) {
+                $year = date('Y');
+                
+                // Get the latest contract by number for this year using raw query for consistency
+                $latestSequence = \DB::selectOne(
+                    "SELECT MAX(CAST(SUBSTRING_INDEX(contract_number, '-', -1) AS UNSIGNED)) as max_seq 
+                     FROM contracts 
+                     WHERE contract_number LIKE ? AND is_hidden = 0",
+                    ["CNT-{$year}-%"]
+                );
+                
+                $nextSeq = 1;
+                if ($latestSequence && $latestSequence->max_seq) {
+                    $nextSeq = (int)$latestSequence->max_seq + 1;
                 }
+                
+                $contractNumber = "CNT-{$year}-" . str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
+                
+                // Verify it doesn't already exist
+                $exists = Contract::where('contract_number', $contractNumber)->exists();
+                if (!$exists) {
+                    break;
+                }
+                
+                $attempt++;
             }
-            $data['contract_number'] = "CNT-{$year}-" . str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
+            
+            if (!$contractNumber) {
+                return response()->json([
+                    'message' => 'Unable to generate unique contract number',
+                    'errors' => ['contract_number' => ['Failed to generate a unique contract number after 3 attempts']]
+                ], 422);
+            }
+            
+            $data['contract_number'] = $contractNumber;
         }
 
         if (empty($data['contract_date'])) {
@@ -309,9 +337,15 @@ class ContractController extends Controller
             'rent_details'    => 'sometimes|nullable|array',
         ]);
 
-        $contract = $this->contractService->updateContract($id, $validated);
-
-        return response()->json($contract);
+        try {
+            $contract = $this->contractService->updateContract($id, $validated);
+            return response()->json($contract);
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            return response()->json(['success' => false, 'message' => 'Contract not found'], 404);
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Contract Update Error: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Failed to update contract'], 500);
+        }
     }
 
     public function destroy($id)
@@ -411,7 +445,7 @@ class ContractController extends Controller
 
         return response()->json([
             'message' => 'Contract hidden successfully. Its number will be reused for the next contract.',
-            'contract' => $contract->load(['admin', 'client', 'listing', 'landContract', 'financeContract', 'rentContract']),
+            'contract' => $contract->load(['admin', 'listing', 'landContract', 'financeContract', 'rentContract']),
         ]);
     }
 

@@ -72,10 +72,17 @@ class AuthController extends Controller
             $user->tokens()->where('id', $user->currentAccessToken()->id)->delete();
         }
 
-        // Also destroy the web session
-        Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        // Only try to invalidate session if it exists (for web routes, not API)
+        try {
+            if (method_exists($request, 'session') && $request->hasCookie(config('session.cookie'))) {
+                Auth::guard('web')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
+        } catch (\Exception $e) {
+            // Silently fail for API-only requests without sessions
+            // Sanctum token deletion above is the important part for API
+        }
 
         return response()->json([
             'message' => 'Successfully logged out'

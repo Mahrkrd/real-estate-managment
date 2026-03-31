@@ -176,7 +176,7 @@ const saveToLocalStorage = (key, data) => {
 }
 
 // Helper: normalize a single listing object from the API (snake_case → camelCase)
-const normalizeProperty = (item) => {
+export const normalizeProperty = (item) => {
   const normalizedApartmentListings = (item.apartment_listings || []).map(apt => normalizeProperty(apt))
   const activeApartmentListings = normalizedApartmentListings.filter(a => a.listingStatus !== 'archived' && a.listingStatus !== 'rented')
   const archivedApartmentListings = normalizedApartmentListings.filter(a => a.listingStatus === 'archived' || a.listingStatus === 'rented')

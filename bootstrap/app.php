@@ -4,6 +4,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -55,6 +56,35 @@ return Application::configure(basePath: dirname(__DIR__))
                     ], 401);
                 }
 
+                // Model not found → 404 (not 500!)
+                if ($e instanceof ModelNotFoundException) {
+                    $model = class_basename($e->getModel());
+                    return response()->json([
+                        'success' => false,
+                        'message' => "{$model} not found",
+                    ], 404);
+                }
+
+                // Route not found → 404
+                if ($e instanceof RouteNotFoundException
+                    || $e instanceof \Symfony\Component\HttpKernel\Exception\NotFoundHttpException
+                ) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Endpoint not found',
+                    ], 404);
+                }
+
+                // Access denied → 403
+                if ($e instanceof \Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException
+                    || $e instanceof \Illuminate\Auth\Access\AuthorizationException
+                ) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Unauthorized action',
+                    ], 403);
+                }
+
                 $status = $e instanceof HttpException ? $e->getStatusCode() : 500;
 
                 if ($status === 500) {
@@ -62,6 +92,8 @@ return Application::configure(basePath: dirname(__DIR__))
                         'exception' => get_class($e),
                         'file'      => $e->getFile(),
                         'line'      => $e->getLine(),
+                        'url'       => $request->fullUrl(),
+                        'method'    => $request->method(),
                         'trace'     => $e->getTraceAsString(),
                     ]);
                 }

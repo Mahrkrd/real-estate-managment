@@ -20,8 +20,12 @@ class ListingController extends Controller
     public function index(Request $request)
     {
         try {
-            // Bump MySQL session sort buffer to handle large datasets
-            \Illuminate\Support\Facades\DB::statement('SET SESSION sort_buffer_size = 67108864'); // 64MB
+            // Bump MySQL session sort buffer to handle large datasets (non-critical)
+            try {
+                \Illuminate\Support\Facades\DB::statement('SET SESSION sort_buffer_size = 67108864');
+            } catch (\Exception $e) {
+                // Ignore sort buffer errors
+            }
 
             $user  = $request->user();
         // Default search: only top-level buildings/houses
