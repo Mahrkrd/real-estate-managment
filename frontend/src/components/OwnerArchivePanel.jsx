@@ -216,15 +216,22 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
       || (selectedBuilding?.items?.find(i => i.propertyId === propertyId))
 
     const propData = archived?.propertyData || archived
-    const ownerHistory = archived?.ownerHistory
-    const lastOwner = ownerHistory && ownerHistory.length > 0
-      ? ownerHistory[ownerHistory.length - 1]
+
+    // Pre-populate with the listing's CURRENT primary owner.
+    // For a sold listing  → this is the buyer  (they receive the restored listing)
+    // For a rented listing → this is the landlord (they receive the restored listing)
+    const preSelectedOwner = propData?.owner_id
+      ? {
+          id: propData.owner_id,
+          name: propData.ownerName || propData.owner_name || '',
+          phone: propData.ownerPhone || propData.owner_phone || ''
+        }
       : null
 
     setRestorePropertyId(propertyId)
     setRestoreData({
       price: '',
-      selectedOwner: null
+      selectedOwner: preSelectedOwner
     })
     setShowRestoreModal(true)
   }
@@ -1424,7 +1431,15 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
       })()}
 
       {/* Restore Modal */}
-      {showRestoreModal && (
+      {showRestoreModal && (() => {
+        const restoringProp = archivedProperties?.find(p => p.propertyId === restorePropertyId)
+          || (selectedBuilding?.items?.find(i => i.propertyId === restorePropertyId))
+        const propData = restoringProp?.propertyData
+        // Determine if the current viewer is the secondary party (seller / tenant)
+        const isSecondaryParty = propData?.seller_owner_id && String(propData.seller_owner_id) === String(ownerId)
+        const listingStatus = propData?.listingStatus || propData?.listing_status
+
+        return (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[99999] p-4" onClick={closeRestoreModal}>
           <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
@@ -1444,9 +1459,20 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
               <div className="p-3 bg-emerald-50 border border-emerald-100 rounded-xl mb-4">
                 <p className="text-xs font-bold text-emerald-800 uppercase tracking-widest mb-1">{t('archive.restoringProperty')}</p>
                 <p className="text-sm font-black text-emerald-900 line-clamp-1">
-                  {archivedProperties?.find(p => p.propertyId === restorePropertyId)?.propertyData?.title || t('archive.selectedProperty')}
+                  {propData?.title || t('archive.selectedProperty')}
                 </p>
               </div>
+
+              {/* Info banner: explain who will receive the restored listing */}
+              {isSecondaryParty && (
+                <div className="p-3 bg-blue-50 border border-blue-100 rounded-xl mb-4">
+                  <p className="text-xs font-bold text-blue-800 mb-1">
+                    {listingStatus === 'archived'
+                      ? (t('archive.restoredToBuyer') || 'This listing was sold. When restored it will become active for the buyer.')
+                      : (t('archive.restoredToLandlord') || 'This listing was rented. When restored it will become active for the original owner.')}
+                  </p>
+                </div>
+              )}
 
               <div className="space-y-4">
                 <div className="relative">
@@ -1512,7 +1538,8 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
             </div>
           </div>
         </div>
-      )}
+        )
+      })()}
 
       {/* Image Gallery Modal */}
       {galleryView && (() => {

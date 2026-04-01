@@ -136,10 +136,11 @@ class ListingController extends Controller
         }
 
         // Filter by owner_id (for owner profile page)
-        // Matches by FK owner_id OR by owner_name+owner_phone so existing
-        // listings that were created before the owner system still appear.
+        // Matches by FK owner_id, OR by seller_owner_id (the other party in a sale/rent archive),
+        // OR by owner_name+owner_phone for listings created before the owner system.
         if ($request->filled('owner_id')) {
-            $hasOwnerIdCol = \Illuminate\Support\Facades\Schema::hasColumn('listings', 'owner_id');
+            $hasOwnerIdCol   = \Illuminate\Support\Facades\Schema::hasColumn('listings', 'owner_id');
+            $hasSellerIdCol  = \Illuminate\Support\Facades\Schema::hasColumn('listings', 'seller_owner_id');
             $ownerRecord = null;
             try {
                 $ownerRecord = \App\Models\Owner::find($request->owner_id);
@@ -151,12 +152,16 @@ class ListingController extends Controller
                 $phones = array_values(array_unique(array_filter([
                     $ownerRecord->phone, $ownerRecord->phone2, $ownerRecord->default_phone
                 ])));
-                $query->where(function ($q) use ($request, $ownerRecord, $phones, $hasOwnerIdCol) {
-                    // Match by FK (if column exists)
+                $query->where(function ($q) use ($request, $ownerRecord, $phones, $hasOwnerIdCol, $hasSellerIdCol) {
+                    // Match by primary FK (if column exists)
                     if ($hasOwnerIdCol) {
                         $q->where('owner_id', $request->owner_id);
                     }
-                    // OR match by name + any of the owner's phones
+                    // Also match seller_owner_id so the secondary party sees the archived listing
+                    if ($hasSellerIdCol) {
+                        $q->orWhere('seller_owner_id', $request->owner_id);
+                    }
+                    // OR match by name + any of the owner's phones (legacy support)
                     if (!empty($phones)) {
                         $q->orWhere(function ($sub) use ($ownerRecord, $phones) {
                             $sub->where('owner_name', $ownerRecord->name)
@@ -165,7 +170,12 @@ class ListingController extends Controller
                     }
                 });
             } elseif ($hasOwnerIdCol) {
-                $query->where('owner_id', $request->owner_id);
+                $query->where(function ($q) use ($request, $hasSellerIdCol) {
+                    $q->where('owner_id', $request->owner_id);
+                    if ($hasSellerIdCol) {
+                        $q->orWhere('seller_owner_id', $request->owner_id);
+                    }
+                });
             }
         }
 
@@ -372,14 +382,15 @@ class ListingController extends Controller
         // Support camelCase → snake_case mapping from frontend (same as store)
         $data = $request->all();
         foreach ([
-            'ownerName'     => 'owner_name',
-            'ownerPhone'    => 'owner_phone',
-            'ownerId'       => 'owner_id',
-            'yearBuilt'     => 'year_built',
-            'areaNumber'    => 'area_number',
-            'fullAddress'   => 'full_address',
-            'projectId'     => 'project_id',
-            'listingTypeId' => 'listing_type_id',
+            'ownerName'      => 'owner_name',
+            'ownerPhone'     => 'owner_phone',
+            'ownerId'        => 'owner_id',
+            'sellerOwnerId'  => 'seller_owner_id',
+            'yearBuilt'      => 'year_built',
+            'areaNumber'     => 'area_number',
+            'fullAddress'    => 'full_address',
+            'projectId'      => 'project_id',
+            'listingTypeId'  => 'listing_type_id',
         ] as $camel => $snake) {
             if (isset($data[$camel]) && !isset($data[$snake])) {
                 $data[$snake] = $data[$camel];
@@ -421,14 +432,15 @@ class ListingController extends Controller
             'year_built'     => 'sometimes|nullable|integer',
             'facing'         => 'sometimes|nullable|string',
             'area_number'    => 'sometimes|nullable|string',
-            'owner_id'       => 'sometimes|nullable|integer' . (\Illuminate\Support\Facades\Schema::hasTable('owners') ? '|exists:owners,id' : ''),
-            'owner_name'     => 'sometimes|required|string',
-            'owner_phone'    => 'sometimes|required|string',
-            'lat'            => 'sometimes|nullable|numeric',
-            'lng'            => 'sometimes|nullable|numeric',
-            'images'         => 'sometimes|nullable|array',
-            'listing_status' => 'sometimes|string',
-            'project_id'     => 'sometimes|nullable|integer|exists:projects,id',
+            'owner_id'        => 'sometimes|nullable|integer' . (\Illuminate\Support\Facades\Schema::hasTable('owners') ? '|exists:owners,id' : ''),
+            'seller_owner_id' => 'sometimes|nullable|integer' . (\Illuminate\Support\Facades\Schema::hasTable('owners') ? '|exists:owners,id' : ''),
+            'owner_name'      => 'sometimes|required|string',
+            'owner_phone'     => 'sometimes|required|string',
+            'lat'             => 'sometimes|nullable|numeric',
+            'lng'             => 'sometimes|nullable|numeric',
+            'images'          => 'sometimes|nullable|array',
+            'listing_status'  => 'sometimes|string',
+            'project_id'      => 'sometimes|nullable|integer|exists:projects,id',
             'listing_type_id' => 'sometimes|nullable|integer|exists:listing_types,id',
         ]);
 
@@ -441,6 +453,27 @@ class ListingController extends Controller
 
         $validatedData = $validator->validated();
         
+        $hasSellerIdCol = \Illuminate\Support\Facades\Schema::hasColumn('listings', 'seller_owner_id');
+
+        // ── SALE ARCHIVE: auto-capture original owner as seller_owner_id ──────────────────────
+        // When a listing is being archived (sold) and owner_id is changing to the buyer,
+        // save the original owner as seller_owner_id so both parties can see it in their archive.
+        if (
+            $hasSellerIdCol &&
+            isset($validatedData['listing_status']) &&
+            $validatedData['listing_status'] === 'archived' &&
+            isset($validatedData['owner_id']) &&
+            (string) $validatedData['owner_id'] !== (string) $listing->owner_id &&
+            $listing->owner_id
+        ) {
+            $validatedData['seller_owner_id'] = $listing->owner_id;
+        }
+
+        // ── RESTORE: clear seller_owner_id ───────────────────────────────────────────────────
+        if ($hasSellerIdCol && isset($validatedData['listing_status']) && $validatedData['listing_status'] === 'available') {
+            $validatedData['seller_owner_id'] = null;
+        }
+
         // SALES HISTORY TRACKING
         // When archiving or renting a listing, automatically save buyer/renter info
         // to listing_sales_history table. This creates a permanent record of each transaction.

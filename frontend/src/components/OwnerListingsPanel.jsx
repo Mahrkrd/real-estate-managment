@@ -80,7 +80,8 @@ export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, use
   const [apartmentCount, setApartmentCount] = useState(null)
   const [showArchiveModal, setShowArchiveModal] = useState(false)
   const [archivePropertyId, setArchivePropertyId] = useState(null)
-  const [archiveData, setArchiveData] = useState({ ownerName: '', ownerPhone: '', soldPrice: '' })
+  const [archivePropertyStatus, setArchivePropertyStatus] = useState('Sale') // 'Sale' or 'Rent'
+  const [archiveData, setArchiveData] = useState({ selectedSecondParty: null, soldPrice: '' })
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [deletePropertyId, setDeletePropertyId] = useState(null)
   const [isDeleting, setIsDeleting] = useState(false)
@@ -527,25 +528,44 @@ export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, use
 
   const handleArchiveDirectClick = (property) => {
     setArchivePropertyId(property.id)
+    setArchivePropertyStatus(property.status || 'Sale')
+    setArchiveData({ selectedSecondParty: null, soldPrice: '' })
     setShowArchiveModal(true)
   }
 
   const handleArchiveSubmit = async () => {
-    if (archivePropertyId && archiveData.ownerName && archiveData.ownerPhone && archiveData.soldPrice) {
-      await archiveProperty(archivePropertyId, archiveData.ownerName, archiveData.ownerPhone, parseFloat(archiveData.soldPrice))
-      setShowArchiveModal(false)
-      setArchivePropertyId(null)
-      setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
-      usePropertyStore.getState().triggerListingsRefresh()
-      setInternalRefresh(prev => prev + 1)
-      if (onStatsChange) onStatsChange()
+    if (!archivePropertyId || !archiveData.soldPrice || !archiveData.selectedSecondParty) return
+    const party = archiveData.selectedSecondParty
+    if (archivePropertyStatus === 'Rent') {
+      // Rent: keep landlord as primary owner, store tenant as seller_owner_id
+      await apiClient.put(`/listings/${archivePropertyId}`, {
+        listing_status: 'rented',
+        seller_owner_id: party.id,
+        price: parseFloat(archiveData.soldPrice)
+      })
+      await usePropertyStore.getState().fetchProperties()
+    } else {
+      // Sale: buyer becomes new owner_id; backend auto-captures original as seller_owner_id
+      await archiveProperty(
+        archivePropertyId,
+        party.name,
+        party.default_phone || party.phone || '',
+        parseFloat(archiveData.soldPrice),
+        party.id
+      )
     }
+    setShowArchiveModal(false)
+    setArchivePropertyId(null)
+    setArchiveData({ selectedSecondParty: null, soldPrice: '' })
+    usePropertyStore.getState().triggerListingsRefresh()
+    setInternalRefresh(prev => prev + 1)
+    if (onStatsChange) onStatsChange()
   }
 
   const closeArchiveModal = () => {
     setShowArchiveModal(false)
     setArchivePropertyId(null)
-    setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
+    setArchiveData({ selectedSecondParty: null, soldPrice: '' })
   }
 
   // ── Card props bundle ──
@@ -1052,35 +1072,38 @@ export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, use
               <p className="text-gray-600 mb-4">{t('archive.archiveInstructions')}</p>
 
               <div className="space-y-4 mb-6">
+                {/* Select buyer (Sale) or tenant (Rent) from the owners list */}
                 <div>
-                  <label className="block text-sm font-medium text-text mb-2">{t('archive.newOwnerNameLabel')}</label>
-                  <input
-                    type="text"
-                    value={archiveData.ownerName}
-                    onChange={(e) => setArchiveData({ ...archiveData, ownerName: e.target.value })}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
-                    placeholder={t('placeholders.ownerName')}
-                    autoFocus
+                  <label className="block text-sm font-medium text-text mb-2">
+                    {archivePropertyStatus === 'Rent'
+                      ? (t('archive.selectTenant') || 'Select Tenant')
+                      : (t('archive.selectBuyer') || 'Select Buyer')}
+                  </label>
+                  <OwnerSearchSelect
+                    value={archiveData.selectedSecondParty}
+                    onChange={(owner) => setArchiveData({ ...archiveData, selectedSecondParty: owner })}
+                    t={t}
+                    required
+                    placeholder={
+                      archivePropertyStatus === 'Rent'
+                        ? (t('forms.searchTenantOwner') || 'Search tenant owner profile…')
+                        : (t('forms.searchBuyerOwner') || 'Search buyer owner profile…')
+                    }
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-text mb-2">{t('archive.newOwnerPhoneLabel')}</label>
-                  <input
-                    type="tel"
-                    value={archiveData.ownerPhone}
-                    onChange={(e) => setArchiveData({ ...archiveData, ownerPhone: e.target.value })}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
-                    placeholder={t('placeholders.phone')}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-text mb-2">{t('archive.finalSoldPriceLabel')}</label>
+                  <label className="block text-sm font-medium text-text mb-2">
+                    {archivePropertyStatus === 'Rent'
+                      ? (t('archive.monthlyRentLabel') || 'Monthly Rent')
+                      : t('archive.finalSoldPriceLabel')}
+                  </label>
                   <input
                     type="number"
                     value={archiveData.soldPrice}
                     onChange={(e) => setArchiveData({ ...archiveData, soldPrice: e.target.value })}
                     className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
                     placeholder={t('placeholders.price')}
+                    autoFocus
                   />
                 </div>
               </div>
@@ -1091,7 +1114,7 @@ export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, use
                 </button>
                 <button
                   onClick={handleArchiveSubmit}
-                  disabled={!archiveData.ownerName || !archiveData.ownerPhone || !archiveData.soldPrice}
+                  disabled={!archiveData.selectedSecondParty || !archiveData.soldPrice}
                   className="flex-1 px-4 py-3 bg-purple-600 text-white rounded-xl hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2"
                 >
                   <Archive size={16} />
