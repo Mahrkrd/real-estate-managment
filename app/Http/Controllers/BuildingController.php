@@ -239,6 +239,10 @@ class BuildingController extends Controller
         $data['owner_name']  = $data['owner_name'] ?? $building->owner_name;
         $data['owner_phone'] = $data['owner_phone'] ?? $building->owner_phone;
         $data['area_number'] = $data['area_number'] ?? $building->area_number;
+        // Inherit project_id from the building so project page can query all apartments
+        if ($building->project_id) {
+            $data['project_id'] = $building->project_id;
+        }
 
         $validator = Validator::make($data, [
             'title'          => 'required|string|max:255',

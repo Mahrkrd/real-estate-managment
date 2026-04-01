@@ -40,9 +40,9 @@ export default function RootLayout({ children }) {
   // Step 1.5: Load all data once authenticated
   useEffect(() => {
     if (isHydrated && user) {
-      fetchProperties()
-      fetchAdmins()
-      fetchContracts()
+      fetchProperties().catch(() => {})
+      fetchAdmins().catch(() => {})
+      fetchContracts().catch(() => {})
     }
   }, [isHydrated, user, fetchProperties, fetchAdmins, fetchContracts])
 

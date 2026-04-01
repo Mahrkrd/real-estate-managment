@@ -278,7 +278,7 @@ export const usePropertyStore = create((set, get) => ({
       };
     } catch (error) {
       set({ error: error.message, isLoading: false });
-      throw error;
+      return { data: [], total: 0, perPage: params.per_page || 12, currentPage: 1, lastPage: 1 };
     }
   },
 
@@ -323,7 +323,7 @@ export const usePropertyStore = create((set, get) => ({
       };
     } catch (error) {
       set({ error: error.message, isLoading: false });
-      throw error;
+      return { data: [], total: 0 };
     }
   },
 
@@ -344,7 +344,7 @@ export const usePropertyStore = create((set, get) => ({
       return normalized;
     } catch (error) {
       set({ error: error.message, isLoading: false });
-      throw error;
+      return [];
     }
   },
 
@@ -865,7 +865,9 @@ export const useContractStore = create((set, get) => ({
     clientId: c.client_id || c.clientId,
     createdBy: c.admin_id,
     createdByName: c.admin ? c.admin.name : (c.created_by_name || 'Admin'),
+    createdAt: c.created_at || c.createdAt,
     contractNumber: c.contract_number,
+    contractLang: c.language || c.contractLang,
     sellerName: c.seller_name,
     sellerPhone: c.seller_phone,
     buyerName: c.buyer_name,
@@ -873,6 +875,9 @@ export const useContractStore = create((set, get) => ({
     salePrice: c.sale_price,
     contractDate: c.contract_date,
     type: c.contract_type || c.type,
+    propertyTitle: c.listing?.title || c.propertyTitle || c.property_title || '',
+    propertyType: c.listing?.type || c.propertyType || c.property_type || '',
+    isHidden: Boolean(c.is_hidden || c.isHidden),
     dateAdded: c.contract_date ? c.contract_date.split('T')[0] : null,
     financeContract: c.finance_contract || c.financeContract ? {
       ...(c.finance_contract || c.financeContract),
@@ -1335,13 +1340,15 @@ function normalizeProjectListing(l) {
     title: l.title,
     type: l.type,
     status: l.status,
-    listingStatus: l.listing_status || 'active',
+    listingStatus: l.listing_status || l.listingStatus || 'active',
     price: parseFloat(l.price) || 0,
     area: parseFloat(l.area) || 0,
     city: l.city || '',
     images: l.images || [],
-    ownerName: l.owner_name || '',
-    ownerPhone: l.owner_phone || '',
+    ownerName: l.owner_name || l.ownerName || '',
+    ownerPhone: l.owner_phone || l.ownerPhone || '',
+    ownerId: l.owner_id || l.ownerId || null,
+    owner: l.owner || null,
     rooms: l.rooms || 0,
     bedrooms: l.bedrooms || 0,
     bathrooms: l.bathrooms || 0,
@@ -1374,8 +1381,10 @@ function normalizeProjectBuilding(b) {
     areaNumber: b.area_number || '',
     totalFloors: b.total_floors || 0,
     yearBuilt: b.year_built || null,
-    ownerName: b.owner_name || '',
-    ownerPhone: b.owner_phone || '',
+    ownerName: b.owner_name || b.ownerName || '',
+    ownerPhone: b.owner_phone || b.ownerPhone || '',
+    ownerId: b.owner_id || b.ownerId || null,
+    owner: b.owner || null,
     description: b.description || '',
     images: b.images || [],
     status: b.status || 'available',
@@ -1391,6 +1400,7 @@ function normalizeProjectBuilding(b) {
 }
 
 function normalizeProject(item) {
+  const listings = (item.listings || []).map(normalizeProjectListing)
   return {
     id: item.id,
     name: item.name,
@@ -1403,9 +1413,11 @@ function normalizeProject(item) {
     country: item.country || '',
     status: item.status || 'active',
     addedBy: item.admin_id,
-    listingsCount: item.listings_count || 0,
-    listings: (item.listings || []).map(normalizeProjectListing),
+    // Use actual loaded listings length if available (more accurate than db count when filtered)
+    listingsCount: listings.length > 0 ? listings.length : (item.listings_count || 0),
+    listings,
     buildings: (item.buildings || []).map(normalizeProjectBuilding),
+    owners: item.owners || [],
     createdAt: item.created_at,
   }
 }

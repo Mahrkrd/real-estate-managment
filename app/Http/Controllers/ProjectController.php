@@ -93,9 +93,11 @@ class ProjectController extends Controller
         $project = Project::with([
             'admin',
             'listings' => function ($q) {
-                $q->with(['salesHistory' => function($sq) {
-                    $sq->orderBy('sold_date', 'desc');
-                }])->orderByDesc('id');
+                // Only direct project listings (not building apartments)
+                $q->whereNull('building_id')
+                  ->with(['salesHistory' => function($sq) {
+                      $sq->orderBy('sold_date', 'desc');
+                  }])->orderByDesc('id');
             },
             'buildings' => function ($q) {
                 $q->with([
@@ -107,7 +109,7 @@ class ProjectController extends Controller
                     'admin',
                 ])->withCount('listings');
             },
-        ])->findOrFail($id);
+        ])->withCount('listings')->findOrFail($id);
 
         // Append is_favorite for the authenticated user
         $adminId = request()->user()?->id;
@@ -197,9 +199,10 @@ class ProjectController extends Controller
         $project->load([
             'admin',
             'listings' => function ($q) {
-                $q->with(['salesHistory' => function($sq) {
-                    $sq->orderBy('sold_date', 'desc');
-                }])->orderByDesc('id');
+                $q->whereNull('building_id')
+                  ->with(['salesHistory' => function($sq) {
+                      $sq->orderBy('sold_date', 'desc');
+                  }])->orderByDesc('id');
             },
             'buildings' => function ($q) {
                 $q->with([

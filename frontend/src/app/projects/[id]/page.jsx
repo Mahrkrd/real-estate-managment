@@ -106,7 +106,7 @@ export default function ProjectDetailPage() {
   const [addListingForm, setAddListingForm] = useState({
     type: 'Villa', status: 'Sale', price: '', area: '', areaNumber: '',
     rooms: '', bedrooms: '', bathrooms: '', floors: '',
-    facing: 'North', description: '',
+    facing: 'North', description: '', yearBuilt: '',
   })
   const [addListingImages, setAddListingImages] = useState([])
   const [addListingImageError, setAddListingImageError] = useState('')
@@ -314,14 +314,10 @@ export default function ProjectDetailPage() {
 
   const tabs = [
     { id: 'all', label: t('projects.all') || 'All' },
-    { id: 'villa', label: t('property.villa') || 'Villas' },
-    { id: 'buildings', label: t('property.building') || 'Buildings' },
   ]
 
   const tabCounts = {
     all: activeListings().length,
-    villa: activeListings().filter(l => l.type?.toLowerCase() === 'villa').length,
-    buildings: (project?.buildings || []).length,
   }
 
   const handleEditSave = async (e) => {
@@ -366,7 +362,7 @@ export default function ProjectDetailPage() {
       setAddListingForm({
         type: 'Villa', status: 'Sale', price: '', area: '', areaNumber: '',
         rooms: '', bedrooms: '', bathrooms: '', floors: '',
-        facing: 'North', description: '',
+        facing: 'North', description: '', yearBuilt: '',
       })
       setAddListingImages([])
       await loadProject()
@@ -1433,17 +1429,28 @@ export default function ProjectDetailPage() {
             ) : (
               <div className="space-y-3">
                 {contracts.map(contract => {
-                  const buyerName = contract.sale_contract?.buyer_name || contract.rent_contract?.buyer_name || contract.land_contract?.buyer_name || contract.finance_contract?.buyer_name || contract.client?.name || ''
-                  const sellerName = contract.sale_contract?.seller_name || contract.rent_contract?.owner_name || contract.land_contract?.seller_name || ''
-                  const price = contract.sale_contract?.sale_price || contract.rent_contract?.monthly_rent || contract.land_contract?.sale_price || contract.finance_contract?.property_value || ''
+                  // Use direct contract fields (raw API response format)
+                  const buyerName = contract.buyer_name || ''
+                  const sellerName = contract.seller_name || ''
+                  // Price: try land_contract.contract_data, rent_contract.contract_data, or direct sale_price
+                  const price = (() => {
+                    const ld = contract.land_contract?.contract_data
+                    const rd = contract.rent_contract?.contract_data
+                    const fd = contract.finance_contract?.receipt_data
+                    if (ld?.sale_price) return ld.sale_price
+                    if (rd?.monthly_rent) return rd.monthly_rent
+                    if (fd?.property_value) return fd.property_value
+                    return contract.sale_price || 0
+                  })()
+                  const contractTypeLabel = contract.contract_type === 'standard' ? 'land' : (contract.contract_type || 'standard')
                   return (
                     <div key={contract.id} className="bg-white p-4 rounded-xl border border-gray-200 hover:shadow-sm transition-all hover:border-gray-300">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1.5 flex-wrap">
                             <span className="font-black text-sm text-gray-900">{contract.contract_number}</span>
-                            <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${CONTRACT_TYPE_COLOR[contract.contract_type] || 'bg-gray-100 text-gray-600'}`}>
-                              {contract.contract_type}
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${CONTRACT_TYPE_COLOR[contractTypeLabel] || 'bg-gray-100 text-gray-600'}`}>
+                              {contractTypeLabel}
                             </span>
                           </div>
                           <div className="text-xs text-gray-500 space-y-0.5">

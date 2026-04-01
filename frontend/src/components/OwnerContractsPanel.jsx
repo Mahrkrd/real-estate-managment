@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
-import { apiClient } from '../lib/api'
 import { useContractStore, useLanguageStore } from '../lib/data'
 import { useAuthStore } from '../lib/auth'
 import FinancialReceiptA5 from './FinancialReceiptA5'
@@ -28,7 +27,7 @@ import {
 export default function OwnerContractsPanel({ ownerId, ownerName, user, t, language }) {
     const { can, canUseContractLanguage } = useAuthStore()
     const { tForLang } = useLanguageStore()
-    const { deleteContract, updateContract, copyContractGroup } = useContractStore()
+    const { fetchContracts, deleteContract, updateContract, copyContractGroup } = useContractStore()
 
     // ─── Local state ──────────────────────────────────────────
     const [contracts, setContracts] = useState([])
@@ -63,27 +62,25 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
         if (!user || !ownerId) return
         setIsLoading(true)
         try {
-            const res = await apiClient.get('/contracts', {
-                params: {
-                    owner_id: ownerId,
-                    page: currentPage,
-                    per_page: itemsPerPage,
-                    search: searchQuery || undefined,
-                    date: dateFilter || undefined,
-                    type: typeFilter !== 'all' ? typeFilter : undefined,
-                    sort_by: sortBy,
-                    sort_order: sortOrder,
-                },
+            const normalizedContracts = await fetchContracts({
+                owner_id: ownerId,
+                page: currentPage,
+                per_page: itemsPerPage,
+                search: searchQuery || undefined,
+                date: dateFilter || undefined,
+                type: typeFilter !== 'all' ? typeFilter : undefined,
+                sort_by: sortBy,
+                sort_order: sortOrder,
             })
-            // apiClient.get returns the parsed JSON directly: { data: [...], total, ... }
-            setContracts(res.data || [])
-            setTotalItems(res.total ?? 0)
+
+            setContracts(normalizedContracts || [])
+            setTotalItems(useContractStore.getState().totalItems ?? 0)
         } catch (e) {
             console.error('OwnerContractsPanel fetch failed', e)
         } finally {
             setIsLoading(false)
         }
-    }, [user, ownerId, currentPage, searchQuery, dateFilter, typeFilter, sortBy, sortOrder])
+    }, [fetchContracts, user, ownerId, currentPage, searchQuery, dateFilter, typeFilter, sortBy, sortOrder])
 
     useEffect(() => { fetchContractData() }, [fetchContractData])
 

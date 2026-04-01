@@ -673,9 +673,9 @@ export default function MapPage() {
 
   useEffect(() => {
     if (isClient && user) {
-      fetchProperties()
-      fetchBuildings()
-      fetchProjects()
+      fetchProperties().catch(() => {})
+      fetchBuildings().catch(() => {})
+      fetchProjects().catch(() => {})
       
       // Check if we're in create project mode
       const mode = searchParams.get('mode')

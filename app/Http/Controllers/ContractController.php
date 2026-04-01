@@ -201,7 +201,7 @@ class ContractController extends Controller
                 $year = date('Y');
                 
                 // Get the latest contract by number for this year using raw query for consistency
-                $latestSequence = \DB::selectOne(
+                $latestSequence = DB::selectOne(
                     "SELECT MAX(CAST(SUBSTRING_INDEX(contract_number, '-', -1) AS UNSIGNED)) as max_seq 
                      FROM contracts 
                      WHERE contract_number LIKE ? AND is_hidden = 0",
