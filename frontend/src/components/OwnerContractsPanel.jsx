@@ -267,8 +267,12 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
             sellerSignatureName: financialData.receiverName,
         }
         try {
-            await updateContract(financeModalContract.id, { finance_details: financePayload, status: 'finished' })
+            const normalized = await updateContract(financeModalContract.id, { finance_details: financePayload, status: 'finished' })
             setFinanceModalContract(null)
+            if (normalized && showContractPreview?.id === financeModalContract.id) {
+                setShowContractPreview(normalized)
+                setPreviewTab('finance')
+            }
             fetchContractData()
         } catch (e) {
             console.error('Failed to save Step 2', e)
@@ -719,14 +723,14 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
                                                     <div className="flex items-center justify-end gap-2">
                                                         <button onClick={() => setSelectedContract(contract)}
                                                             className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors"
-                                                            title="View Details"
+                                                            title={t('tooltips.viewDetails') || 'View Details'}
                                                         >
                                                             <Eye className="w-4 h-4" />
                                                         </button>
                                                         {(!contract.financeContract && contract.type !== 'financial_receipt' && contract.type !== 'rent') && !can('view_only') && can('edit_contracts') && (
                                                             <button onClick={() => openFinanceModal(contract)}
                                                                 className="p-2 text-amber-600 hover:bg-amber-100 rounded-lg transition-colors"
-                                                                title="Complete Step 2"
+                                                                title={t('contracts.step2') || 'Complete Step 2'}
                                                             >
                                                                 <Plus className="w-4 h-4" />
                                                             </button>
@@ -740,7 +744,7 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
                                                             return !isHidden && !can('view_only') && can('delete_contracts') && isLastContract ? (
                                                                 <button onClick={() => openDeleteModal(contract.id)}
                                                                     className="p-2 text-red-400 hover:bg-red-100 rounded-lg transition-colors"
-                                                                    title="Permanently Delete Last Contract"
+                                                                    title={t('actions.delete') || 'Delete'}
                                                                 >
                                                                     <Trash2 className="w-4 h-4 text-red-600" />
                                                                 </button>
@@ -896,7 +900,7 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
                                             return !isHidden && !can('view_only') && can('delete_contracts') && isLastContract ? (
                                                 <button onClick={() => openDeleteModal(contract.id)}
                                                     className="px-3 py-1.5 text-sm text-red-600 hover:bg-red-100 rounded-lg transition-colors flex items-center gap-1"
-                                                    title="Permanently Delete Last Contract"
+                                                    title={t('actions.delete') || 'Delete'}
                                                 >
                                                     <Trash2 className="w-4 h-4 text-red-600" /> {t('actions.delete')}
                                                 </button>
@@ -1084,19 +1088,19 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
                             <div className="flex items-center gap-1">
                                 {showContractPreview.contractPdf ? (
                                     <>
-                                        <button onClick={() => handleDownloadRawPdf(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title="Download PDF">
+                                        <button onClick={() => handleDownloadRawPdf(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title={t('tooltips.downloadPdf')}>
                                             <Download className="w-4 h-4" />
                                         </button>
-                                        <button onClick={() => handlePrintRawPdf(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title="Print PDF">
+                                        <button onClick={() => handlePrintRawPdf(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title={t('tooltips.printPdf')}>
                                             <Printer className="w-4 h-4" />
                                         </button>
                                     </>
                                 ) : (
                                     <>
-                                        <button onClick={() => handleDownloadPDF(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title="Download PDF">
+                                        <button onClick={() => handleDownloadPDF(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title={t('tooltips.downloadPdf')}>
                                             <Download className="w-4 h-4" />
                                         </button>
-                                        <button onClick={() => handlePrintContract(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title="Print Contract">
+                                        <button onClick={() => handlePrintContract(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title={t('tooltips.printContract')}>
                                             <Printer className="w-4 h-4" />
                                         </button>
                                     </>
@@ -1410,7 +1414,7 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
                             <button onClick={() => handleConfirmDelete(showPermanentDeleteConfirm)}
                                 className="flex-[2] px-4 py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors font-medium font-sans"
                             >
-                                Cancel Contract
+                                {t('dialogs.cancelContract')}
                             </button>
                         </div>
                     </div>

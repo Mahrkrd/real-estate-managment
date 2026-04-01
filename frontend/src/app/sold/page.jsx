@@ -534,7 +534,7 @@ export default function SoldPage() {
                 ? 'bg-primary text-white'
                 : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                 }`}
-              title="Grid view"
+              title={t('tooltips.gridView')}
             >
               <Grid size={20} />
             </button>
@@ -544,7 +544,7 @@ export default function SoldPage() {
                 ? 'bg-primary text-white'
                 : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                 }`}
-              title="List view"
+              title={t('tooltips.listView')}
             >
               <List size={20} />
             </button>

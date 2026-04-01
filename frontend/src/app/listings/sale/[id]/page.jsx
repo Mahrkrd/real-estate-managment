@@ -1385,9 +1385,8 @@ export default function SaleContractPage() {
                         onChange={(e) => setContractLang(e.target.value)}
                         className="text-xs font-bold text-primary focus:outline-none bg-transparent cursor-pointer"
                       >
-                        <option value="badini">Badini</option>
-                        <option value="en">English</option>
-                        <option value="ar">Arabic</option>
+                        <option value="badini">بادینی</option>
+                        <option value="ar">عربی</option>
                       </select>
                     </div>
                     <span className="text-xs text-gray-500">{t('contracts.livePreview')}</span>

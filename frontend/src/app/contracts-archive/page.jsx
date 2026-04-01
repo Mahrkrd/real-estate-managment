@@ -211,13 +211,13 @@ export default function ContractsArchivePage() {
         }
 
         try {
-            await updateContract(financeModalContract.id, { finance_details: financePayload, status: 'finished' })
-            const updated = (contracts || []).find(c => String(c.id) === String(financeModalContract.id))
+            const normalized = await updateContract(financeModalContract.id, { finance_details: financePayload, status: 'finished' })
             setFinanceModalContract(null)
 
-            // Reload contracts manually if the store doesn't trigger a re-render
-            if (updated && showContractPreview && showContractPreview.id === financeModalContract.id) {
-                setShowContractPreview(updated)
+            // Update preview with fresh normalized data and switch to finance tab
+            if (normalized && showContractPreview && showContractPreview.id === financeModalContract.id) {
+                setShowContractPreview(normalized)
+                setPreviewTab('finance')
             }
         } catch (e) {
             console.error('Failed to save Step 2', e)
@@ -855,14 +855,14 @@ export default function ContractsArchivePage() {
                                                     <div className="flex items-center justify-end gap-2">
                                                         <button onClick={() => setSelectedContract(contract)}
                                                             className="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors"
-                                                            title="View Details"
+                                                            title={t('tooltips.viewDetails') || 'View Details'}
                                                         >
                                                             <Eye className="w-4 h-4" />
                                                         </button>
                                                         {(!contract.financeContract && contract.type !== 'financial_receipt' && contract.type !== 'rent') && !can('view_only') && can('edit_contracts') && (
                                                             <button onClick={() => openFinanceModal(contract)}
                                                                 className="p-2 text-amber-600 hover:bg-amber-100 rounded-lg transition-colors"
-                                                                title="Complete Step 2"
+                                                                title={t('contracts.step2') || 'Complete Step 2'}
                                                             >
                                                                 <Plus className="w-4 h-4" />
                                                             </button>
@@ -878,7 +878,7 @@ export default function ContractsArchivePage() {
                                                             return !isHidden && !can('view_only') && can('delete_contracts') && isLastContract ? (
                                                                 <button onClick={() => openDeleteModal(contract.id)}
                                                                     className="p-2 text-red-400 hover:bg-red-100 rounded-lg transition-colors"
-                                                                    title="Permanently Delete Last Contract"
+                                                                    title={t('actions.delete') || 'Delete'}
                                                                 >
                                                                     <Trash2 className="w-4 h-4 text-red-600" />
                                                                 </button>
@@ -1014,7 +1014,7 @@ export default function ContractsArchivePage() {
                                             return !isHidden && !can('view_only') && can('delete_contracts') && isLastContract ? (
                                                 <button onClick={() => openDeleteModal(contract.id)}
                                                     className="px-3 py-1.5 text-sm text-red-600 hover:bg-red-100 rounded-lg transition-colors flex items-center gap-1"
-                                                    title="Permanently Delete Last Contract"
+                                                    title={t('actions.delete') || 'Delete'}
                                                 >
                                                     <Trash2 className="w-4 h-4 text-red-600" /> {t('actions.delete')}
                                                 </button>
@@ -1216,19 +1216,19 @@ export default function ContractsArchivePage() {
                                 <div className="flex items-center gap-1">
                                     {showContractPreview.contractPdf ? (
                                         <>
-                                            <button onClick={() => handleDownloadRawPdf(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title="Download PDF">
+                                            <button onClick={() => handleDownloadRawPdf(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title={t('tooltips.downloadPdf')}>
                                                 <Download className="w-4 h-4" />
                                             </button>
-                                            <button onClick={() => handlePrintRawPdf(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title="Print PDF">
+                                            <button onClick={() => handlePrintRawPdf(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title={t('tooltips.printPdf')}>
                                                 <Printer className="w-4 h-4" />
                                             </button>
                                         </>
                                     ) : (
                                         <>
-                                            <button onClick={() => handleDownloadPDF(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title="Download PDF">
+                                            <button onClick={() => handleDownloadPDF(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title={t('tooltips.downloadPdf')}>
                                                 <Download className="w-4 h-4" />
                                             </button>
-                                            <button onClick={() => handlePrintContract(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title="Print Contract">
+                                            <button onClick={() => handlePrintContract(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title={t('tooltips.printContract')}>
                                                 <Printer className="w-4 h-4" />
                                             </button>
                                         </>
@@ -1540,11 +1540,10 @@ export default function ContractsArchivePage() {
                                 <Trash2 className="w-6 h-6 text-red-600" />
                             </div>
                             <h3 className="text-lg font-bold text-gray-900 mb-2">
-                                ⚠️ Cancel Contract?
+                                {t('dialogs.cancelContractTitle')}
                             </h3>
                             <p className="text-sm text-gray-500 text-center mb-6 px-2">
-                                <span className="block font-bold text-red-600 mb-2">This will cancel the contract and move it to the Cancelled Archive.</span>
-                                The property will be marked as 'Available' again.
+                                <span className="block font-bold text-red-600 mb-2">{t('dialogs.cancelContractMessage')}</span>
                             </p>
                             <div className="flex gap-3">
                                 <button onClick={() => setShowPermanentDeleteConfirm(null)}
@@ -1555,7 +1554,7 @@ export default function ContractsArchivePage() {
                                 <button onClick={() => handleConfirmDelete(showPermanentDeleteConfirm)}
                                     className="flex-[2] px-4 py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors font-medium font-sans"
                                 >
-                                    Cancel Contract
+                                    {t('dialogs.cancelContract')}
                                 </button>
                             </div>
                         </div>

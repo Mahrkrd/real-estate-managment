@@ -152,7 +152,7 @@ const Sidebar = () => {
                   }
                 }}
                 className="p-1.5 rounded-lg text-white/40 hover:text-red-400 hover:bg-white/10 transition-all flex-shrink-0"
-                title="Logout"
+                title={t('tooltips.logout')}
               >
                 <LogOut size={16} />
               </button>

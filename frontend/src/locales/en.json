@@ -13,7 +13,15 @@
     "contracts-archive": "Contracts Archive",
     "super-admin/admins": "Manage Admins",
     "settings": "Office Settings",
-    "all": "All"
+    "all": "All",
+    "owners": "Owners",
+    "contracts": "Contracts"
+  },
+  "nav": {
+    "listings": "Listings",
+    "favorites": "Favorites",
+    "archive": "Archive",
+    "contracts": "Contracts"
   },
   "sidebar": {
     "logo": "Real Estate",
@@ -54,7 +62,13 @@
     "noResults": "No results found. Try adjusting your search or filters.",
     "selectAll": "Select All",
     "deselectAll": "Deselect All",
-    "showing": "Showing"
+    "showing": "Showing",
+    "saveChanges": "Save Changes",
+    "addType": "Add Type",
+    "editType": "Edit Type",
+    "addListingType": "Add Listing Type",
+    "addApartment": "Add Apartment",
+    "createBuilding": "Create Building"
   },
   "property": {
     "title": "Title",
@@ -96,7 +110,9 @@
     "northeast": "Northeast",
     "northwest": "Northwest",
     "southeast": "Southeast",
-    "southwest": "Southwest"
+    "southwest": "Southwest",
+    "locationNA": "Location N/A",
+    "addListing": "Add Listing"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -239,7 +255,8 @@
       "maxLength": "Maximum length exceeded",
       "invalidEmail": "Please enter a valid email",
       "invalidPhone": "Please enter a valid phone number"
-    }
+    },
+    "addImages": "Add Images"
   },
   "modals": {
     "confirmDelete": "Are you sure you want to delete this property?",
@@ -248,7 +265,9 @@
     "enterFinalPrice": "Enter final sale price",
     "cityProperties": "Properties in",
     "close": "Close",
-    "confirm": "Confirm"
+    "confirm": "Confirm",
+    "deleteListing": "Delete Listing",
+    "deleteListingDesc": "Are you sure you want to delete this listing? This action cannot be undone. The listing will be permanently removed from all pages, favorites, and reports."
   },
   "messages": {
     "success": "Success",
@@ -345,6 +364,7 @@
     "receiptPreview": "Financial Receipt Preview (A5)",
     "seller": "Seller",
     "buyer": "Buyer",
+    "oppositeParty": "Opposite Party",
     "phone": "Phone",
     "propertyInfo": "Property Information",
     "unitType": "Unit Type",
@@ -507,7 +527,9 @@
     "filterAll": "All",
     "filterSold": "Sold",
     "filterRent": "Rent",
-    "contractType": "Contract Type"
+    "contractType": "Contract Type",
+    "in": "In",
+    "apartmentIn": "Apartment in"
   },
   "saleContract": {
     "title": "Sale Contract",
@@ -635,6 +657,112 @@
     "description": "Description",
     "images": "Images",
     "status": "Status",
+    "descriptionPlaceholder": "Project description...",
+    "noBuildings": "No Buildings Yet",
+    "noBuildingsHint": "Add a building to manage apartments inside this project.",
+    "ownersHint": "Owners will appear here once listings or contracts are linked to this project.",
+    "contractsHint": "Contracts appear here after creating them from a listing.",
+    "confirmDeleteBuilding": "Delete this building and all its apartments?",
+    "unitTypeListing": "Unit Type & Listing",
     "city": "City"
+  },
+  "status": {
+    "loading": "Loading...",
+    "signingIn": "Signing in...",
+    "processing": "Processing...",
+    "fetchingData": "Loading data...",
+    "loadingDashboard": "Loading dashboard...",
+    "autoDetected": "Auto-detected",
+    "detectingLocation": "Detecting location...",
+    "loadingMap": "Loading map...",
+    "locationDetected": "Location detected",
+    "noItemsInTrash": "No items in trash.",
+    "rented": "Rented",
+    "sold": "Sold",
+    "active": "Active",
+    "inactive": "Inactive",
+    "deleting": "Deleting..."
+  },
+  "settings": {
+    "language_settings": "System Language",
+    "officeSettings": "Office Settings",
+    "authorizedManagement": "Authorized Management",
+    "officeIdentity": "Office Identity",
+    "noManager": "No Manager",
+    "locationPending": "Location Pending",
+    "accessRole": "Access Role",
+    "accountStatus": "Account Status",
+    "brandingNote": "Branding Note",
+    "commitChanges": "Commit Changes",
+    "generalInfo": "General Information",
+    "generalManager": "General Manager",
+    "locationAddress": "Location / Address",
+    "managerName": "Manager Name",
+    "notSet": "Not Set",
+    "officeAddress": "Office Address",
+    "officeAdmin": "Office Admin",
+    "officeName": "Office Name",
+    "phone1": "Phone 1",
+    "phone2": "Phone 2",
+    "primaryPhone": "Primary Phone",
+    "safeExit": "Safe Exit",
+    "secondaryPhone": "Secondary Phone",
+    "securityDetails": "Security Details",
+    "superAdmin": "Super Admin",
+    "systemEmail": "System Email",
+    "updateFailed": "Update Failed",
+    "updateProfile": "Update Profile",
+    "updateSuccess": "Profile updated successfully",
+    "verification": "Verification",
+    "verifiedProvider": "Verified Provider",
+    "listingTypes": "Listing Types",
+    "listingTypesDesc": "Manage property types shown in listing forms",
+    "noListingTypes": "No listing types found. Add one to get started."
+  },
+  "table": {
+    "order": "Order",
+    "icon": "Icon",
+    "name": "Name",
+    "category": "Category",
+    "allowedFields": "Allowed Fields",
+    "status": "Status"
+  },
+  "tooltips": {
+    "gridView": "Grid view",
+    "listView": "List view",
+    "viewBuildingDashboard": "View Building Dashboard",
+    "toggleFavorite": "Toggle Favorite",
+    "logout": "Logout"
+  },
+  "owners": {
+    "title": "Owners",
+    "activeListings": "Active Listings",
+    "backToOwners": "Back to Owners",
+    "confirmDelete": "Delete this owner and unlink all listings?",
+    "contractSelectionMode": "Contract Creation: Select or Create Owner Profile",
+    "selectionHint": "Choose an existing owner or create a new one to continue with contract creation",
+    "selectOwner": "Select Owner Profile",
+    "total": "owner profiles",
+    "createAndSelect": "Create & Select",
+    "noOwners": "No Owners Found",
+    "noSearchResults": "Try a different search",
+    "addFirst": "Add your first owner profile",
+    "addOwner": "Add Owner",
+    "editOwner": "Edit Owner"
+  },
+  "dialogs": {
+    "cancelContract": "Cancel Contract"
+  },
+  "admin": {
+    "adminManagement": "Admin Management",
+    "archived": "Archived"
+  },
+  "errors": {
+    "ownerNotFound": "Owner not found"
+  },
+  "placeholders": {
+    "fullName": "Full Name",
+    "phone1": "Phone 1",
+    "phone2": "Phone 2"
   }
 }

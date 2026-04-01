@@ -15,12 +15,12 @@
  */
 
 import { useEffect } from 'react'
-import { useListingTypeStore, groupTypesByCategory } from '../lib/data'
+import { useListingTypeStore, groupTypesByCategory, useLanguageStore } from '../lib/data'
 
-const CATEGORY_LABELS = {
-  residential: 'Residential',
-  commercial:  'Commercial',
-  land:        'Land',
+const CATEGORY_KEYS = {
+  residential: 'forms.residential',
+  commercial:  'forms.commercial',
+  land:        'forms.land',
 }
 
 export default function TypeSelect({
@@ -35,6 +35,7 @@ export default function TypeSelect({
   onlySubunits = false,
 }) {
   const { types, isLoaded, fetchTypes, getMainTypes, getSubunitTypes } = useListingTypeStore()
+  const { t } = useLanguageStore()
 
   useEffect(() => {
     if (!isLoaded) fetchTypes()
@@ -65,10 +66,10 @@ export default function TypeSelect({
       className={className}
     >
       {showAll && <option value="">{allLabel}</option>}
-      {!isLoaded && <option disabled>Loading…</option>}
+      {!isLoaded && <option disabled>{t('status.loading')}</option>}
       {Object.entries(grouped).map(([cat, items]) =>
         items.length > 0 ? (
-          <optgroup key={cat} label={CATEGORY_LABELS[cat] || cat}>
+          <optgroup key={cat} label={t(CATEGORY_KEYS[cat]) || cat}>
             {items.map(t => (
               <option key={t.id} value={t.name}>
                 {t.name}

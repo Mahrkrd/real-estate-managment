@@ -18,7 +18,7 @@ export default function RootLayout({ children }) {
   const { fetchProperties } = usePropertyStore()
   const { fetchAdmins } = useAdminStore()
   const { fetchContracts } = useContractStore()
-  const { language, dir } = useLanguageStore()
+  const { language, dir, t } = useLanguageStore()
   const [isMounted, setIsMounted] = useState(false)
 
   // Step 0: Sync document-level direction for browser native behaviors
@@ -80,8 +80,8 @@ export default function RootLayout({ children }) {
     return (
       <html lang={language} dir={dir}>
         <head>
-          <title>Real Estate Office - Login</title>
-          <meta name="description" content="Private Real Estate Office Management System" />
+          <title>{t('APP_NAME')} - {t('auth.signIn')}</title>
+          <meta name="description" content={t('auth.privateSystem')} />
           <meta name="viewport" content="width=device-width, initial-scale=1" />
         </head>
         <body className="bg-background">
@@ -96,14 +96,14 @@ export default function RootLayout({ children }) {
     return (
       <html lang={language} dir={dir}>
         <head>
-          <title>Loading...</title>
+          <title>{t('status.loading')}</title>
           <meta name="viewport" content="width=device-width, initial-scale=1" />
         </head>
         <body className="bg-background">
           <div className="min-h-screen flex items-center justify-center">
             <div className="flex flex-col items-center space-y-4">
               <div className="animate-spin rounded-full h-12 w-12 border-4 border-primary-200 border-t-primary"></div>
-              <p className="text-gray-600">Loading...</p>
+              <p className="text-gray-600">{t('status.loading')}</p>
             </div>
           </div>
         </body>
@@ -116,14 +116,14 @@ export default function RootLayout({ children }) {
     return (
       <html lang={language} dir={dir}>
         <head>
-          <title>Loading...</title>
+          <title>{t('status.loading')}</title>
           <meta name="viewport" content="width=device-width, initial-scale=1" />
         </head>
         <body className="bg-background">
           <div className="min-h-screen flex items-center justify-center">
             <div className="flex flex-col items-center space-y-4">
               <div className="animate-spin rounded-full h-12 w-12 border-4 border-primary-200 border-t-primary"></div>
-              <p className="text-gray-600">Loading...</p>
+              <p className="text-gray-600">{t('status.loading')}</p>
             </div>
           </div>
         </body>
@@ -135,8 +135,8 @@ export default function RootLayout({ children }) {
   return (
     <html lang={language} dir={dir} className="h-full scroll-smooth">
       <head>
-        <title>Real Estate Office System</title>
-        <meta name="description" content="Private Real Estate Office Management System" />
+        <title>{t('APP_NAME')}</title>
+        <meta name="description" content={t('auth.privateSystem')} />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0" />
       </head>
       <body className="bg-background h-full text-text selection:bg-primary/10 selection:text-primary">

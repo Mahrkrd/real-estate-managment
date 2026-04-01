@@ -85,7 +85,7 @@ export default function OwnerDetailPage() {
   }
 
   const handleDeleteOwner = async () => {
-    if (!confirm('Delete this owner and unlink all listings?')) return
+    if (!confirm(t('owners.confirmDelete') || 'Delete this owner and unlink all listings?')) return
     try {
       await apiClient.delete(`/owners/${ownerId}`)
       router.push('/owners')
@@ -107,18 +107,18 @@ export default function OwnerDetailPage() {
     return (
       <div className="h-full flex flex-col items-center justify-center gap-4">
         <User size={48} className="text-gray-300" />
-        <p className="text-gray-500">Owner not found</p>
+        <p className="text-gray-500">{t('errors.ownerNotFound')}</p>
         <button onClick={() => router.push('/owners')} className="text-primary font-semibold text-sm hover:underline">
-          Go back
+          {t('actions.goBack')}
         </button>
       </div>
     )
   }
 
   const tabConfig = [
-    { key: 'listings', label: 'Active Listings', count: stats.listings, icon: Home, activeIconColor: 'text-primary', activeBg: 'bg-primary/10' },
-    { key: 'contracts', label: 'Contracts', count: stats.contracts, icon: FileText, activeIconColor: 'text-blue-600', activeBg: 'bg-blue-50' },
-    { key: 'archived', label: 'Archived', count: stats.archived, icon: Archive, activeIconColor: 'text-orange-600', activeBg: 'bg-orange-50' },
+    { key: 'listings', label: t('owners.activeListings'), count: stats.listings, icon: Home, activeIconColor: 'text-primary', activeBg: 'bg-primary/10' },
+    { key: 'contracts', label: t('navigation.contracts') || t('contracts.title'), count: stats.contracts, icon: FileText, activeIconColor: 'text-blue-600', activeBg: 'bg-blue-50' },
+    { key: 'archived', label: t('admin.archived'), count: stats.archived, icon: Archive, activeIconColor: 'text-orange-600', activeBg: 'bg-orange-50' },
   ]
 
   return (
@@ -133,7 +133,7 @@ export default function OwnerDetailPage() {
             onClick={() => router.push('/owners')}
             className="flex items-center gap-1.5 text-white/60 hover:text-white text-sm mb-5 transition-colors"
           >
-            <ArrowLeft size={15} /> Back to Owners
+            <ArrowLeft size={15} /> {t('owners.backToOwners') || 'Back to Owners'}
           </button>
 
           {/* Owner info row */}
@@ -152,13 +152,13 @@ export default function OwnerDetailPage() {
                     required
                     value={form.name}
                     onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
-                    placeholder="Full Name"
+                    placeholder={t('placeholders.fullName') || 'Full Name'}
                     className="w-full px-3 py-2 rounded-lg bg-white/15 border border-white/25 text-white placeholder-white/40 font-bold text-lg outline-none focus:bg-white/25"
                   />
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-white/60 text-xs">Phone 1</span>
+                        <span className="text-white/60 text-xs">{t('placeholders.phone1') || 'Phone 1'}</span>
                         <label className="flex items-center gap-1 cursor-pointer">
                           <input
                             type="radio" name="dp"
@@ -172,13 +172,13 @@ export default function OwnerDetailPage() {
                       <input
                         value={form.phone}
                         onChange={e => setForm(p => ({ ...p, phone: e.target.value }))}
-                        placeholder="Phone 1"
+                        placeholder={t('placeholders.phone1') || 'Phone 1'}
                         className="w-full px-3 py-2 rounded-lg bg-white/15 border border-white/25 text-white placeholder-white/40 text-sm outline-none"
                       />
                     </div>
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-white/60 text-xs">Phone 2</span>
+                        <span className="text-white/60 text-xs">{t('placeholders.phone2') || 'Phone 2'}</span>
                         <label className="flex items-center gap-1 cursor-pointer">
                           <input
                             type="radio" name="dp"
@@ -192,7 +192,7 @@ export default function OwnerDetailPage() {
                       <input
                         value={form.phone2}
                         onChange={e => setForm(p => ({ ...p, phone2: e.target.value }))}
-                        placeholder="Phone 2"
+                        placeholder={t('placeholders.phone2') || 'Phone 2'}
                         className="w-full px-3 py-2 rounded-lg bg-white/15 border border-white/25 text-white placeholder-white/40 text-sm outline-none"
                       />
                     </div>
@@ -201,13 +201,13 @@ export default function OwnerDetailPage() {
                     <input
                       value={form.email}
                       onChange={e => setForm(p => ({ ...p, email: e.target.value }))}
-                      placeholder="Email"
+                      placeholder={t('user.email') || 'Email'}
                       className="px-3 py-2 rounded-lg bg-white/15 border border-white/25 text-white placeholder-white/40 text-sm outline-none"
                     />
                     <input
                       value={form.address}
                       onChange={e => setForm(p => ({ ...p, address: e.target.value }))}
-                      placeholder="Address"
+                      placeholder={t('property.address') || 'Address'}
                       className="px-3 py-2 rounded-lg bg-white/15 border border-white/25 text-white placeholder-white/40 text-sm outline-none"
                     />
                   </div>
@@ -215,7 +215,7 @@ export default function OwnerDetailPage() {
                     rows={2}
                     value={form.notes}
                     onChange={e => setForm(p => ({ ...p, notes: e.target.value }))}
-                    placeholder="Notes…"
+                    placeholder={t('property.notes') || 'Notes...'}
                     className="w-full px-3 py-2 rounded-lg bg-white/15 border border-white/25 text-white placeholder-white/40 text-sm outline-none resize-none"
                   />
                   <div className="flex gap-2">
@@ -223,13 +223,13 @@ export default function OwnerDetailPage() {
                       type="submit" disabled={saving}
                       className="flex items-center gap-1.5 px-4 py-2 bg-white/20 hover:bg-white/30 text-white rounded-lg text-sm font-semibold disabled:opacity-60"
                     >
-                      {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />} Save
+                      {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />} {t('actions.save')}
                     </button>
                     <button
                       type="button" onClick={() => setEditing(false)}
                       className="flex items-center gap-1.5 px-4 py-2 bg-white/10 hover:bg-white/20 text-white/70 rounded-lg text-sm"
                     >
-                      <X size={13} /> Cancel
+                      <X size={13} /> {t('actions.cancel')}
                     </button>
                   </div>
                 </form>
@@ -255,13 +255,13 @@ export default function OwnerDetailPage() {
                       onClick={() => setEditing(true)}
                       className="flex items-center gap-1.5 px-3 py-1.5 bg-white/15 hover:bg-white/25 text-white rounded-lg text-xs font-semibold border border-white/20 transition-colors"
                     >
-                      <Edit3 size={11} /> Edit
+                      <Edit3 size={11} /> {t('actions.edit')}
                     </button>
                     <button
                       onClick={handleDeleteOwner}
                       className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/20 hover:bg-red-500/30 text-red-200 rounded-lg text-xs font-semibold border border-red-400/20 transition-colors"
                     >
-                      <Trash2 size={11} /> Delete
+                      <Trash2 size={11} /> {t('actions.delete')}
                     </button>
                   </div>
                 </>

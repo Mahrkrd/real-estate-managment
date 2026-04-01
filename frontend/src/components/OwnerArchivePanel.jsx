@@ -706,13 +706,13 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
           {propData.parentListing && (
             <div className="mb-1 px-1.5 py-0.5 bg-blue-50/50 border border-blue-100 rounded text-[9px] text-blue-600 flex items-center gap-1">
               <Building size={9} />
-              <span>In: {propData.parentListing.title}</span>
+              <span>{t('property.building')}: {propData.parentListing.title}</span>
             </div>
           )}
 
           <div className="flex items-center text-[10px] 2xl:text-[12px] text-gray-500 mb-1 truncate">
             <MapPin className="mr-0.5 flex-shrink-0 text-gray-400 w-2.5 h-2.5 2xl:w-3.5 2xl:h-3.5" />
-            <span className="truncate">{propData.city || 'Location N/A'}</span>
+            <span className="truncate">{propData.city || t('property.locationNA')}</span>
           </div>
 
           {user?.role === 'super_admin' && (
@@ -812,7 +812,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
                     setShowApartmentsModal(true)
                   }}
                   className="relative p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                  title="View Building Dashboard"
+                  title={t('tooltips.viewBuildingDashboard')}
                 >
                   <Building size={15} />
                   {(propData.apartment_listings_count > 0 || propData.type === 'Building') && (
@@ -1100,7 +1100,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
               {propData.parentListing && (
                 <p className="text-xs text-blue-600 flex items-center gap-1 mt-1">
                   <Building size={11} />
-                  <span>Apartment in: {propData.parentListing.title}</span>
+                  <span>{t('property.apartment')}: {propData.parentListing.title}</span>
                 </p>
               )}
             </div>
@@ -1500,7 +1500,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
                 {isRestoring ? (
                   <>
                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                    <span>Restoring...</span>
+                    <span>{t('archive.restoringProperty')}</span>
                   </>
                 ) : (
                   <>

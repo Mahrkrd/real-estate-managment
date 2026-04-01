@@ -3,9 +3,10 @@
 import { useEffect, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { useAuthStore } from '../../../lib/auth'
-import { useProjectStore, usePropertyStore, useLanguageStore, useBuildingStore, useListingTypeStore } from '../../../lib/data'
+import { useProjectStore, usePropertyStore, useLanguageStore, useBuildingStore, useListingTypeStore, useContractStore } from '../../../lib/data'
 import { apiClient } from '../../../lib/api'
 import OwnerSelectionModal from '../../../components/OwnerSelectionModal'
+import FinancialReceiptA5 from '../../../components/FinancialReceiptA5'
 import TypeSelect from '../../../components/TypeSelect'
 import {
   Building2,
@@ -45,6 +46,8 @@ import {
   Search,
   SlidersHorizontal,
   LayoutGrid,
+  Receipt,
+  Globe,
 } from 'lucide-react'
 
 const STATUS_COLOR = {
@@ -66,7 +69,9 @@ export default function ProjectDetailPage() {
   const params = useParams()
   const projectId = params.id
   const { user } = useAuthStore()
-  const { t } = useLanguageStore()
+  const { can, canUseContractLanguage } = useAuthStore()
+  const { t, language, tForLang } = useLanguageStore()
+  const { updateContract } = useContractStore()
   const { fetchProject, updateProject, removeListing, addProjectBuilding } = useProjectStore()
   const { addProperty, updateProperty, deleteProperty, fetchApartmentsPaginated, toggleFavorite, isFavorite, archiveProperty } = usePropertyStore()
   const { addListingToBuilding } = useBuildingStore()
@@ -158,6 +163,12 @@ export default function ProjectDetailPage() {
   const [pageTab, setPageTab] = useState('listings')
   const [contracts, setContracts] = useState([])
   const [contractsLoading, setContractsLoading] = useState(false)
+  const [contractLang, setContractLang] = useState(language || 'en')
+
+  // Finance (Step 2) modal for contracts tab
+  const [financeModalContract, setFinanceModalContract] = useState(null)
+  const [financialData, setFinancialData] = useState({})
+  const [isSavingFinance, setIsSavingFinance] = useState(false)
 
   // Track image indices for each listing card
   const [cardImageIndices, setCardImageIndices] = useState({})
@@ -249,11 +260,130 @@ export default function ProjectDetailPage() {
     try {
       const response = await apiClient.get('/contracts', { params: { project_id: projectId, per_page: 500 } })
       const items = Array.isArray(response) ? response : (response.data || [])
-      setContracts(items)
+      // Normalize snake_case to camelCase so financeContract is always available
+      const normalized = items.map(c => ({
+        ...c,
+        financeContract: c.finance_contract || c.financeContract || null,
+        landContract: c.land_contract || c.landContract || null,
+        contractNumber: c.contract_number || c.contractNumber,
+        sellerName: c.seller_name || c.sellerName || '',
+        buyerName: c.buyer_name || c.buyerName || '',
+        salePrice: c.sale_price || c.salePrice || 0,
+        contractDate: c.contract_date || c.contractDate,
+      }))
+      setContracts(normalized)
     } catch (err) {
       console.error('Failed to load contracts', err)
     } finally {
       setContractsLoading(false)
+    }
+  }
+
+  // ── Finance (Step 2) helpers ─────────────────────────────────
+  const getCurrencyKey = (currency) => {
+    if (!currency) return 'dollar'
+    const n = String(currency).toLowerCase()
+    if (n.includes('دینار') || n.includes('dinar') || n === 'دینار') return 'dinar'
+    if (n.includes('دولار') || n.includes('dollar') || n === 'دولار' || n === 'دۆلار') return 'dollar'
+    return 'dollar'
+  }
+
+  const openFinanceModal = (contract) => {
+    setFinanceModalContract(contract)
+    const currencyKey = getCurrencyKey(contract.term2Currency)
+    setFinancialData({
+      companyName: user?.office_name || contract.companyName || t('contracts.companyName'),
+      companySubtitle: contract.companySubtitle || t('contracts.subtitle'),
+      receiptDate: new Date().toISOString().split('T')[0],
+      paymentPurpose: '',
+      reason: '',
+      totalAmount: String(contract.salePrice || contract.sale_price || ''),
+      cashAmount: String(contract.paidAmount || contract.paid_amount || ''),
+      remainingAmount: String(contract.remainingAmount || contract.remaining_amount || ''),
+      contractNumber: contract.contractNumber || contract.contract_number || '',
+      receivedFrom: contract.buyerName || contract.buyer_name || '',
+      amount: String(contract.paidAmount || contract.paid_amount || ''),
+      currencyType: t(`contracts.${currencyKey}`),
+      receiverName: contract.sellerName || contract.seller_name || '',
+      payerName: contract.buyerName || contract.buyer_name || '',
+      companyPhone1: user?.phone_1 || contract.companyPhone1 || '',
+      companyPhone2: user?.phone_2 || contract.companyPhone2 || '',
+      companyManager: user?.manager_name || contract.companyManager || '',
+      companyCity: user?.address || contract.companyAddress || '',
+      companyLogo: user?.office_logo || contract.companyLogo || '',
+    })
+  }
+
+  const handleFinancialInput = (field, value) => {
+    setFinancialData(prev => {
+      const newData = { ...prev, [field]: value }
+      if (field === 'totalAmount' || field === 'cashAmount') {
+        const total = parseFloat(field === 'totalAmount' ? value : newData.totalAmount) || 0
+        const cash = parseFloat(field === 'cashAmount' ? value : newData.cashAmount) || 0
+        newData.remainingAmount = Math.max(0, total - cash).toString()
+        newData.amount = newData.totalAmount
+      }
+      return newData
+    })
+  }
+
+  const handleFinancialSave = async () => {
+    if (!financeModalContract || !financeModalContract.id) return
+    if (!financialData.receivedFrom || !financialData.totalAmount) {
+      alert(t('messages.fillRequired') || 'Please fill required fields')
+      return
+    }
+    setIsSavingFinance(true)
+    const financePayload = {
+      contractNumber: financialData.contractNumber,
+      contractDate: financialData.receiptDate,
+      type: 'financial_receipt',
+      contractStep: 2,
+      receivedFrom: financialData.receivedFrom,
+      paymentPurpose: financialData.paymentPurpose,
+      reason: financialData.reason,
+      salePrice: financialData.totalAmount,
+      totalAmount: financialData.totalAmount,
+      cashAmount: financialData.cashAmount,
+      remainingAmount: financialData.remainingAmount,
+      receiptDate: financialData.receiptDate,
+      term2Currency: financialData.currencyType,
+      sellerName: financialData.receiverName,
+      buyerName: financialData.payerName,
+      companyName: financialData.companyName,
+      companyPhone1: financialData.companyPhone1,
+      companyPhone2: financialData.companyPhone2,
+      companyCity: financialData.companyCity,
+      companyAddress: financialData.companyCity,
+      companyManager: financialData.companyManager,
+      companySubtitle: financialData.companySubtitle,
+      companyLogo: financialData.companyLogo,
+      buyerSignatureName: financialData.payerName,
+      sellerSignatureName: financialData.receiverName,
+    }
+    try {
+      const updatedResp = await apiClient.put(`/contracts/${financeModalContract.id}`, {
+        finance_details: financePayload,
+        status: 'finished',
+      })
+      // Normalize the updated contract and refresh local state
+      const updatedNormalized = {
+        ...updatedResp,
+        financeContract: updatedResp.finance_contract || updatedResp.financeContract || financePayload,
+        landContract: updatedResp.land_contract || updatedResp.landContract || null,
+        contractNumber: updatedResp.contract_number || updatedResp.contractNumber,
+        sellerName: updatedResp.seller_name || updatedResp.sellerName || '',
+        buyerName: updatedResp.buyer_name || updatedResp.buyerName || '',
+        salePrice: updatedResp.sale_price || updatedResp.salePrice || 0,
+        contractDate: updatedResp.contract_date || updatedResp.contractDate,
+      }
+      setContracts(prev => prev.map(c => c.id === financeModalContract.id ? updatedNormalized : c))
+      setFinanceModalContract(null)
+    } catch (e) {
+      console.error('Failed to save finance contract', e)
+      alert(t('errors.errorOccurred') + ': ' + (e?.response?.data?.message || e?.message || 'Error'))
+    } finally {
+      setIsSavingFinance(false)
     }
   }
 
@@ -672,7 +802,7 @@ export default function ProjectDetailPage() {
     setBuildingCardImageIndices(prev => ({ ...prev, [buildingId]: ((prev[buildingId] || 0) - 1 + total) % total }))
 
   const handleDeleteBuilding = async (buildingId) => {
-    if (!confirm('Delete this building and all its apartments?')) return
+    if (!confirm(t('projects.confirmDeleteBuilding') || 'Delete this building and all its apartments?')) return
     try {
       await apiClient.delete(`/buildings/${buildingId}`)
       setProject(prev => ({
@@ -1429,38 +1559,55 @@ export default function ProjectDetailPage() {
             ) : (
               <div className="space-y-3">
                 {contracts.map(contract => {
-                  // Use direct contract fields (raw API response format)
-                  const buyerName = contract.buyer_name || ''
-                  const sellerName = contract.seller_name || ''
-                  // Price: try land_contract.contract_data, rent_contract.contract_data, or direct sale_price
-                  const price = (() => {
-                    const ld = contract.land_contract?.contract_data
-                    const rd = contract.rent_contract?.contract_data
-                    const fd = contract.finance_contract?.receipt_data
-                    if (ld?.sale_price) return ld.sale_price
-                    if (rd?.monthly_rent) return rd.monthly_rent
-                    if (fd?.property_value) return fd.property_value
-                    return contract.sale_price || 0
-                  })()
+                  const buyerName = contract.buyerName || contract.buyer_name || ''
+                  const sellerName = contract.sellerName || contract.seller_name || ''
+                  const price = contract.salePrice || contract.sale_price || 0
                   const contractTypeLabel = contract.contract_type === 'standard' ? 'land' : (contract.contract_type || 'standard')
+                  const isRent = contract.contract_type === 'rent'
+                  const hasFinance = !!(contract.financeContract || contract.finance_contract)
+                  const isCompleted = hasFinance || contract.status === 'finished'
                   return (
                     <div key={contract.id} className="bg-white p-4 rounded-xl border border-gray-200 hover:shadow-sm transition-all hover:border-gray-300">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                            <span className="font-black text-sm text-gray-900">{contract.contract_number}</span>
+                            <span className="font-black text-sm text-gray-900">{contract.contractNumber || contract.contract_number}</span>
                             <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${CONTRACT_TYPE_COLOR[contractTypeLabel] || 'bg-gray-100 text-gray-600'}`}>
                               {contractTypeLabel}
                             </span>
+                            {/* Finance status badge */}
+                            {!isRent && (
+                              isCompleted ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold border border-emerald-200">
+                                  ✅ {t('contracts.completed') || 'Completed'}
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-700 rounded-full text-xs font-bold border border-amber-200">
+                                  ⚠️ {t('contracts.step2Pending') || 'Step 2 Pending'}
+                                </span>
+                              )
+                            )}
                           </div>
                           <div className="text-xs text-gray-500 space-y-0.5">
                             {buyerName && <p>{t('contracts.buyer') || 'Buyer'}: <span className="font-semibold text-gray-800">{buyerName}</span></p>}
                             {sellerName && <p>{t('contracts.seller') || 'Seller'}: <span className="font-semibold text-gray-800">{sellerName}</span></p>}
                           </div>
                         </div>
-                        <div className="text-right shrink-0">
-                          {price > 0 && <p className="font-black text-primary text-sm">${Number(price).toLocaleString()}</p>}
-                          <p className="text-xs text-gray-400 mt-0.5">{contract.contract_date ? new Date(contract.contract_date).toLocaleDateString() : ''}</p>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <div className="text-right">
+                            {price > 0 && <p className="font-black text-primary text-sm">${Number(price).toLocaleString()}</p>}
+                            <p className="text-xs text-gray-400 mt-0.5">{contract.contractDate || contract.contract_date ? new Date(contract.contractDate || contract.contract_date).toLocaleDateString() : ''}</p>
+                          </div>
+                          {/* + button to create finance contract */}
+                          {!isRent && !isCompleted && !can('view_only') && can('edit_contracts') && (
+                            <button
+                              onClick={() => openFinanceModal(contract)}
+                              className="flex items-center gap-1 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-bold transition-colors shadow-sm"
+                              title={t('contracts.step2') || 'Add Finance Contract (Step 2)'}
+                            >
+                              <Plus size={13} /> {t('contracts.step2')?.split(':')[0] || 'Step 2'}
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1570,7 +1717,7 @@ export default function ProjectDetailPage() {
                     }} />
                   <label htmlFor="edit-project-img" className="flex items-center justify-center gap-2 py-3 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:border-primary hover:bg-primary/5 transition-colors">
                     <Upload size={16} className="text-gray-400" />
-                    <span className="text-sm text-gray-500">{t('actions.add') || 'Add'} Images</span>
+                    <span className="text-sm text-gray-500">{t('forms.addImages') || 'Add Images'}</span>
                   </label>
                   {editImages.length > 0 && (
                     <div className="mt-2 grid grid-cols-4 gap-2">
@@ -1616,17 +1763,17 @@ export default function ProjectDetailPage() {
                 <div className="grid grid-cols-2 gap-3">
                   {editListingData.type !== 'Building' && (
                     <div>
-                      <label className="block text-sm font-medium text-text mb-1">{t('property.status') || 'Status'} *</label>
+                      <label className="block text-sm font-medium text-text mb-1">{t('property.status')} *</label>
                       <select required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                         value={editListingData.status} onChange={e => setEditListingData(prev => ({ ...prev, status: e.target.value }))}>
-                        <option value="Sale">Sale</option>
-                        <option value="Rent">Rent</option>
+                        <option value="Sale">{t('property.forSale')}</option>
+                        <option value="Rent">{t('property.forRent')}</option>
                       </select>
                     </div>
                   )}
                   {editListingData.type !== 'Building' && (
                     <div>
-                      <label className="block text-sm font-medium text-text mb-1">{t('property.price') || 'Price'} *</label>
+                      <label className="block text-sm font-medium text-text mb-1">{t('property.price')} *</label>
                       <input type="number" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                         value={editListingData.price || ''} onChange={e => setEditListingData(prev => ({ ...prev, price: e.target.value }))} />
                     </div>
@@ -1719,7 +1866,7 @@ export default function ProjectDetailPage() {
                     }} />
                   <label htmlFor="edit-listing-img" className="flex items-center justify-center gap-2 py-2.5 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:border-primary hover:bg-primary/5 transition-colors">
                     <Upload size={15} className="text-gray-400" />
-                    <span className="text-sm text-gray-500">Add Images</span>
+                    <span className="text-sm text-gray-500">{t('forms.addImages') || 'Add Images'}</span>
                   </label>
                   {editListingImages.length > 0 && (
                     <div className="mt-2 grid grid-cols-5 gap-2">
@@ -1831,15 +1978,15 @@ export default function ProjectDetailPage() {
                 {typeAllows(addListingForm.type, 'price') && (
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-sm font-medium text-text mb-1">{t('property.status') || 'Status'}</label>
+                      <label className="block text-sm font-medium text-text mb-1">{t('property.status')}</label>
                       <select required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                         value={addListingForm.status} onChange={e => setAddListingForm(prev => ({ ...prev, status: e.target.value }))}>
-                        <option value="Sale">Sale</option>
-                        <option value="Rent">Rent</option>
+                        <option value="Sale">{t('property.forSale')}</option>
+                        <option value="Rent">{t('property.forRent')}</option>
                       </select>
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-text mb-1">{t('property.price') || 'Price'} ($)</label>
+                      <label className="block text-sm font-medium text-text mb-1">{t('property.price')} ($)</label>
                       <input type="number" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                         value={addListingForm.price} onChange={e => setAddListingForm(prev => ({ ...prev, price: e.target.value }))} />
                     </div>
@@ -1859,7 +2006,7 @@ export default function ProjectDetailPage() {
                     }} />
                   <label htmlFor="add-listing-img" className="flex items-center justify-center gap-2 py-3 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:border-primary hover:bg-primary/5 transition-colors">
                     <Upload size={16} className="text-gray-400" />
-                    <span className="text-sm text-gray-500">{t('actions.add') || 'Add'} Images</span>
+                    <span className="text-sm text-gray-500">{t('forms.addImages') || 'Add Images'}</span>
                   </label>
                   {addListingImages.length > 0 && (
                     <div className="mt-2 grid grid-cols-5 gap-2">
@@ -1985,7 +2132,7 @@ export default function ProjectDetailPage() {
             <div className="p-5 border-b border-gray-100 flex items-center justify-between flex-shrink-0">
               <h2 className="text-lg font-bold text-text flex items-center gap-2">
                 <Building size={18} className="text-indigo-600" />
-                {t('actions.edit') || 'Edit'} Building
+                {t('actions.edit') || 'Edit'} {t('property.building') || 'Building'}
               </h2>
               <button onClick={() => { setShowEditBuildingModal(false); setEditBuildingData(null); setEditBuildingImages([]) }} className="p-2 hover:bg-gray-100 rounded-xl"><X size={20} /></button>
             </div>
@@ -2458,7 +2605,7 @@ export default function ProjectDetailPage() {
 
                   {/* Step 1: Type + Status — most important, shown first */}
                   <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2.5">Unit Type & Listing</p>
+                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2.5">{t('projects.unitTypeListing') || 'Unit Type & Listing'}</p>
                     {(() => {
                       const TYPE_ICONS = { Apartment:'🏢', Studio:'🛋️', Penthouse:'🌆', Office:'💼', Shop:'🏪', House:'🏠', Villa:'🏡', Land:'🌍', Building:'🏗️', Farm:'🌾', Chalet:'🏕️' }
                       // Only show sub-unit types (Apartment, Studio, Office, Shop, etc.) - not main listings
@@ -2795,7 +2942,7 @@ export default function ProjectDetailPage() {
 
               <div className="flex space-x-3">
                 <button onClick={closeArchiveModal} className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors">
-                  Cancel
+                  {t('actions.cancel')}
                 </button>
                 <button
                   onClick={handleArchiveSubmit}
@@ -2803,7 +2950,7 @@ export default function ProjectDetailPage() {
                   className="flex-1 px-4 py-3 bg-purple-600 text-white rounded-xl hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2"
                 >
                   <Archive size={16} />
-                  <span>Archive</span>
+                  <span>{t('actions.archiveProperty')}</span>
                 </button>
               </div>
             </div>

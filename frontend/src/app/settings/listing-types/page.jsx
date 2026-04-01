@@ -182,16 +182,16 @@ export default function ListingTypesAdminPage() {
           <div className="flex-1">
             <h1 className="text-lg font-bold text-gray-900 flex items-center gap-2">
               <Tag size={20} className="text-emerald-600" />
-              Listing Types
+              {t('settings.listingTypes')}
             </h1>
-            <p className="text-xs text-gray-500">Manage property types shown in listing forms</p>
+            <p className="text-xs text-gray-500">{t('settings.listingTypesDesc')}</p>
           </div>
           <button
             onClick={openAdd}
             className="flex items-center gap-2 px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl transition-colors text-sm font-semibold"
           >
             <Plus size={16} />
-            Add Type
+            {t('actions.addType')}
           </button>
         </div>
       </div>
@@ -207,12 +207,12 @@ export default function ListingTypesAdminPage() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-gray-100 bg-gray-50">
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Order</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Icon</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Name</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Category</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Allowed Fields</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('table.order')}</th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('table.icon')}</th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('table.name')}</th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('table.category')}</th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('table.allowedFields')}</th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('table.status')}</th>
                   <th className="px-4 py-3"></th>
                 </tr>
               </thead>
@@ -239,8 +239,8 @@ export default function ListingTypesAdminPage() {
                     </td>
                     <td className="px-4 py-3">
                       {type.is_active
-                        ? <span className="flex items-center gap-1 text-xs text-emerald-600 font-medium"><CheckCircle size={13} /> Active</span>
-                        : <span className="flex items-center gap-1 text-xs text-gray-400 font-medium"><XCircle size={13} /> Inactive</span>
+                        ? <span className="flex items-center gap-1 text-xs text-emerald-600 font-medium"><CheckCircle size={13} /> {t('status.active')}</span>
+                        : <span className="flex items-center gap-1 text-xs text-gray-400 font-medium"><XCircle size={13} /> {t('status.inactive')}</span>
                       }
                     </td>
                     <td className="px-4 py-3">
@@ -256,7 +256,7 @@ export default function ListingTypesAdminPage() {
                   </tr>
                 ))}
                 {types.length === 0 && (
-                  <tr><td colSpan="7" className="px-4 py-12 text-center text-gray-400">No listing types found. Add one to get started.</td></tr>
+                  <tr><td colSpan="7" className="px-4 py-12 text-center text-gray-400">{t('settings.noListingTypes')}</td></tr>
                 )}
               </tbody>
             </table>
@@ -270,7 +270,7 @@ export default function ListingTypesAdminPage() {
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col">
             <div className="p-5 border-b border-gray-100 flex items-center justify-between flex-shrink-0">
               <h2 className="text-lg font-bold text-gray-900">
-                {editingType ? 'Edit Type' : 'Add Listing Type'}
+                {editingType ? t('actions.editType') : t('actions.addListingType')}
               </h2>
               <button onClick={() => setShowModal(false)} className="p-2 hover:bg-gray-100 rounded-xl"><X size={20} /></button>
             </div>
@@ -390,7 +390,7 @@ export default function ListingTypesAdminPage() {
 
             <div className="p-4 border-t border-gray-100 flex gap-3 flex-shrink-0">
               <button onClick={() => setShowModal(false)} className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors text-sm">
-                Cancel
+                {t('actions.cancel')}
               </button>
               <button
                 form="type-form"
@@ -399,7 +399,7 @@ export default function ListingTypesAdminPage() {
                 className="flex-1 px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl transition-colors text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-                {editingType ? 'Save Changes' : 'Add Type'}
+                {editingType ? t('actions.saveChanges') : t('actions.addType')}
               </button>
             </div>
           </div>
@@ -419,7 +419,7 @@ export default function ListingTypesAdminPage() {
             </p>
             <div className="flex gap-3">
               <button onClick={() => setDeleteTarget(null)} className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors text-sm">
-                Cancel
+                {t('actions.cancel')}
               </button>
               <button
                 onClick={confirmDelete}
@@ -427,7 +427,7 @@ export default function ListingTypesAdminPage() {
                 className="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-xl transition-colors text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 {deleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
-                Delete
+                {t('actions.delete')}
               </button>
             </div>
           </div>

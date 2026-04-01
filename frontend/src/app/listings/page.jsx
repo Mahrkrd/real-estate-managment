@@ -641,7 +641,7 @@ export default function ListingsPage() {
                 className="text-primary hover:underline flex items-center gap-1"
               >
                 <Users size={14} />
-                Admin Management
+                {t('admin.adminManagement')}
               </button>
             </div>
           )}
@@ -1105,9 +1105,9 @@ export default function ListingsPage() {
               <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <Trash2 size={28} className="text-red-600" />
               </div>
-              <h3 className="text-xl font-bold text-gray-900 mb-2">Delete Listing</h3>
+              <h3 className="text-xl font-bold text-gray-900 mb-2">{t('modals.deleteListing')}</h3>
               <p className="text-sm text-gray-500 mb-6">
-                Are you sure you want to delete this listing? This action cannot be undone. The listing will be permanently removed from all pages, favorites, and reports.
+                {t('modals.deleteListingDesc')}
               </p>
               <div className="flex gap-3">
                 <button
@@ -1115,7 +1115,7 @@ export default function ListingsPage() {
                   disabled={isDeleting}
                   className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-semibold"
                 >
-                  Cancel
+                  {t('actions.cancel')}
                 </button>
                 <button
                   onClick={confirmDelete}
@@ -1125,12 +1125,12 @@ export default function ListingsPage() {
                   {isDeleting ? (
                     <>
                       <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>
-                      Deleting...
+                      {t('status.deleting')}
                     </>
                   ) : (
                     <>
                       <Trash2 size={16} />
-                      Delete
+                      {t('actions.delete')}
                     </>
                   )}
                 </button>

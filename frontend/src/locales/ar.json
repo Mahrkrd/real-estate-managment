@@ -13,7 +13,16 @@
     "super-admin/admins": "إدارة المشرفين",
     "settings": "إعدادات المكتب",
     "all": "الكل",
-    "trash": "سلة المحذوفات"
+    "trash": "سلة المحذوفات",
+    "owners": "الملاك",
+    "projects": "المشاريع",
+    "contracts": "العقود"
+  },
+  "nav": {
+    "listings": "العقارات",
+    "favorites": "المفضلة",
+    "archive": "الأرشيف",
+    "contracts": "العقود"
   },
   "sidebar": {
     "logo": "العقارات",
@@ -63,7 +72,12 @@
     "browseListings": "تصفح العقارات",
     "createBuilding": "إنشاء مبنى",
     "addListing": "إضافة عقار",
-    "viewDetails": "عرض التفاصيل"
+    "viewDetails": "عرض التفاصيل",
+    "saveChanges": "حفظ التغييرات",
+    "addType": "إضافة نوع",
+    "editType": "تعديل النوع",
+    "addListingType": "إضافة نوع عقار",
+    "addApartment": "إضافة شقة"
   },
   "admin": {
     "accountExpired": "الحساب منتهي",
@@ -169,7 +183,8 @@
     "yearly": "سنوي",
     "yearlyDescription": "حساب إنتاج كامل. قابل للتجديد سنوياً.",
     "yearlyPlan": "خطة سنوية",
-    "loginCredentials": "بيانات تسجيل الدخول"
+    "loginCredentials": "بيانات تسجيل الدخول",
+    "adminManagement": "إدارة المسؤولين"
   },
   "property": {
     "title": "العنوان",
@@ -237,7 +252,9 @@
     "unitNumber": "رقم الوحدة",
     "hasBalcony": "يحتوي على شرفة",
     "createRentContract": "إنشاء عقد إيجار",
-    "createSaleContract": "إنشاء عقد بيع"
+    "createSaleContract": "إنشاء عقد بيع",
+    "locationNA": "الموقع غير متاح",
+    "addListing": "إضافة عقار"
   },
   "dashboard": {
     "title": "لوحة التحكم",
@@ -429,7 +446,8 @@
     "priceLabel": "السعر ($)",
     "areaLabel": "المساحة (m²)",
     "unitNumberPlaceholder": "مثال: 101، A5",
-    "unitAreaLabel": "مساحة الوحدة (m²)"
+    "unitAreaLabel": "مساحة الوحدة (m²)",
+    "addImages": "إضافة صور"
   },
   "modals": {
     "confirmDelete": "هل تريد بالتأكيد حذف هذا العقار؟",
@@ -438,7 +456,9 @@
     "enterFinalPrice": "أدخل سعر البيع النهائي",
     "cityProperties": "العقارات في",
     "close": "إغلاق",
-    "confirm": "تأكيد"
+    "confirm": "تأكيد",
+    "deleteListing": "حذف العقار",
+    "deleteListingDesc": "هل تريد بالتأكيد حذف هذا العقار؟ لا يمكن التراجع عن هذا الإجراء. سيتم حذف العقار نهائيًا من جميع الصفحات والمفضلة والتقارير."
   },
   "messages": {
     "success": "نجح",
@@ -542,6 +562,7 @@
     "receiptPreview": "معاينة إيصال مالي (A5)",
     "seller": "البائع",
     "buyer": "المشتري",
+    "oppositeParty": "الطرف الآخر",
     "phone": "الهاتف",
     "propertyInfo": "معلومات العقار",
     "unitType": "نوع الوحدة",
@@ -720,7 +741,9 @@
     "tenant": "المستأجر",
     "buyer": "المشتري",
     "viewRecords": "عرض {count} سجل ←",
-    "noArchivedApartments": "لا توجد شقق مؤرشفة لهذا المبنى."
+    "noArchivedApartments": "لا توجد شقق مؤرشفة لهذا المبنى.",
+    "in": "في",
+    "apartmentIn": "شقة في"
   },
   "saleContract": {
     "title": "عقد البيع",
@@ -825,7 +848,8 @@
     "confirmRemoveApartment": "هل أنت متأكد أنك تريد إزالة هذه الشقة؟",
     "cancelContractTitle": "⚠️ إلغاء العقد؟",
     "cancelContractMessage": "سيتم إلغاء العقد ونقله إلى أرشيف الملغاة.",
-    "confirmSuspend": "هل تريد تعليق هذا الحساب؟ لن يتمكن من تسجيل الدخول."
+    "confirmSuspend": "هل تريد تعليق هذا الحساب؟ لن يتمكن من تسجيل الدخول.",
+    "cancelContract": "إلغاء العقد"
   },
   "errors": {
     "failedDeleteApartment": "فشل حذف الشقة",
@@ -874,7 +898,8 @@
     "errorOccurred": "حدث خطأ",
     "fillReceiverName": "يرجى إدخال اسم المستلم",
     "fillSalePrice": "يرجى إدخال سعر البيع",
-    "receiptSaveError": "خطأ في حفظ الإيصال"
+    "receiptSaveError": "خطأ في حفظ الإيصال",
+    "ownerNotFound": "المالك غير موجود"
   },
   "placeholders": {
     "ownerName": "اسم المالك",
@@ -990,7 +1015,9 @@
     "noItemsInTrash": "لا توجد عناصر في سلة المحذوفات.",
     "rented": "مؤجر",
     "sold": "مباع",
-    "active": "نشط"
+    "active": "نشط",
+    "inactive": "غير نشط",
+    "deleting": "جارٍ الحذف..."
   },
   "tooltips": {
     "favorite": "المفضلة",
@@ -1009,7 +1036,10 @@
     "archive": "الأرشيف",
     "readOnly": "قراءة فقط",
     "saleContract": "عقد البيع",
-    "toggleFavorite": "تبديل المفضلة"
+    "toggleFavorite": "تبديل المفضلة",
+    "gridView": "عرض الشبكة",
+    "listView": "عرض القائمة",
+    "logout": "تسجيل الخروج"
   },
   "settings": {
     "language_settings": "لغة النظام",
@@ -1042,11 +1072,64 @@
     "updateProfile": "تحديث الملف الشخصي",
     "updateSuccess": "تم تحديث الملف الشخصي بنجاح",
     "verification": "التحقق",
-    "verifiedProvider": "مزود موثق"
+    "verifiedProvider": "مزود موثق",
+    "listingTypes": "أنواع العقارات",
+    "listingTypesDesc": "إدارة أنواع العقارات المعروضة في نماذج الإضافة",
+    "noListingTypes": "لا توجد أنواع عقارات. أضف نوعًا للبدء."
   },
   "success": {
     "contractCancelled": "✓ تم إلغاء العقد بنجاح ونقله إلى أرشيف الملغاة!",
     "changesSaved": "تم حفظ التغييرات بنجاح!",
     "contractCopied": "تم نسخ العقد بنجاح"
+  },
+  "table": {
+    "order": "الترتيب",
+    "icon": "الأيقونة",
+    "name": "الاسم",
+    "category": "الفئة",
+    "allowedFields": "الحقول المسموح بها",
+    "status": "الحالة"
+  },
+  "owners": {
+    "title": "الملاك",
+    "activeListings": "العقارات النشطة",
+    "backToOwners": "العودة إلى الملاك",
+    "confirmDelete": "حذف هذا المالك وإلغاء ربط جميع العقارات؟",
+    "contractSelectionMode": "إنشاء العقد: اختر أو أنشئ ملف مالك",
+    "selectionHint": "اختر مالكاً موجوداً أو أنشئ مالكاً جديداً للمتابعة مع إنشاء العقد",
+    "selectOwner": "اختر ملف المالك",
+    "total": "ملفات المالك",
+    "createAndSelect": "إنشاء واختيار",
+    "noOwners": "لا يوجد ملاك",
+    "noSearchResults": "جرب بحثاً مختلفاً",
+    "addFirst": "أضف ملف مالكك الأول",
+    "addOwner": "إضافة مالك",
+    "editOwner": "تعديل المالك"
+  },
+  "projects": {
+    "title": "المشاريع السكنية",
+    "projects": "المشاريع",
+    "listings": "العقارات",
+    "create": "إنشاء مشروع",
+    "name": "اسم المشروع",
+    "active": "نشط",
+    "completed": "مكتمل",
+    "noProjects": "لا توجد مشاريع بعد",
+    "notFound": "المشروع غير موجود",
+    "backToProjects": "العودة إلى المشاريع",
+    "confirmDelete": "هل تريد بالتأكيد حذف هذا المشروع؟ ستبقى العقارات لكنها لن ترتبط بهذا المشروع بعد الآن.",
+    "confirmRemoveListing": "إزالة هذا العقار من المشروع؟",
+    "assignListing": "إضافة عقار إلى المشروع",
+    "addListing": "إضافة عقار",
+    "assign": "تخصيص",
+    "all": "الكل",
+    "editProject": "تعديل المشروع",
+    "descriptionPlaceholder": "وصف المشروع...",
+    "noBuildings": "لا توجد مباني بعد",
+    "noBuildingsHint": "أضف مبنى لإدارة الشقق داخل هذا المشروع.",
+    "ownersHint": "سيظهر الملاك هنا بمجرد ربط العقارات أو العقود بهذا المشروع.",
+    "contractsHint": "تظهر العقود هنا بعد إنشائها من العقار.",
+    "confirmDeleteBuilding": "حذف هذا المبنى وجميع شققه؟",
+    "unitTypeListing": "نوع الوحدة والعقار"
   }
 }

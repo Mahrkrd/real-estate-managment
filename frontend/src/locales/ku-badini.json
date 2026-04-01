@@ -57,7 +57,13 @@
     "browseListings": "گەڕانا لیستان",
     "createBuilding": "دروستکرنا ئاڤاهی",
     "addListing": "زێدەکرنا مولکی",
-    "viewDetails": "دیتنا وردەکاریان"
+    "viewDetails": "دیتنا وردەکاریان",
+    "saveChanges": "پاراستنا گوهارتنان",
+    "addType": "جۆر زێدەکرن",
+    "editType": "دەستکاریا جۆری",
+    "addListingType": "زێدەکرنا جۆرا مولکی",
+    "addApartment": "شوقێ زێدەکرن",
+    "createBuilding": "دروستکرنا ئاڤاهی"
   },
   "admin": {
     "accountExpired": "ئەکاونت قەدیای",
@@ -163,7 +169,8 @@
     "yearly": "سالانە",
     "yearlyDescription": "ئەکاونتی تەواو بۆ بەرهەمهێنانێ. سالانە دهێتە نویکرن.",
     "yearlyPlan": "پلانا سالانە",
-    "loginCredentials": "زانیارییێن چوونەژوورەوە"
+    "loginCredentials": "زانیارییێن چوونەژوورەوە",
+    "adminManagement": "شارەزانیا رێڤەبەرێ"
   },
   "admins": {
     "title": "رێڤەبرنا رێڤەبەران",
@@ -227,7 +234,9 @@
     "tenant": "کرێچی",
     "buyer": "کڕیار",
     "viewRecords": "دیتنا {count} تۆمار →",
-    "noArchivedApartments": "چ شوقەیێن ئەرشیڤکری بۆ ئەڤ ئاڤاهی نەهاتنەدیتن."
+    "noArchivedApartments": "چ شوقەیێن ئەرشیڤکری بۆ ئەڤ ئاڤاهی نەهاتنەدیتن.",
+    "in": "ل",
+    "apartmentIn": "شوقەیێ ل"
   },
   "auth": {
     "signIn": "چوونا ژوورەوە",
@@ -321,6 +330,7 @@
     "receiptPreview": "پێشبینینا بسوولا دارایی (A5)",
     "seller": "فروشەر",
     "buyer": "کڕیار",
+    "oppositeParty": "لایەنی دووهەم",
     "phone": "تەلەفۆن",
     "propertyInfo": "پێزانینێن مولکی",
     "unitType": "جۆرێ یەکێ",
@@ -498,7 +508,8 @@
     "confirmRemoveApartment": "تو دلنیایی کو دخوازی ئەڤ شوقەیە ژێ ببەی؟",
     "cancelContractTitle": "⚠️ هەڤبەستێ هەڵبوەشێنەوە؟",
     "cancelContractMessage": "ئەمە دێ هەڤبەستێ هەڵبوەشێنیت و بیگوهزیتەوە بۆ ئەرشیفا هەڵوەشانەکان.",
-    "confirmSuspend": "ئەڤ ئەکاونتی بوەستینیت؟ ئەو ئیتر ناکارێ بچێتە ژوورەوە."
+    "confirmSuspend": "ئەڤ ئەکاونتی بوەستینیت؟ ئەو ئیتر ناکارێ بچێتە ژوورەوە.",
+    "cancelContract": "هەڤبەست هەۜبوەشێنە"
   },
   "errors": {
     "failedDeleteApartment": "ژێبرنا شوقەیە سەرنەکەفت",
@@ -547,7 +558,8 @@
     "errorOccurred": "شاشیەک رووی دا",
     "fillReceiverName": "تکایە ناڤێ وەرگر بنڤیسە",
     "fillSalePrice": "تکایە بهایێ فروتنێ بنڤیسە",
-    "receiptSaveError": "شاشی ل خەزنکرنا بسوولێ"
+    "receiptSaveError": "شاشی ل خەزنکرنا بسوولێ",
+    "ownerNotFound": "خودان نەهاتە دیتن"
   },
   "favorites": {
     "title": "پەسەندکری",
@@ -612,7 +624,8 @@
     "priceLabel": "بها",
     "areaLabel": "رووبەر (m²)",
     "unitNumberPlaceholder": "مینا example 101, A5",
-    "unitAreaLabel": "رووبەرا شوقێ (m²)"
+    "unitAreaLabel": "رووبەرا شوقێ (m²)",
+    "addImages": "وێنەیان زێدەکرن"
   },
   "listings": {
     "title": "لیستا مولکان",
@@ -739,7 +752,9 @@
     "enterFinalPrice": "بهایێ فروتنێ یێ دوماهیێ بنڤیسە",
     "cityProperties": "مولکێن ل باژێرێ",
     "close": "گرتن",
-    "confirm": "پشت راستکرن"
+    "confirm": "پشت راستکرن",
+    "deleteListing": "ژێبرنا مولکی",
+    "deleteListingDesc": "تۆ پشت راستی دێ ئەڤی مولکی ژێبەی؟ ئەڤ کارە ناهێتە ڤەگەراندن. مولک ب دایمی ژ هەمی لاپەران، پەسەندکریا و راپۆرتا دهێتە ژێبرن."
   },
   "navigation": {
     "dashboard": "داشبۆرد",
@@ -754,7 +769,10 @@
     "super-admin/admins": "رێڤەبرنا رێڤەبەران",
     "settings": "رێکخستنێن نڤیسینگەهێ",
     "all": "هەمى",
-    "trash": "زبل"
+    "trash": "زبل",
+    "owners": "خوداننامه",
+    "projects": "پرۆژه",
+    "contracts": "ھەڤبەستا"
   },
   "pagination": {
     "next": "پاشتر",
@@ -909,7 +927,9 @@
     "unitNumber": "ژمارا شوقێ",
     "hasBalcony": "بالکۆنی هەیە",
     "createRentContract": "دروستکرنا هەڤبەستا کرێ",
-    "createSaleContract": "دروستکرنا هەڤبەستا فروتنێ"
+    "createSaleContract": "دروستکرنا هەڤبەستا فروتنێ",
+    "locationNA": "جهـ نینە",
+    "addListing": "مولکەکی زێدەکرن"
   },
   "rentContract": {
     "title": "هەڤبەستا کرێ",
@@ -1000,7 +1020,16 @@
     "updateProfile": "نویکرنا پرۆفایلێ",
     "updateSuccess": "پرۆفایل ب سەرکەفتی هاتە نویکرن",
     "verification": "پشتڕاستکرنەوە",
-    "verifiedProvider": "دابینکەرێ پشتڕاستکری"
+    "verifiedProvider": "دابینکەرێ پشتڕاستکری",
+    "listingTypes": "جۆرێن مولکان",
+    "listingTypesDesc": "رێڤەبرنا جۆرێن مولکان کو ل فۆرمان دیار دبن",
+    "noListingTypes": "چ جۆرێن مولکان نەهاتنەدیتن. یەکێ زێدەبکە."
+  },
+  "nav": {
+    "listings": "مولکەکان",
+    "favorites": "پەسەندکری",
+    "archive": "ئەرشیف",
+    "contracts": "ھەڤبەستا"
   },
   "sidebar": {
     "logo": "خانوبەر",
@@ -1027,12 +1056,22 @@
     "noItemsInTrash": "چ تشت ل زبلدانی نینن.",
     "rented": "کرێکری",
     "sold": "فروتی",
-    "active": "چالاک"
+    "active": "چالاک",
+    "inactive": "نه-چالاک",
+    "deleting": "دهێتە ژێبرن..."
   },
   "success": {
     "contractCancelled": "✓ هەڤبەست ب سەرکەفتی هاتە هەڵوەشاندن و هاتە گوهاستن بۆ ئەرشیفا هەڵوەشانەوەکان!",
     "changesSaved": "گوهارتن ب سەرکەفتی هاتنە پاراستن!",
     "contractCopied": "هەڤبەست ب سەرکەفتی هاتە کۆپیکرن"
+  },
+  "table": {
+    "order": "ڕیز",
+    "icon": "ئایکۆن",
+    "name": "ناڤ",
+    "category": "پۆل",
+    "allowedFields": "خانێن مۆلەت",
+    "status": "بارودۆخ"
   },
   "tooltips": {
     "favorite": "پەسەندکری",
@@ -1051,7 +1090,52 @@
     "archive": "ئەرشیف",
     "readOnly": "بتنێ خواندن",
     "saleContract": "هەڤبەستا فروتنێ",
-    "toggleFavorite": "گوهرینا پەسەندکری"
+    "toggleFavorite": "گوهرینا پەسەندکری",
+    "gridView": "دیمەنی جدوول",
+    "listView": "دیمەنی لیستێ",
+    "logout": "دەركەتنان"
+  },
+  "owners": {
+    "title": "خوداننامه",
+    "activeListings": "مولکێن چالاک",
+    "backToOwners": "ز۵رینا خوداننامەیان",
+    "confirmDelete": "خوداننامە لە ببە و ھەمو مولکێن گێڕەکۮن جۚ ببە؟",
+    "contractSelectionMode": "دروستکرنا پەیمانە: خوداننامەیەک خوشبەڕە یان چەکە",
+    "selectionHint": "خوداننامەیەک هەبون خوشبەڕە یا نۮ چەکە دا پەیمان دروستبە",
+    "selectOwner": "خوداننامەیەک خوشبەڕە",
+    "total": "خوداننامە",
+    "createAndSelect": "چەکە و خوشبەڕە",
+    "noOwners": "خوداننامە نەھاتنە دیتن",
+    "noSearchResults": "لەگەرینەک دی بچەڕبینە",
+    "addFirst": "خوداننامەیا یەکەم لە زێدەبکە",
+    "addOwner": "خوداننامە لە زێدەبکە",
+    "editOwner": "خوداننامە بگوھەڕینە"
+  },
+  "projects": {
+    "title": "پروژەیێن نیشتەجیھ",
+    "projects": "پروژە",
+    "listings": "مولکھان",
+    "create": "پروژە چەکە",
+    "name": "ناڤە پروژێ",
+    "active": "چالاک",
+    "completed": "قەدییا",
+    "noProjects": "ھینا پروژە تونە",
+    "notFound": "پروژە نەھاتە دیتن",
+    "backToProjects": "ز۵رینا پروژەیان",
+    "confirmDelete": "ما تو دیخوازی ۵ە پروژەیە ژە ببی؟ مولک دێن بمەنن لەبەل نەگەرێدی بە ۵ە پروژەیە.",
+    "confirmRemoveListing": "۵ە مولکە ژە پروژەیە ببە؟",
+    "assignListing": "مولکەک لە زێدەبکە",
+    "addListing": "مولکەک لە زێدەبکە",
+    "assign": "بدە",
+    "all": "ھەمو",
+    "editProject": "پروژەیە بگوھەڕینە",
+    "descriptionPlaceholder": "داناسینا پروژێ...",
+    "noBuildings": "ھینا ئاڤاھی تونە",
+    "noBuildingsHint": "ئاڤاھیەک لە زێدەبکە دا شوقێن بەرێڤە ببی.",
+    "ownersHint": "خودان دێن لی دیر خویا ببن گاڤا مولک یا پەیمانێن بە ۵ە پروژەیە گێڕەکۮن بن.",
+    "contractsHint": "پەیمان دێن لی دیر خویا ببن پیشتی دروستکرنا ڤان ژە مولکێ.",
+    "confirmDeleteBuilding": "۵ە ئاڤاھی و ھەمو شوقێن ؤی ژە ببە؟",
+    "unitTypeListing": "جورەی یەکینە و مولک"
   },
   "user": {
     "name": "ناڤ",

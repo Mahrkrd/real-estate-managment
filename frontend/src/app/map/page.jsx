@@ -2964,7 +2964,7 @@ export default function MapPage() {
                     className="flex-1 px-4 py-3 bg-primary text-white rounded-xl hover:bg-primary-700 transition-colors flex items-center justify-center space-x-2 touch-manipulation"
                   >
                     <Navigation size={16} />
-                    <span>Zoom to City</span>
+                    <span>{t('map.zoomToCity')}</span>
                   </button>
                 </div>
               </div>
@@ -3105,10 +3105,10 @@ export default function MapPage() {
                             <option value="South">{t('property.south') || 'South'}</option>
                             <option value="East">{t('property.east') || 'East'}</option>
                             <option value="West">{t('property.west') || 'West'}</option>
-                            <option value="Northeast">Northeast</option>
-                            <option value="Northwest">Northwest</option>
-                            <option value="Southeast">Southeast</option>
-                            <option value="Southwest">Southwest</option>
+                            <option value="Northeast">{t('property.northeast')}</option>
+                            <option value="Northwest">{t('property.northwest')}</option>
+                            <option value="Southeast">{t('property.southeast')}</option>
+                            <option value="Southwest">{t('property.southwest')}</option>
                           </select>
                         </div>
                       </div>

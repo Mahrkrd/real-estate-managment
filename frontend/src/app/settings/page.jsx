@@ -263,8 +263,8 @@ export default function SettingsPage() {
                                     <Tag size={20} />
                                 </div>
                                 <div className="text-left">
-                                    <p className="text-[10px] font-black text-emerald-500 uppercase tracking-widest leading-none">Admin</p>
-                                    <p className="text-sm font-black text-emerald-700 tracking-tight">Listing Types</p>
+                                    <p className="text-[10px] font-black text-emerald-500 uppercase tracking-widest leading-none">{t('user.admin')}</p>
+                                    <p className="text-sm font-black text-emerald-700 tracking-tight">{t('settings.listingTypes')}</p>
                                 </div>
                             </div>
                             <div className="p-2 border border-emerald-200 rounded-xl text-emerald-400 group-hover:translate-x-1 transition-all">

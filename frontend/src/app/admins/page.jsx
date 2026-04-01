@@ -370,8 +370,8 @@ export default function AdminsPage() {
                     value={formData.role}
                     onChange={(e) => setFormData({ ...formData, role: e.target.value })}
                   >
-                    <option value="admin">Admin</option>
-                    <option value="super_admin">Super Admin</option>
+                    <option value="admin">{t('user.admin')}</option>
+                    <option value="super_admin">{t('user.superAdmin')}</option>
                   </select>
                 </div>
 

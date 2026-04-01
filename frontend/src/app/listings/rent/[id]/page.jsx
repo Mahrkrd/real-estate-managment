@@ -525,7 +525,7 @@ export default function RentContractPage() {
                 onClick={handleDownloadPDF}
                 disabled={!isFormValid}
                 className="px-3 sm:px-4 py-2 border border-white/30 text-white rounded-lg hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
-                title="Download PDF"
+                title={t('tooltips.downloadPdf')}
               >
                 <Download className="w-4 h-4" />
                 <span className="hidden sm:inline">PDF</span>
@@ -534,10 +534,10 @@ export default function RentContractPage() {
                 onClick={handlePrint}
                 disabled={!isFormValid}
                 className="px-3 sm:px-4 py-2 border border-white/30 text-white rounded-lg hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
-                title="Print Contract"
+                title={t('tooltips.printContract')}
               >
                 <Printer className="w-4 h-4" />
-                <span className="hidden sm:inline">{t('contracts.print') || 'Print'}</span>
+                <span className="hidden sm:inline">{t('contracts.print') || 'Print'}</span> 
               </button>
               <button
                 onClick={handleSubmit}
@@ -938,8 +938,8 @@ export default function RentContractPage() {
                     <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider">{t('contracts.paperLanguage')}:</span>
                     <select value={contractLang} onChange={(e) => setContractLang(e.target.value)}
                       className="text-xs font-bold text-primary focus:outline-none bg-transparent cursor-pointer">
-                      <option value="badini">Badini</option>
-                      <option value="ar">Arabic</option>
+                      <option value="badini">بادینی</option>
+                      <option value="ar">عربی</option>
                     </select>
                   </div>
                   <span className="text-xs text-gray-500">{t('contracts.livePreview')}</span>
