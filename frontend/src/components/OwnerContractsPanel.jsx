@@ -57,12 +57,29 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
     const contractPreviewRef = useRef(null)
     const itemsPerPage = 12
 
-    // ─── Fetch contracts filtered by owner ────────────────────
+    // ─── Fetch contracts filtered by owner (BOTH seller AND buyer roles) ────
+    // ─── Determine this owner's role in a contract ────────────
+    const getOwnerRole = useCallback((contract) => {
+        const id = String(ownerId)
+        const isRent = contract.type === 'rent' || contract.contract_type === 'rent'
+        // Compare as strings to avoid int/string mismatch
+        if (contract.buyer_owner_id && String(contract.buyer_owner_id) === id) {
+            return isRent ? 'Tenant' : 'Buyer'
+        }
+        if (contract.owner_id && String(contract.owner_id) === id) {
+            return isRent ? 'Landlord' : 'Seller'
+        }
+        // Legacy: no FK IDs set — default to Seller (listing owner side)
+        return isRent ? 'Landlord' : 'Seller'
+    }, [ownerId])
+
+    // ─── Fetch ALL contracts for this owner (backend returns both seller + buyer) ───
     const fetchContractData = useCallback(async () => {
         if (!user || !ownerId) return
         setIsLoading(true)
         try {
-            const normalizedContracts = await fetchContracts({
+            // Single call — the backend already filters owner_id OR buyer_owner_id in one query
+            const allContracts = await fetchContracts({
                 owner_id: ownerId,
                 page: currentPage,
                 per_page: itemsPerPage,
@@ -73,14 +90,22 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
                 sort_order: sortOrder,
             })
 
-            setContracts(normalizedContracts || [])
-            setTotalItems(useContractStore.getState().totalItems ?? 0)
+            // Tag each contract with the owner's role in that contract
+            const tagged = (allContracts || []).map(c => ({
+                ...c,
+                ownerRole: getOwnerRole(c),
+            }))
+
+            setContracts(tagged)
+            setTotalItems(useContractStore.getState().totalItems ?? tagged.length)
         } catch (e) {
             console.error('OwnerContractsPanel fetch failed', e)
+            setContracts([])
+            setTotalItems(0)
         } finally {
             setIsLoading(false)
         }
-    }, [fetchContracts, user, ownerId, currentPage, searchQuery, dateFilter, typeFilter, sortBy, sortOrder])
+    }, [fetchContracts, getOwnerRole, user, ownerId, currentPage, searchQuery, dateFilter, typeFilter, sortBy, sortOrder])
 
     useEffect(() => { fetchContractData() }, [fetchContractData])
 
@@ -107,6 +132,18 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
     const stats = { total: totalItems || 0 }
 
     // ─── Helpers ──────────────────────────────────────────────
+    const getOppositePartyInfo = (contract) => {
+        // Based on the owner's role, return the opposite party name and phone
+        if (!contract.ownerRole) return { name: contract.sellerName, phone: contract.sellerPhone }
+        
+        if (contract.ownerRole === 'Buyer' || contract.ownerRole === 'Tenant') {
+            // Show seller/landlord info
+            return { name: contract.sellerName, phone: contract.sellerPhone }
+        }
+        // Seller or Landlord: show buyer/tenant info
+        return { name: contract.buyerName, phone: contract.buyerPhone }
+    }
+
     const getBrandedData = (data) => {
         if (!data || !user) return data
         return {
@@ -563,7 +600,7 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
                                             {t('clients.propertyHash')}
                                         </th>
                                         <th className="px-4 py-4 text-start text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                                            <div className="flex items-center gap-1"><User className="w-3 h-3" /> {t('contracts.seller')} (فروشیار)</div>
+                                            <div className="flex items-center gap-1"><User className="w-3 h-3" /> {t('contracts.oppositeParty') || 'Opposite Party'}</div>
                                         </th>
                                         <th className="px-4 py-4 text-start text-xs font-semibold text-gray-600 uppercase tracking-wider">
                                             <div className="flex items-center gap-1"><Phone className="w-3 h-3" /> {t('contracts.phone')} (تەلەفۆن)</div>
@@ -596,7 +633,7 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
                                                     }`}
                                             >
                                                 <td className="px-4 py-4">
-                                                    <div className="flex items-center gap-1.5">
+                                                    <div className="flex items-center gap-1">
                                                         <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-sm font-medium ${(contract.is_hidden || contract.isHidden) ? 'bg-gray-200 text-gray-500 line-through' : 'bg-blue-100 text-blue-700'}`}>
                                                             #{contract.contractNumber || contract.id}
                                                         </span>
@@ -611,15 +648,34 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
                                                                 {t('listings.hidden') || 'Hidden'}
                                                             </span>
                                                         )}
+                                                        {/* Role Indicator Badge */}
+                                                        {contract.ownerRole && (
+                                                            <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide text-white ${
+                                                                contract.ownerRole === 'Buyer' ? 'bg-purple-600' :
+                                                                contract.ownerRole === 'Tenant' ? 'bg-indigo-600' :
+                                                                contract.ownerRole === 'Landlord' ? 'bg-orange-600' :
+                                                                'bg-gray-600' // Seller
+                                                            }`}>
+                                                                {contract.ownerRole === 'Buyer' ? '👤 BUYER' :
+                                                                 contract.ownerRole === 'Tenant' ? '🔑 TENANT' :
+                                                                 contract.ownerRole === 'Landlord' ? '🏠 LANDLORD' :
+                                                                 '💼 SELLER'}
+                                                            </span>
+                                                        )}
                                                     </div>
                                                 </td>
                                                 <td className="px-4 py-4">
                                                     <div className="flex items-center gap-2">
-                                                        <div className="w-8 h-8 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-white text-xs font-bold">
-                                                            {String(contract.sellerName || 'U')[0].toUpperCase()}
+                                                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold ${
+                                                            contract.ownerRole === 'Buyer' ? 'bg-gradient-to-br from-purple-400 to-purple-600' :
+                                                            contract.ownerRole === 'Tenant' ? 'bg-gradient-to-br from-indigo-400 to-indigo-600' :
+                                                            contract.ownerRole === 'Landlord' ? 'bg-gradient-to-br from-orange-400 to-orange-600' :
+                                                            'bg-gradient-to-br from-blue-400 to-blue-600'
+                                                        }`}>
+                                                            {String(getOppositePartyInfo(contract).name || 'U')[0].toUpperCase()}
                                                         </div>
                                                         <div>
-                                                            <div className="font-medium text-gray-900 text-sm">{contract.sellerName || '-'}</div>
+                                                            <div className="font-medium text-gray-900 text-sm">{getOppositePartyInfo(contract).name || '-'}</div>
                                                             {user.role === 'super_admin' && contract.createdByName && (
                                                                 <div className="text-xs text-gray-500">{t('contracts.by')} {contract.createdByName}</div>
                                                             )}
@@ -627,7 +683,7 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
                                                     </div>
                                                 </td>
                                                 <td className="px-4 py-4">
-                                                    <span className="text-sm text-gray-600 font-mono">{contract.sellerPhone || '-'}</span>
+                                                    <span className="text-sm text-gray-600 font-mono">{getOppositePartyInfo(contract).phone || '-'}</span>
                                                 </td>
                                                 <td className="px-4 py-4">
                                                     <div className="flex items-center gap-2">
@@ -746,14 +802,40 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
 
                                     {/* Card Body */}
                                     <div className="p-4 space-y-3">
-                                        {/* Seller */}
+                                        {/* Role Badge */}
+                                        {contract.ownerRole && (
+                                            <div className="mb-2">
+                                                <span className={`inline-flex items-center px-2 py-1 rounded-lg text-[10px] font-bold text-white ${
+                                                    contract.ownerRole === 'Buyer' ? 'bg-purple-600' :
+                                                    contract.ownerRole === 'Tenant' ? 'bg-indigo-600' :
+                                                    contract.ownerRole === 'Landlord' ? 'bg-orange-600' :
+                                                    'bg-gray-600' // Seller
+                                                }`}>
+                                                    {contract.ownerRole === 'Buyer' ? '👤 BUYER' :
+                                                     contract.ownerRole === 'Tenant' ? '🔑 TENANT' :
+                                                     contract.ownerRole === 'Landlord' ? '🏠 LANDLORD' :
+                                                     '💼 SELLER'}
+                                                </span>
+                                            </div>
+                                        )}
+                                        
+                                        {/* Opposite Party */}
                                         <div className="flex items-center gap-3">
-                                            <div className="w-10 h-10 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-white font-bold">
-                                                {(contract.sellerName || 'U')[0].toUpperCase()}
+                                            <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-bold ${
+                                                contract.ownerRole === 'Buyer' ? 'bg-gradient-to-br from-blue-400 to-blue-600' :
+                                                contract.ownerRole === 'Tenant' ? 'bg-gradient-to-br from-orange-400 to-orange-600' :
+                                                contract.ownerRole === 'Landlord' ? 'bg-gradient-to-br from-blue-400 to-blue-600' :
+                                                'bg-gradient-to-br from-emerald-400 to-emerald-600'
+                                            }`}>
+                                                {(getOppositePartyInfo(contract).name || 'U')[0].toUpperCase()}
                                             </div>
                                             <div>
-                                                <div className="text-xs text-gray-500">{t('contracts.seller')} (فروشیار)</div>
-                                                <div className="font-semibold text-gray-900">{contract.sellerName || '-'}</div>
+                                                <div className="text-xs text-gray-500">
+                                                    {contract.ownerRole === 'Buyer' || contract.ownerRole === 'Tenant' 
+                                                        ? (contract.type === 'rent' ? 'Landlord' : 'Seller')
+                                                        : (contract.type === 'rent' ? 'Tenant' : 'Buyer')}
+                                                </div>
+                                                <div className="font-semibold text-gray-900">{getOppositePartyInfo(contract).name || '-'}</div>
                                             </div>
                                         </div>
 
@@ -762,7 +844,7 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
                                             <div className="text-xs text-gray-500 flex items-center gap-1 mb-1">
                                                 <Phone className="w-3 h-3" /> {t('contracts.phone')}
                                             </div>
-                                            <div className="text-sm font-bold text-gray-700 font-mono tracking-wider">{contract.sellerPhone || '-'}</div>
+                                            <div className="text-sm font-bold text-gray-700 font-mono tracking-wider">{getOppositePartyInfo(contract).phone || '-'}</div>
                                         </div>
 
                                         {/* Property */}

@@ -549,7 +549,7 @@ export default function MapPage() {
     totalFloors: '', yearBuilt: '', ownerName: '', ownerPhone: '', description: ''
   })
   const [buildingListingFormData, setBuildingListingFormData] = useState({
-    title: '', unitNumber: '', type: 'Apartment', status: 'Sale', price: '', area: '',
+    title: '', unitNumber: '', type: 'Apartment', status: 'Sale', area: '',
     rooms: '', bedrooms: '', bathrooms: '', floors: '', yearBuilt: '', facing: 'North',
     description: '', balcony: false, furnished: false
   })
@@ -1240,7 +1240,6 @@ export default function MapPage() {
       )
       await addListingToBuilding(selectedBuildingId, {
         ...buildingListingFormData,
-        price: parseFloat(buildingListingFormData.price) || 0,
         area: parseFloat(buildingListingFormData.area) || 0,
         rooms: parseInt(buildingListingFormData.rooms) || 0,
         bedrooms: parseInt(buildingListingFormData.bedrooms) || 0,
@@ -1257,7 +1256,7 @@ export default function MapPage() {
       setSelectedBuildingId(null)
       setBuildingListingImages([])
       setBuildingListingFormData({
-        title: '', unitNumber: '', type: 'Apartment', status: 'Sale', price: '', area: '',
+        title: '', unitNumber: '', type: 'Apartment', status: 'Sale', area: '',
         rooms: '', bedrooms: '', bathrooms: '', floors: '', yearBuilt: '', facing: 'North',
         description: '', balcony: false, furnished: false
       })
@@ -3529,18 +3528,12 @@ export default function MapPage() {
                       />
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-xs font-semibold text-gray-600">Status *</label>
-                      <select required value={buildingListingFormData.status} onChange={e => setBuildingListingFormData(p => ({ ...p, status: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500">
-                        <option value="Sale">{t('property.forSale')}</option>
-                        <option value="Rent">{t('property.forRent')}</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold text-gray-600">Price ($) *</label>
-                      <input type="number" required value={buildingListingFormData.price} onChange={e => setBuildingListingFormData(p => ({ ...p, price: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
-                    </div>
+                  <div>
+                    <label className="text-xs font-semibold text-gray-600">Status *</label>
+                    <select required value={buildingListingFormData.status} onChange={e => setBuildingListingFormData(p => ({ ...p, status: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500">
+                      <option value="Sale">{t('property.forSale')}</option>
+                      <option value="Rent">{t('property.forRent')}</option>
+                    </select>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
