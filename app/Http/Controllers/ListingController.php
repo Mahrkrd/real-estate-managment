@@ -241,15 +241,17 @@ class ListingController extends Controller
 
         // Support camelCase → snake_case mapping from frontend
         foreach ([
-            'ownerName'     => 'owner_name',
-            'ownerPhone'    => 'owner_phone',
-            'ownerId'       => 'owner_id',
-            'yearBuilt'     => 'year_built',
-            'areaNumber'    => 'area_number',
-            'addedBy'       => 'admin_id',
-            'fullAddress'   => 'full_address',
-            'projectId'     => 'project_id',
-            'listingTypeId' => 'listing_type_id',
+            'ownerName'       => 'owner_name',
+            'ownerPhone'      => 'owner_phone',
+            'ownerId'         => 'owner_id',
+            'yearBuilt'       => 'year_built',
+            'areaNumber'      => 'area_number',
+            'addedBy'         => 'admin_id',
+            'fullAddress'     => 'full_address',
+            'projectId'       => 'project_id',
+            'listingTypeId'   => 'listing_type_id',
+            'parentListingId' => 'parent_listing_id',
+            'unitNumber'      => 'unit_number',
         ] as $camel => $snake) {
             if (isset($data[$camel]) && !isset($data[$snake])) {
                 $data[$snake] = $data[$camel];
@@ -302,10 +304,12 @@ class ListingController extends Controller
             'owner_phone'    => $ownerRequired,
             'lat'            => 'nullable|numeric',
             'lng'            => 'nullable|numeric',
-            'images'         => 'nullable|array',
-            'listing_status' => 'sometimes|string',
-            'project_id'     => 'sometimes|nullable|integer|exists:projects,id',
+            'images'          => 'nullable|array',
+            'listing_status'  => 'sometimes|string',
+            'project_id'      => 'sometimes|nullable|integer|exists:projects,id',
             'listing_type_id' => 'sometimes|nullable|integer|exists:listing_types,id',
+            'parent_listing_id' => 'sometimes|nullable|integer|exists:listings,id',
+            'unit_number'     => 'sometimes|nullable|string|max:50',
         ]);
 
         if ($validator->fails()) {
@@ -325,12 +329,17 @@ class ListingController extends Controller
                 $allowedFields = $listingType->allowed_fields;
                 $restrictedFields = ['price', 'bedrooms', 'bathrooms', 'rooms', 'floors', 'facing', 
                                    'area_number', 'year_built', 'furnished', 'balcony', 'unit_number'];
+                // Integer fields that have NOT NULL DB columns — default to 0 instead of null
+                $integerDefaults = ['rooms' => 0, 'bedrooms' => 0, 'bathrooms' => 0, 'floors' => 0];
                 
                 foreach ($restrictedFields as $field) {
-                    // If field is submitted but not allowed for this type, clear it
-                    if (isset($validated[$field]) && !in_array($field, $allowedFields)) {
-                        unset($validated[$field]);
-                        \Illuminate\Support\Facades\Log::info("Removed field '{$field}' not allowed for type '{$validated['type']}'");
+                    // If field is not allowed for this type, set integer fields to 0 (not null) and clear others
+                    if (!in_array($field, $allowedFields)) {
+                        if (array_key_exists($field, $integerDefaults)) {
+                            $validated[$field] = $integerDefaults[$field];
+                        } else {
+                            unset($validated[$field]);
+                        }
                     }
                 }
             }
@@ -339,6 +348,12 @@ class ListingController extends Controller
             // Ensure denormalized name/phone are always set even when resolved from owner_id
             if (!empty($data['owner_name'])) $validated['owner_name'] = $data['owner_name'];
             if (!empty($data['owner_phone'])) $validated['owner_phone'] = $data['owner_phone'];
+            // Ensure NOT NULL integer columns always have a default value
+            foreach (['rooms' => 0, 'bedrooms' => 0, 'bathrooms' => 0, 'floors' => 0] as $col => $default) {
+                if (!isset($validated[$col]) || $validated[$col] === null) {
+                    $validated[$col] = $default;
+                }
+            }
             $listing                 = $this->listingService->createListing($validated);
             return response()->json($listing, 201);
         } catch (\Exception $e) {
