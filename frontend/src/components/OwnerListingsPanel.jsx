@@ -546,13 +546,7 @@ export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, use
       await usePropertyStore.getState().fetchProperties()
     } else {
       // Sale: buyer becomes new owner_id; backend auto-captures original as seller_owner_id
-      await archiveProperty(
-        archivePropertyId,
-        party.name,
-        party.default_phone || party.phone || '',
-        parseFloat(archiveData.soldPrice),
-        party.id
-      )
+      await archiveProperty(archivePropertyId, parseFloat(archiveData.soldPrice), party.id)
     }
     setShowArchiveModal(false)
     setArchivePropertyId(null)
@@ -1069,7 +1063,19 @@ export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, use
                 </button>
               </div>
 
-              <p className="text-gray-600 mb-4">{t('archive.archiveInstructions')}</p>
+              {/* Perspective Info Banner */}
+              <div className={`mb-4 p-3 rounded-lg border ${archivePropertyStatus === 'Rent' ? 'bg-blue-50 border-blue-200' : 'bg-rose-50 border-rose-200'}`}>
+                <p className={`text-xs font-bold uppercase tracking-widest mb-1 ${archivePropertyStatus === 'Rent' ? 'text-blue-700' : 'text-rose-700'}`}>
+                  {t('archive.yourRole')}
+                </p>
+                <p className="text-sm text-gray-700">
+                  {archivePropertyStatus === 'Rent'
+                    ? (t('archive.youAreRentingProperty') || 'You are renting this property. The listing will move to your archive.')
+                    : (t('archive.youAreSelling') || 'You are selling this property. The listing will move to your archive.')}
+                </p>
+              </div>
+
+              <p className="text-gray-600 mb-4 text-sm">{t('archive.archiveInstructions')}</p>
 
               <div className="space-y-4 mb-6">
                 {/* Select buyer (Sale) or tenant (Rent) from the owners list */}

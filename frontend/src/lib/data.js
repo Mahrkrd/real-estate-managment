@@ -206,6 +206,16 @@ export const normalizeProperty = (item) => {
     apartmentListings: normalizedApartmentListings,
     // Contracts linked to this listing (with owner/buyerOwner info)
     contracts: item.contracts || [],
+    // Current owner (after transaction) — for showing who currently owns the property
+    ownerId: item.owner_id ?? null,
+    owner: item.owner
+      ? { id: item.owner.id, name: item.owner.name, phone: item.owner.phone ?? item.owner.default_phone ?? '' }
+      : null,
+    // Seller (original owner) FK and relation — for showing who sold the property to the current owner
+    sellerOwnerId: item.seller_owner_id ?? null,
+    sellerOwner: item.seller_owner
+      ? { id: item.seller_owner.id, name: item.seller_owner.name, phone: item.seller_owner.phone ?? item.seller_owner.default_phone ?? '' }
+      : null,
     // Parent building info for apartments — essential for folder cards
     parentListing: item.parent_listing ? {
       id: item.parent_listing.id,
@@ -716,16 +726,14 @@ export const usePropertyStore = create((set, get) => ({
     return get().properties.find(p => p.id === numId || p.id === id);
   },
 
-  archiveProperty: async (propertyId, ownerName, ownerPhone, soldPrice, buyerOwnerId = null) => {
+  archiveProperty: async (propertyId, soldPrice, buyerOwnerId) => {
     try {
       const body = {
         listing_status: 'archived',
-        owner_name: ownerName,
-        owner_phone: ownerPhone,
         price: parseFloat(soldPrice)
       };
       // When a buyer owner_id is provided the backend will:
-      //  • resolve their name/phone from the owners table
+      //  • set owner_id to the buyer
       //  • auto-capture the original owner_id as seller_owner_id
       // This makes the listing visible in BOTH the seller's and buyer's archive profiles.
       if (buyerOwnerId) body.owner_id = buyerOwnerId;

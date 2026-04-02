@@ -31,9 +31,9 @@ class ListingController extends Controller
         // Default search: only top-level buildings/houses
         // EXCEPT if they are archived/rented (so they show in archive)
         // OR if the user is explicitly searching for children of a listing/building
-        $query = Listing::with(['admin', 'salesHistory' => function($q) {
+        $query = Listing::with(['admin', 'owner', 'salesHistory' => function($q) {
             $q->orderBy('sold_date', 'desc');
-        }, 'parentListing', 'apartmentListings' => function($q) {
+        }, 'parentListing', 'sellerOwner', 'apartmentListings' => function($q) {
             $q->with(['salesHistory' => function($sq) {
                 $sq->orderBy('sold_date', 'desc');
             }]);
@@ -349,7 +349,7 @@ class ListingController extends Controller
 
     public function show($id)
     {
-        $listing = Listing::with(['admin', 'contracts', 'salesHistory' => function($q) {
+        $listing = Listing::with(['admin', 'owner', 'sellerOwner', 'contracts', 'salesHistory' => function($q) {
             $q->orderBy('sold_date', 'desc');
         }, 'apartmentListings.contracts', 'apartmentListings.salesHistory'])->findOrFail($id);
 
@@ -480,27 +480,48 @@ class ListingController extends Controller
         // Multiple sales are supported: Archive → Restore → Archive creates 2 history records.
         // Sales history is NEVER deleted when restoring, only when the entire listing is deleted.
         if (isset($validatedData['listing_status']) && in_array($validatedData['listing_status'], ['archived', 'rented'])) {
-            $ownerName = $validatedData['owner_name'] ?? $listing->owner_name;
-            $ownerPhone = $validatedData['owner_phone'] ?? $listing->owner_phone;
+            if ($validatedData['listing_status'] === 'rented') {
+                // For RENT: history name = TENANT (stored in seller_owner_id)
+                // The listing's owner_name stays as the LANDLORD; we look up the tenant.
+                $tenantId = $validatedData['seller_owner_id'] ?? ($data['seller_owner_id'] ?? null);
+                $tenantOwner = $tenantId ? \App\Models\Owner::find($tenantId) : null;
+                $ownerName  = $tenantOwner ? $tenantOwner->name  : ($validatedData['owner_name']  ?? $listing->owner_name);
+                $ownerPhone = $tenantOwner
+                    ? ($tenantOwner->phone ?? $tenantOwner->default_phone ?? '')
+                    : ($validatedData['owner_phone'] ?? $listing->owner_phone);
+            } else {
+                // For SALE: history name = BUYER (owner_id was changed to buyer)
+                // Look up the buyer from the Owner model first
+                $buyerId = $validatedData['owner_id'] ?? null;
+                $buyerOwner = $buyerId ? \App\Models\Owner::find($buyerId) : null;
+                if ($buyerOwner) {
+                    $ownerName  = $buyerOwner->name;
+                    $ownerPhone = $buyerOwner->phone ?? $buyerOwner->default_phone ?? '';
+                } else {
+                    // Fallback to request data if no owner record found
+                    $ownerName  = $validatedData['owner_name']  ?? $listing->owner_name;
+                    $ownerPhone = $validatedData['owner_phone'] ?? $listing->owner_phone;
+                }
+            }
             $soldPrice = $validatedData['price'] ?? $listing->price;
             $contractNumber = $data['contract_number'] ?? $data['contractNumber'] ?? null;
             $transactionType = $validatedData['listing_status'] === 'rented' ? 'rent' : 'sale';
-            
-            if ($ownerName && $ownerPhone && $soldPrice) {
+
+            if ($ownerName && $soldPrice) {
                 ListingSalesHistory::create([
-                    'listing_id' => $listing->id,
-                    'owner_name' => $ownerName,
-                    'owner_phone' => $ownerPhone,
-                    'sold_price' => $soldPrice,
-                    'sold_date' => now()->toDateString(),
+                    'listing_id'      => $listing->id,
+                    'owner_name'      => $ownerName,
+                    'owner_phone'     => $ownerPhone ?? '',
+                    'sold_price'      => $soldPrice,
+                    'sold_date'       => now()->toDateString(),
                     'contract_number' => $contractNumber,
-                    'transaction_type' => $transactionType,
+                    'transaction_type'=> $transactionType,
                 ]);
             }
         }
 
         $listing->update($validatedData);
-        $listing->refresh();
+        $listing->load('owner', 'salesHistory', 'sellerOwner', 'parentListing', 'contracts');
 
         // ──────────────────────────────────────────────
         // BUILDING SYNC ON RESTORE

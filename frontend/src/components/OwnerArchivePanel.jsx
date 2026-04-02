@@ -628,6 +628,43 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
 
     const isRent = propData.listingStatus === 'rented'
 
+    // ── Perspective logic ─────────────────────────────────────────────────────────
+    // Determine if the viewer (ownerId) is the PRIMARY owner (buyer/tenant: owner_id)
+    // or the SECONDARY party (seller/landlord: seller_owner_id).
+    //
+    //  SALE archived:  owner_id = BUYER,     seller_owner_id = SELLER
+    //  RENT archived:  owner_id = LANDLORD,  seller_owner_id = TENANT
+    //
+    // The "Record" box shows the OPPOSITE party so both sides see useful info.
+    const viewerIsPrimaryOwner = ownerId && String(propData.owner_id ?? '') === String(ownerId)
+
+    let recordLabel, recordName, recordPhone
+    if (isRent) {
+      if (viewerIsPrimaryOwner) {
+        // Viewer = LANDLORD → show TENANT
+        recordLabel = t('archive.tenant') || 'Tenant'
+        recordName  = latestSale?.ownerName
+        recordPhone = latestSale?.ownerPhone
+      } else {
+        // Viewer = TENANT → show LANDLORD
+        recordLabel = t('archive.landlord') || 'Landlord'
+        recordName  = propData.ownerName
+        recordPhone = propData.ownerPhone
+      }
+    } else {
+      if (viewerIsPrimaryOwner) {
+        // Viewer = BUYER → show SELLER
+        recordLabel = t('archive.seller') || 'Seller'
+        recordName  = propData.sellerOwner?.name || t('archive.originalSeller') || 'Original Seller'
+        recordPhone = propData.sellerOwner?.phone || ''
+      } else {
+        // Viewer = SELLER → show BUYER
+        recordLabel = t('archive.buyer') || 'Buyer'
+        recordName  = latestSale?.ownerName
+        recordPhone = latestSale?.ownerPhone
+      }
+    }
+
     return (
       <div className={`rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 group flex flex-col h-full border-2 ${isRent ? 'bg-blue-50/30 border-blue-300/60' : 'bg-rose-50/30 border-rose-300/60'}`}>
         {/* Image Section */}
@@ -772,8 +809,8 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
               <div className={`p-2 space-y-1.5 ${isRent ? 'bg-blue-50/50' : 'bg-rose-50/50'}`}>
                 <div className="flex items-center justify-between">
                   <div className="min-w-0 flex-1">
-                    <p className="text-[10px] text-gray-500 font-medium">{isRent ? t('archive.tenant') : t('archive.buyer')}</p>
-                    <p className="text-[12px] 2xl:text-[13px] font-bold text-gray-900 truncate">{latestSale.ownerName}</p>
+                    <p className="text-[10px] text-gray-500 font-medium">{recordLabel}</p>
+                    <p className="text-[12px] 2xl:text-[13px] font-bold text-gray-900 truncate">{recordName}</p>
                   </div>
                   <div className="text-right flex-shrink-0 ml-2">
                     <p className="text-[10px] text-gray-500 font-medium">{t('property.price')}</p>
@@ -783,7 +820,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1 text-[11px] text-gray-600">
                     <Phone size={10} className="text-gray-400" />
-                    <span className="font-medium">{latestSale.ownerPhone}</span>
+                    <span className="font-medium">{recordPhone}</span>
                   </div>
                   {latestSale.contractNumber && (
                     <span className={`text-[9px] font-bold ${isRent ? 'text-blue-600' : 'text-rose-600'} bg-white px-1.5 py-0.5 rounded border ${isRent ? 'border-blue-200' : 'border-rose-200'}`}>#{latestSale.contractNumber}</span>
@@ -1371,6 +1408,30 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
               </div>
 
               <div className="overflow-y-auto flex-1 p-4 space-y-3">
+                {/* Counter-party info banner — show counter-party to the secondary participant */}
+                {(() => {
+                  // Determine who the viewer is in this transaction
+                  const isViewerSeller = propData.seller_owner_id && String(propData.seller_owner_id) === String(ownerId);
+                  
+                  if (!isViewerSeller) return null; // Only show banner if viewer is the secondary party
+                  
+                  // Viewer IS the seller/tenant, so show the buyer/landlord
+                  const counterName = isRent ? propData.owner?.name : propData.owner?.name;
+                  const counterPhone = isRent ? propData.owner?.phone : propData.owner?.phone;
+                  const counterLabel = isRent ? (t('archive.landlord') || 'Landlord') : (t('archive.buyer') || 'Buyer');
+                  
+                  if (!counterName) return null;
+                  return (
+                    <div className={`p-3 rounded-xl border flex items-center gap-3 ${isRent ? 'bg-indigo-50 border-indigo-200' : 'bg-amber-50 border-amber-200'}`}>
+                      <User size={16} className={isRent ? 'text-indigo-600 shrink-0' : 'text-amber-600 shrink-0'} />
+                      <div className="min-w-0">
+                        <p className={`text-[9px] font-black uppercase tracking-widest ${isRent ? 'text-indigo-600' : 'text-amber-600'}`}>{counterLabel}</p>
+                        <p className="text-sm font-bold text-gray-900 truncate">{counterName}</p>
+                        {counterPhone && <p className="text-[11px] text-gray-500">{counterPhone}</p>}
+                      </div>
+                    </div>
+                  )
+                })()}
                 {ownerHistory.slice().reverse().map((owner, idx) => {
                   const isCurrent = idx === 0
                   const isOwnerRent = owner.transactionType === 'rent'
