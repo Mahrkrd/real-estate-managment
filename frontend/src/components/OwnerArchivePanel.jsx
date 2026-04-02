@@ -71,7 +71,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
 
   const [showRestoreModal, setShowRestoreModal] = useState(false)
   const [restorePropertyId, setRestorePropertyId] = useState(null)
-  const [restoreData, setRestoreData] = useState({ price: '', selectedOwner: null })
+  const [restoreData, setRestoreData] = useState({ price: '', selectedOwner: null, isRentalRestore: false })
   const [isRestoring, setIsRestoring] = useState(false)
   const [restoreError, setRestoreError] = useState('')
 
@@ -216,22 +216,39 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
       || (selectedBuilding?.items?.find(i => i.propertyId === propertyId))
 
     const propData = archived?.propertyData || archived
+    const ownerHistory = archived?.ownerHistory || []
+    const isRent = propData?.listingStatus === 'rented'
 
-    // Pre-populate with the listing's CURRENT primary owner.
-    // For a sold listing  → this is the buyer  (they receive the restored listing)
-    // For a rented listing → this is the landlord (they receive the restored listing)
-    const preSelectedOwner = propData?.owner_id
-      ? {
-          id: propData.owner_id,
-          name: propData.ownerName || propData.owner_name || '',
-          phone: propData.ownerPhone || propData.owner_phone || ''
-        }
+    // 🔴 GET OWNER FROM SALES HISTORY (actual transaction)
+    // Sales history contains the REAL buyer/renter name
+    // Use the most recent transaction record
+    const latestTransaction = ownerHistory && ownerHistory.length > 0
+      ? ownerHistory[ownerHistory.length - 1]
       : null
+    
+    let preSelectedOwner = null
+    
+    if (latestTransaction) {
+      // ✅ Use actual buyer/renter name from sales history
+      preSelectedOwner = {
+        id: null, // Will be set by user if they search
+        name: latestTransaction.ownerName || '',
+        phone: latestTransaction.ownerPhone || ''
+      }
+    } else {
+      // Fallback to owner data if no sales history
+      preSelectedOwner = {
+        id: propData?.owner_id,
+        name: propData?.owner?.name || propData?.ownerName || propData?.owner_name || '',
+        phone: propData?.owner?.phone || propData?.owner?.default_phone || propData?.ownerPhone || propData?.owner_phone || ''
+      }
+    }
 
     setRestorePropertyId(propertyId)
     setRestoreData({
       price: '',
-      selectedOwner: preSelectedOwner
+      selectedOwner: preSelectedOwner,
+      isRentalRestore: isRent
     })
     setShowRestoreModal(true)
   }
@@ -243,16 +260,30 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
     setRestoreError('')
     try {
       const owner = restoreData.selectedOwner
-      await restoreProperty(
-        restorePropertyId,
-        restoreData.price,
-        owner.name,
-        owner.default_phone || owner.phone,
-        owner.id
-      )
+      const isRentalRestore = restoreData.isRentalRestore
+      
+      // For rentals: don't change owner name/phone (landlord stays the same)
+      // For sales: update to new owner name/phone
+      if (isRentalRestore) {
+        // Rental restore: Keep landlord info, no owner change
+        await apiClient.put(`/listings/${restorePropertyId}`, {
+          listing_status: 'available',
+          price: parseFloat(restoreData.price)
+        })
+      } else {
+        // Sale restore: Update owner info
+        await restoreProperty(
+          restorePropertyId,
+          restoreData.price,
+          owner.name,
+          owner.default_phone || owner.phone,
+          owner.id
+        )
+      }
+      
       setShowRestoreModal(false)
       setRestorePropertyId(null)
-      setRestoreData({ price: '', selectedOwner: null })
+      setRestoreData({ price: '', selectedOwner: null, isRentalRestore: false })
 
       // Instantly remove restored item from building modal if open
       if (selectedBuilding && selectedBuilding.items) {
@@ -280,7 +311,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
   const closeRestoreModal = () => {
     setShowRestoreModal(false)
     setRestorePropertyId(null)
-    setRestoreData({ price: '', selectedOwner: null })
+    setRestoreData({ price: '', selectedOwner: null, isRentalRestore: false })
   }
 
   // ─── Gallery handlers ─────────────────────────────────────
@@ -1551,18 +1582,37 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">
-                    {t('owners.selectProfile') || 'NEW OWNER PROFILE'}
-                  </label>
-                  <OwnerSearchSelect
-                    value={restoreData.selectedOwner}
-                    onChange={(owner) => setRestoreData({ ...restoreData, selectedOwner: owner })}
-                    t={t}
-                    required
-                    placeholder={t('forms.searchOwner') || 'Search or create owner profile…'}
-                  />
-                </div>
+                {!restoreData.isRentalRestore && (
+                  <div>
+                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">
+                      {t('owners.newOwner') || 'NEW OWNER (BUYER)'}
+                    </label>
+                    <OwnerSearchSelect
+                      value={restoreData.selectedOwner}
+                      onChange={(owner) => setRestoreData({ ...restoreData, selectedOwner: owner })}
+                      t={t}
+                      required
+                      placeholder={t('forms.searchOwner') || 'Search or create owner profile…'}
+                    />
+                    <p className="text-xs text-gray-500 mt-1">{t('archive.changeIfNeeded') || 'Change buyer name if needed or confirm to proceed'}</p>
+                  </div>
+                )}
+
+                {restoreData.isRentalRestore && (
+                  <div>
+                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">
+                      {t('archive.landlord') || 'LANDLORD (ORIGINAL OWNER)'}
+                    </label>
+                    <OwnerSearchSelect
+                      value={restoreData.selectedOwner}
+                      onChange={(owner) => setRestoreData({ ...restoreData, selectedOwner: owner })}
+                      t={t}
+                      required
+                      placeholder={t('forms.searchOwner') || 'Search or create owner profile…'}
+                    />
+                    <p className="text-xs text-gray-500 mt-1">{t('archive.landlordNameInfo') || 'Landlord name from rental record'}</p>
+                  </div>
+                )}
               </div>
             </div>
 

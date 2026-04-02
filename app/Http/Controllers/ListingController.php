@@ -469,8 +469,15 @@ class ListingController extends Controller
             $validatedData['seller_owner_id'] = $listing->owner_id;
         }
 
-        // ── RESTORE: clear seller_owner_id ───────────────────────────────────────────────────
+        // ── RESTORE: clear seller_owner_id ──────────────────────────────────────────────────
         if ($hasSellerIdCol && isset($validatedData['listing_status']) && $validatedData['listing_status'] === 'available') {
+            // For RENT archives: Keep owner_name and owner_phone (they're the landlord)
+            // For SALE archives: Allow updating to new owner
+            if ($listing->listing_status === 'rented') {
+                // RENT restore: Don't change owner info — landlord stays the same
+                unset($validatedData['owner_name']);
+                unset($validatedData['owner_phone']);
+            }
             $validatedData['seller_owner_id'] = null;
         }
 
