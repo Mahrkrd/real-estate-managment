@@ -44,7 +44,7 @@ export default function ContractsArchivePage() {
     const qsParams = useSearchParams()
     const { user, can, canUseContractLanguage } = useAuthStore()
     const { t, language, tForLang } = useLanguageStore()
-    const [contractLang, setContractLang] = useState(language || 'en')
+    const [contractLang, setContractLang] = useState(() => user?.default_contract_language || language || 'badini')
     const [showContractPreview, setShowContractPreview] = useState(null)
     const [previewTab, setPreviewTab] = useState('land')
     const [searchQuery, setSearchQuery] = useState('')
@@ -859,7 +859,7 @@ export default function ContractsArchivePage() {
                                                         >
                                                             <Eye className="w-4 h-4" />
                                                         </button>
-                                                        {(!contract.financeContract && contract.type !== 'financial_receipt' && contract.type !== 'rent') && !can('view_only') && can('edit_contracts') && (
+                                                        {(!contract.financeContract && contract.type !== 'financial_receipt' && contract.type !== 'rent') && !!user && (
                                                             <button onClick={() => openFinanceModal(contract)}
                                                                 className="p-2 text-amber-600 hover:bg-amber-100 rounded-lg transition-colors"
                                                                 title={t('contracts.step2') || 'Complete Step 2'}
@@ -997,7 +997,7 @@ export default function ContractsArchivePage() {
                                         >
                                             <Eye className="w-4 h-4" /> {t('actions.view')}
                                         </button>
-                                        {(!contract.financeContract && contract.type !== 'financial_receipt' && contract.type !== 'rent') && !can('view_only') && can('edit_contracts') && (
+                                        {(!contract.financeContract && contract.type !== 'financial_receipt' && contract.type !== 'rent') && !!user && (
                                             <button onClick={() => openFinanceModal(contract)}
                                                 className="px-3 py-1.5 text-sm text-amber-600 hover:bg-amber-100 rounded-lg transition-colors flex items-center gap-1"
                                             >
@@ -1313,7 +1313,7 @@ export default function ContractsArchivePage() {
                                                 { code: 'badini', name: 'Ba' },
                                                 { code: 'en', name: 'En' },
                                                 { code: 'ar', name: 'Ar' }
-                                            ].map((lang) => (
+                                            ].filter(lang => canUseContractLanguage(lang.code)).map((lang) => (
                                                 <button
                                                     key={lang.code}
                                                     onClick={() => setContractLang(lang.code)}

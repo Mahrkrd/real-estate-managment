@@ -59,12 +59,12 @@ export default function SaleContractPage() {
   useEffect(() => { fetchListingTypes() }, [])
 
   useEffect(() => {
-    if (user?.contractLanguage) {
-      setContractLang(user.contractLanguage)
+    if (user?.default_contract_language) {
+      setContractLang(user.default_contract_language)
     } else {
       setContractLang(language)
     }
-  }, [language, user])
+  }, [language, user?.default_contract_language])
 
   // Auto-load owner profile from query parameter
   useEffect(() => {

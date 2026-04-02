@@ -163,7 +163,10 @@ export default function ProjectDetailPage() {
   const [pageTab, setPageTab] = useState('listings')
   const [contracts, setContracts] = useState([])
   const [contractsLoading, setContractsLoading] = useState(false)
-  const [contractLang, setContractLang] = useState(language || 'en')
+  const [contractLang, setContractLang] = useState(() => {
+    const authUser = useAuthStore.getState().user
+    return authUser?.default_contract_language || language || 'badini'
+  })
 
   // Finance (Step 2) modal for contracts tab
   const [financeModalContract, setFinanceModalContract] = useState(null)
@@ -1599,7 +1602,7 @@ export default function ProjectDetailPage() {
                             <p className="text-xs text-gray-400 mt-0.5">{contract.contractDate || contract.contract_date ? new Date(contract.contractDate || contract.contract_date).toLocaleDateString() : ''}</p>
                           </div>
                           {/* + button to create finance contract */}
-                          {!isRent && !isCompleted && !can('view_only') && can('edit_contracts') && (
+                          {!isRent && !isCompleted && !!user && (
                             <button
                               onClick={() => openFinanceModal(contract)}
                               className="flex items-center gap-1 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-bold transition-colors shadow-sm"
@@ -1658,6 +1661,190 @@ export default function ProjectDetailPage() {
 
 
       </div>{/* end max-width content */}
+
+      {/* ══════ FINANCE MODAL (Step 2) ══════ */}
+      {financeModalContract && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl my-4 flex flex-col max-h-[90vh]">
+            {/* Header */}
+            <div className="p-5 border-b border-gray-100 flex items-center justify-between flex-shrink-0">
+              <div>
+                <h2 className="text-lg font-bold text-text flex items-center gap-2">
+                  <Receipt size={18} className="text-amber-600" />
+                  {t('contracts.financeDetails') || 'Finance Details (Step 2)'}
+                </h2>
+                <p className="text-xs text-gray-500 mt-1">{financeModalContract.contractNumber || financeModalContract.contract_number}</p>
+              </div>
+              <div className="flex items-center gap-3">
+                {can('view_language_options') && (
+                  <div className="flex items-center gap-2">
+                    <Globe size={14} className="text-gray-400" />
+                    <select value={contractLang} onChange={e => setContractLang(e.target.value)}
+                      className="text-xs px-2 py-1.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary outline-none">
+                      {[
+                        { code: 'badini', label: 'Badini' },
+                        { code: 'en', label: 'English' },
+                        { code: 'ar', label: 'العربية' }
+                      ].filter(lang => canUseContractLanguage(lang.code)).map(lang => (
+                        <option key={lang.code} value={lang.code}>{lang.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <button onClick={() => { setFinanceModalContract(null); setFinancialData({}); }}
+                  className="p-2 hover:bg-gray-100 rounded-xl transition-colors">
+                  <X size={20} className="text-gray-500" />
+                </button>
+              </div>
+            </div>
+
+            {/* Content — Form + Preview */}
+            <div className="flex-1 overflow-y-auto flex flex-col lg:flex-row">
+              {/* Left: Finance Form */}
+              <div className="flex-1 p-5 border-b lg:border-b-0 lg:border-r border-gray-100 overflow-y-auto">
+                <form className="space-y-4" onSubmit={e => { e.preventDefault(); handleFinancialSave(); }}>
+                  {/* Company Section */}
+                  <div className="pb-4 border-b border-gray-100">
+                    <h3 className="text-xs font-bold text-gray-600 uppercase tracking-wide mb-3">{t('contracts.companyInfo') || 'Company Info'}</h3>
+                    <div>
+                      <label className="text-xs font-semibold text-gray-600 block mb-1">{t('contracts.companyName') || 'Company Name'}</label>
+                      <input type="text" value={financialData.companyName || ''} onChange={e => handleFinancialInput('companyName', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary outline-none" />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 mt-3">
+                      <div>
+                        <label className="text-xs font-semibold text-gray-600 block mb-1">Phone 1</label>
+                        <input type="tel" value={financialData.companyPhone1 || ''} onChange={e => handleFinancialInput('companyPhone1', e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary outline-none" />
+                      </div>
+                      <div>
+                        <label className="text-xs font-semibold text-gray-600 block mb-1">Phone 2</label>
+                        <input type="tel" value={financialData.companyPhone2 || ''} onChange={e => handleFinancialInput('companyPhone2', e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary outline-none" />
+                      </div>
+                    </div>
+                    <div className="mt-3">
+                      <label className="text-xs font-semibold text-gray-600 block mb-1">{t('contracts.address') || 'City/Address'}</label>
+                      <input type="text" value={financialData.companyCity || ''} onChange={e => handleFinancialInput('companyCity', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary outline-none" />
+                    </div>
+                  </div>
+
+                  {/* Receipt & Party Info Section */}
+                  <div className="pb-4 border-b border-gray-100">
+                    <h3 className="text-xs font-bold text-gray-600 uppercase tracking-wide mb-3">{t('contracts.receiptInfo') || 'Receipt Info'}</h3>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-xs font-semibold text-gray-600 block mb-1">{t('contracts.receiptNumber') || 'Contract #'}</label>
+                        <input type="text" value={financialData.contractNumber || ''} onChange={e => handleFinancialInput('contractNumber', e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary outline-none" disabled />
+                      </div>
+                      <div>
+                        <label className="text-xs font-semibold text-gray-600 block mb-1">{t('contracts.receiptDate') || 'Receipt Date *'}</label>
+                        <input type="date" required value={financialData.receiptDate || ''} onChange={e => handleFinancialInput('receiptDate', e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary outline-none" />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 mt-3">
+                      <div>
+                        <label className="text-xs font-semibold text-gray-600 block mb-1">{t('contracts.seller') || 'Seller (Receiver)'}</label>
+                        <input type="text" value={financialData.receiverName || ''} onChange={e => handleFinancialInput('receiverName', e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary outline-none" />
+                      </div>
+                      <div>
+                        <label className="text-xs font-semibold text-gray-600 block mb-1">{t('contracts.buyer') || 'Buyer (Payer) *'}</label>
+                        <input type="text" required value={financialData.receivedFrom || ''} onChange={e => handleFinancialInput('receivedFrom', e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary outline-none" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Amount Section */}
+                  <div className="pb-4 border-b border-gray-100">
+                    <h3 className="text-xs font-bold text-gray-600 uppercase tracking-wide mb-3">{t('contracts.amountDetails') || 'Amount Details'}</h3>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-xs font-semibold text-gray-600 block mb-1">{t('contracts.currency') || 'Currency'}</label>
+                        <select value={getCurrencyKey(financialData.currencyType)} onChange={e => {
+                          const key = e.target.value;
+                          const label = key === 'dinar' ? t('currency.dinar') || 'Dinar' : t('currency.dollar') || 'Dollar';
+                          handleFinancialInput('currencyType', label);
+                        }}
+                          className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary outline-none">
+                          <option value="dinar">{t('currency.dinar') || 'Dinar'}</option>
+                          <option value="dollar">{t('currency.dollar') || 'Dollar'}</option>
+                        </select>
+                      </div>
+                      <div></div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 mt-3">
+                      <div>
+                        <label className="text-xs font-semibold text-gray-600 block mb-1">{t('contracts.totalAmount') || 'Total Amount *'}</label>
+                        <input type="number" required value={financialData.totalAmount || ''} onChange={e => handleFinancialInput('totalAmount', e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary outline-none" />
+                      </div>
+                      <div>
+                        <label className="text-xs font-semibold text-gray-600 block mb-1">{t('contracts.paidAmount') || 'Paid Amount'}</label>
+                        <input type="number" value={financialData.cashAmount || ''} onChange={e => handleFinancialInput('cashAmount', e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary outline-none" />
+                      </div>
+                    </div>
+                    {(parseFloat(financialData.totalAmount || 0) > 0) && (
+                      <div className="mt-3 p-3 bg-primary/5 border border-primary/20 rounded-lg">
+                        <p className="text-xs font-semibold text-primary">
+                          {t('contracts.remaining') || 'Remaining'}: <span className="text-sm font-bold">{(parseFloat(financialData.totalAmount || 0) - parseFloat(financialData.cashAmount || 0)).toLocaleString()}</span>
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Purpose & Reason Section */}
+                  <div className="pb-4">
+                    <h3 className="text-xs font-bold text-gray-600 uppercase tracking-wide mb-3">{t('contracts.paymentDetails') || 'Payment Details'}</h3>
+                    <div className="space-y-3">
+                      <div>
+                        <label className="text-xs font-semibold text-gray-600 block mb-1">{t('contracts.paymentPurpose') || 'Payment Purpose'}</label>
+                        <input type="text" value={financialData.paymentPurpose || ''} onChange={e => handleFinancialInput('paymentPurpose', e.target.value)}
+                          placeholder="e.g., Property Purchase, Rent, etc." className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary outline-none" />
+                      </div>
+                      <div>
+                        <label className="text-xs font-semibold text-gray-600 block mb-1">{t('contracts.reason') || 'Reason/Notes'}</label>
+                        <textarea value={financialData.reason || ''} onChange={e => handleFinancialInput('reason', e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary outline-none resize-none" rows={2} />
+                      </div>
+                    </div>
+                  </div>
+                </form>
+              </div>
+
+              {/* Right: Receipt Preview */}
+              <div className="lg:w-1/3 p-5 bg-gray-50 overflow-y-auto flex flex-col items-center">
+                <h3 className="text-xs font-bold text-gray-600 uppercase tracking-wide mb-3 w-full text-center">{t('contracts.preview') || 'Receipt Preview'}</h3>
+                <div className="w-full flex justify-center">
+                  <FinancialReceiptA5
+                    contract={financeModalContract}
+                    financialData={financialData}
+                    language={contractLang}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="p-4 border-t border-gray-100 flex gap-3 flex-shrink-0 bg-gray-50">
+              <button type="button" onClick={() => { setFinanceModalContract(null); setFinancialData({}); }}
+                className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium">
+                {t('actions.cancel') || 'Cancel'}
+              </button>
+              <button type="button" onClick={handleFinancialSave} disabled={isSavingFinance}
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors font-medium disabled:opacity-60">
+                {isSavingFinance ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+                {t('actions.save') || 'Save Finance Details'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Edit Modal */}
       {showEditModal && (

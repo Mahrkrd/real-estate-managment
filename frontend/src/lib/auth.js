@@ -167,7 +167,8 @@ export const useAuthStore = create(
       if (!state.user) return false
       if (state.user.role === 'super_admin') return true
       const languages = state.user.languages || []
-      if (languages.length === 0) return true
+      // If no system languages assigned, default to badini only
+      if (languages.length === 0) return lang === 'badini'
       return languages.includes(lang)
     },
 
@@ -177,7 +178,8 @@ export const useAuthStore = create(
       if (!state.user) return false
       if (state.user.role === 'super_admin') return true
       const contractLanguages = state.user.contract_languages || []
-      if (contractLanguages.length === 0) return true
+      // If no contract languages have been assigned, default to badini only
+      if (contractLanguages.length === 0) return lang === 'badini'
       return contractLanguages.includes(lang)
     },
 
@@ -186,15 +188,17 @@ export const useAuthStore = create(
       const state = get()
       if (!state.user) return []
       if (state.user.role === 'super_admin') return ['badini', 'ar']
-      return state.user.languages || ['badini', 'ar']
+      const langs = state.user.languages || []
+      return langs.length > 0 ? langs : ['badini']
     },
 
     // Get admin's available contract languages
     getContractLanguages: () => {
       const state = get()
       if (!state.user) return []
-      if (state.user.role === 'super_admin') return ['badini', 'ar']
-      return state.user.contract_languages || ['badini', 'ar']
+      if (state.user.role === 'super_admin') return ['badini', 'en', 'ar']
+      const langs = state.user.contract_languages || []
+      return langs.length > 0 ? langs : ['badini']
     },
 
     // Get admin's default system language
