@@ -716,27 +716,37 @@ export const usePropertyStore = create((set, get) => ({
     return get().properties.find(p => p.id === numId || p.id === id);
   },
 
-  archiveProperty: async (propertyId, ownerName, ownerPhone, soldPrice) => {
+  archiveProperty: async (propertyId, ownerName, ownerPhone, soldPrice, buyerOwnerId = null) => {
     try {
-      await apiClient.put(`/listings/${propertyId}`, {
+      const body = {
         listing_status: 'archived',
         owner_name: ownerName,
         owner_phone: ownerPhone,
         price: parseFloat(soldPrice)
-      });
+      };
+      // When a buyer owner_id is provided the backend will:
+      //  • resolve their name/phone from the owners table
+      //  • auto-capture the original owner_id as seller_owner_id
+      // This makes the listing visible in BOTH the seller's and buyer's archive profiles.
+      if (buyerOwnerId) body.owner_id = buyerOwnerId;
+      await apiClient.put(`/listings/${propertyId}`, body);
       await get().fetchProperties();
     } catch (e) {
       console.error('Failed to archive property:', e);
     }
   },
 
-  rentProperty: async (propertyId, landlordName, tenantName, monthlyRent) => {
+  rentProperty: async (propertyId, landlordName, tenantName, monthlyRent, tenantOwnerId = null) => {
     try {
-      await apiClient.put(`/listings/${propertyId}`, {
+      const body = {
         listing_status: 'rented',
         owner_name: landlordName,
         price: parseFloat(monthlyRent) || 0
-      });
+      };
+      // When a tenant owner_id is provided it is stored as seller_owner_id so the
+      // archived listing appears in BOTH the landlord's and tenant's archive profiles.
+      if (tenantOwnerId) body.seller_owner_id = tenantOwnerId;
+      await apiClient.put(`/listings/${propertyId}`, body);
       await get().fetchProperties();
     } catch (e) {
       console.error('Failed to mark property as rented:', e);
