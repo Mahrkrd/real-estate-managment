@@ -254,7 +254,8 @@
     "createRentContract": "إنشاء عقد إيجار",
     "createSaleContract": "إنشاء عقد بيع",
     "locationNA": "الموقع غير متاح",
-    "addListing": "إضافة عقار"
+    "addListing": "إضافة عقار",
+    "chooseOwner": "اختيار ملف المالك"
   },
   "dashboard": {
     "title": "لوحة التحكم",
@@ -704,6 +705,7 @@
     "singleSoldCount": "تم بيع عقار واحد",
     "totalSales": "إجمالي المبيعات",
     "totalRevenue": "إجمالي الإيرادات",
+    "totalArchived": "إجمالي الأرشيف",
     "avgSalePrice": "متوسط سعر البيع",
     "searchPlaceholder": "البحث في العقارات المباعة...",
     "noSales": "لا توجد مبيعات بعد",

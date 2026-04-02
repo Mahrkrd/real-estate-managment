@@ -197,6 +197,7 @@
     "singleSoldCount": "١ مولک هاتە فۆتن",
     "totalSales": "کۆما فرۆتنێ",
     "totalRevenue": "کۆما داهاتی",
+    "totalArchived": "کۆ ئەرشیف",
     "avgSalePrice": "تێکرا بهایێ فرۆتنێ",
     "searchPlaceholder": "ل مولکێن فرۆتنی بگەرە...",
     "noSales": "هێشتا چ فرۆتن نینن",
@@ -929,7 +930,8 @@
     "createRentContract": "دروستکرنا هەڤبەستا کرێ",
     "createSaleContract": "دروستکرنا هەڤبەستا فروتنێ",
     "locationNA": "جهـ نینە",
-    "addListing": "مولکەکی زێدەکرن"
+    "addListing": "مولکەکی زێدەکرن",
+    "chooseOwner": "هەلبژاردنا خودانێ"
   },
   "rentContract": {
     "title": "هەڤبەستا کرێ",

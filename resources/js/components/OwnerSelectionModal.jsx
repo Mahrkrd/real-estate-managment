@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import {
   Search, Plus, User, Phone, Mail, MapPin, FileText,
   X, Check, ChevronRight, Building2, Loader2
@@ -107,8 +108,8 @@ export default function OwnerSelectionModal({ open, onClose, onSelect, t, preSel
 
   if (!open) return null
 
-  return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[99999] p-2 sm:p-4 animate-in fade-in duration-200">
+  return createPortal(
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[9999999] p-2 sm:p-4 animate-in fade-in duration-200">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-in slide-in-from-bottom-4 duration-300">
 
         {/* Header */}
@@ -430,6 +431,7 @@ export default function OwnerSelectionModal({ open, onClose, onSelect, t, preSel
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

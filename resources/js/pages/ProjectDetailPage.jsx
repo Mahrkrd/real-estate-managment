@@ -9,6 +9,9 @@ import OwnerContractsPanel from '../components/OwnerContractsPanel'
 import OwnerArchivePanel from '../components/OwnerArchivePanel'
 import FinancialReceiptA5 from '../components/FinancialReceiptA5'
 import TypeSelect from '../components/TypeSelect'
+import ProjectFavoritesTab from '../components/ProjectFavoritesTab'
+import ProjectArchiveTab from '../components/ProjectArchiveTab'
+import ProjectContractsTab from '../components/ProjectContractsTab'
 import {
   Building2,
   MapPin,
@@ -506,19 +509,34 @@ export default function ProjectDetailPage() {
     return all.filter(l => l.type?.toLowerCase() === activeTab)
   }
 
-  // Favorites = active listings that are favorited
+  // Favorites = active listings that are favorited (including building favorites)
   const favoriteListings = () => {
-    if (!project?.listings) return []
-    return project.listings.filter(l => isFavorite(l.id, user?.id))
+    if (!project) return []
+    // Direct favorited listings
+    const directFav = (project.listings || []).filter(l => isFavorite(l.id, user?.id))
+    // Favorited buildings
+    const favBuildings = (project.buildings || []).filter(b => isFavorite(b.id, user?.id))
+    // Buildings with favorited apartments (not directly favorited buildings)
+    const buildingsWithFavApts = (project.buildings || [])
+      .filter(b => !isFavorite(b.id, user?.id))
+      .filter(b => (b.apartmentListings || b.apartment_listings || []).some(a => isFavorite(a.id, user?.id)))
+    return [...directFav, ...favBuildings, ...buildingsWithFavApts]
   }
 
-  // Archived / rented listings
+  // Archived / rented listings (including building apartments)
   const archivedListings = () => {
-    if (!project?.listings) return []
-    return project.listings.filter(l => {
+    if (!project) return []
+    const directArchived = (project.listings || []).filter(l => {
       const ls = l.listingStatus || l.listing_status
       return ls === 'archived' || ls === 'rented'
     })
+    const buildingArchived = (project.buildings || []).flatMap(b =>
+      (b.apartmentListings || b.apartment_listings || []).filter(a => {
+        const ls = a.listingStatus || a.listing_status
+        return ls === 'archived' || ls === 'rented'
+      })
+    )
+    return [...directArchived, ...buildingArchived]
   }
 
   const tabs = [
@@ -1499,244 +1517,50 @@ export default function ProjectDetailPage() {
 
         {/* -- FAVORITES TAB -- */}
         {pageTab === 'favorites' && (
-          <>
-            {favoriteListings().length === 0 ? (
-              <div className="bg-white rounded-2xl shadow-lg shadow-gray-200/50 p-12 text-center border border-gray-100">
-                <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center bg-red-50 rounded-2xl">
-                  <Heart size={28} className="text-red-300" />
-                </div>
-                <h3 className="text-lg font-bold text-gray-900 mb-2">{t('favorites.noFavorites') || 'No Favorites Yet'}</h3>
-                <p className="text-sm text-gray-500">{t('favorites.hint') || 'Tap the heart icon on a listing to save it here.'}</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-6 sm:gap-8">
-                {favoriteListings().map(listing => {
-                  const images = listing.images || [listing.image]
-                  const favorited = true
-                  return (
-                    <div key={listing.id} className="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 group flex flex-col h-full">
-                      <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
-                        {images && images.length > 0 ? (
-                          <img src={images[0]} alt={listing.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-gray-100"><Home size={32} className="text-gray-300" /></div>
-                        )}
-                        <div className="absolute top-3 start-3 end-3 flex justify-between items-start">
-                          <span className={`px-2.5 py-1 text-xs font-medium rounded-full ${listing.status === 'Sale' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white'}`}>
-                            {listing.status === 'Sale' ? t('property.forSale') || 'For Sale' : t('property.forRent') || 'For Rent'}
-                          </span>
-                          <button onClick={() => toggleFavorite(listing.id, user?.id)}
-                            className="w-8 h-8 flex items-center justify-center rounded-full bg-red-500 text-white">
-                            <Heart size={16} className="fill-current" />
-                          </button>
-                        </div>
-                      </div>
-                      <div className="p-2 sm:p-3 flex flex-col flex-1 bg-white">
-                        <div className="flex items-baseline justify-between mb-1.5 flex-wrap gap-1">
-                          <div className="flex items-baseline gap-1">
-                            <span className="text-base sm:text-[17px] 2xl:text-xl font-bold text-gray-900 leading-tight">${listing.price?.toLocaleString()}</span>
-                            {listing.status === 'Rent' && <span className="text-[10px] 2xl:text-xs text-gray-500">/{t('listings.monthAbbr') || 'mo'}</span>}
-                          </div>
-                          <span className="text-[9px] 2xl:text-[11px] font-semibold text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded border border-gray-100 uppercase tracking-tight">
-                            {t(`property.${listing.type?.toLowerCase()}`) || listing.type}
-                          </span>
-                        </div>
-                        <h3 className="text-[13px] 2xl:text-base font-bold text-gray-900 mb-1 line-clamp-1 leading-tight">{listing.title}</h3>
-                        {/* Quick Stats � row 1: beds + baths */}
-                        <div className="flex items-center gap-3 text-[11px] 2xl:text-[13px] text-gray-600 mb-1.5">
-                          {listing.bedrooms > 0 && <span className="flex items-center gap-1"><Bed className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />{listing.bedrooms}</span>}
-                          {listing.bathrooms > 0 && <span className="flex items-center gap-1"><Bath className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />{listing.bathrooms}</span>}
-                        </div>
-                        {/* Area Row � dedicated, with separator */}
-                        {listing.area > 0 && (
-                          <div className="flex items-center gap-1 text-[11px] 2xl:text-[13px] text-gray-600 mb-2.5 pb-2 border-b border-gray-50">
-                            <Square className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
-                            <span className="font-medium">{listing.area}m�</span>
-                          </div>
-                        )}
-                        <div className="mb-3 bg-gray-50/50 p-1.5 rounded-lg border border-gray-100/50">
-                          <div className="flex items-start gap-1.5 mb-0.5">
-                            <div className="w-1.5 h-1.5 2xl:w-2 2xl:h-2 rounded-full bg-primary/40 mt-1 flex-shrink-0"></div>
-                            <p className="text-[11px] 2xl:text-[13px] font-bold text-gray-900 leading-tight break-words">{listing.ownerName}</p>
-                          </div>
-                          {listing.ownerPhone && <p className="text-[10px] 2xl:text-xs text-primary font-medium ps-3">{listing.ownerPhone}</p>}
-                        </div>
-                        {canEdit && (
-                          <div className="mt-auto space-y-1.5">
-                            <div className="flex gap-1.5 items-center justify-end">
-                              <button onClick={() => handleEditListing(listing)}
-                                className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all"
-                                title={t('actions.edit') || 'Edit'}><Edit size={14} /></button>
-                              <button onClick={() => handleDeleteListing(listing.id)}
-                                className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
-                                title={t('actions.delete') || 'Delete'}><Trash2 size={14} /></button>
-                            </div>
-                            <button onClick={() => handleContractClick(listing)}
-                              className={`w-full px-3 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
-                                listing.status === 'Rent'
-                                  ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm shadow-blue-600/25'
-                                  : 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-sm shadow-emerald-500/25'
-                              }`}>
-                              {listing.status === 'Rent' ? <Home size={15} /> : <ShoppingBag size={15} />}
-                              <span>{listing.status === 'Rent' ? t('property.rentContract') || 'Rent Contract' : t('property.saleContract') || 'Sale Contract'}</span>
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </>
+          <ProjectFavoritesTab
+            project={project}
+            user={user}
+            t={t}
+            can={can}
+            canEdit={canEdit}
+            isFavorite={isFavorite}
+            toggleFavorite={toggleFavorite}
+            onEditListing={handleEditListing}
+            onDeleteListing={handleDeleteListing}
+            onContractClick={handleContractClick}
+            onArchiveListing={handleArchiveListing}
+            onShowApartments={(building) => {
+              setSelectedBuilding(building)
+              setShowApartmentsModal(true)
+            }}
+          />
         )}
 
         {/* -- ARCHIVE TAB -- */}
         {pageTab === 'archive' && (
-          <>
-            {archivedListings().length === 0 ? (
-              <div className="bg-white rounded-2xl shadow-lg shadow-gray-200/50 p-12 text-center border border-gray-100">
-                <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center bg-gray-50 rounded-2xl">
-                  <Archive size={28} className="text-gray-300" />
-                </div>
-                <h3 className="text-lg font-bold text-gray-900 mb-2">{t('archive.noArchived') || 'Nothing Archived'}</h3>
-                <p className="text-sm text-gray-500">{t('archive.hint') || 'Listings appear here after a sale or rent contract is completed.'}</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-6 sm:gap-8">
-                {archivedListings().map(listing => {
-                  const ls = listing.listingStatus || listing.listing_status || 'archived'
-                  const history = listing.salesHistory || listing.sales_history || []
-                  const lastSale = history[0]
-                  const images = listing.images || [listing.image]
-                  return (
-                    <div key={listing.id} className="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 group flex flex-col h-full opacity-90 hover:opacity-100">
-                      <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
-                        {images && images.length > 0 ? (
-                          <img src={images[0]} alt={listing.title}
-                            className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500 group-hover:scale-105" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-gray-100"><Home size={32} className="text-gray-300" /></div>
-                        )}
-                        <div className="absolute top-3 start-3 end-3 flex justify-between items-start">
-                          <span className={`px-2.5 py-1 text-xs font-bold rounded-full ${ls === 'rented' ? 'bg-indigo-600 text-white' : 'bg-gray-700 text-white'}`}>
-                            {ls === 'rented' ? `?? ${t('status.rented') || 'Rented'}` : `??? ${t('status.sold') || 'Sold'}`}
-                          </span>
-                          <span className="text-[9px] font-semibold text-gray-400 bg-white px-1.5 py-0.5 rounded border border-gray-100 uppercase">{listing.type}</span>
-                        </div>
-                      </div>
-                      <div className="p-2 sm:p-3 flex flex-col flex-1">
-                        <div className="flex items-baseline justify-between mb-1.5">
-                          <span className="text-base font-bold text-gray-700">
-                            ${(lastSale ? Number(lastSale.sold_price || lastSale.soldPrice || 0) : listing.price || 0).toLocaleString()}
-                          </span>
-                          {listing.area > 0 && <span className="text-[11px] text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded">{listing.area}m�</span>}
-                        </div>
-                        <h3 className="text-[13px] font-bold text-gray-800 mb-2 line-clamp-1">{listing.title}</h3>
-                        {lastSale && (
-                          <div className="text-[11px] text-gray-400 mb-2 bg-gray-50 p-1.5 rounded-lg">
-                            <p>{t('archive.soldOn') || 'Sold'}: <span className="font-semibold text-gray-600">{new Date(lastSale.sold_date || lastSale.soldDate).toLocaleDateString()}</span></p>
-                            {(lastSale.buyer_name || lastSale.buyerName) && <p className="truncate">{lastSale.buyer_name || lastSale.buyerName}</p>}
-                          </div>
-                        )}
-                        <div className="mb-3 bg-gray-50/50 p-1.5 rounded-lg border border-gray-100/50">
-                          <p className="text-[11px] font-bold text-gray-800">{listing.ownerName}</p>
-                          {listing.ownerPhone && <p className="text-[10px] text-primary font-medium">{listing.ownerPhone}</p>}
-                        </div>
-                        {canEdit && (
-                          <div className="mt-auto flex gap-1.5">
-                            <button onClick={() => handleRestoreListing(listing)}
-                              className="flex-1 flex items-center justify-center gap-1 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg text-xs font-bold transition-colors">
-                              <RotateCcw size={12} /> {t('actions.restore') || 'Restore'}
-                            </button>
-                            <button onClick={() => handleDeleteListing(listing.id)}
-                              className="w-9 flex items-center justify-center py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-lg text-xs transition-colors">
-                              <Trash2 size={13} />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </>
+          <ProjectArchiveTab
+            project={project}
+            user={user}
+            t={t}
+            can={can}
+            canEdit={canEdit}
+            onRestoreListing={handleRestoreListing}
+            onDeleteListing={handleDeleteListing}
+            onContractClick={handleContractClick}
+          />
         )}
 
         {/* -- CONTRACTS TAB -- */}
         {pageTab === 'contracts' && (
-          <>
-            {contractsLoading ? (
-              <div className="flex items-center justify-center py-20"><Loader2 size={28} className="animate-spin text-primary" /></div>
-            ) : contracts.length === 0 ? (
-              <div className="bg-white rounded-2xl shadow-lg shadow-gray-200/50 p-12 text-center border border-gray-100">
-                <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center bg-gray-50 rounded-2xl">
-                  <ScrollText size={28} className="text-gray-300" />
-                </div>
-                <h3 className="text-lg font-bold text-gray-900 mb-2">{t('contracts.noContracts') || 'No Contracts Yet'}</h3>
-                <p className="text-sm text-gray-500">{t('projects.contractsHint') || 'Contracts appear here after creating them from a listing.'}</p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {contracts.map(contract => {
-                  const buyerName = contract.buyerName || contract.buyer_name || ''
-                  const sellerName = contract.sellerName || contract.seller_name || ''
-                  const price = contract.salePrice || contract.sale_price || 0
-                  const contractTypeLabel = contract.contract_type === 'standard' ? 'land' : (contract.contract_type || 'standard')
-                  const isRent = contract.contract_type === 'rent'
-                  const hasFinance = !!(contract.financeContract || contract.finance_contract)
-                  const isCompleted = hasFinance || contract.status === 'finished'
-                  return (
-                    <div key={contract.id} className="bg-white p-4 rounded-xl border border-gray-200 hover:shadow-sm transition-all hover:border-gray-300">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                            <span className="font-black text-sm text-gray-900">{contract.contractNumber || contract.contract_number}</span>
-                            <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${CONTRACT_TYPE_COLOR[contractTypeLabel] || 'bg-gray-100 text-gray-600'}`}>
-                              {contractTypeLabel}
-                            </span>
-                            {/* Finance status badge */}
-                            {!isRent && (
-                              isCompleted ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-full text-xs font-bold border border-emerald-200">
-                                  ? {t('contracts.completed') || 'Completed'}
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-700 rounded-full text-xs font-bold border border-amber-200">
-                                  ?? {t('contracts.step2Pending') || 'Step 2 Pending'}
-                                </span>
-                              )
-                            )}
-                          </div>
-                          <div className="text-xs text-gray-500 space-y-0.5">
-                            {buyerName && <p>{t('contracts.buyer') || 'Buyer'}: <span className="font-semibold text-gray-800">{buyerName}</span></p>}
-                            {sellerName && <p>{t('contracts.seller') || 'Seller'}: <span className="font-semibold text-gray-800">{sellerName}</span></p>}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <div className="text-right">
-                            {price > 0 && <p className="font-black text-primary text-sm">${Number(price).toLocaleString()}</p>}
-                            <p className="text-xs text-gray-400 mt-0.5">{contract.contractDate || contract.contract_date ? new Date(contract.contractDate || contract.contract_date).toLocaleDateString() : ''}</p>
-                          </div>
-                          {/* + button to create finance contract */}
-                          {!isRent && !isCompleted && !!user && (
-                            <button
-                              onClick={() => openFinanceModal(contract)}
-                              className="flex items-center gap-1 px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-bold transition-colors shadow-sm"
-                              title={t('contracts.step2') || 'Add Finance Contract (Step 2)'}
-                            >
-                              <Plus size={13} /> {t('contracts.step2')?.split(':')[0] || 'Step 2'}
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </>
+          <ProjectContractsTab
+            contracts={contracts}
+            contractsLoading={contractsLoading}
+            user={user}
+            t={t}
+            can={can}
+            onOpenFinanceModal={openFinanceModal}
+            onViewContract={null}
+          />
         )}
         {/* -- OWNERS TAB -- */}
         {pageTab === 'owners' && (
@@ -2464,7 +2288,7 @@ export default function ProjectDetailPage() {
                         <p className="text-sm font-bold text-gray-900 truncate">{selectedListingOwner.name}</p>
                         <p className="text-xs text-gray-500">{selectedListingOwner.phone}</p>
                       </div>
-                      <button type="button" onClick={() => { setShowAddListingModal(false); setShowOwnerModalListing(true) }}
+                      <button type="button" onClick={() => setShowOwnerModalListing(true)}
                         className="px-3 py-1.5 text-xs font-semibold text-emerald-600 border border-emerald-300 rounded-lg hover:bg-emerald-50 transition-colors">
                         {t('actions.change') || 'Change'}
                       </button>
@@ -3347,7 +3171,7 @@ export default function ProjectDetailPage() {
         onSelect={(owner) => {
           setSelectedListingOwner(owner)
           setShowOwnerModalListing(false)
-          setShowAddListingModal(true)
+          if (!showAddListingModal) setShowAddListingModal(true)
         }}
         t={t}
         preSelected={selectedListingOwner}
