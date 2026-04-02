@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return response()->json(['status' => 'API is running', 'version' => '1.0.0']);
-});
+// Serve the React SPA for all non-API routes
+Route::get('/{any?}', function () {
+    return view('app');
+})->where('any', '.*');
