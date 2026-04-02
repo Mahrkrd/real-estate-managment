@@ -219,28 +219,39 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
     const ownerHistory = archived?.ownerHistory || []
     const isRent = propData?.listingStatus === 'rented'
 
-    // 🔴 GET OWNER FROM SALES HISTORY (actual transaction)
-    // Sales history contains the REAL buyer/renter name
-    // Use the most recent transaction record
-    const latestTransaction = ownerHistory && ownerHistory.length > 0
-      ? ownerHistory[ownerHistory.length - 1]
-      : null
-    
     let preSelectedOwner = null
-    
-    if (latestTransaction) {
-      // ✅ Use actual buyer/renter name from sales history
-      preSelectedOwner = {
-        id: null, // Will be set by user if they search
-        name: latestTransaction.ownerName || '',
-        phone: latestTransaction.ownerPhone || ''
-      }
-    } else {
-      // Fallback to owner data if no sales history
+
+    if (isRent) {
+      // 🏠 FOR RENT LISTINGS: Show the LANDLORD (listing owner), not the tenant
+      // The landlord doesn't change - they still own the property
+      // Only the tenant/renter changes
       preSelectedOwner = {
         id: propData?.owner_id,
         name: propData?.owner?.name || propData?.ownerName || propData?.owner_name || '',
         phone: propData?.owner?.phone || propData?.owner?.default_phone || propData?.ownerPhone || propData?.owner_phone || ''
+      }
+    } else {
+      // 🏘️ FOR SALE LISTINGS: Show the BUYER from sales history (new owner)
+      // Sales history contains the REAL buyer name
+      // Use the most recent transaction record
+      const latestTransaction = ownerHistory && ownerHistory.length > 0
+        ? ownerHistory[ownerHistory.length - 1]
+        : null
+      
+      if (latestTransaction) {
+        // ✅ Use buyer name from sales history
+        preSelectedOwner = {
+          id: null, // Will be set by user if they search
+          name: latestTransaction.ownerName || '',
+          phone: latestTransaction.ownerPhone || ''
+        }
+      } else {
+        // Fallback to owner data if no sales history
+        preSelectedOwner = {
+          id: propData?.owner_id,
+          name: propData?.owner?.name || propData?.ownerName || propData?.owner_name || '',
+          phone: propData?.owner?.phone || propData?.owner?.default_phone || propData?.ownerPhone || propData?.owner_phone || ''
+        }
       }
     }
 
