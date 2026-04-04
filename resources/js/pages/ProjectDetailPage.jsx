@@ -78,7 +78,7 @@ export default function ProjectDetailPage() {
   const { t, language, tForLang } = useLanguageStore()
   const { updateContract } = useContractStore()
   const { fetchProject, updateProject, removeListing, addProjectBuilding } = useProjectStore()
-  const { addProperty, addApartment, updateProperty, deleteProperty, fetchApartmentsPaginated, toggleFavorite, isFavorite, archiveProperty } = usePropertyStore()
+  const { addProperty, addApartment, updateProperty, deleteProperty, fetchApartmentsPaginated, toggleFavorite, isFavorite, archiveProperty, restoreProperty } = usePropertyStore()
   const { addListingToBuilding } = useBuildingStore()
   const { fetchTypes: fetchListingTypes, typeAllows, types: listingTypes, getSubunitTypes } = useListingTypeStore()
 
@@ -342,17 +342,9 @@ export default function ProjectDetailPage() {
     try {
       const response = await apiClient.get('/contracts', { params: { project_id: projectId, per_page: 500 } })
       const items = Array.isArray(response) ? response : (response.data || [])
-      // Normalize snake_case to camelCase so financeContract is always available
-      const normalized = items.map(c => ({
-        ...c,
-        financeContract: c.finance_contract || c.financeContract || null,
-        landContract: c.land_contract || c.landContract || null,
-        contractNumber: c.contract_number || c.contractNumber,
-        sellerName: c.seller_name || c.sellerName || '',
-        buyerName: c.buyer_name || c.buyerName || '',
-        salePrice: c.sale_price || c.salePrice || 0,
-        contractDate: c.contract_date || c.contractDate,
-      }))
+      // Use the store's normalizer to ensure all fields (including contract_data spreads) are correct
+      const { _normalizeContract } = useContractStore.getState()
+      const normalized = items.map(c => _normalizeContract(c))
       setContracts(normalized)
     } catch (err) {
       console.error('Failed to load contracts', err)
@@ -471,16 +463,16 @@ export default function ProjectDetailPage() {
 
 
 
-  const handleRestoreListing = async (listing) => {
-    if (!confirm(t('listings.confirmRestore') || 'Restore this listing to active?')) return
+  const handleRestoreListing = async (listing, restoreExtra) => {
     try {
-      await updateProperty(listing.id, {
-        listingStatus: 'available',
-        listing_status: 'available',
-      })
+      if (restoreExtra) {
+        await restoreProperty(listing.id, restoreExtra.price, restoreExtra.ownerName, restoreExtra.ownerPhone, restoreExtra.ownerId)
+      } else {
+        await updateProperty(listing.id, { listingStatus: 'available', listing_status: 'available' })
+      }
       await loadProject()
     } catch (err) {
-      alert(err.message)
+      throw err
     }
   }
 
@@ -519,7 +511,7 @@ export default function ProjectDetailPage() {
     // Buildings with favorited apartments (not directly favorited buildings)
     const buildingsWithFavApts = (project.buildings || [])
       .filter(b => !isFavorite(b.id, user?.id))
-      .filter(b => (b.apartmentListings || b.apartment_listings || []).some(a => isFavorite(a.id, user?.id)))
+      .filter(b => (b.listings || []).some(a => isFavorite(a.id, user?.id)))
     return [...directFav, ...favBuildings, ...buildingsWithFavApts]
   }
 
@@ -1548,8 +1540,7 @@ export default function ProjectDetailPage() {
             onContractClick={handleContractClick}
             onArchiveListing={handleArchiveListing}
             onShowApartments={(building) => {
-              setSelectedBuilding(building)
-              setShowApartmentsModal(true)
+              openBuildingApartments(building)
             }}
           />
         )}
@@ -1573,11 +1564,14 @@ export default function ProjectDetailPage() {
           <ProjectContractsTab
             contracts={contracts}
             contractsLoading={contractsLoading}
+            projectId={projectId}
             user={user}
             t={t}
             can={can}
-            onOpenFinanceModal={openFinanceModal}
-            onViewContract={null}
+            onContractDeleted={loadContracts}
+            onContractUpdated={(updatedContract) => {
+              setContracts(prev => prev.map(c => c.id === updatedContract.id ? updatedContract : c))
+            }}
           />
         )}
         {/* -- OWNERS TAB -- */}

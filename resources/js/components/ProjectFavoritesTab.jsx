@@ -1,13 +1,13 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import PropertyCard from './PropertyCard'
+import PropertyListItem from './PropertyListItem'
 import Pagination from './Pagination'
 import {
   Heart,
   Search,
   LayoutGrid,
   List,
-  Home,
 } from 'lucide-react'
 
 export default function ProjectFavoritesTab({
@@ -32,58 +32,63 @@ export default function ProjectFavoritesTab({
   const [cardImageIndices, setCardImageIndices] = useState({})
   const itemsPerPage = 12
 
-  // Compute favorites with building grouping (mirrors FavoritesPage logic)
+  // Helper: convert a project building into a PropertyCard-compatible Building object
+  const buildingToCard = (building, filteredListings) => {
+    const activeApts = filteredListings.filter(l => {
+      const ls = l.listingStatus || l.listing_status || 'available'
+      return ls !== 'archived' && ls !== 'rented'
+    })
+    const archivedApts = filteredListings.filter(l => {
+      const ls = l.listingStatus || l.listing_status || 'available'
+      return ls === 'archived' || ls === 'rented'
+    })
+    return {
+      ...building,
+      title: building.name,          // PropertyCard reads `title`
+      type: 'Building',              // triggers building-specific card layout
+      status: 'Sale',                // required non-null for card badge
+      price: 0,
+      apartmentListings: activeApts, // PropertyCard reads this for unit list
+      apartment_listings_count: activeApts.length,
+      activeApartmentCount: activeApts.length,
+      archivedApartmentCount: archivedApts.length,
+      listingStatus: 'available',
+    }
+  }
+
+  // Compute favorites — mirrors FavoritesPage.computeFavorites() but for project data
   const allFavorites = useMemo(() => {
     if (!project) return []
 
-    // 1) Direct favorited listings (non-building listings in project)
+    // 1) Direct favorited standalone listings (project.listings — not inside a building)
     const directFavListings = (project.listings || [])
       .filter(l => isFavorite(l.id, user?.id))
       .filter(l => {
-        const ls = l.listingStatus || l.listing_status || 'active'
+        const ls = l.listingStatus || l.listing_status || 'available'
         return ls !== 'archived' && ls !== 'rented'
       })
 
-    // 2) Buildings that are directly favorited → show with only active apartments
+    // 2) Buildings that are directly favorited → show card with ALL their active listings
     const directFavBuildings = (project.buildings || [])
       .filter(b => isFavorite(b.id, user?.id))
-      .map(b => {
-        const apts = b.apartmentListings || b.apartment_listings || []
-        const activeApts = apts.filter(a => {
-          const ls = a.listingStatus || a.listing_status || 'active'
-          return ls !== 'archived' && ls !== 'rented'
-        })
-        return {
-          ...b,
-          type: 'Building',
-          apartmentListings: activeApts,
-          apartment_listings_count: activeApts.length,
-          activeApartmentCount: activeApts.length,
-        }
-      })
+      .map(b => buildingToCard(b, b.listings || []))
 
-    // 3) Buildings NOT directly favorited but having favorited apartments
-    const buildingsWithFavApts = (project.buildings || [])
+    // 3) Buildings NOT directly favorited but having favorited listings inside them
+    //    → show building card with ONLY the favorited listings
+    const buildingsWithFavListings = (project.buildings || [])
       .filter(b => !isFavorite(b.id, user?.id))
       .map(b => {
-        const apts = b.apartmentListings || b.apartment_listings || []
-        const favActiveApts = apts.filter(apt => {
-          if (!isFavorite(apt.id, user?.id)) return false
-          const ls = apt.listingStatus || apt.listing_status || 'active'
+        const favActive = (b.listings || []).filter(l => {
+          if (!isFavorite(l.id, user?.id)) return false
+          const ls = l.listingStatus || l.listing_status || 'available'
           return ls !== 'archived' && ls !== 'rented'
         })
-        if (favActiveApts.length === 0) return null
-        return {
-          ...b,
-          type: 'Building',
-          apartmentListings: favActiveApts,
-          apartment_listings_count: favActiveApts.length,
-          activeApartmentCount: favActiveApts.length,
-        }
+        if (favActive.length === 0) return null
+        return buildingToCard(b, favActive)
       })
       .filter(Boolean)
 
-    return [...directFavListings, ...directFavBuildings, ...buildingsWithFavApts]
+    return [...directFavListings, ...directFavBuildings, ...buildingsWithFavListings]
       .sort((a, b) => new Date(b.createdAt || b.created_at || 0) - new Date(a.createdAt || a.created_at || 0))
   }, [project, user, isFavorite])
 
@@ -95,10 +100,9 @@ export default function ProjectFavoritesTab({
       const typeMap = { sold: 'Sale', rent: 'Rent' }
       filtered = filtered.filter(p => {
         if (p.status === typeMap[typeFilter]) return true
+        // For buildings, check their included apartment listings
         if (p.type === 'Building' && p.apartmentListings?.length) {
-          return p.apartmentListings.some(apt =>
-            isFavorite(apt.id, user?.id) && apt.status === typeMap[typeFilter]
-          )
+          return p.apartmentListings.some(apt => apt.status === typeMap[typeFilter])
         }
         return false
       })
@@ -108,14 +112,14 @@ export default function ProjectFavoritesTab({
       const q = searchTerm.trim().toLowerCase()
       filtered = filtered.filter(p =>
         p.title?.toLowerCase().includes(q) ||
-        p.ownerName?.toLowerCase().includes(q) ||
         p.name?.toLowerCase().includes(q) ||
+        p.ownerName?.toLowerCase().includes(q) ||
         p.type?.toLowerCase().includes(q)
       )
     }
 
     return filtered
-  }, [allFavorites, typeFilter, searchTerm, isFavorite, user])
+  }, [allFavorites, typeFilter, searchTerm])
 
   useEffect(() => { setCurrentPage(1) }, [searchTerm, typeFilter])
 
@@ -159,11 +163,7 @@ export default function ProjectFavoritesTab({
           {/* Title + count */}
           <div className="flex items-center gap-2 shrink-0">
             <div className="p-1.5 bg-red-50 rounded-lg">
-              <Heart size={16} className="text-red-500 fill-red-500" />
-            </div>
-            <span className="text-sm font-bold text-gray-900">{allFavorites.length}</span>
-            <span className="text-xs text-gray-500">{t('favorites.title') || 'Favorites'}</span>
-          </div>
+            </div>          </div>
 
           {/* Search */}
           <div className="flex-1 relative w-full">
@@ -246,32 +246,12 @@ export default function ProjectFavoritesTab({
 
           {/* List */}
           {viewMode === 'list' && (
-            <div className="space-y-3">
-              {paginatedItems.map(property => {
-                const images = property.images || [property.image]
-                return (
-                  <div key={property.id} className="bg-white rounded-xl p-3 shadow-sm hover:shadow-md transition-shadow flex gap-3 items-center">
-                    <div className="w-20 h-20 rounded-lg overflow-hidden bg-gray-100 shrink-0">
-                      {images[0] ? (
-                        <img src={images[0]} alt={property.title} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center"><Home size={20} className="text-gray-300" /></div>
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <h4 className="text-sm font-bold text-gray-900 truncate">{property.title || property.name}</h4>
-                      <p className="text-xs text-gray-500">{property.ownerName} {property.type === 'Building' ? `• ${property.apartmentListings?.length || 0} units` : ''}</p>
-                      <p className="text-sm font-bold text-primary">${(property.price || 0).toLocaleString()}</p>
-                    </div>
-                    <button
-                      onClick={() => handleRemoveFavorite(property.id)}
-                      className="w-8 h-8 flex items-center justify-center rounded-full bg-red-500 text-white shrink-0"
-                    >
-                      <Heart size={14} className="fill-current" />
-                    </button>
-                  </div>
-                )
-              })}
+            <div className="space-y-4">
+              {paginatedItems.map(property => (
+                <div key={property.id} className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+                  <PropertyListItem property={property} {...cardProps} />
+                </div>
+              ))}
             </div>
           )}
 
