@@ -49,10 +49,10 @@ class ListingController extends Controller
 
         // CRITICAL: Exclude project listings from normal listings page
         // Project listings should ONLY appear within their respective project pages
-        // Exception: when explicitly fetching by project_id or include_all flag
-        // - root_only=true in request: only show non-project listings
-        // - Default behavior (no project_id param): exclude project listings
-        if (!$request->filled('project_id') && !$request->has('include_all')) {
+        // Exception: when explicitly fetching by project_id, include_all, building_id, or parent_listing_id
+        // Building/parent-listing children can have a project_id set — don't filter them out
+        if (!$request->filled('project_id') && !$request->has('include_all')
+            && !$request->filled('building_id') && !$request->filled('parent_listing_id')) {
             $query->whereNull('project_id');
         }
 
@@ -66,7 +66,8 @@ class ListingController extends Controller
             }
         } else {
             // Always show only top-level (non-child) listings in the main list by default
-            $query->whereNull('parent_listing_id');
+            // Also exclude listings that belong inside a physical building (building_id set)
+            $query->whereNull('parent_listing_id')->whereNull('building_id');
 
             // If listing_status is NOT explicitly provided, default to showing only available
             if (!$request->filled('listing_status')) {

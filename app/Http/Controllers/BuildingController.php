@@ -298,6 +298,10 @@ class BuildingController extends Controller
             $validated['country']    = $data['country'] ?? $building->country ?? '';
             $validated['district']   = $data['district'] ?? $building->district ?? '';
             $validated['full_address'] = $data['full_address'] ?? $building->full_address ?? '';
+            // Inherit project_id from the building so listings are linked to the project
+            if ($building->project_id) {
+                $validated['project_id'] = $building->project_id;
+            }
 
             $listing = Listing::create($validated);
 
