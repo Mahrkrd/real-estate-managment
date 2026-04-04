@@ -466,7 +466,16 @@ export default function ProjectDetailPage() {
   const handleRestoreListing = async (listing, restoreExtra) => {
     try {
       if (restoreExtra) {
-        await restoreProperty(listing.id, restoreExtra.price, restoreExtra.ownerName, restoreExtra.ownerPhone, restoreExtra.ownerId)
+        if (restoreExtra.isRentalRestore) {
+          // Rental: just restore status and price — landlord (original owner) stays the same
+          await apiClient.put(`/listings/${listing.id}`, {
+            listing_status: 'available',
+            price: parseFloat(restoreExtra.price)
+          })
+        } else {
+          // Sale: update to new owner (buyer)
+          await restoreProperty(listing.id, restoreExtra.price, restoreExtra.ownerName, restoreExtra.ownerPhone, restoreExtra.ownerId)
+        }
       } else {
         await updateProperty(listing.id, { listingStatus: 'available', listing_status: 'available' })
       }
@@ -1644,8 +1653,8 @@ export default function ProjectDetailPage() {
                         <div className="bg-gradient-to-br from-primary via-primary to-primary-700 px-6 pt-6 pb-0">
                           <div className="flex items-start gap-5 mb-6">
                             {/* Avatar */}
-                            <div className="w-18 h-18 w-[72px] h-[72px] rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 text-2xl font-bold text-white shadow-lg">
-                              {selectedOwnerProfile.name?.charAt(0)?.toUpperCase() || <User size={28} />}
+                            <div className="w-20 h-20 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 text-2xl font-bold text-white shadow-lg">
+                              {selectedOwnerProfile.name?.charAt(0)?.toUpperCase() || <User size={32} />}
                             </div>
                             {/* Info or Edit form */}
                             <div className="flex-1 min-w-0">
@@ -1668,7 +1677,7 @@ export default function ProjectDetailPage() {
                                             onChange={() => setOwnerProfileForm(p => ({ ...p, default_phone: p.phone }))}
                                             className="accent-yellow-400"
                                           />
-                                          <span className="text-yellow-300 text-xs">? default</span>
+                                          <span className="text-yellow-300 text-xs">★ default</span>
                                         </label>
                                       </div>
                                       <input
@@ -1687,7 +1696,7 @@ export default function ProjectDetailPage() {
                                             onChange={() => setOwnerProfileForm(p => ({ ...p, default_phone: p.phone2 }))}
                                             className="accent-yellow-400"
                                           />
-                                          <span className="text-yellow-300 text-xs">? default</span>
+                                          <span className="text-yellow-300 text-xs">★ default</span>
                                         </label>
                                       </div>
                                       <input
@@ -1732,12 +1741,12 @@ export default function ProjectDetailPage() {
                                 </form>
                               ) : (
                                 <>
-                                  <h2 className="text-xl font-bold text-white mb-2">{selectedOwnerProfile.name}</h2>
+                                  <h2 className="text-2xl font-bold text-white mb-2">{selectedOwnerProfile.name}</h2>
                                   <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-white/70 text-sm">
                                     {(selectedOwnerProfile.default_phone || selectedOwnerProfile.phone) && (
                                       <span className="flex items-center gap-1.5">
                                         <Phone size={13} /> {selectedOwnerProfile.default_phone || selectedOwnerProfile.phone}
-                                        <span className="text-yellow-300 text-xs">?</span>
+                                        <span className="text-yellow-300 text-xs">★</span>
                                       </span>
                                     )}
                                     {selectedOwnerProfile.phone2 && selectedOwnerProfile.phone2 !== (selectedOwnerProfile.default_phone || selectedOwnerProfile.phone) && (

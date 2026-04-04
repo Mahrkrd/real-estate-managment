@@ -44,7 +44,7 @@ export default function ProjectArchiveTab({
   const [expandedProperty, setExpandedProperty] = useState(null)
   const [showRestoreModal, setShowRestoreModal] = useState(false)
   const [restoreTarget, setRestoreTarget] = useState(null)
-  const [restoreData, setRestoreData] = useState({ price: '', selectedOwner: null })
+  const [restoreData, setRestoreData] = useState({ price: '', selectedOwner: null, isRentalRestore: false })
   const [isRestoring, setIsRestoring] = useState(false)
   const [restoreError, setRestoreError] = useState('')
   const itemsPerPage = 12
@@ -129,8 +129,36 @@ export default function ProjectArchiveTab({
   const prevCardImage = (id, total) => setCardImageIndices(prev => ({ ...prev, [id]: ((prev[id] || 0) - 1 + total) % total }))
 
   const handleRestoreClick = (item) => {
+    const propData = item.propertyData
+    const ownerHistory = item.ownerHistory || []
+    const isRent = propData?.listingStatus === 'rented' || propData?.listing_status === 'rented'
+
+    let preSelectedOwner = null
+    if (isRent) {
+      preSelectedOwner = {
+        id: propData?.owner_id,
+        name: propData?.owner?.name || propData?.ownerName || propData?.owner_name || '',
+        phone: propData?.owner?.phone || propData?.owner?.default_phone || propData?.ownerPhone || propData?.owner_phone || ''
+      }
+    } else {
+      const latestTransaction = ownerHistory.length > 0 ? ownerHistory[ownerHistory.length - 1] : null
+      if (latestTransaction) {
+        preSelectedOwner = {
+          id: null,
+          name: latestTransaction.ownerName || '',
+          phone: latestTransaction.ownerPhone || ''
+        }
+      } else {
+        preSelectedOwner = {
+          id: propData?.owner_id,
+          name: propData?.owner?.name || propData?.ownerName || propData?.owner_name || '',
+          phone: propData?.owner?.phone || propData?.owner?.default_phone || propData?.ownerPhone || propData?.owner_phone || ''
+        }
+      }
+    }
+
     setRestoreTarget(item)
-    setRestoreData({ price: '', selectedOwner: null })
+    setRestoreData({ price: '', selectedOwner: preSelectedOwner, isRentalRestore: isRent })
     setRestoreError('')
     setShowRestoreModal(true)
   }
@@ -146,6 +174,7 @@ export default function ProjectArchiveTab({
         ownerName: owner.name,
         ownerPhone: owner.default_phone || owner.phone,
         ownerId: owner.id,
+        isRentalRestore: restoreData.isRentalRestore,
       })
       setShowRestoreModal(false)
       setRestoreTarget(null)
@@ -603,14 +632,28 @@ export default function ProjectArchiveTab({
               </div>
 
               {/* New owner */}
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1.5">{t('listings.newOwner') || 'New Owner'}</label>
-                <OwnerSearchSelect
-                  value={restoreData.selectedOwner}
-                  onChange={owner => setRestoreData(prev => ({ ...prev, selectedOwner: owner }))}
-                  placeholder={t('listings.searchOwner') || 'Search owner...'}
-                />
-              </div>
+              {!restoreData.isRentalRestore && (
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-1.5">{t('owners.newOwner') || 'New Owner (Buyer)'}</label>
+                  <OwnerSearchSelect
+                    value={restoreData.selectedOwner}
+                    onChange={owner => setRestoreData(prev => ({ ...prev, selectedOwner: owner }))}
+                    placeholder={t('listings.searchOwner') || 'Search owner...'}
+                  />
+                  <p className="text-xs text-gray-500 mt-1">{t('archive.changeIfNeeded') || 'Change buyer name if needed'}</p>
+                </div>
+              )}
+              {restoreData.isRentalRestore && (
+                <div>
+                  <label className="block text-sm font-bold text-gray-700 mb-1.5">{t('archive.landlord') || 'Landlord (Original Owner)'}</label>
+                  <OwnerSearchSelect
+                    value={restoreData.selectedOwner}
+                    onChange={owner => setRestoreData(prev => ({ ...prev, selectedOwner: owner }))}
+                    placeholder={t('listings.searchOwner') || 'Search owner...'}
+                  />
+                  <p className="text-xs text-gray-500 mt-1">{t('archive.landlordNameInfo') || 'Landlord name from rental record'}</p>
+                </div>
+              )}
 
               {restoreError && (
                 <div className="bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-sm text-red-700">{restoreError}</div>

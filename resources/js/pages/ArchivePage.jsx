@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../lib/auth'
 import { usePropertyStore, useLanguageStore } from '../lib/data'
+import { apiClient } from '../lib/api'
 import Pagination from '../components/Pagination'
 import {
   Building,
@@ -55,7 +56,8 @@ export default function SalesArchivePage() {
   const [restorePropertyId, setRestorePropertyId] = useState(null)
   const [restoreData, setRestoreData] = useState({
     price: '',
-    selectedOwner: null
+    selectedOwner: null,
+    isRentalRestore: false
   })
   const [currentPage, setCurrentPage] = useState(1)
   const [typeFilter, setTypeFilter] = useState('all') // 'all', 'sold', 'rent'
@@ -211,12 +213,43 @@ export default function SalesArchivePage() {
   }
 
   const handleRestoreClick = (propertyId) => {
-    setRestorePropertyId(propertyId);
+    const archived = filteredProperties.find(a => a.propertyId === propertyId)
+      || (selectedBuilding?.items?.find(i => i.propertyId === propertyId))
+    const propData = archived?.propertyData
+    const ownerHistory = archived?.ownerHistory || []
+    const isRent = propData?.listingStatus === 'rented' || propData?.listing_status === 'rented'
+
+    let preSelectedOwner = null
+    if (isRent) {
+      preSelectedOwner = {
+        id: propData?.owner_id,
+        name: propData?.owner?.name || propData?.ownerName || propData?.owner_name || '',
+        phone: propData?.owner?.phone || propData?.owner?.default_phone || propData?.ownerPhone || propData?.owner_phone || ''
+      }
+    } else {
+      const latestTransaction = ownerHistory.length > 0 ? ownerHistory[ownerHistory.length - 1] : null
+      if (latestTransaction) {
+        preSelectedOwner = {
+          id: null,
+          name: latestTransaction.ownerName || '',
+          phone: latestTransaction.ownerPhone || ''
+        }
+      } else {
+        preSelectedOwner = {
+          id: propData?.owner_id,
+          name: propData?.owner?.name || propData?.ownerName || propData?.owner_name || '',
+          phone: propData?.owner?.phone || propData?.owner?.default_phone || propData?.ownerPhone || propData?.owner_phone || ''
+        }
+      }
+    }
+
+    setRestorePropertyId(propertyId)
     setRestoreData({
       price: '',
-      selectedOwner: null
-    });
-    setShowRestoreModal(true);
+      selectedOwner: preSelectedOwner,
+      isRentalRestore: isRent
+    })
+    setShowRestoreModal(true)
   }
 
   const [isRestoring, setIsRestoring] = useState(false)
@@ -229,16 +262,24 @@ export default function SalesArchivePage() {
     setRestoreError('')
     try {
       const owner = restoreData.selectedOwner
-      await restoreProperty(
-        restorePropertyId,
-        restoreData.price,
-        owner.name,
-        owner.default_phone || owner.phone,
-        owner.id
-      )
+      const isRentalRestore = restoreData.isRentalRestore
+      if (isRentalRestore) {
+        await apiClient.put(`/listings/${restorePropertyId}`, {
+          listing_status: 'available',
+          price: parseFloat(restoreData.price)
+        })
+      } else {
+        await restoreProperty(
+          restorePropertyId,
+          restoreData.price,
+          owner.name,
+          owner.default_phone || owner.phone,
+          owner.id
+        )
+      }
       setShowRestoreModal(false)
       setRestorePropertyId(null)
-      setRestoreData({ price: '', selectedOwner: null })
+      setRestoreData({ price: '', selectedOwner: null, isRentalRestore: false })
       // Re-fetch archived from backend
       const data = await fetchArchivedPropertiesFromStore({
         page: currentPage,
@@ -331,7 +372,7 @@ export default function SalesArchivePage() {
   const closeRestoreModal = () => {
     setShowRestoreModal(false)
     setRestorePropertyId(null)
-    setRestoreData({ price: '', selectedOwner: null })
+    setRestoreData({ price: '', selectedOwner: null, isRentalRestore: false })
   }
 
   const formatDate = (dateStr) => {
@@ -1533,18 +1574,36 @@ export default function SalesArchivePage() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">
-                    {t('owners.selectProfile') || 'NEW OWNER PROFILE'}
-                  </label>
-                  <OwnerSearchSelect
-                    value={restoreData.selectedOwner}
-                    onChange={(owner) => setRestoreData({ ...restoreData, selectedOwner: owner })}
-                    t={t}
-                    required
-                    placeholder={t('forms.searchOwner') || 'Search or create owner profile…'}
-                  />
-                </div>
+                {!restoreData.isRentalRestore && (
+                  <div>
+                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">
+                      {t('owners.newOwner') || 'NEW OWNER (BUYER)'}
+                    </label>
+                    <OwnerSearchSelect
+                      value={restoreData.selectedOwner}
+                      onChange={(owner) => setRestoreData({ ...restoreData, selectedOwner: owner })}
+                      t={t}
+                      required
+                      placeholder={t('forms.searchOwner') || 'Search or create owner profile…'}
+                    />
+                    <p className="text-xs text-gray-500 mt-1">{t('archive.changeIfNeeded') || 'Change buyer name if needed or confirm to proceed'}</p>
+                  </div>
+                )}
+                {restoreData.isRentalRestore && (
+                  <div>
+                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">
+                      {t('archive.landlord') || 'LANDLORD (ORIGINAL OWNER)'}
+                    </label>
+                    <OwnerSearchSelect
+                      value={restoreData.selectedOwner}
+                      onChange={(owner) => setRestoreData({ ...restoreData, selectedOwner: owner })}
+                      t={t}
+                      required
+                      placeholder={t('forms.searchOwner') || 'Search or create owner profile…'}
+                    />
+                    <p className="text-xs text-gray-500 mt-1">{t('archive.landlordNameInfo') || 'Landlord name from rental record'}</p>
+                  </div>
+                )}
               </div>
             </div>
 
