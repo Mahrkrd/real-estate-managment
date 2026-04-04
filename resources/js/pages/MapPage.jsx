@@ -255,7 +255,7 @@ function ApartmentPaginationGrid({ buildingId, buildingTitle, initialCount, onSe
 }
 
 // Building Listings Paginated List Component
-function BuildingListingsPaginated({ building, expandedBuildingListing, setExpandedBuildingListing, handleArchiveClick, user, can }) {
+function BuildingListingsPaginated({ building, expandedBuildingListing, setExpandedBuildingListing, handleArchiveClick, user, can, onAddListing }) {
   const { fetchApartmentsPaginated, refreshListings } = usePropertyStore()
   const [listings, setListings] = useState([])
   const [loading, setLoading] = useState(true)
@@ -296,7 +296,19 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
   }
 
   if (total === 0) {
-    return <p className="text-xs text-gray-400 italic py-2">{t('map.noListingsInBuilding')}</p>
+    return (
+      <div className="flex items-center justify-between py-2">
+        <p className="text-xs text-gray-400 italic">{t('map.noListingsInBuilding')}</p>
+        {onAddListing && (
+          <button
+            onClick={(e) => { e.stopPropagation(); onAddListing(building.id) }}
+            className="text-[10px] font-bold text-emerald-600 hover:bg-emerald-50 px-2 py-0.5 rounded transition-colors flex items-center gap-1"
+          >
+            <Plus size={12} /> {t('actions.add') || 'Add'}
+          </button>
+        )}
+      </div>
+    )
   }
 
   return (
@@ -304,6 +316,19 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
       <div className="flex items-center justify-between mb-1">
         <p className="text-xs font-semibold text-gray-600">{t('map.listingsApartments')}</p>
         <div className="flex items-center gap-1">
+          {/* NEW: Add Listing button */}
+          {onAddListing && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation()
+                onAddListing(building.id)
+              }}
+              className="text-[10px] font-bold text-emerald-600 hover:bg-emerald-50 px-2 py-0.5 rounded transition-colors flex items-center gap-1"
+              title="Add new listing to this building"
+            >
+              <Plus size={12} /> {t('actions.add') || 'Add'}
+            </button>
+          )}
           <button
             onClick={(e) => {
               e.stopPropagation()
@@ -508,11 +533,16 @@ export default function MapPage() {
     name: '', unitNumber: '', type: 'Apartment', floor: '', price: '', area: '', rooms: '', bedrooms: '', bathrooms: '',
     status: 'Sale', facing: 'North', yearBuilt: '', description: '', balcony: false, furnished: false
   })
+  const [selectedApartmentOwner, setSelectedApartmentOwner] = useState(null)
+  const [showOwnerModalApartment, setShowOwnerModalApartment] = useState(false)
 
   // Building states
   const [showBuildingModal, setShowBuildingModal] = useState(false)
   const [showAddListingToBuildingModal, setShowAddListingToBuildingModal] = useState(false)
   const [selectedBuildingId, setSelectedBuildingId] = useState(null)
+  // NEW: Owner selection for building listing
+  const [selectedBuildingListingOwner, setSelectedBuildingListingOwner] = useState(null)
+  const [showOwnerModalBuildingListing, setShowOwnerModalBuildingListing] = useState(false)
   const [expandedBuildingListing, setExpandedBuildingListing] = useState(null) // listing ID inside building popup
   const [buildingFormData, setBuildingFormData] = useState({
     name: '', city: '', country: '', district: '', fullAddress: '', areaNumber: '',
@@ -1113,6 +1143,10 @@ export default function MapPage() {
   const handleAddApartment = async (e) => {
     e.preventDefault()
     if (!apartmentBuildingId) return
+    if (!selectedApartmentOwner) {
+      alert(t('errors.ownerRequired') || 'Please select an owner profile before adding a listing.')
+      return
+    }
     try {
       await addApartment(apartmentBuildingId, {
         ...apartmentFormData,
@@ -1127,6 +1161,9 @@ export default function MapPage() {
         balcony: apartmentFormData.balcony,
         furnished: apartmentFormData.furnished,
         unit_number: apartmentFormData.unitNumber,
+        ownerName: selectedApartmentOwner.name,
+        ownerPhone: selectedApartmentOwner.phone,
+        owner_id: selectedApartmentOwner.id,
         images: apartmentImages.map(img => img.url)
       })
       setShowApartmentModal(false)
@@ -1136,6 +1173,7 @@ export default function MapPage() {
         status: 'Sale', facing: 'North', yearBuilt: '', description: '', balcony: false, furnished: false
       })
       setApartmentImages([])
+      setSelectedApartmentOwner(null)
       await fetchProperties()
       await fetchBuildings()
       triggerListingsRefresh() // Trigger apartment grid refresh
@@ -1199,9 +1237,28 @@ export default function MapPage() {
     }
   }
 
+  // NEW: Open owner selection FIRST when adding listing to building
+  const handleStartAddListingToBuilding = (buildingId) => {
+    setSelectedBuildingId(buildingId)
+    setSelectedBuildingListingOwner(null) // Reset owner selection
+    setBuildingListingFormData({ // Reset form
+      title: '', unitNumber: '', type: 'Apartment', status: 'Sale', area: '',
+      rooms: '', bedrooms: '', bathrooms: '', floors: '', yearBuilt: '', facing: 'North',
+      description: '', balcony: false, furnished: false
+    })
+    setBuildingListingImages([]) // Reset images
+    // Open owner modal FIRST (not listing form)
+    setShowOwnerModalBuildingListing(true)
+  }
+
   const handleAddListingToBuilding = async (e) => {
     e.preventDefault()
     if (!selectedBuildingId) return
+    // IMPORTANT: Owner is now required before submission
+    if (!selectedBuildingListingOwner) {
+      alert(t('errors.ownerRequired') || 'Please select an owner profile before adding a listing.')
+      return
+    }
     try {
       const imageUrls = await Promise.all(
         buildingListingImages.map(img =>
@@ -1218,12 +1275,18 @@ export default function MapPage() {
         unit_number: buildingListingFormData.unitNumber,
         balcony: buildingListingFormData.balcony,
         furnished: buildingListingFormData.furnished,
-        images: buildingListingImages.map(img => img.url)
+        images: buildingListingImages.map(img => img.url),
+        // NEW: Include owner data
+        owner_id: selectedBuildingListingOwner?.id,
+        ownerName: selectedBuildingListingOwner?.name,
+        ownerPhone: selectedBuildingListingOwner?.phone
       })
       // Also refresh standalone listings since a new listing was created
       await fetchProperties()
       setShowAddListingToBuildingModal(false)
       setSelectedBuildingId(null)
+      setSelectedBuildingListingOwner(null) // Reset owner selection
+      setShowOwnerModalBuildingListing(false) // Close owner modal
       setBuildingListingImages([])
       setBuildingListingFormData({
         title: '', unitNumber: '', type: 'Apartment', status: 'Sale', area: '',
@@ -1811,15 +1874,17 @@ export default function MapPage() {
                                   <button
                                     onClick={(e) => {
                                       e.stopPropagation()
+                                      // Reset all state before starting the flow
+                                      setSelectedApartmentOwner(null)
                                       setApartmentBuildingId(property.id)
-                                      setApartmentFormData(prev => ({
-                                        ...prev,
-                                        unitNumber: '',
-                                        floor: '',
-                                        balcony: false,
-                                        furnished: false
-                                      }))
-                                      setShowApartmentModal(true)
+                                      setApartmentFormData({
+                                        name: '', unitNumber: '', type: 'Apartment', floor: '', price: '', area: '',
+                                        rooms: '', bedrooms: '', bathrooms: '', status: 'Sale', facing: 'North',
+                                        yearBuilt: '', description: '', balcony: false, furnished: false
+                                      })
+                                      setApartmentImages([])
+                                      // Open OWNER MODAL FIRST — not the form
+                                      setShowOwnerModalApartment(true)
                                     }}
                                     className="flex items-center gap-0.5 text-xs bg-emerald-500 hover:bg-emerald-600 text-white px-2 py-0.5 rounded-full transition-colors touch-manipulation"
                                   >
@@ -2021,6 +2086,7 @@ export default function MapPage() {
                             handleArchiveClick={handleArchiveClick}
                             user={user}
                             can={can}
+                            onAddListing={handleStartAddListingToBuilding}
                           />
                         </div>
                       </div>
@@ -2657,6 +2723,38 @@ export default function MapPage() {
         preSelected={selectedContractOwner}
       />
 
+      {/* Owner Selection Modal (Add Apartment form) — Opens FIRST, then auto-opens form */}
+      <OwnerSelectionModal
+        open={showOwnerModalApartment}
+        onClose={() => setShowOwnerModalApartment(false)}
+        onSelect={(owner) => {
+          setSelectedApartmentOwner(owner)
+          setShowOwnerModalApartment(false)
+          // After owner is selected, automatically open the apartment form
+          setShowApartmentModal(true)
+        }}
+        t={t}
+        preSelected={selectedApartmentOwner}
+      />
+
+      {/* NEW: Owner Selection Modal (Add Listing to Building) - Opens FIRST */}
+      <OwnerSelectionModal
+        open={showOwnerModalBuildingListing}
+        onClose={() => {
+          setShowOwnerModalBuildingListing(false)
+          setSelectedBuildingId(null)
+          setSelectedBuildingListingOwner(null)
+        }}
+        onSelect={(owner) => {
+          setSelectedBuildingListingOwner(owner)
+          setShowOwnerModalBuildingListing(false)
+          // After owner selected, automatically open the listing form
+          setShowAddListingToBuildingModal(true)
+        }}
+        t={t}
+        preSelected={selectedBuildingListingOwner}
+      />
+
       {/* Archive Property Modal */}
       {
         showArchiveModal && (
@@ -2950,7 +3048,7 @@ export default function MapPage() {
                     </h2>
                     <p className="text-xs text-gray-400 mt-0.5">Fill in all the details below</p>
                   </div>
-                  <button onClick={() => { setShowApartmentModal(false); setApartmentImages([]) }} className="p-2 hover:bg-gray-100 rounded-xl transition-colors">
+                  <button onClick={() => { setShowApartmentModal(false); setApartmentImages([]); setSelectedApartmentOwner(null) }} className="p-2 hover:bg-gray-100 rounded-xl transition-colors">
                     <X size={20} />
                   </button>
                 </div>
@@ -3124,6 +3222,33 @@ export default function MapPage() {
                       </div>
                     )}
 
+                    {/* ── Section: Owner Profile (Required) ── */}
+                    <div>
+                      <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-2">
+                        {t('property.owner') || 'Owner Profile'} <span className="text-red-500">*</span>
+                      </p>
+                      {selectedApartmentOwner ? (
+                        <div className="flex items-center gap-3 p-3 bg-gradient-to-r from-blue-50 to-blue-100/50 rounded-xl border border-blue-200">
+                          <div className="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center shrink-0">
+                            <User size={16} className="text-blue-600" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-bold text-gray-900 truncate">{selectedApartmentOwner.name}</p>
+                            <p className="text-xs text-gray-500">{selectedApartmentOwner.phone}</p>
+                          </div>
+                          <button type="button" onClick={() => setShowOwnerModalApartment(true)}
+                            className="px-2.5 py-1 text-xs font-semibold text-blue-600 border border-blue-300 rounded-md hover:bg-blue-50 transition-colors shrink-0">
+                            {t('actions.change') || 'Change'}
+                          </button>
+                        </div>
+                      ) : (
+                        <button type="button" onClick={() => setShowOwnerModalApartment(true)}
+                          className="w-full py-3 border-2 border-dashed border-red-300 rounded-xl text-sm text-red-500 hover:border-blue-400 hover:text-blue-600 hover:bg-blue-50/50 transition-colors flex items-center justify-center gap-2">
+                          <User size={14} /> {t('property.chooseOwner') || 'Choose Owner Profile (Required)'}
+                        </button>
+                      )}
+                    </div>
+
                     {/* ── Section: Description ── */}
                     <div>
                       <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">Description</p>
@@ -3186,12 +3311,13 @@ export default function MapPage() {
 
                 {/* Sticky footer */}
                 <div className="flex gap-3 px-5 py-4 border-t border-gray-100 flex-shrink-0">
-                  <button type="button" onClick={() => { setShowApartmentModal(false); setApartmentImages([]) }}
+                  <button type="button" onClick={() => { setShowApartmentModal(false); setApartmentImages([]); setSelectedApartmentOwner(null) }}
                     className="flex-1 px-4 py-3 border border-gray-200 text-gray-600 rounded-2xl text-sm font-semibold hover:bg-gray-50 transition-colors">
                     {t('actions.cancel')}
                   </button>
                   <button type="submit" form="apartment-form"
-                    className="flex-1 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-sm font-bold transition-all active:scale-95 flex items-center justify-center gap-2 shadow-lg shadow-blue-100">
+                    disabled={!selectedApartmentOwner}
+                    className="flex-1 px-4 py-3 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-2xl text-sm font-bold transition-all active:scale-95 flex items-center justify-center gap-2 shadow-lg shadow-blue-100">
                     <Plus size={16} />
                     {t('actions.addProperty') || 'Add Unit'}
                   </button>
@@ -3462,6 +3588,41 @@ export default function MapPage() {
                     </div>
                   ) : null
                 })()}
+
+                {/* NEW: Show selected owner with option to change */}
+                <div className="mb-4 p-3 bg-emerald-50 rounded-lg border border-emerald-200">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <User size={16} className="text-emerald-600" />
+                      <div>
+                        <p className="text-xs font-semibold text-gray-600">Owner Profile</p>
+                        {selectedBuildingListingOwner ? (
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 text-xs font-medium px-2 py-1 rounded-full">
+                              ✓ {selectedBuildingListingOwner.name}
+                            </span>
+                            {selectedBuildingListingOwner.phone && (
+                              <span className="text-xs text-emerald-700">{selectedBuildingListingOwner.phone}</span>
+                            )}
+                          </div>
+                        ) : (
+                          <p className="text-xs text-red-600 font-semibold mt-1">⚠ No owner selected</p>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowAddListingToBuildingModal(false)
+                        setShowOwnerModalBuildingListing(true)
+                      }}
+                      className="text-xs px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded transition-colors font-medium"
+                    >
+                      {selectedBuildingListingOwner ? 'Change' : 'Select'}
+                    </button>
+                  </div>
+                </div>
+
                 <form onSubmit={handleAddListingToBuilding} className="space-y-3">
                   <div>
                     <label className="text-xs font-semibold text-gray-600">Title *</label>
@@ -3554,8 +3715,17 @@ export default function MapPage() {
                     )}
                   </div>
                   <div className="flex gap-3 pt-2">
-                    <button type="button" onClick={() => { setShowAddListingToBuildingModal(false); setBuildingListingImages([]) }} className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors text-sm">{t('actions.cancel')}</button>
-                    <button type="submit" className="flex-1 px-4 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-colors text-sm font-semibold flex items-center justify-center gap-1">
+                    <button type="button" onClick={() => { setShowAddListingToBuildingModal(false); setBuildingListingImages([]); setSelectedBuildingListingOwner(null) }} className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors text-sm">{t('actions.cancel')}</button>
+                    <button 
+                      type="submit" 
+                      disabled={!selectedBuildingListingOwner}
+                      className={`flex-1 px-4 py-2.5 rounded-xl transition-colors text-sm font-semibold flex items-center justify-center gap-1 ${
+                        selectedBuildingListingOwner
+                          ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                          : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                      }`}
+                      title={!selectedBuildingListingOwner ? 'Please select an owner first' : ''}
+                    >
                       <Save size={14} /> {t('actions.addListing')}
                     </button>
                   </div>

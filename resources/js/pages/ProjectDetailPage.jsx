@@ -875,9 +875,27 @@ export default function ProjectDetailPage() {
     }
   }
 
+  // NEW: Open owner selection FIRST when adding apartment to building
+  const handleStartAddApartment = () => {
+    setSelectedApartmentOwner(null) // Reset owner selection
+    setApartmentForm({ // Reset form
+      title: '', unitNumber: '', type: 'Apartment', status: 'Sale', price: '', area: '',
+      rooms: '', bedrooms: '', bathrooms: '', floors: '', facing: 'North',
+      ownerName: '', ownerPhone: '', description: '',
+    })
+    setApartmentImages([]) // Reset images
+    setAddApartmentError('') // Clear any previous errors
+    // Open owner modal FIRST (not apartment form)
+    setShowOwnerModalApartment(true)
+  }
+
   const handleAddApartmentSubmit = async (e) => {
     e.preventDefault()
     if (!selectedBuilding) return
+    if (!selectedApartmentOwner) {
+      setAddApartmentError(t('errors.ownerRequired') || 'Please select an owner profile before adding a listing.')
+      return
+    }
     setAddApartmentError('')
     setAddApartmentSaving(true)
     const type = apartmentForm.type
@@ -2756,7 +2774,7 @@ export default function ProjectDetailPage() {
               </div>
               <div className="flex items-center gap-2">
                 {canEdit && (
-                  <button onClick={() => setShowAddApartmentModal(true)}
+                  <button onClick={handleStartAddApartment}
                     className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-sm font-medium transition-colors">
                     <Plus size={14} /> {t('actions.addApartment') || 'Add Apartment'}
                   </button>
@@ -2777,7 +2795,7 @@ export default function ProjectDetailPage() {
                   <Home size={36} className="text-gray-300 mb-3" />
                   <p className="text-gray-500 font-medium">{t('messages.noApartmentsAdded') || 'No apartments added yet'}</p>
                   {canEdit && (
-                    <button onClick={() => setShowAddApartmentModal(true)}
+                    <button onClick={handleStartAddApartment}
                       className="mt-3 flex items-center gap-1.5 px-4 py-2 bg-emerald-500 text-white rounded-xl text-sm font-medium">
                       <Plus size={14} /> {t('actions.addApartment') || 'Add Apartment'}
                     </button>
@@ -2938,6 +2956,41 @@ export default function ProjectDetailPage() {
                     <p className="text-xs text-red-700 font-medium">{addApartmentError}</p>
                   </div>
                 )}
+
+                {/* NEW: Show selected owner with option to change */}
+                <div className="mb-4 p-3 bg-emerald-50 rounded-lg border border-emerald-200">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <User size={16} className="text-emerald-600" />
+                      <div>
+                        <p className="text-xs font-semibold text-gray-600">Owner Profile</p>
+                        {selectedApartmentOwner ? (
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 text-xs font-medium px-2 py-1 rounded-full">
+                              ✓ {selectedApartmentOwner.name}
+                            </span>
+                            {selectedApartmentOwner.phone && (
+                              <span className="text-xs text-emerald-700">{selectedApartmentOwner.phone}</span>
+                            )}
+                          </div>
+                        ) : (
+                          <p className="text-xs text-red-600 font-semibold mt-1">⚠ No owner selected</p>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowAddApartmentModal(false)
+                        setShowOwnerModalApartment(true)
+                      }}
+                      className="text-xs px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded transition-colors font-medium"
+                    >
+                      {selectedApartmentOwner ? 'Change' : 'Select'}
+                    </button>
+                  </div>
+                </div>
+
                 <form id="add-apartment-form" onSubmit={handleAddApartmentSubmit} className="space-y-4">
 
                   {/* Step 1: Type + Status � most important, shown first */}
@@ -3153,8 +3206,17 @@ export default function ProjectDetailPage() {
                   className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors text-sm font-medium">
                   {t('actions.cancel') || 'Cancel'}
                 </button>
-                <button type="submit" form="add-apartment-form" disabled={addApartmentSaving}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 transition-colors disabled:opacity-60 text-sm font-bold">
+                <button 
+                  type="submit" 
+                  form="add-apartment-form" 
+                  disabled={addApartmentSaving || !selectedApartmentOwner}
+                  className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl transition-colors text-sm font-bold ${
+                    selectedApartmentOwner && !addApartmentSaving
+                      ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                      : 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                  }`}
+                  title={!selectedApartmentOwner ? 'Please select an owner first' : ''}
+                >
                   {addApartmentSaving ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
                   {addApartmentSaving ? (t('actions.loading') || 'Saving...') : (t('actions.addApartment') || 'Add Unit')}
                 </button>
@@ -3213,6 +3275,8 @@ export default function ProjectDetailPage() {
         onSelect={(owner) => {
           setSelectedApartmentOwner(owner)
           setShowOwnerModalApartment(false)
+          // NEW: Auto-open apartment form after owner selected
+          setShowAddApartmentModal(true)
         }}
         t={t}
         preSelected={selectedApartmentOwner}

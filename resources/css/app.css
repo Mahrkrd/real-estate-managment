@@ -290,10 +290,11 @@ a {
 }
 
 /* ══════════════════════════════════════════════════════════════
-   FORM INPUT TEXT COLOR - ALL CONTRACT FORMS
-   Makes all user input text RED in contract creation/edit forms
+   FORM INPUT TEXT COLOR - NORMAL FORMS
+   Input text should be black (normal) - red is only for contract display
    ══════════════════════════════════════════════════════════════ */
 
+/* Normal form inputs - black text (inherit from Tailwind defaults) */
 input[type="text"],
 input[type="number"],
 input[type="tel"],
@@ -303,7 +304,7 @@ input[type="time"],
 input[type="datetime-local"],
 textarea,
 select {
-  color: #dc2626 !important;
+  color: #222222; /* Normal text color - NOT red */
 }
 
 /* Placeholder text should remain gray */
