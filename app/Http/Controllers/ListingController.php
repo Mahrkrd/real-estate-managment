@@ -610,6 +610,7 @@ class ListingController extends Controller
 
         $data = $request->validate([
             'name'        => 'required|string|max:255',
+            'type'        => 'nullable|string|max:100',
             'unit_number' => 'nullable|string|max:50',
             'floor'       => 'nullable|integer',
             'price'       => 'required|numeric',
@@ -626,6 +627,11 @@ class ListingController extends Controller
             'images'      => 'nullable|array',
         ]);
 
+        // Resolve type name and listing_type_id
+        $typeName = $data['type'] ?? 'Apartment';
+        $listingType = \App\Models\ListingType::where('name', $typeName)->first();
+        $listingTypeId = $listingType ? $listingType->id : null;
+
         // Create a real listing record for the apartment
         $apartment = Listing::create([
             'admin_id'          => $user->id,
@@ -639,7 +645,8 @@ class ListingController extends Controller
             'country'           => $listing->country,
             'district'          => $listing->district,
             'full_address'      => $listing->full_address,
-            'type'              => 'Apartment',
+            'type'              => $typeName,
+            'listing_type_id'   => $listingTypeId,
             'status'            => $data['status'],
             'rooms'             => $data['rooms'] ?? 0,
             'bedrooms'          => $data['bedrooms'] ?? 0,

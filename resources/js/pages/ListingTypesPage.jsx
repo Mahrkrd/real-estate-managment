@@ -7,14 +7,14 @@ import {
   ArrowLeft,
   Plus,
   Edit2,
-  Trash2,
+  Eye,
+  EyeOff,
   X,
   Save,
   Loader2,
   Tag,
   CheckCircle,
   XCircle,
-  GripVertical,
 } from 'lucide-react'
 
 const ALL_FIELDS = [
@@ -33,16 +33,23 @@ const ALL_FIELDS = [
 ]
 
 const CATEGORY_OPTIONS = ['residential', 'commercial', 'land']
-const CATEGORY_LABELS = { residential: 'Residential', commercial: 'Commercial', land: 'Land' }
+const CATEGORY_LABELS = { residential: '🏠 Residential', commercial: '🏢 Commercial', land: '🌍 Land' }
 const CATEGORY_COLORS = {
   residential: 'bg-emerald-100 text-emerald-700',
   commercial:  'bg-blue-100 text-blue-700',
   land:        'bg-amber-100 text-amber-700',
 }
 
+const EMOJI_OPTIONS = [
+  '🏠','🏡','🏢','🏗️','🏘️','🏚️','🏨','🏩','🏪','🏫','🏬','🏭',
+  '🏥','🏦','🏛️','🏤','🛋️','🌆','🌇','🪟','💼','🏋️','💇',
+  '🍽️','📦','🅿️','🛒','🏕️','🌳','🌾','🌍','🌏','🏗️',
+  '🏰','🏯','⛪','🕌','🕍','⛩️','🗼','🗽','🎪','🎭',
+]
+
 const emptyForm = {
-  name: '', slug: '', category: 'residential', icon: '',
-  sort_order: 0, is_active: true,
+  name: '', slug: '', category: 'residential', icon: '🏠',
+  sort_order: 0, is_active: true, is_subunit: false, parent_type_slug: '',
   allowed_fields: ['area', 'price', 'bedrooms', 'bathrooms', 'rooms', 'floors', 'facing', 'year_built'],
 }
 
@@ -54,17 +61,17 @@ export default function ListingTypesAdminPage() {
   const navigate = useNavigate()
   const { user } = useAuthStore()
   const { t } = useLanguageStore()
-  const { fetchTypes, isLoaded } = useListingTypeStore()
 
   const [types, setTypes] = useState([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
-  const [editingType, setEditingType] = useState(null) // null = add, obj = edit
+  const [editingType, setEditingType] = useState(null)
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [deleteTarget, setDeleteTarget] = useState(null)
-  const [deleting, setDeleting] = useState(false)
+  const [hideTarget, setHideTarget] = useState(null)
+  const [hiding, setHiding] = useState(false)
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false)
 
   // Guard: super_admin only
   useEffect(() => {
@@ -92,6 +99,7 @@ export default function ListingTypesAdminPage() {
     setEditingType(null)
     setForm(emptyForm)
     setError('')
+    setShowEmojiPicker(false)
     setShowModal(true)
   }
 
@@ -101,12 +109,15 @@ export default function ListingTypesAdminPage() {
       name: type.name,
       slug: type.slug,
       category: type.category,
-      icon: type.icon || '',
+      icon: type.icon || '🏠',
       sort_order: type.sort_order ?? 0,
       is_active: type.is_active ?? true,
+      is_subunit: type.is_subunit ?? false,
+      parent_type_slug: type.parent_type_slug || '',
       allowed_fields: Array.isArray(type.allowed_fields) ? [...type.allowed_fields] : [],
     })
     setError('')
+    setShowEmojiPicker(false)
     setShowModal(true)
   }
 
@@ -121,6 +132,8 @@ export default function ListingTypesAdminPage() {
       icon: form.icon,
       sort_order: parseInt(form.sort_order) || 0,
       is_active: form.is_active,
+      is_subunit: form.is_subunit,
+      parent_type_slug: form.is_subunit ? (form.parent_type_slug || 'building') : null,
       allowed_fields: form.allowed_fields,
     }
     try {
@@ -143,18 +156,18 @@ export default function ListingTypesAdminPage() {
     }
   }
 
-  const confirmDelete = async () => {
-    if (!deleteTarget) return
-    setDeleting(true)
+  const confirmHide = async () => {
+    if (!hideTarget) return
+    setHiding(true)
     try {
-      await apiClient.delete(`/listing-types/${deleteTarget.id}`)
-      setDeleteTarget(null)
+      await apiClient.put(`/listing-types/${hideTarget.id}`, { is_active: false })
+      setHideTarget(null)
       await loadTypes()
       useListingTypeStore.setState({ isLoaded: false })
     } catch (err) {
       console.error(err)
     } finally {
-      setDeleting(false)
+      setHiding(false)
     }
   }
 
@@ -166,6 +179,9 @@ export default function ListingTypesAdminPage() {
         : [...prev.allowed_fields, field],
     }))
   }
+
+  const mainTypes = types.filter(t => !t.is_subunit)
+  const subunitTypes = types.filter(t => t.is_subunit)
 
   if (!user || user.role !== 'super_admin') return null
 
@@ -195,70 +211,135 @@ export default function ListingTypesAdminPage() {
       </div>
 
       {/* Content */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
         {loading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 size={32} className="animate-spin text-emerald-500" />
           </div>
         ) : (
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-gray-100 bg-gray-50">
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('table.order')}</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('table.icon')}</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('table.name')}</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('table.category')}</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('table.allowedFields')}</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('table.status')}</th>
-                  <th className="px-4 py-3"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {types.map((type, i) => (
-                  <tr key={type.id} className={`border-b border-gray-50 hover:bg-gray-50/50 transition-colors ${i % 2 === 0 ? '' : 'bg-gray-50/30'}`}>
-                    <td className="px-4 py-3 text-sm text-gray-400 font-mono">{type.sort_order}</td>
-                    <td className="px-4 py-3 text-xl">{type.icon || '🏠'}</td>
-                    <td className="px-4 py-3">
-                      <span className="font-semibold text-gray-900">{type.name}</span>
-                      <span className="ml-2 text-xs text-gray-400 font-mono">{type.slug}</span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${CATEGORY_COLORS[type.category] || 'bg-gray-100 text-gray-600'}`}>
-                        {CATEGORY_LABELS[type.category] || type.category}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
+          <>
+            {/* Main Listing Types */}
+            <div>
+              <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+                🏠 Main Listing Types
+                <span className="text-xs font-normal text-gray-400">({mainTypes.length})</span>
+              </h2>
+              <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-gray-100">
+                  {mainTypes.map((type) => (
+                    <div key={type.id} className="bg-white p-4 hover:bg-gray-50/50 transition-colors">
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="flex items-center gap-2.5">
+                          <span className="text-2xl">{type.icon || '🏠'}</span>
+                          <div>
+                            <span className="font-semibold text-gray-900 text-sm">{type.name}</span>
+                            <div className="flex items-center gap-1.5 mt-0.5">
+                              <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${CATEGORY_COLORS[type.category] || 'bg-gray-100 text-gray-600'}`}>
+                                {type.category}
+                              </span>
+                              {type.is_active
+                                ? <span className="flex items-center gap-0.5 text-[10px] text-emerald-600 font-medium"><CheckCircle size={10} /> Active</span>
+                                : <span className="flex items-center gap-0.5 text-[10px] text-gray-400 font-medium"><XCircle size={10} /> Inactive</span>
+                              }
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-0.5">
+                          <button onClick={() => openEdit(type)} className="p-1.5 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors">
+                            <Edit2 size={14} />
+                          </button>
+                          {!type.is_active && (
+                            <button onClick={() => apiClient.put(`/listing-types/${type.id}`, { is_active: true }).then(() => loadTypes()).catch(e => console.error(e))} className="p-1.5 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors" title="Show">
+                              <Eye size={14} />
+                            </button>
+                          )}
+                          {type.is_active && (
+                            <button onClick={() => setHideTarget(type)} className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors" title="Hide">
+                              <EyeOff size={14} />
+                            </button>
+                          )}
+                        </div>
+                      </div>
                       <div className="flex flex-wrap gap-1">
-                        {Array.isArray(type.allowed_fields) && type.allowed_fields.map(f => (
-                          <span key={f} className="px-1.5 py-0.5 bg-gray-100 rounded text-xs text-gray-600">{f}</span>
+                        {Array.isArray(type.allowed_fields) && type.allowed_fields.slice(0, 4).map(f => (
+                          <span key={f} className="px-1.5 py-0.5 bg-gray-100 rounded text-[10px] text-gray-500">{f}</span>
                         ))}
+                        {type.allowed_fields?.length > 4 && (
+                          <span className="px-1.5 py-0.5 bg-gray-100 rounded text-[10px] text-gray-400">+{type.allowed_fields.length - 4}</span>
+                        )}
                       </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      {type.is_active
-                        ? <span className="flex items-center gap-1 text-xs text-emerald-600 font-medium"><CheckCircle size={13} /> {t('status.active')}</span>
-                        : <span className="flex items-center gap-1 text-xs text-gray-400 font-medium"><XCircle size={13} /> {t('status.inactive')}</span>
-                      }
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-1 justify-end">
-                        <button onClick={() => openEdit(type)} className="p-1.5 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors">
-                          <Edit2 size={15} />
-                        </button>
-                        <button onClick={() => setDeleteTarget(type)} className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
-                          <Trash2 size={15} />
-                        </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Sub-Unit Types */}
+            {subunitTypes.length > 0 && (
+              <div>
+                <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+                  🏢 Sub-Unit Types <span className="text-xs font-normal text-gray-400">(inside buildings)</span>
+                  <span className="text-xs font-normal text-gray-400">({subunitTypes.length})</span>
+                </h2>
+                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-gray-100">
+                    {subunitTypes.map((type) => (
+                      <div key={type.id} className="bg-white p-4 hover:bg-gray-50/50 transition-colors">
+                        <div className="flex items-start justify-between mb-2">
+                          <div className="flex items-center gap-2.5">
+                            <span className="text-2xl">{type.icon || '🏠'}</span>
+                            <div>
+                              <span className="font-semibold text-gray-900 text-sm">{type.name}</span>
+                              <div className="flex items-center gap-1.5 mt-0.5">
+                                <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${CATEGORY_COLORS[type.category] || 'bg-gray-100 text-gray-600'}`}>
+                                  {type.category}
+                                </span>
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-100 text-purple-600">sub-unit</span>
+                                {type.is_active
+                                  ? <span className="flex items-center gap-0.5 text-[10px] text-emerald-600 font-medium"><CheckCircle size={10} /></span>
+                                  : <span className="flex items-center gap-0.5 text-[10px] text-gray-400 font-medium"><XCircle size={10} /></span>
+                                }
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-0.5">
+                            <button onClick={() => openEdit(type)} className="p-1.5 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors">
+                              <Edit2 size={14} />
+                            </button>
+                            {!type.is_active && (
+                              <button onClick={() => apiClient.put(`/listing-types/${type.id}`, { is_active: true }).then(() => loadTypes()).catch(e => console.error(e))} className="p-1.5 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors" title="Show">
+                                <Eye size={14} />
+                              </button>
+                            )}
+                            {type.is_active && (
+                              <button onClick={() => setHideTarget(type)} className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors" title="Hide">
+                                <EyeOff size={14} />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {Array.isArray(type.allowed_fields) && type.allowed_fields.slice(0, 4).map(f => (
+                            <span key={f} className="px-1.5 py-0.5 bg-gray-100 rounded text-[10px] text-gray-500">{f}</span>
+                          ))}
+                          {type.allowed_fields?.length > 4 && (
+                            <span className="px-1.5 py-0.5 bg-gray-100 rounded text-[10px] text-gray-400">+{type.allowed_fields.length - 4}</span>
+                          )}
+                        </div>
                       </div>
-                    </td>
-                  </tr>
-                ))}
-                {types.length === 0 && (
-                  <tr><td colSpan="7" className="px-4 py-12 text-center text-gray-400">{t('settings.noListingTypes')}</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {types.length === 0 && (
+              <div className="text-center py-20 text-gray-400">
+                <Tag size={48} className="mx-auto mb-4 opacity-30" />
+                <p className="text-lg font-semibold">{t('settings.noListingTypes')}</p>
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -279,9 +360,19 @@ export default function ListingTypesAdminPage() {
               )}
               <form id="type-form" onSubmit={handleSave} className="space-y-4">
 
-                {/* Name + Icon */}
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
+                {/* Icon + Name */}
+                <div className="flex gap-3">
+                  <div className="flex-shrink-0">
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Icon</label>
+                    <button
+                      type="button"
+                      onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                      className="w-14 h-14 border-2 border-gray-300 rounded-xl flex items-center justify-center text-3xl hover:border-emerald-400 transition-colors bg-gray-50"
+                    >
+                      {form.icon || '🏠'}
+                    </button>
+                  </div>
+                  <div className="flex-1">
                     <label className="block text-sm font-medium text-gray-700 mb-1">Name <span className="text-red-400">*</span></label>
                     <input
                       required
@@ -290,29 +381,37 @@ export default function ListingTypesAdminPage() {
                       className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none text-sm"
                       placeholder="e.g. Villa"
                     />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Icon (emoji)</label>
-                    <input
-                      value={form.icon}
-                      onChange={e => setForm(p => ({ ...p, icon: e.target.value }))}
-                      className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none text-sm"
-                      placeholder="🏡"
-                      maxLength={4}
-                    />
+                    <p className="text-[10px] text-gray-400 mt-1 font-mono">slug: {form.slug || slugify(form.name || '')}</p>
                   </div>
                 </div>
 
-                {/* Slug */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Slug</label>
-                  <input
-                    value={form.slug}
-                    onChange={e => setForm(p => ({ ...p, slug: slugify(e.target.value) }))}
-                    className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none text-sm font-mono"
-                    placeholder="auto-generated from name"
-                  />
-                </div>
+                {/* Emoji Picker */}
+                {showEmojiPicker && (
+                  <div className="p-3 bg-gray-50 rounded-xl border border-gray-200">
+                    <p className="text-xs font-medium text-gray-500 mb-2">Choose an icon:</p>
+                    <div className="grid grid-cols-10 gap-1.5">
+                      {EMOJI_OPTIONS.map((emoji, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => { setForm(p => ({ ...p, icon: emoji })); setShowEmojiPicker(false) }}
+                          className={`w-9 h-9 rounded-lg flex items-center justify-center text-xl hover:bg-emerald-100 transition-all ${form.icon === emoji ? 'bg-emerald-200 ring-2 ring-emerald-500' : 'bg-white'}`}
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="mt-2 pt-2 border-t border-gray-200">
+                      <input
+                        value={form.icon}
+                        onChange={e => setForm(p => ({ ...p, icon: e.target.value }))}
+                        className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm text-center"
+                        placeholder="Or type/paste any emoji"
+                        maxLength={4}
+                      />
+                    </div>
+                  </div>
+                )}
 
                 {/* Category + Sort Order */}
                 <div className="grid grid-cols-2 gap-3">
@@ -339,6 +438,38 @@ export default function ListingTypesAdminPage() {
                       className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none text-sm"
                     />
                   </div>
+                </div>
+
+                {/* Sub-unit toggle */}
+                <div className="p-3 bg-purple-50 rounded-xl border border-purple-100">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium text-gray-700">Sub-Unit Type</p>
+                      <p className="text-xs text-gray-400">Enable if this type lives inside a building (e.g. Apartment, Office)</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setForm(p => ({ ...p, is_subunit: !p.is_subunit, parent_type_slug: !p.is_subunit ? 'building' : '' }))}
+                      className={`relative w-11 h-6 rounded-full transition-colors ${form.is_subunit ? 'bg-purple-500' : 'bg-gray-300'}`}
+                    >
+                      <span className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${form.is_subunit ? 'translate-x-5' : 'translate-x-0.5'}`} />
+                    </button>
+                  </div>
+                  {form.is_subunit && mainTypes.length > 0 && (
+                    <div className="mt-3">
+                      <label className="block text-xs font-medium text-gray-600 mb-1">Parent Type</label>
+                      <select
+                        value={form.parent_type_slug}
+                        onChange={e => setForm(p => ({ ...p, parent_type_slug: e.target.value }))}
+                        className="w-full px-3 py-2 border border-purple-200 rounded-lg text-sm bg-white"
+                      >
+                        <option value="building">Building</option>
+                        {mainTypes.filter(t => t.slug !== 'building').map(t => (
+                          <option key={t.slug} value={t.slug}>{t.icon} {t.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                 </div>
 
                 {/* Active toggle */}
@@ -404,28 +535,28 @@ export default function ListingTypesAdminPage() {
         </div>
       )}
 
-      {/* Delete Confirmation */}
-      {deleteTarget && (
+      {/* Hide Confirmation */}
+      {hideTarget && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center">
-            <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Trash2 size={24} className="text-red-500" />
+            <div className="w-14 h-14 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <EyeOff size={24} className="text-amber-600" />
             </div>
-            <h3 className="text-lg font-bold text-gray-900 mb-2">Delete &quot;{deleteTarget.name}&quot;?</h3>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">Hide &quot;{hideTarget.name}&quot;?</h3>
             <p className="text-sm text-gray-500 mb-6">
-              If this type is used by any listings it will be deactivated instead of permanently deleted.
+              This type will be hidden from forms. You can show it again anytime by clicking the eye icon.
             </p>
             <div className="flex gap-3">
-              <button onClick={() => setDeleteTarget(null)} className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors text-sm">
+              <button onClick={() => setHideTarget(null)} className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors text-sm">
                 {t('actions.cancel')}
               </button>
               <button
-                onClick={confirmDelete}
-                disabled={deleting}
-                className="flex-1 px-4 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-xl transition-colors text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
+                onClick={confirmHide}
+                disabled={hiding}
+                className="flex-1 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl transition-colors text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
               >
-                {deleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
-                {t('actions.delete')}
+                {hiding ? <Loader2 size={16} className="animate-spin" /> : <EyeOff size={16} />}
+                Hide
               </button>
             </div>
           </div>

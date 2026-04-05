@@ -390,7 +390,8 @@
     "floor": "طابق",
     "rooms": "غرف",
     "area": "مساحة",
-    "unitTooltip": "وحدة {unit} — {status}\\nطابق: {floor} | ${price}"
+    "unitTooltip": "وحدة {unit} — {status}\\nطابق: {floor} | ${price}",
+    "pickOnMap": "اختيار الموقع على الخريطة"
   },
   "forms": {
     "addNewProperty": "إضافة عقار جديد",
@@ -650,7 +651,8 @@
     "step2PromptDesc": "تتضمن الصفقة الاحترافية عادةً إيصالاً مالياً مطابقاً. هل ترغب في إكمال الخطوة 2 الآن؟",
     "remainingAmount": "المبلغ المتبقي",
     "messages": {
-      "saveFailed": "فشل الحفظ، يرجى المحاولة مرة أخرى"
+      "saveFailed": "فشل الحفظ، يرجى المحاولة مرة أخرى",
+      "fillRequired": "يرجى ملء جميع الحقول المطلوبة"
     },
     "validation": {
       "payerRequired": "يرجى إدخال اسم الدافع",
@@ -693,7 +695,11 @@
     "progress": "التقدم",
     "step2Complete": "الخطوة ٢ مكتملة",
     "detailsTitle": "تفاصيل العقد",
-    "createdLabel": "تم الإنشاء:"
+    "createdLabel": "تم الإنشاء:",
+    "paperLanguage": "لغة ورقة العقد",
+    "createRentContract": "إنشاء عقد إيجار",
+    "createSaleContract": "إنشاء عقد بيع",
+    "purpose": "الغرض"
   },
   "archive": {
     "title": "أرشيف المبيعات",
@@ -1039,9 +1045,7 @@
     "readOnly": "قراءة فقط",
     "saleContract": "عقد البيع",
     "toggleFavorite": "تبديل المفضلة",
-    "gridView": "عرض الشبكة",
-    "listView": "عرض القائمة",
-    "logout": "تسجيل الخروج"
+    "gridView": "عرض الشبكة"
   },
   "settings": {
     "language_settings": "لغة النظام",
@@ -1132,6 +1136,20 @@
     "ownersHint": "سيظهر الملاك هنا بمجرد ربط العقارات أو العقود بهذا المشروع.",
     "contractsHint": "تظهر العقود هنا بعد إنشائها من العقار.",
     "confirmDeleteBuilding": "حذف هذا المبنى وجميع شققه؟",
-    "unitTypeListing": "نوع الوحدة والعقار"
+    "unitTypeListing": "نوع الوحدة والعقار",
+    "developerName": "اسم المطور",
+    "country": "البلد",
+    "removeListing": "إزالة من المشروع",
+    "noListingsInTab": "لا توجد عقارات في هذه الفئة",
+    "noAvailableListings": "لا توجد عقارات متاحة للإضافة",
+    "viewProject": "عرض المشروع",
+    "searchProjects": "البحث في المشاريع...",
+    "searchListings": "البحث في العقارات...",
+    "lat": "خط العرض",
+    "lng": "خط الطول",
+    "description": "الوصف",
+    "images": "الصور",
+    "status": "الحالة",
+    "city": "المدينة"
   }
 }

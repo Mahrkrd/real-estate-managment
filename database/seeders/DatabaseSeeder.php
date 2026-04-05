@@ -42,6 +42,8 @@ class DatabaseSeeder extends Seeder
             'updated_at'                 => now(),
         ]);
 
+        $this->call(ListingTypeSeeder::class);
+
         $this->command->info('✅ Database ready. Super admin created.');
         $this->command->info('   Email   : 4mbsoft@gmail.com');
         $this->command->info('   Password: 4mbsoft321');

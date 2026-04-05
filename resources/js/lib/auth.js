@@ -176,7 +176,7 @@ export const useAuthStore = create(
     getLanguages: () => {
       const state = get()
       if (!state.user) return []
-      if (state.user.role === 'super_admin') return ['badini', 'ar']
+      if (state.user.role === 'super_admin') return ['badini', 'ar', 'en']
       const langs = state.user.languages || []
       return langs.length > 0 ? langs : ['badini']
     },

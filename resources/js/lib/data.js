@@ -2,11 +2,13 @@ import { create } from 'zustand'
 import { apiClient } from './api'
 import badiniTranslations from '../locales/ku-badini.json'
 import arTranslations from '../locales/ar.json'
+import enTranslations from '../locales/en.json'
 
 // Translation strings loaded from JSON files
 const translations = {
   badini: badiniTranslations,
-  ar: arTranslations
+  ar: arTranslations,
+  en: enTranslations
 }
 
 // Language store
@@ -18,7 +20,7 @@ export const useLanguageStore = create((set, get) => {
   }
 
   const initialLang = getInitialLanguage()
-  const initialDir = 'rtl'
+  const initialDir = initialLang === 'en' ? 'ltr' : 'rtl'
 
   return {
     language: initialLang,
@@ -27,7 +29,7 @@ export const useLanguageStore = create((set, get) => {
       localStorage.setItem('selectedLanguage', lang)
       set({
         language: lang,
-        dir: 'rtl'
+        dir: lang === 'en' ? 'ltr' : 'rtl'
       })
     },
     getDir: () => {

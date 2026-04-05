@@ -390,7 +390,8 @@
     "floor": "نهۆم",
     "rooms": "ژوور",
     "area": "رووبەر",
-    "unitTooltip": "یەکا {unit} — {status}\\nنهۆم: {floor} | ${price}"
+    "unitTooltip": "یەکا {unit} — {status}\\nنهۆم: {floor} | ${price}",
+    "pickOnMap": "جهی ل سەر نەخشەیێ هەلبژێرە"
   },
   "forms": {
     "addNewProperty": "زێدەکرنا عەقارێ نوو",
@@ -650,7 +651,8 @@
     "step2PromptDesc": "کارێن پرۆفیشنال پێدڤی ب وەسڵا دارایی نە. ئەرێ تە دڤێت قۆناغا ٢ نوکە تەمام بکەی؟",
     "remainingAmount": "بڕێ پارێ مایی",
     "messages": {
-      "saveFailed": "پاراستن سەرنەکەفت، تکایە دوبارە هەول بدە"
+      "saveFailed": "پاراستن سەرنەکەفت، تکایە دوبارە هەول بدە",
+      "fillRequired": "تکایە هەمی بەشێن پێدڤی پڕ بکە"
     },
     "validation": {
       "payerRequired": "تکایە ناڤێ پارەدەری بنڤیسە",
@@ -693,7 +695,11 @@
     "progress": "پێشکەفتن",
     "step2Complete": "قۆناغا ٢ تەمام بوو",
     "detailsTitle": "هویرکاریێن گرێبەستێ",
-    "createdLabel": "هاتیە چێکرن:"
+    "createdLabel": "هاتیە چێکرن:",
+    "paperLanguage": "زمانێ کاخەزا گرێبەستێ",
+    "createRentContract": "چێکرنا گرێبەستا کرێێ",
+    "createSaleContract": "چێکرنا گرێبەستا فرۆتنێ",
+    "purpose": "مەرەم"
   },
   "archive": {
     "title": "ئەرشیفێ فروتنان",
@@ -1039,8 +1045,7 @@
     "readOnly": "تەنێ بۆ خواندنێ",
     "saleContract": "گرێبەستا فروتنێ",
     "toggleFavorite": "گوهۆڕینا دلخوازان",
-    "gridView": "نیشاندان وەک چوارگۆشە (Grid)",
-    "logout": "دەرکەفتن"
+    "gridView": "نیشاندان وەک چوارگۆشە (Grid)"
   },
   "settings": {
     "language_settings": "زمانێ سیستەمی",
@@ -1131,6 +1136,20 @@
     "ownersHint": "خودان دێ لڤێرە دیاربن پشتی گرێدانا مولکان ب ڤی پرۆژەی ڤە.",
     "contractsHint": "گرێبەست دێ لڤێرە دیاربن پشتی چێکرنێ.",
     "confirmDeleteBuilding": "ژێبرنا ڤی ئاڤاهی و هەمی شوقێن تێدا؟",
-    "unitTypeListing": "جۆرێ یەکێ و مولکی"
+    "unitTypeListing": "جۆرێ یەکێ و مولکی",
+    "developerName": "ناڤێ ئەڤروکارێ",
+    "country": "وڵات",
+    "removeListing": "لابردن ژ پرۆژەیێ",
+    "noListingsInTab": "چ عەقارات د ڤێ پۆلێ دا نینن",
+    "noAvailableListings": "چ عەقاراتێن ل بەر دەست نینن بۆ زێدەکرنێ",
+    "viewProject": "دیتنا پرۆژەیێ",
+    "searchProjects": "لێگەرێیان د پرۆژەیان دا...",
+    "searchListings": "لێگەرێیان د عەقاراتان دا...",
+    "lat": "Latitude",
+    "lng": "Longitude",
+    "description": "وەسف",
+    "images": "وێنە",
+    "status": "بارودۆخ",
+    "city": "شار"
   }
 }

@@ -1,14 +1,14 @@
-// Helper to generate user number like ژ. 2026-001
+﻿// Helper to generate user number like ┌ÿ. 2026-001
 function getUserNumber(index) {
   const year = 2026;
   const num = String(index + 1).padStart(3, '0');
-  return `ژ. ${year}-${num}`;
+  return `┌ÿ. ${year}-${num}`;
 }
 
 const ALL_LANGUAGES = [
-  { code: 'badini', name: 'Badini', flag: '🇮🇶' },
-  { code: 'en', name: 'English', flag: '🇬🇧' },
-  { code: 'ar', name: 'Arabic', flag: '🇸🇦' },
+  { code: 'badini', name: 'Badini', flag: '≡ƒç«≡ƒç╢' },
+  { code: 'en', name: 'English', flag: '≡ƒç¼≡ƒçº' },
+  { code: 'ar', name: 'Arabic', flag: '≡ƒç╕≡ƒçª' },
 ]
 
 import { useEffect, useState } from 'react'
@@ -266,6 +266,13 @@ export default function SuperAdminAdminsPage() {
               </p>
             </div>
           </div>
+            <button
+              onClick={() => document.getElementById('create-form').scrollIntoView({ behavior: 'smooth' })}
+              className="flex items-center justify-center gap-3 px-8 py-4 bg-primary text-white rounded-2xl font-black text-sm uppercase tracking-wider hover:bg-primary-600 transition-all shadow-xl shadow-primary/20 active:scale-95 border border-primary-600 self-start"
+            >
+              <Plus size={20} />
+              <span>{t('admins.addAdmin')}</span>
+            </button>
         </div>
       </div>
 
@@ -440,13 +447,13 @@ export default function SuperAdminAdminsPage() {
                       <div className="flex items-center justify-between text-xs">
                         <div className="space-y-0.5">
                           <p className="text-[9px] text-gray-400 font-black uppercase">{t('admin.started')}</p>
-                          <p className="font-bold text-gray-700">{admin.plan_started_at ? new Date(admin.plan_started_at).toLocaleDateString() : '—'}</p>
+                          <p className="font-bold text-gray-700">{admin.plan_started_at ? new Date(admin.plan_started_at).toLocaleDateString() : 'ΓÇö'}</p>
                         </div>
                         <div className="w-px h-8 bg-gray-200"></div>
                         <div className="text-right space-y-0.5">
                           <p className="text-[9px] text-gray-400 font-black uppercase">{t('admin.expires')}</p>
                           <p className={`font-black ${isExpired ? 'text-red-600' : isWarning ? 'text-yellow-600' : 'text-gray-900'}`}>
-                            {admin.plan_expires_at ? new Date(admin.plan_expires_at).toLocaleDateString() : '—'}
+                            {admin.plan_expires_at ? new Date(admin.plan_expires_at).toLocaleDateString() : 'ΓÇö'}
                           </p>
                         </div>
                       </div>
@@ -467,7 +474,7 @@ export default function SuperAdminAdminsPage() {
                       )}
                     </div>
 
-                    {/* Language Settings — Dual */}
+                    {/* Language Settings ΓÇö Dual */}
                     <div className="bg-gray-50/50 rounded-2xl p-5 mb-8 border border-gray-100 space-y-4">
                       <div className="flex items-center gap-2 mb-1">
                         <Globe size={14} className="text-violet-600" />
@@ -519,7 +526,51 @@ export default function SuperAdminAdminsPage() {
                     </div>
 
                     {/* Actions Grid */}
-                    <div className="mt-auto">
+                    <div className="mt-auto space-y-3">
+                      <div className="grid grid-cols-2 gap-3">
+                        {!isSuspended && !isExpired ? (
+                          <button
+                            onClick={async () => {
+                              if (confirm(t('dialogs.confirmSuspend', { name: admin.name }))) {
+                                await suspendAdmin(admin.id)
+                                fetchAdmins()
+                              }
+                            }}
+                            className="flex items-center justify-center gap-2 px-4 py-3 bg-orange-50 text-orange-600 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-orange-600 hover:text-white transition-all border border-orange-100"
+                          >
+                            <PauseCircle size={14} />
+                            {t('admin.suspend')}
+                          </button>
+                        ) : (
+                          <button
+                            onClick={async () => {
+                              await activateAdmin(admin.id)
+                              fetchAdmins()
+                            }}
+                            className="flex items-center justify-center gap-2 px-4 py-3 bg-emerald-50 text-emerald-600 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-emerald-600 hover:text-white transition-all border border-emerald-100"
+                          >
+                            <PlayCircle size={14} />
+                            {t('admin.activate')}
+                          </button>
+                        )}
+
+                        {(admin.account_plan === 'trial' || isExpired || daysLeft !== null && daysLeft <= 30) && (
+                          <button
+                            onClick={async () => {
+                              const label = admin.account_plan === 'trial' ? t('admin.upgradePlan') : t('admin.renewPlan')
+                              if (confirm(`${label} - ${admin.name}?`)) {
+                                await upgradeAdmin(admin.id)
+                                fetchAdmins()
+                              }
+                            }}
+                            className="flex items-center justify-center gap-2 px-4 py-3 bg-blue-50 text-blue-600 rounded-2xl font-black text-[10px] uppercase tracking-widest hover:bg-blue-600 hover:text-white transition-all border border-blue-100 shadow-sm"
+                          >
+                            <ArrowUpCircle size={14} />
+                            {admin.account_plan === 'trial' ? t('admin.upgrade') : t('admin.renew')}
+                          </button>
+                        )}
+                      </div>
+
                       <button
                         onClick={() => navigate(`/super-admin/admins/${admin.id}`)}
                         className="w-full flex items-center justify-between px-6 py-4 bg-slate-900 text-white rounded-2xl font-black text-xs uppercase tracking-[0.1em] hover:bg-primary transition-all shadow-xl shadow-slate-900/10 group-hover:translate-y-[-2px]"
@@ -545,6 +596,456 @@ export default function SuperAdminAdminsPage() {
           </div>
         </>
       )}
+
+      {/* Create Admin Form (Super Admin Only) */}
+      <div id="create-form" className="bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden">
+        <div className="bg-gradient-to-r from-primary to-blue-700 p-6 text-white">
+          <h2 className="text-xl font-bold flex items-center gap-2">
+            <Users size={24} />
+            {t('admin.createNewAccount')}
+          </h2>
+          <p className="text-blue-100 text-sm mt-1 opacity-90">{t('admin.createFormSubtitle')}</p>
+        </div>
+
+        <div className="p-8">
+          {formError && (
+            <div className="bg-red-50 border-s-4 border-red-500 p-4 mb-6 rounded-r-lg flex items-center gap-3">
+              <AlertCircle className="text-red-500" size={20} />
+              <div className="text-sm text-red-700 font-medium">{formError}</div>
+            </div>
+          )}
+
+          <form onSubmit={handleCreateAdmin} className="space-y-8">
+            {/* Identity Section */}
+            <div>
+              <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">{t('admin.identityCredentials')}</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label className="text-sm font-semibold text-gray-700 ms-1">{t('admin.fullName')}</label>
+                  <input
+                    type="text"
+                    placeholder={t('placeholders.fullName')}
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
+                    required
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-sm font-semibold text-gray-700 ms-1">{t('admin.emailAddress')}</label>
+                  <input
+                    type="email"
+                    placeholder={t('placeholders.email')}
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
+                    required
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-sm font-semibold text-gray-700 ms-1">{t('admin.systemPassword')}</label>
+                  <input
+                    type="password"
+                    placeholder="ΓÇóΓÇóΓÇóΓÇóΓÇóΓÇóΓÇóΓÇó"
+                    value={form.password}
+                    onChange={(e) => setForm({ ...form, password: e.target.value })}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
+                    required
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-sm font-semibold text-gray-700 ms-1">{t('admin.confirmPassword')}</label>
+                  <input
+                    type="password"
+                    placeholder="ΓÇóΓÇóΓÇóΓÇóΓÇóΓÇóΓÇóΓÇó"
+                    value={form.confirm}
+                    onChange={(e) => setForm({ ...form, confirm: e.target.value })}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
+                    required
+                  />
+                </div>
+
+                {/* Account Plan Selector */}
+                <div className="sm:col-span-2 space-y-2">
+                  <label className="text-sm font-semibold text-gray-700 ms-1">{t('admin.accountPlan')}</label>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div
+                      onClick={() => setForm(f => ({ ...f, accountPlan: 'trial' }))}
+                      className={`flex flex-col items-center gap-2 p-4 rounded-2xl border-2 cursor-pointer transition-colors ${form.accountPlan === 'trial'
+                        ? 'border-purple-500 bg-purple-50 shadow-md'
+                        : 'border-gray-200 bg-gray-50 hover:border-purple-300'
+                        }`}
+                    >
+                      <Timer size={28} className={form.accountPlan === 'trial' ? 'text-purple-600' : 'text-gray-400'} />
+                      <span className={`text-sm font-bold ${form.accountPlan === 'trial' ? 'text-purple-700' : 'text-gray-600'}`}>{t('admin.tenDayTrial')}</span>
+                      <span className="text-[10px] text-gray-500 text-center">{t('admin.trialDescription')}</span>
+                    </div>
+                    <div
+                      onClick={() => setForm(f => ({ ...f, accountPlan: 'yearly' }))}
+                      className={`flex flex-col items-center gap-2 p-4 rounded-2xl border-2 cursor-pointer transition-colors ${form.accountPlan === 'yearly'
+                        ? 'border-teal-500 bg-teal-50 shadow-md'
+                        : 'border-gray-200 bg-gray-50 hover:border-teal-300'
+                        }`}
+                    >
+                      <Clock size={28} className={form.accountPlan === 'yearly' ? 'text-teal-600' : 'text-gray-400'} />
+                      <span className={`text-sm font-bold ${form.accountPlan === 'yearly' ? 'text-teal-700' : 'text-gray-600'}`}>{t('admin.oneYearPlan')}</span>
+                      <span className="text-[10px] text-gray-500 text-center">{t('admin.yearlyDescription')}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <hr className="border-gray-100" />
+
+            {/* Office Details Section */}
+            <div>
+              <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">{t('admin.officeInformation')}</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1 sm:col-span-2">
+                  <label className="text-sm font-semibold text-gray-700 ms-1 flex items-center gap-1">
+                    <Building size={14} className="text-gray-400" /> {t('admin.officeName')}
+                  </label>
+                  <input
+                    type="text"
+                    placeholder={t('placeholders.officeName')}
+                    value={form.office_name}
+                    onChange={(e) => setForm({ ...form, office_name: e.target.value })}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-sm font-semibold text-gray-700 ms-1 flex items-center gap-1">
+                    <Phone size={14} className="text-gray-400" /> {t('admin.phone1')}
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="0751 744 7374"
+                    value={form.phone_1}
+                    onChange={(e) => setForm({ ...form, phone_1: e.target.value })}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-sm font-semibold text-gray-700 ms-1 flex items-center gap-1">
+                    <Phone size={14} className="text-gray-400" /> {t('admin.phone2')}
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="0750 429 5601"
+                    value={form.phone_2}
+                    onChange={(e) => setForm({ ...form, phone_2: e.target.value })}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-sm font-semibold text-gray-700 ms-1 flex items-center gap-1">
+                    <User size={14} className="text-gray-400" /> {t('admin.managerName')}
+                  </label>
+                  <input
+                    type="text"
+                    placeholder={t('placeholders.managerName')}
+                    value={form.manager_name}
+                    onChange={(e) => setForm({ ...form, manager_name: e.target.value })}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-sm font-semibold text-gray-700 ms-1 flex items-center gap-1">
+                    <MapPin size={14} className="text-gray-400" /> {t('admin.address')}
+                  </label>
+                  <input
+                    type="text"
+                    placeholder={t('placeholders.address')}
+                    value={form.address}
+                    onChange={(e) => setForm({ ...form, address: e.target.value })}
+                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
+                  />
+                </div>
+
+                {/* Logo Upload handling for New Admin */}
+                <div className="sm:col-span-2 space-y-2 mt-2">
+                  <label className="text-sm font-semibold text-gray-700 ms-1">{t('admin.officeLogo')}</label>
+                  <div className="flex items-center gap-4 p-4 bg-gray-50 border border-dashed border-gray-300 rounded-2xl">
+                    <div className="w-16 h-16 bg-white border border-gray-100 rounded-xl flex items-center justify-center overflow-hidden flex-shrink-0 relative group">
+                      {logoPreview ? (
+                        <img src={logoPreview} alt="Logo Preview" className="w-full h-full object-contain p-1" />
+                      ) : (
+                        <ImageIcon size={24} className="text-gray-300" />
+                      )}
+                      {logoPreview && (
+                        <button
+                          type="button"
+                          onClick={() => { setLogoPreview(''); setForm({ ...form, office_logo: '' }) }}
+                          className="absolute inset-0 bg-red-500/80 text-white opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-2">{t('admin.uploadLogoDescription')}</p>
+                      <label className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-lg text-xs font-bold text-gray-600 cursor-pointer hover:bg-gray-100 transition-colors">
+                        <Upload size={14} />
+                        {isUploadingLogo ? t('admin.uploading') : t('admin.selectLogo')}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const file = e.target.files[0]
+                            if (!file) return
+                            setIsUploadingLogo(true)
+                            try {
+                              const url = await apiClient.uploadImage(file)
+                              setLogoPreview(url)
+                              setForm({ ...form, office_logo: url })
+                            } catch (err) {
+                              alert(t('errors.uploadFailed') + ': ' + err.message)
+                            } finally {
+                              setIsUploadingLogo(false)
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <hr className="border-gray-100" />
+
+            {/* Language Settings Section ΓÇö Dual System + Contract */}
+            <div>
+              <h3 className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-6">{t('admin.languageSettings')}</h3>
+
+              <div className="space-y-6">
+                {/* ---- System Languages ---- */}
+                <div className="rounded-2xl border border-purple-100 overflow-hidden">
+                  <div className="bg-gradient-to-r from-purple-50 to-purple-50/30 px-5 py-3.5 border-b border-purple-100/60">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-lg bg-purple-100 flex items-center justify-center">
+                          <Globe size={16} className="text-purple-600" />
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-black text-purple-800 uppercase tracking-wider">{t('admin.systemLanguages')}</h4>
+                          <p className="text-[10px] text-gray-500 font-medium mt-0.5">{t('admin.dashboardInterfaceLangs')}</p>
+                        </div>
+                      </div>
+                      <span className="text-[10px] font-bold text-purple-400 uppercase">{newLanguages.length} {t('status.active').toLowerCase()}</span>
+                    </div>
+                  </div>
+
+                  <div className="p-4 space-y-1.5">
+                    {ALL_LANGUAGES.map(lang => {
+                      const enabled = newLanguages.includes(lang.code)
+                      const isDefault = form.defaultLanguage === lang.code
+                      return (
+                        <div
+                          key={lang.code}
+                          className={`flex items-center justify-between px-4 py-3 rounded-xl cursor-pointer transition-all ${
+                            enabled
+                              ? isDefault
+                                ? 'bg-purple-50 border-2 border-purple-200 shadow-sm'
+                                : 'bg-white border-2 border-gray-100 hover:border-purple-100'
+                              : 'bg-gray-50/40 border-2 border-transparent hover:border-gray-200'
+                          }`}
+                          onClick={() => {
+                            setNewLanguages(prev => {
+                              if (prev.includes(lang.code)) {
+                                const next = prev.filter(c => c !== lang.code)
+                                if (form.defaultLanguage === lang.code && next.length > 0) {
+                                  setForm(f => ({ ...f, defaultLanguage: next[0] }))
+                                }
+                                return next
+                              }
+                              return [...prev, lang.code]
+                            })
+                          }}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-[18px] h-[18px] rounded flex items-center justify-center transition-all ${
+                              enabled ? 'bg-purple-500' : 'border-2 border-gray-300 bg-white'
+                            }`}>
+                              {enabled && (
+                                <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                                </svg>
+                              )}
+                            </div>
+                            <span className="text-base">{lang.flag}</span>
+                            <span className={`text-sm font-bold ${enabled ? 'text-gray-800' : 'text-gray-400'}`}>{lang.name}</span>
+                            {enabled && isDefault && (
+                              <span className="text-[8px] font-black text-purple-600 bg-purple-100 px-1.5 py-0.5 rounded uppercase tracking-wider">{t('admin.default')}</span>
+                            )}
+                          </div>
+                          <div className="relative flex-shrink-0 w-10 h-[22px]">
+                            <div className={`w-10 h-[22px] rounded-full transition-colors ${enabled ? 'bg-purple-500' : 'bg-gray-300'}`} />
+                            <div className={`absolute top-[3px] w-4 h-4 bg-white rounded-full shadow transition-all ${enabled ? 'left-[21px]' : 'left-[3px]'}`} />
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+
+                  {newLanguages.length > 0 && (
+                    <div className="px-4 pb-4">
+                      <div className="bg-purple-50/60 rounded-xl p-4 border border-purple-100/50">
+                        <label className="text-[10px] font-black text-purple-600 uppercase tracking-widest block mb-2.5">{t('admin.defaultSystemLanguage')}</label>
+                        <div className="flex flex-wrap gap-2">
+                          {ALL_LANGUAGES.filter(l => newLanguages.includes(l.code)).map(lang => {
+                            const isSelected = form.defaultLanguage === lang.code
+                            return (
+                              <button
+                                key={lang.code}
+                                type="button"
+                                onClick={() => setForm(f => ({ ...f, defaultLanguage: lang.code }))}
+                                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border-2 transition-all duration-150 ${
+                                  isSelected
+                                    ? 'border-purple-400 bg-white shadow-md shadow-purple-100/50 scale-[1.03]'
+                                    : 'border-gray-200 bg-white hover:border-purple-200'
+                                }`}
+                              >
+                                <div className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center ${
+                                  isSelected ? 'border-purple-500' : 'border-gray-300'
+                                }`}>
+                                  {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-purple-500" />}
+                                </div>
+                                <span className="text-sm">{lang.flag}</span>
+                                <span className={`text-xs font-bold ${isSelected ? 'text-purple-700' : 'text-gray-500'}`}>{lang.name}</span>
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* ---- Contract Languages ---- */}
+                <div className="rounded-2xl border border-emerald-100 overflow-hidden">
+                  <div className="bg-gradient-to-r from-emerald-50 to-emerald-50/30 px-5 py-3.5 border-b border-emerald-100/60">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center">
+                          <FileText size={16} className="text-emerald-600" />
+                        </div>
+                        <div>
+                          <h4 className="text-xs font-black text-emerald-800 uppercase tracking-wider">{t('admin.contractLanguages')}</h4>
+                          <p className="text-[10px] text-gray-500 font-medium mt-0.5">{t('admin.contractLangsDescription')}</p>
+                        </div>
+                      </div>
+                      <span className="text-[10px] font-bold text-emerald-400 uppercase">{newContractLanguages.length} {t('status.active').toLowerCase()}</span>
+                    </div>
+                  </div>
+
+                  <div className="p-4 space-y-1.5">
+                    {ALL_LANGUAGES.map(lang => {
+                      const enabled = newContractLanguages.includes(lang.code)
+                      const isDefault = form.defaultContractLanguage === lang.code
+                      return (
+                        <div
+                          key={lang.code}
+                          className={`flex items-center justify-between px-4 py-3 rounded-xl cursor-pointer transition-all ${
+                            enabled
+                              ? isDefault
+                                ? 'bg-emerald-50 border-2 border-emerald-200 shadow-sm'
+                                : 'bg-white border-2 border-gray-100 hover:border-emerald-100'
+                              : 'bg-gray-50/40 border-2 border-transparent hover:border-gray-200'
+                          }`}
+                          onClick={() => {
+                            setNewContractLanguages(prev => {
+                              if (prev.includes(lang.code)) {
+                                const next = prev.filter(c => c !== lang.code)
+                                if (form.defaultContractLanguage === lang.code && next.length > 0) {
+                                  setForm(f => ({ ...f, defaultContractLanguage: next[0] }))
+                                }
+                                return next
+                              }
+                              return [...prev, lang.code]
+                            })
+                          }}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-[18px] h-[18px] rounded flex items-center justify-center transition-all ${
+                              enabled ? 'bg-emerald-500' : 'border-2 border-gray-300 bg-white'
+                            }`}>
+                              {enabled && (
+                                <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                                </svg>
+                              )}
+                            </div>
+                            <span className="text-base">{lang.flag}</span>
+                            <span className={`text-sm font-bold ${enabled ? 'text-gray-800' : 'text-gray-400'}`}>{lang.name}</span>
+                            {enabled && isDefault && (
+                              <span className="text-[8px] font-black text-emerald-600 bg-emerald-100 px-1.5 py-0.5 rounded uppercase tracking-wider">{t('admin.default')}</span>
+                            )}
+                          </div>
+                          <div className="relative flex-shrink-0 w-10 h-[22px]">
+                            <div className={`w-10 h-[22px] rounded-full transition-colors ${enabled ? 'bg-emerald-500' : 'bg-gray-300'}`} />
+                            <div className={`absolute top-[3px] w-4 h-4 bg-white rounded-full shadow transition-all ${enabled ? 'left-[21px]' : 'left-[3px]'}`} />
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+
+                  {newContractLanguages.length > 0 && (
+                    <div className="px-4 pb-4">
+                      <div className="bg-emerald-50/60 rounded-xl p-4 border border-emerald-100/50">
+                        <label className="text-[10px] font-black text-emerald-600 uppercase tracking-widest block mb-2.5">{t('admin.defaultContractLanguage')}</label>
+                        <div className="flex flex-wrap gap-2">
+                          {ALL_LANGUAGES.filter(l => newContractLanguages.includes(l.code)).map(lang => {
+                            const isSelected = form.defaultContractLanguage === lang.code
+                            return (
+                              <button
+                                key={lang.code}
+                                type="button"
+                                onClick={() => setForm(f => ({ ...f, defaultContractLanguage: lang.code }))}
+                                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border-2 transition-all duration-150 ${
+                                  isSelected
+                                    ? 'border-emerald-400 bg-white shadow-md shadow-emerald-100/50 scale-[1.03]'
+                                    : 'border-gray-200 bg-white hover:border-emerald-200'
+                                }`}
+                              >
+                                <div className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center ${
+                                  isSelected ? 'border-emerald-500' : 'border-gray-300'
+                                }`}>
+                                  {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
+                                </div>
+                                <span className="text-sm">{lang.flag}</span>
+                                <span className={`text-xs font-bold ${isSelected ? 'text-emerald-700' : 'text-gray-500'}`}>{lang.name}</span>
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-4">
+              <button
+                type="submit"
+                disabled={formLoading}
+                className="px-8 py-4 bg-primary text-white rounded-2xl font-bold shadow-lg shadow-primary/30 hover:shadow-xl hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:translate-y-0"
+              >
+                {formLoading ? (
+                  <div className="flex items-center gap-2">
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    {t('admin.deployingAdmin')}
+                  </div>
+                ) : t('admin.createAuthorize')}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
     </div>
   )
 }

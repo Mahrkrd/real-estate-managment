@@ -31,13 +31,15 @@ class ListingTypeController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name'           => 'required|string|max:100|unique:listing_types,name',
-            'category'       => 'required|in:residential,commercial,land',
-            'icon'           => 'nullable|string|max:100',
-            'allowed_fields' => 'required|array',
-            'allowed_fields.*' => 'string',
-            'sort_order'     => 'nullable|integer',
-            'is_active'      => 'nullable|boolean',
+            'name'              => 'required|string|max:100|unique:listing_types,name',
+            'category'          => 'required|in:residential,commercial,land',
+            'icon'              => 'nullable|string|max:100',
+            'allowed_fields'    => 'required|array',
+            'allowed_fields.*'  => 'string',
+            'sort_order'        => 'nullable|integer',
+            'is_active'         => 'nullable|boolean',
+            'is_subunit'        => 'nullable|boolean',
+            'parent_type_slug'  => 'nullable|string|max:100',
         ]);
 
         $data['slug'] = Str::slug($data['name']);
@@ -62,13 +64,15 @@ class ListingTypeController extends Controller
         $type = ListingType::findOrFail($id);
 
         $data = $request->validate([
-            'name'           => 'sometimes|required|string|max:100|unique:listing_types,name,' . $id,
-            'category'       => 'sometimes|required|in:residential,commercial,land',
-            'icon'           => 'nullable|string|max:100',
-            'allowed_fields' => 'sometimes|required|array',
-            'allowed_fields.*' => 'string',
-            'sort_order'     => 'nullable|integer',
-            'is_active'      => 'nullable|boolean',
+            'name'              => 'sometimes|required|string|max:100|unique:listing_types,name,' . $id,
+            'category'          => 'sometimes|required|in:residential,commercial,land',
+            'icon'              => 'nullable|string|max:100',
+            'allowed_fields'    => 'sometimes|required|array',
+            'allowed_fields.*'  => 'string',
+            'sort_order'        => 'nullable|integer',
+            'is_active'         => 'nullable|boolean',
+            'is_subunit'        => 'nullable|boolean',
+            'parent_type_slug'  => 'nullable|string|max:100',
         ]);
 
         if (isset($data['name'])) {

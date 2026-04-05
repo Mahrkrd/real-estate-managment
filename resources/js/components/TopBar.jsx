@@ -14,7 +14,8 @@ const TopBar = () => {
 
   const allLanguages = [
     { code: 'badini', name: 'بادینی', flag: '🇮🇶' },
-    { code: 'ar', name: 'العربية', flag: '🇸🇦' }
+    { code: 'ar', name: 'العربية', flag: '🇸🇦' },
+    { code: 'en', name: 'English', flag: '🇬🇧' }
   ]
 
   // Only show languages the admin has access to
