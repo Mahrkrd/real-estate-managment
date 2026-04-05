@@ -47,7 +47,7 @@ export default function OwnersPage() {
     try {
       const params = {}
       if (filter === 'main') {
-        params.type = 'main'
+        params.context = 'main'
       } else if (filter.startsWith('project_')) {
         params.project_id = filter.replace('project_', '')
       }

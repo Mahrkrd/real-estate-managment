@@ -49,6 +49,22 @@ class OwnerController extends Controller
                 $query->where('type', $request->type);
             }
 
+            // context=main → owners who have at least one listing/contract NOT in any project
+            if ($request->input('context') === 'main') {
+                $query->where(function ($q) {
+                    $q->whereHas('listings', fn($lq) => $lq->whereNull('project_id'))
+                      ->orWhereHas('sellerListings', fn($lq) => $lq->whereNull('project_id'))
+                      ->orWhereHas('contracts', fn($cq) => $cq->where(function ($cqq) {
+                          $cqq->doesntHave('listing')
+                              ->orWhereHas('listing', fn($lq) => $lq->whereNull('project_id'));
+                      }))
+                      ->orWhereHas('buyerContracts', fn($cq) => $cq->where(function ($cqq) {
+                          $cqq->doesntHave('listing')
+                              ->orWhereHas('listing', fn($lq) => $lq->whereNull('project_id'));
+                      }));
+                });
+            }
+
             // Filter to owners linked to a specific project (via pivot table)
             if ($request->filled('project_id')) {
                 $projectId = $request->project_id;
@@ -294,7 +310,20 @@ class OwnerController extends Controller
                 $ownerQuery->where('admin_id', $user->id);
             }
             $totalOwners = (clone $ownerQuery)->count();
-            $mainOwners = (clone $ownerQuery)->where('type', 'main')->count();
+
+            // main_owners = owners with at least one listing or contract NOT inside any project
+            $mainOwners = (clone $ownerQuery)->where(function ($q) {
+                $q->whereHas('listings', fn($lq) => $lq->whereNull('project_id'))
+                  ->orWhereHas('sellerListings', fn($lq) => $lq->whereNull('project_id'))
+                  ->orWhereHas('contracts', fn($cq) => $cq->where(function ($cqq) {
+                      $cqq->doesntHave('listing')
+                          ->orWhereHas('listing', fn($lq) => $lq->whereNull('project_id'));
+                  }))
+                  ->orWhereHas('buyerContracts', fn($cq) => $cq->where(function ($cqq) {
+                      $cqq->doesntHave('listing')
+                          ->orWhereHas('listing', fn($lq) => $lq->whereNull('project_id'));
+                  }));
+            })->count();
 
             // Get all projects with their owner counts
             $projectQuery = Project::query();

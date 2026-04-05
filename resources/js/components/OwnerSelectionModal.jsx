@@ -72,7 +72,7 @@ export default function OwnerSelectionModal({
       const [all, proj, main, projType] = await Promise.all([
         fetchOwners(),
         projectId ? fetchProjectOwners(projectId) : Promise.resolve([]),
-        fetchOwners({ type: 'main' }),
+        fetchOwners({ context: 'main' }),
         fetchOwners({ type: 'project' }),
       ])
       setAllOwners(Array.isArray(all) ? all : [])
@@ -107,7 +107,7 @@ export default function OwnerSelectionModal({
     debounceRef.current = setTimeout(async () => {
       const params = {}
       if (scope === 'current_project' && projectId) params.project_id = projectId
-      else if (scope === 'main') params.type = 'main'
+      else if (scope === 'main') params.context = 'main'
       else if (scope === 'project_owners') params.type = 'project'
       const data = await searchOwners(q.trim(), params)
       setSearchResults(Array.isArray(data) ? data : [])
