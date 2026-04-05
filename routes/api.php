@@ -136,6 +136,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('projects/{id}', [ProjectController::class, 'destroy']);
     Route::post('projects/{id}/listings/{listingId}', [ProjectController::class, 'assignListing']);
     Route::delete('projects/{id}/listings/{listingId}', [ProjectController::class, 'removeListing']);
+    Route::post('projects/{id}/owners/{ownerId}', [ProjectController::class, 'attachOwner']);
+    Route::delete('projects/{id}/owners/{ownerId}', [ProjectController::class, 'detachOwner']);
     // Project buildings
     Route::get('projects/{id}/buildings', [ProjectController::class, 'listBuildings']);
     Route::post('projects/{id}/buildings', [ProjectController::class, 'storeBuilding']);

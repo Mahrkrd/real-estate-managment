@@ -22,7 +22,7 @@ import {
  *   t            – translation function
  *   language     – current UI language code
  */
-export default function OwnerContractsPanel({ ownerId, ownerName, user, t, language }) {
+export default function OwnerContractsPanel({ ownerId, ownerName, user, t, language, projectId }) {
     const { can, canUseContractLanguage } = useAuthStore()
     const { tForLang } = useLanguageStore()
     const { fetchContracts, deleteContract, updateContract, copyContractGroup } = useContractStore()
@@ -79,6 +79,7 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
             // Single call — the backend already filters owner_id OR buyer_owner_id in one query
             const allContracts = await fetchContracts({
                 owner_id: ownerId,
+                ...(projectId ? { project_id: projectId } : {}),
                 page: currentPage,
                 per_page: itemsPerPage,
                 search: searchQuery || undefined,

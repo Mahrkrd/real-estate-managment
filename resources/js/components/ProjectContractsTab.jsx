@@ -9,6 +9,7 @@ import {
   Search, FileText, Calendar, Phone, User, Building2, DollarSign,
   Eye, Plus, X, ChevronDown, ChevronUp, Clock, List, Grid3X3,
   Trash2, Loader2, ScrollText, Globe, Receipt, Save, Printer, Download,
+  Copy,
 } from 'lucide-react'
 
 export default function ProjectContractsTab({
@@ -22,7 +23,7 @@ export default function ProjectContractsTab({
   onContractUpdated,
 }) {
   const contractPreviewRef = useRef(null)
-  const { deleteContract, updateContract } = useContractStore()
+  const { deleteContract, updateContract, copyContractGroup } = useContractStore()
   const { canUseContractLanguage } = useAuthStore()
   const { tForLang } = useLanguageStore()
 
@@ -50,6 +51,14 @@ export default function ProjectContractsTab({
 
   // Delete confirm
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(null)
+
+  // ── Text direction detection ───────────────────────────────────────────────
+  const detectTextDirection = (text) => {
+    if (!text || typeof text !== 'string') return 'ltr'
+    const rtlRegex = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/
+    return rtlRegex.test(text) ? 'rtl' : 'ltr'
+  }
+  const getTextAlign = (text) => detectTextDirection(text) === 'rtl' ? 'right' : 'left'
 
   // ── Helpers ────────────────────────────────────────────────────────────────
   const formatDate = (d) => {
@@ -271,6 +280,43 @@ export default function ProjectContractsTab({
       pdf.save(`Contract_${showContractPreview.contractNumber || showContractPreview.id}.pdf`)
     } catch (err) {
       console.error('PDF failed:', err)
+    }
+  }
+
+  // ── Raw PDF support ────────────────────────────────────────────────────────
+  const handleDownloadRawPdf = (contract) => {
+    try {
+      if (!contract || !contract.contractPdf) return
+      const a = document.createElement('a')
+      a.href = contract.contractPdf
+      a.download = `Contract_${contract.contractNumber || contract.id}.pdf`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+    } catch (e) { console.error('Download raw PDF failed', e) }
+  }
+
+  const handlePrintRawPdf = (contract) => {
+    try {
+      if (!contract || !contract.contractPdf) return
+      const w = window.open(contract.contractPdf, '_blank')
+      if (!w) return
+      w.onload = () => { try { w.print() } catch (e) { console.error(e) } }
+    } catch (e) { console.error('Print raw PDF failed', e) }
+  }
+
+  // ── Copy contract group ────────────────────────────────────────────────────
+  const handleCopyGroup = async (contractId) => {
+    if (!user) return
+    try {
+      const newRecord = await copyContractGroup(contractId, user.id)
+      if (newRecord) {
+        onContractDeleted?.() // Refresh the list
+        alert(t('success.contractCopied') || 'Contract copied')
+      }
+    } catch (e) {
+      console.error('Copy failed', e)
+      alert((t('errors.copyFailed') || 'Copy failed') + ': ' + (e.message || 'Error'))
     }
   }
 
@@ -509,6 +555,13 @@ export default function ProjectContractsTab({
                                   <Trash2 className="w-4 h-4 text-red-600" />
                                 </button>
                               )}
+                              {!can('view_only') && (
+                                <button onClick={() => handleCopyGroup(contract.id)}
+                                  className="p-2 text-gray-400 hover:bg-gray-100 rounded-lg transition-colors"
+                                  title={t('actions.copy') || 'Copy'}>
+                                  <Copy className="w-4 h-4" />
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -611,6 +664,12 @@ export default function ProjectContractsTab({
                         <button onClick={() => setShowDeleteConfirm(contract.id)}
                           className="px-3 py-1.5 text-sm text-red-600 hover:bg-red-100 rounded-lg transition-colors flex items-center gap-1">
                           <Trash2 className="w-4 h-4" /> {t('actions.delete') || 'Delete'}
+                        </button>
+                      )}
+                      {!can('view_only') && (
+                        <button onClick={() => handleCopyGroup(contract.id)}
+                          className="px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100 rounded-lg transition-colors flex items-center gap-1">
+                          <Copy className="w-4 h-4" /> {t('actions.copy') || 'Copy'}
                         </button>
                       )}
                     </div>
@@ -743,14 +802,29 @@ export default function ProjectContractsTab({
 
               {/* Header actions */}
               <div className="flex items-center gap-1 ms-auto">
-                <button onClick={handlePrintContract}
-                  className="p-1.5 bg-white/10 hover:bg-white/20 rounded-lg transition-colors" title={t('actions.print') || 'Print'}>
-                  <Printer className="w-4 h-4" />
-                </button>
-                <button onClick={handleDownloadPDF}
-                  className="p-1.5 bg-white/10 hover:bg-white/20 rounded-lg transition-colors" title={t('actions.download') || 'Download PDF'}>
-                  <Download className="w-4 h-4" />
-                </button>
+                {showContractPreview.contractPdf ? (
+                  <>
+                    <button onClick={() => handlePrintRawPdf(showContractPreview)}
+                      className="p-1.5 bg-white/10 hover:bg-white/20 rounded-lg transition-colors" title={t('actions.print') || 'Print'}>
+                      <Printer className="w-4 h-4" />
+                    </button>
+                    <button onClick={() => handleDownloadRawPdf(showContractPreview)}
+                      className="p-1.5 bg-white/10 hover:bg-white/20 rounded-lg transition-colors" title={t('actions.download') || 'Download PDF'}>
+                      <Download className="w-4 h-4" />
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button onClick={handlePrintContract}
+                      className="p-1.5 bg-white/10 hover:bg-white/20 rounded-lg transition-colors" title={t('actions.print') || 'Print'}>
+                      <Printer className="w-4 h-4" />
+                    </button>
+                    <button onClick={handleDownloadPDF}
+                      className="p-1.5 bg-white/10 hover:bg-white/20 rounded-lg transition-colors" title={t('actions.download') || 'Download PDF'}>
+                      <Download className="w-4 h-4" />
+                    </button>
+                  </>
+                )}
                 <button onClick={() => setShowContractPreview(null)}
                   className="p-1.5 bg-white/10 hover:bg-white/20 rounded-lg transition-colors">
                   <X className="w-4 h-4" />

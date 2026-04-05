@@ -114,10 +114,6 @@ export default function ListingsPage() {
       params.status = 'Sale'
     } else if (filters.status === 'Rent') {
       params.status = 'Rent'
-    } else if (filters.status === 'Rented') {
-      params.listing_status = 'rented'
-    } else if (filters.status === 'Sold') {
-      params.listing_status = 'archived'
     }
 
     // Price range logic
@@ -727,6 +723,7 @@ export default function ListingsPage() {
                     onChange={(name) => setFilters({ ...filters, type: name || 'all' })}
                     showAll
                     allLabel={t('listings.allTypes') || 'All Types'}
+                    excludeSubunits
                     className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-primary/5 focus:border-primary outline-none text-sm font-bold shadow-sm"
                   />
                 </div>
@@ -741,8 +738,6 @@ export default function ListingsPage() {
                     <option value="all">{t('listings.allStatus')}</option>
                     <option value="Sale">{t('property.forSale')}</option>
                     <option value="Rent">{t('property.forRent')}</option>
-                    <option value="Rented">{t('listings.rented') || 'Rented'}</option>
-                    <option value="Sold">{t('listings.sold') || 'Sold'}</option>
                   </select>
                 </div>
 

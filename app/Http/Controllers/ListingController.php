@@ -51,7 +51,9 @@ class ListingController extends Controller
         // Project listings should ONLY appear within their respective project pages
         // Exception: when explicitly fetching by project_id, include_all, building_id, or parent_listing_id
         // Building/parent-listing children can have a project_id set — don't filter them out
-        if (!$request->filled('project_id') && !$request->has('include_all')
+        if ($request->filled('project_id')) {
+            $query->where('project_id', $request->get('project_id'));
+        } elseif (!$request->has('include_all')
             && !$request->filled('building_id') && !$request->filled('parent_listing_id')) {
             $query->whereNull('project_id');
         }

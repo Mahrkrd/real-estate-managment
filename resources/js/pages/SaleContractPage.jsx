@@ -418,7 +418,8 @@ export default function SaleContractPage() {
       })
       const saved = await addContract({
         // Use snake_case — backend expects these
-        contract_number: contractData.contractNumber,
+        // Do NOT send contract_number — let the backend always auto-generate a unique one
+        contract_number: '',
         contract_date: contractData.contractDate,
         contract_type: 'standard',
         language: contractLang,
@@ -494,6 +495,11 @@ export default function SaleContractPage() {
 
       setSavedContract(saved)
 
+      // Sync the backend-assigned contract number back into local state
+      // (backend always generates the real unique number)
+      const realContractNumber = saved.contractNumber || saved.contract_number || contractData.contractNumber
+      setContractData(prev => ({ ...prev, contractNumber: realContractNumber }))
+
       // Cause Listings page arrays to refresh immediately and remove this property as it is now sold
       usePropertyStore.getState().triggerListingsRefresh()
 
@@ -503,7 +509,7 @@ export default function SaleContractPage() {
       // Pre-populate financial data for Step 2
       setFinancialData(prev => ({
         ...prev,
-        contractNumber: contractData.contractNumber || '',
+        contractNumber: realContractNumber,
         receivedFrom: contractData.buyerName || '',
         amount: contractData.paidAmount || '',
         totalAmount: contractData.salePrice || '',

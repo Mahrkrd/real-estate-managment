@@ -36,7 +36,7 @@ import {
   Archive,
 } from 'lucide-react'
 
-export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, user, t, onStatsChange }) {
+export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, user, t, onStatsChange, projectId }) {
   const navigate = useNavigate()
   const { can } = useAuthStore()
   const {
@@ -104,6 +104,7 @@ export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, use
       owner_id: ownerId,
       listing_status: 'available',
       root_only: true,
+      ...(projectId ? { project_id: projectId } : {}),
       sort_by: 'created_at',
       sort_order: 'desc'
     }
@@ -660,6 +661,7 @@ export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, use
                 onChange={(name) => setFilters({ ...filters, type: name || 'all' })}
                 showAll
                 allLabel={t('listings.allTypes') || 'All Types'}
+                excludeSubunits
                 className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-primary/5 focus:border-primary outline-none text-sm font-bold shadow-sm"
               />
             </div>

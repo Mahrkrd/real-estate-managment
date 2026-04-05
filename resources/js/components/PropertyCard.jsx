@@ -151,10 +151,18 @@ export default function PropertyCard({
         {/* Title */}
         <h3 className="text-[13px] 2xl:text-base font-bold text-gray-900 mb-1 line-clamp-1 leading-tight">{property.title}</h3>
 
+        {/* Parent Building badge — shown when this is an apartment inside a building */}
+        {property.parentListing?.title && (
+          <div className="flex items-center gap-1 text-[10px] text-blue-600 bg-blue-50 border border-blue-100 rounded-md px-1.5 py-0.5 mb-1 truncate">
+            <Building size={10} className="flex-shrink-0" />
+            <span className="truncate font-medium">{property.parentListing.title}</span>
+          </div>
+        )}
+
         {/* Location */}
         <div className="flex items-center text-[11px] 2xl:text-[13px] text-gray-500 mb-2 truncate">
           <MapPin className="me-1 flex-shrink-0 text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
-          <span className="truncate">{property.city || `${property.lat?.toFixed(2)}, ${property.lng?.toFixed(2)}`}</span>
+          <span className="truncate">{property.city || property.parentListing?.city || `${property.lat?.toFixed(2)}, ${property.lng?.toFixed(2)}`}</span>
         </div>
 
         {/* Quick Stats */}

@@ -47,7 +47,7 @@ import OwnerSearchSelect from './OwnerSearchSelect'
  *   user      – authenticated user object
  *   t         – translation function
  */
-export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
+export default function OwnerArchivePanel({ ownerId, ownerName, user, t, projectId }) {
   const { can } = useAuthStore()
   const { restoreProperty, fetchApartmentsPaginated, toggleFavorite, isFavorite } = usePropertyStore()
 
@@ -93,6 +93,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t }) {
         params: {
           owner_id: ownerId,
           listing_status: listingStatus,
+          ...(projectId ? { project_id: projectId } : {}),
           page: currentPage,
           per_page: itemsPerPage,
           search: searchTerm,

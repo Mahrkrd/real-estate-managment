@@ -137,23 +137,71 @@ class ProjectController extends Controller
             }
         }
 
-        // Aggregate owners who have listings or contracts within this project
-        $ownerIdsFromListings = $project->listings->pluck('owner_id')->filter()->unique();
-        // Also collect owner ids from flat-listing apartments inside project buildings
+        // Auto-detect owner IDs from listings (both owner_id and seller_owner_id)
+        $autoOwnerIds = collect();
+        foreach ($project->listings as $listing) {
+            if ($listing->owner_id)        $autoOwnerIds->push($listing->owner_id);
+            if ($listing->seller_owner_id) $autoOwnerIds->push($listing->seller_owner_id);
+        }
         foreach ($project->buildings as $building) {
             foreach ($building->listings as $apt) {
-                if ($apt->owner_id) {
-                    $ownerIdsFromListings->push($apt->owner_id);
+                if ($apt->owner_id)        $autoOwnerIds->push($apt->owner_id);
+                if ($apt->seller_owner_id) $autoOwnerIds->push($apt->seller_owner_id);
+            }
+        }
+        // Also collect from contracts within this project
+        $contractOwnerIds = Contract::whereHas('listing', fn($q) => $q->where('project_id', $id))
+            ->get(['owner_id', 'buyer_owner_id'])
+            ->flatMap(fn($c) => array_filter([$c->owner_id, $c->buyer_owner_id]))
+            ->unique();
+        $autoOwnerIds = $autoOwnerIds->merge($contractOwnerIds)->filter()->unique()->values();
+
+        // Auto-sync: add any newly detected owners to the pivot table
+        if ($autoOwnerIds->isNotEmpty()) {
+            $existing = $project->owners()->pluck('owner_id')->toArray();
+            $toAttach = $autoOwnerIds->diff($existing)->toArray();
+            if (!empty($toAttach)) {
+                // Verify these owner IDs actually exist before attaching
+                $validIds = Owner::whereIn('id', $toAttach)->pluck('id')->toArray();
+                if (!empty($validIds)) {
+                    $project->owners()->attach($validIds);
                 }
             }
         }
-        $ownerIdsFromContracts = Contract::whereHas('listing', fn($q) => $q->where('project_id', $id))
-            ->whereNotNull('owner_id')
-            ->pluck('owner_id');
-        $allOwnerIds = $ownerIdsFromListings->merge($ownerIdsFromContracts)->unique()->values()->toArray();
-        $project->owners = Owner::whereIn('id', $allOwnerIds)->orderBy('name')->get();
+
+        // Load final owners from pivot (explicit + auto-synced), ordered alphabetically
+        $project->setRelation('owners', $project->owners()->orderBy('name')->get());
 
         return response()->json($project);
+    }
+
+    /**
+     * POST /projects/{id}/owners/{ownerId}
+     * Explicitly attach an owner to a project.
+     */
+    public function attachOwner(Request $request, $id, $ownerId)
+    {
+        $project = Project::findOrFail($id);
+        $owner   = Owner::findOrFail($ownerId);
+
+        // Attach only if not already linked
+        if (!$project->owners()->where('owner_id', $owner->id)->exists()) {
+            $project->owners()->attach($owner->id);
+        }
+
+        return response()->json($owner);
+    }
+
+    /**
+     * DELETE /projects/{id}/owners/{ownerId}
+     * Detach an owner from a project.
+     */
+    public function detachOwner(Request $request, $id, $ownerId)
+    {
+        $project = Project::findOrFail($id);
+        $project->owners()->detach($ownerId);
+
+        return response()->json(['message' => 'Owner removed from project.']);
     }
 
     /**

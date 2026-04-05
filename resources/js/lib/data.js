@@ -1490,6 +1490,15 @@ export const useProjectStore = create((set, get) => ({
     await apiClient.delete(`/projects/${projectId}/listings/${listingId}`)
   },
 
+  attachOwner: async (projectId, ownerId) => {
+    const data = await apiClient.post(`/projects/${projectId}/owners/${ownerId}`, {})
+    return data
+  },
+
+  detachOwner: async (projectId, ownerId) => {
+    await apiClient.delete(`/projects/${projectId}/owners/${ownerId}`)
+  },
+
   addProjectBuilding: async (projectId, buildingData) => {
     const data = await apiClient.post(`/projects/${projectId}/buildings`, buildingData)
     return normalizeProjectBuilding(data)
@@ -1517,9 +1526,19 @@ export const useOwnerStore = create((set, get) => ({
     }
   },
 
-  searchOwners: async (query) => {
+  searchOwners: async (query, params = {}) => {
     try {
-      const response = await apiClient.get('/owners', { params: { search: query, per_page: 20 } })
+      const response = await apiClient.get('/owners', { params: { search: query, per_page: 50, ...params } })
+      return Array.isArray(response) ? response : (response.data || [])
+    } catch (error) {
+      return []
+    }
+  },
+
+  fetchProjectOwners: async (projectId) => {
+    if (!projectId) return []
+    try {
+      const response = await apiClient.get('/owners', { params: { project_id: projectId, per_page: 500 } })
       return Array.isArray(response) ? response : (response.data || [])
     } catch (error) {
       return []

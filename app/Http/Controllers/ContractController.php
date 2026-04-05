@@ -234,6 +234,15 @@ class ContractController extends Controller
             $data['contract_number'] = $contractNumber;
         }
 
+        // Always sync the final contract number into embedded details JSON.
+        // The frontend may have pre-generated a stale/wrong number — the backend number is authoritative.
+        if (!empty($data['land_details']) && is_array($data['land_details'])) {
+            $data['land_details']['contractNumber'] = $data['contract_number'];
+        }
+        if (!empty($data['rent_details']) && is_array($data['rent_details'])) {
+            $data['rent_details']['contractNumber'] = $data['contract_number'];
+        }
+
         if (empty($data['contract_date'])) {
             $data['contract_date'] = date('Y-m-d');
         }

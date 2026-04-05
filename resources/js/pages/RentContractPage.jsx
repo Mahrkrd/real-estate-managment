@@ -337,7 +337,8 @@ export default function RentContractPage() {
       const numId = parseInt(propertyId, 10)
 
       const saved = await addContract({
-        contract_number: contractData.contractNumber,
+        // Do NOT send contract_number — let the backend always auto-generate a unique one
+        contract_number: '',
         contract_date: contractData.contractDate,
         contract_type: 'rent',
         language: contractLang,

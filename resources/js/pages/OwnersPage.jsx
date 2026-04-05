@@ -160,7 +160,7 @@ export default function OwnersPage() {
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder={t('actions.search') || 'Search owners...'}
-              className="w-full pl-10 pr-4 py-2.5 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl text-white placeholder-white/40 outline-none focus:bg-white/20 focus:border-white/40 transition-all text-sm"
+              className="w-full pl-10 pr-4 py-2.5 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl text-white placeholder-white/40 outline-none focus:bg-white focus:border-black transition-all text-sm"
             />
           </div>
         </div>

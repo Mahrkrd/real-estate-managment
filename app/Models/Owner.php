@@ -39,4 +39,9 @@ class Owner extends Model
     {
         return $this->hasMany(Listing::class);
     }
+
+    public function sellerListings()
+    {
+        return $this->hasMany(Listing::class, 'seller_owner_id');
+    }
 }

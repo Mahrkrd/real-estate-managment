@@ -74,7 +74,7 @@ export default function ContractsArchivePage() {
         if (!user) return
         await fetchContracts({
             page: currentPage,
-            per_page: itemsPerPage,
+            per_page: itemsPerPage2,
             search: searchQuery,
             date: dateFilter,
             type: typeFilter,

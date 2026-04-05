@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Building;
+use App\Models\Owner;
 
 class Project extends Model
 {
@@ -42,5 +43,10 @@ class Project extends Model
     public function buildings()
     {
         return $this->hasMany(Building::class)->orderBy('priority')->orderByDesc('id');
+    }
+
+    public function owners()
+    {
+        return $this->belongsToMany(Owner::class, 'project_owners')->withTimestamps();
     }
 }

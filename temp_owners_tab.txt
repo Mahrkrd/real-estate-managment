@@ -1,0 +1,328 @@
+﻿        {/* -- OWNERS TAB -- */}
+        {pageTab === 'owners' && (() => {
+          const ownerAvatarColors = [
+            'bg-violet-500','bg-blue-500','bg-emerald-500','bg-amber-500',
+            'bg-rose-500','bg-cyan-500','bg-fuchsia-500','bg-teal-500',
+            'bg-orange-500','bg-indigo-500',
+          ]
+          const getOwnerColor = (name = '') => {
+            let h = 0; for (let i = 0; i < name.length; i++) h = name.charCodeAt(i) + ((h << 5) - h)
+            return ownerAvatarColors[Math.abs(h) % ownerAvatarColors.length]
+          }
+          const filteredOwners = (project?.owners || []).filter(o =>
+            !ownerSidebarSearch.trim() ||
+            o.name?.toLowerCase().includes(ownerSidebarSearch.toLowerCase()) ||
+            (o.phone || '').includes(ownerSidebarSearch)
+          )
+          return (
+            <>
+              {(project?.owners || []).length === 0 ? (
+                <div className="bg-white rounded-3xl border border-dashed border-gray-200 p-16 text-center">
+                  <div className="w-20 h-20 mx-auto mb-5 rounded-3xl bg-primary/5 flex items-center justify-center">
+                    <Users size={32} className="text-primary/30" />
+                  </div>
+                  <h3 className="text-xl font-bold text-gray-900 mb-2">{t('owners.noOwners') || 'No Owners Yet'}</h3>
+                  <p className="text-sm text-gray-400 mb-6 max-w-sm mx-auto leading-relaxed">
+                    {t('projects.ownersHint') || 'Add owners directly, or link listings with owners to auto-populate this section.'}
+                  </p>
+                  <button
+                    onClick={() => setShowAddOwnerToProjectModal(true)}
+                    className="inline-flex items-center gap-2 px-6 py-3 bg-primary text-white rounded-2xl text-sm font-semibold hover:bg-primary/90 transition-all shadow-lg shadow-primary/25 hover:shadow-primary/40 hover:-translate-y-0.5"
+                  >
+                    <UserPlus size={16} />
+                    {t('owners.addOwner') || 'Add Owner'}
+                  </button>
+                </div>
+              ) : (
+                <div className="flex gap-5 items-start">
+                  {/* Left sidebar */}
+                  <div className="shrink-0 flex flex-col gap-3" style={{ width: '260px' }}>
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                        {(project.owners).length} {t('navigation.owners') || 'Owners'}
+                      </span>
+                      <button
+                        onClick={() => setShowAddOwnerToProjectModal(true)}
+                        className="flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary/80 transition-colors"
+                      >
+                        <UserPlus size={13} /> {t('owners.addOwner') || 'Add'}
+                      </button>
+                    </div>
+                    {(project.owners).length > 3 && (
+                      <div className="relative">
+                        <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+                        <input
+                          type="text"
+                          value={ownerSidebarSearch}
+                          onChange={e => setOwnerSidebarSearch(e.target.value)}
+                          placeholder={t('actions.search') || 'Search owners...'}
+                          className="w-full pl-8 pr-3 py-2 bg-white border border-gray-200 rounded-xl text-xs text-gray-700 placeholder-gray-400 outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/40 transition"
+                        />
+                      </div>
+                    )}
+                    <div className="flex flex-col gap-2">
+                      {filteredOwners.length === 0 ? (
+                        <p className="text-xs text-center text-gray-400 py-4">{t('search.noResults') || 'No owners match'}</p>
+                      ) : filteredOwners.map(owner => {
+                        const isActive = selectedOwnerProfile?.id === owner.id
+                        const avatarColor = getOwnerColor(owner.name || '')
+                        return (
+                          <div key={owner.id} className={`relative rounded-2xl border transition-all duration-200 group ${
+                            isActive
+                              ? 'bg-gradient-to-br from-primary to-primary/80 border-primary shadow-lg shadow-primary/20'
+                              : 'bg-white border-gray-100 shadow-sm hover:shadow-md hover:border-gray-200'
+                          }`}>
+                            <button
+                              onClick={() => loadOwnerProfile(owner.id)}
+                              className="w-full text-left p-3.5 flex items-center gap-3"
+                            >
+                              <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-sm font-bold text-white ${
+                                isActive ? 'bg-white/25' : avatarColor
+                              }`}>
+                                {owner.name?.charAt(0)?.toUpperCase() || '?'}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className={`font-semibold text-sm truncate leading-tight ${isActive ? 'text-white' : 'text-gray-900'}`}>
+                                  {owner.name}
+                                </p>
+                                {(owner.default_phone || owner.phone) && (
+                                  <p className={`text-xs mt-0.5 truncate ${isActive ? 'text-white/65' : 'text-gray-400'}`}>
+                                    {owner.default_phone || owner.phone}
+                                  </p>
+                                )}
+                              </div>
+                              <ChevronRight size={13} className={`shrink-0 transition-transform ${isActive ? 'text-white/50' : 'text-gray-300 group-hover:text-gray-400 group-hover:translate-x-0.5'}`} />
+                            </button>
+                            <button
+                              onClick={e => { e.stopPropagation(); handleDetachOwnerFromProject(owner.id) }}
+                              disabled={ownerDetaching === String(owner.id)}
+                              title={t('owners.removeFromProject') || 'Remove from project'}
+                              className={`absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all z-10 border ${
+                                isActive
+                                  ? 'bg-red-500 border-red-600 text-white'
+                                  : 'bg-white border-gray-200 text-gray-400 hover:bg-red-50 hover:text-red-500 hover:border-red-200 shadow-sm'
+                              }`}
+                            >
+                              {ownerDetaching === String(owner.id)
+                                ? <Loader2 size={9} className="animate-spin" />
+                                : <X size={9} />
+                              }
+                            </button>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Right: profile panel */}
+                  <div className="flex-1 min-w-0">
+                    {ownerProfileLoading && (
+                      <div className="bg-white rounded-3xl border border-gray-100 shadow-sm p-16 flex flex-col items-center justify-center gap-3">
+                        <Loader2 size={36} className="animate-spin text-primary/40" />
+                        <p className="text-sm text-gray-400">{t('actions.loading') || 'Loading...'}</p>
+                      </div>
+                    )}
+                    {!ownerProfileLoading && !selectedOwnerProfile && (
+                      <div className="bg-white rounded-3xl border border-dashed border-gray-200 p-16 flex flex-col items-center justify-center text-center">
+                        <div className="w-16 h-16 rounded-2xl bg-gray-50 flex items-center justify-center mb-4">
+                          <User size={26} className="text-gray-300" />
+                        </div>
+                        <p className="text-sm font-medium text-gray-400">{t('owners.selectOwner') || 'Select an owner from the list'}</p>
+                        <p className="text-xs text-gray-300 mt-1">to view their profile &amp; activity</p>
+                      </div>
+                    )}
+                    {!ownerProfileLoading && selectedOwnerProfile && (() => {
+                      const avatarColor = getOwnerColor(selectedOwnerProfile.name || '')
+                      const statConfig = [
+                        { key: 'listings', icon: Home, label: t('owners.activeListings') || 'Listings', count: ownerProfileStats.listings, colorBg: 'bg-primary/8', colorText: 'text-primary', colorBorder: 'border-primary/15', activeRing: 'ring-primary/20' },
+                        { key: 'contracts', icon: FileText, label: t('navigation.contracts') || 'Contracts', count: ownerProfileStats.contracts, colorBg: 'bg-blue-50', colorText: 'text-blue-600', colorBorder: 'border-blue-100', activeRing: 'ring-blue-200' },
+                        { key: 'archived', icon: Archive, label: t('admin.archived') || 'Archived', count: ownerProfileStats.archived, colorBg: 'bg-amber-50', colorText: 'text-amber-600', colorBorder: 'border-amber-100', activeRing: 'ring-amber-200' },
+                      ]
+                      return (
+                        <div className="rounded-3xl overflow-hidden border border-gray-100 shadow-lg bg-white">
+                          {/* Hero */}
+                          <div className="relative overflow-hidden">
+                            <div className="absolute inset-0 bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900" />
+                            <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-white/[0.03] -translate-y-16 translate-x-16" />
+                            <div className="absolute bottom-0 left-0 w-48 h-48 rounded-full bg-white/[0.03] translate-y-12 -translate-x-8" />
+                            <div className="relative px-7 pt-7 pb-6">
+                              {ownerProfileEditing ? (
+                                <form onSubmit={handleOwnerProfileSave}>
+                                  <div className="flex items-start gap-5 mb-5">
+                                    <div className={`w-16 h-16 rounded-2xl ${avatarColor} flex items-center justify-center shrink-0 text-2xl font-bold text-white shadow-xl ring-4 ring-white/20`}>
+                                      {selectedOwnerProfile.name?.charAt(0)?.toUpperCase() || '?'}
+                                    </div>
+                                    <div className="flex-1 min-w-0 space-y-2.5">
+                                      <input required value={ownerProfileForm.name}
+                                        onChange={e => setOwnerProfileForm(p => ({ ...p, name: e.target.value }))}
+                                        placeholder={t('placeholders.fullName') || 'Full Name'}
+                                        className="w-full px-3.5 py-2.5 rounded-xl bg-white/10 border border-white/15 text-white placeholder-white/35 font-bold text-lg outline-none focus:bg-white/15 focus:border-white/30 transition"
+                                      />
+                                      <div className="grid grid-cols-2 gap-2.5">
+                                        <div className="space-y-1.5">
+                                          <div className="flex items-center justify-between">
+                                            <span className="text-white/50 text-xs">{t('placeholders.phone1') || 'Phone 1'}</span>
+                                            <label className="flex items-center gap-1 cursor-pointer">
+                                              <input type="radio" name="ownerDp"
+                                                checked={ownerProfileForm.default_phone === ownerProfileForm.phone || !ownerProfileForm.default_phone}
+                                                onChange={() => setOwnerProfileForm(p => ({ ...p, default_phone: p.phone }))}
+                                                className="accent-yellow-400" />
+                                              <span className="text-yellow-300/80 text-xs">★</span>
+                                            </label>
+                                          </div>
+                                          <input value={ownerProfileForm.phone}
+                                            onChange={e => setOwnerProfileForm(p => ({ ...p, phone: e.target.value }))}
+                                            placeholder="0750..." className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/15 text-white placeholder-white/35 text-sm outline-none" />
+                                        </div>
+                                        <div className="space-y-1.5">
+                                          <div className="flex items-center justify-between">
+                                            <span className="text-white/50 text-xs">{t('placeholders.phone2') || 'Phone 2'}</span>
+                                            <label className="flex items-center gap-1 cursor-pointer">
+                                              <input type="radio" name="ownerDp"
+                                                checked={ownerProfileForm.default_phone === ownerProfileForm.phone2 && !!ownerProfileForm.phone2}
+                                                onChange={() => setOwnerProfileForm(p => ({ ...p, default_phone: p.phone2 }))}
+                                                className="accent-yellow-400" />
+                                              <span className="text-yellow-300/80 text-xs">★</span>
+                                            </label>
+                                          </div>
+                                          <input value={ownerProfileForm.phone2}
+                                            onChange={e => setOwnerProfileForm(p => ({ ...p, phone2: e.target.value }))}
+                                            placeholder="0770..." className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/15 text-white placeholder-white/35 text-sm outline-none" />
+                                        </div>
+                                      </div>
+                                      <div className="grid grid-cols-2 gap-2.5">
+                                        <input value={ownerProfileForm.email}
+                                          onChange={e => setOwnerProfileForm(p => ({ ...p, email: e.target.value }))}
+                                          placeholder={t('user.email') || 'Email'}
+                                          className="px-3 py-2 rounded-lg bg-white/10 border border-white/15 text-white placeholder-white/35 text-sm outline-none" />
+                                        <input value={ownerProfileForm.address}
+                                          onChange={e => setOwnerProfileForm(p => ({ ...p, address: e.target.value }))}
+                                          placeholder={t('property.address') || 'Address'}
+                                          className="px-3 py-2 rounded-lg bg-white/10 border border-white/15 text-white placeholder-white/35 text-sm outline-none" />
+                                      </div>
+                                      <textarea rows={2} value={ownerProfileForm.notes}
+                                        onChange={e => setOwnerProfileForm(p => ({ ...p, notes: e.target.value }))}
+                                        placeholder={t('property.notes') || 'Notes...'}
+                                        className="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/15 text-white placeholder-white/35 text-sm outline-none resize-none" />
+                                    </div>
+                                  </div>
+                                  <div className="flex gap-2">
+                                    <button type="submit" disabled={ownerProfileSaving}
+                                      className="flex items-center gap-2 px-5 py-2.5 bg-white text-gray-900 rounded-xl text-sm font-bold hover:bg-gray-50 disabled:opacity-60 transition shadow-lg">
+                                      {ownerProfileSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                                      {t('actions.save')}
+                                    </button>
+                                    <button type="button" onClick={() => setOwnerProfileEditing(false)}
+                                      className="flex items-center gap-2 px-4 py-2.5 bg-white/10 hover:bg-white/15 text-white/70 rounded-xl text-sm font-medium transition">
+                                      <X size={14} /> {t('actions.cancel')}
+                                    </button>
+                                  </div>
+                                </form>
+                              ) : (
+                                <div className="flex items-start gap-5">
+                                  <div className={`rounded-2xl ${avatarColor} flex items-center justify-center shrink-0 text-3xl font-bold text-white shadow-2xl ring-4 ring-white/15`} style={{ width: 72, height: 72 }}>
+                                    {selectedOwnerProfile.name?.charAt(0)?.toUpperCase() || '?'}
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-start justify-between gap-3 mb-3">
+                                      <h2 className="text-2xl font-bold text-white leading-tight">{selectedOwnerProfile.name}</h2>
+                                      <div className="flex items-center gap-1.5 shrink-0">
+                                        <button onClick={() => setOwnerProfileEditing(true)}
+                                          className="flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-semibold border border-white/15 transition-all">
+                                          <Edit3 size={12} /> {t('actions.edit')}
+                                        </button>
+                                        <button onClick={handleOwnerProfileDelete}
+                                          className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/15 hover:bg-red-500/25 text-red-300 rounded-lg text-xs font-semibold border border-red-400/15 transition-all">
+                                          <Trash2 size={12} /> {t('actions.delete')}
+                                        </button>
+                                      </div>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2">
+                                      {(selectedOwnerProfile.default_phone || selectedOwnerProfile.phone) && (
+                                        <a href={`tel:${selectedOwnerProfile.default_phone || selectedOwnerProfile.phone}`}
+                                          className="flex items-center gap-1.5 px-2.5 py-1 bg-white/10 hover:bg-white/15 rounded-lg text-xs text-white/80 border border-white/10 transition-colors">
+                                          <Phone size={11} className="text-green-400" />
+                                          {selectedOwnerProfile.default_phone || selectedOwnerProfile.phone}
+                                          <span className="text-yellow-300 ml-0.5">★</span>
+                                        </a>
+                                      )}
+                                      {selectedOwnerProfile.phone2 && selectedOwnerProfile.phone2 !== (selectedOwnerProfile.default_phone || selectedOwnerProfile.phone) && (
+                                        <a href={`tel:${selectedOwnerProfile.phone2}`}
+                                          className="flex items-center gap-1.5 px-2.5 py-1 bg-white/10 hover:bg-white/15 rounded-lg text-xs text-white/80 border border-white/10 transition-colors">
+                                          <Phone size={11} className="text-green-400" />
+                                          {selectedOwnerProfile.phone2}
+                                        </a>
+                                      )}
+                                      {selectedOwnerProfile.email && (
+                                        <a href={`mailto:${selectedOwnerProfile.email}`}
+                                          className="flex items-center gap-1.5 px-2.5 py-1 bg-white/10 hover:bg-white/15 rounded-lg text-xs text-white/80 border border-white/10 transition-colors">
+                                          <Mail size={11} className="text-blue-400" />
+                                          {selectedOwnerProfile.email}
+                                        </a>
+                                      )}
+                                      {selectedOwnerProfile.address && (
+                                        <span className="flex items-center gap-1.5 px-2.5 py-1 bg-white/10 rounded-lg text-xs text-white/80 border border-white/10">
+                                          <MapPin size={11} className="text-orange-400" />
+                                          {selectedOwnerProfile.address}
+                                        </span>
+                                      )}
+                                    </div>
+                                    {selectedOwnerProfile.notes && (
+                                      <p className="mt-2.5 text-white/40 text-xs leading-relaxed italic border-t border-white/10 pt-2.5">{selectedOwnerProfile.notes}</p>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                          {/* Stats row */}
+                          <div className="grid grid-cols-3 border-b border-gray-100">
+                            {statConfig.map(({ key, icon: Icon, label, count, colorBg, colorText, colorBorder, activeRing }) => {
+                              const active = ownerProfileTab === key
+                              return (
+                                <button key={key} onClick={() => setOwnerProfileTab(key)}
+                                  className={`flex flex-col items-center gap-1 py-5 px-3 transition-all relative ${active ? 'bg-gray-50/80' : 'hover:bg-gray-50/50'}`}>
+                                  {active && <div className="absolute bottom-0 left-6 right-6 h-0.5 bg-primary rounded-full" />}
+                                  <div className={`w-11 h-11 rounded-2xl flex items-center justify-center mb-1 ${colorBg} ${active ? `ring-2 ${activeRing}` : ''}`}>
+                                    <Icon size={20} className={colorText} />
+                                  </div>
+                                  <span className={`text-2xl font-extrabold leading-none tracking-tight ${active ? 'text-gray-900' : 'text-gray-600'}`}>{count}</span>
+                                  <span className={`text-xs font-medium mt-0.5 ${active ? 'text-gray-600' : 'text-gray-400'}`}>{label}</span>
+                                </button>
+                              )
+                            })}
+                          </div>
+                          {/* Tab content */}
+                          <div className="px-6 py-5">
+                            {ownerProfileTab === 'listings' && (
+                              <OwnerListingsPanel ownerId={String(selectedOwnerProfile.id)} ownerName={selectedOwnerProfile.name}
+                                ownerPhone={selectedOwnerProfile.default_phone || selectedOwnerProfile.phone}
+                                user={user} t={t} onStatsChange={() => fetchOwnerProfileStats(selectedOwnerProfile.id)} projectId={project?.id} />
+                            )}
+                            {ownerProfileTab === 'contracts' && (
+                              <OwnerContractsPanel ownerId={String(selectedOwnerProfile.id)} ownerName={selectedOwnerProfile.name}
+                                user={user} t={t} language={language} projectId={project?.id} />
+                            )}
+                            {ownerProfileTab === 'archived' && (
+                              <OwnerArchivePanel ownerId={String(selectedOwnerProfile.id)} ownerName={selectedOwnerProfile.name}
+                                user={user} t={t} projectId={project?.id} />
+                            )}
+                          </div>
+                        </div>
+                      )
+                    })()}
+                  </div>
+                </div>
+              )}
+              <OwnerSelectionModal
+                open={showAddOwnerToProjectModal}
+                onClose={() => setShowAddOwnerToProjectModal(false)}
+                onSelect={handleAddOwnerToProject}
+                t={t}
+                preSelected={null}
+                projectId={project?.id}
+                projectName={project?.name}
+              />
+            </>
+          )
+        })()}

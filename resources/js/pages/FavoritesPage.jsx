@@ -77,27 +77,30 @@ export default function FavoritesPage() {
       return prop
     })
 
-    // Buildings that have favorited departments (building itself NOT directly favorited)
-    // Show ONLY the parent building, with ONLY the favorited department(s) inside
-    const buildingsWithFavApts = []
+    // Individual apartments that are directly favorited (building itself NOT directly favorited)
+    // Show each favorited apartment as its own card with parent building context attached
+    const favoritedApartments = []
     userProperties.forEach(prop => {
       if (isFavorite(prop.id, user.id)) return
-      if (prop.type !== 'Building' || !prop.apartmentListings?.length) return
+      if (!prop.apartmentListings?.length) return
       const favApts = prop.apartmentListings.filter(apt => isFavorite(apt.id, user.id))
       const favActiveApts = favApts.filter(apt => apt.listingStatus !== 'archived' && apt.listingStatus !== 'rented')
-      if (favActiveApts.length > 0) {
-        // Clone building with only favorited active departments
-        buildingsWithFavApts.push({
-          ...prop,
-          apartmentListings: favActiveApts,
-          apartment_listings_count: favActiveApts.length,
-          activeApartmentCount: favActiveApts.length,
-          archivedApartmentCount: favApts.filter(a => a.listingStatus === 'archived' || a.listingStatus === 'rented').length,
+      favActiveApts.forEach(apt => {
+        favoritedApartments.push({
+          ...apt,
+          // Attach parent building info so it is accessible for display/navigation
+          parentListing: apt.parentListing || {
+            id: prop.id,
+            title: prop.title,
+            city: prop.city,
+            ownerName: prop.ownerName,
+            ownerPhone: prop.ownerPhone,
+          },
         })
-      }
+      })
     })
 
-    return [...directFavorites, ...buildingsWithFavApts]
+    return [...directFavorites, ...favoritedApartments]
       .sort((a, b) => new Date(b.createdAt || b.created_at || 0) - new Date(a.createdAt || a.created_at || 0))
   }
 
@@ -128,11 +131,9 @@ export default function FavoritesPage() {
       }
       filtered = filtered.filter(p => {
         if (p.status === typeMap[typeFilter]) return true
-        // For buildings appearing due to favorited apartments, check apartment statuses
+        // Directly-favorited buildings: check if any of their apartments match
         if (p.type === 'Building' && p.apartmentListings?.length) {
-          return p.apartmentListings.some(apt =>
-            isFavorite(apt.id, user?.id) && apt.status === typeMap[typeFilter]
-          )
+          return p.apartmentListings.some(apt => apt.status === typeMap[typeFilter])
         }
         return false
       })

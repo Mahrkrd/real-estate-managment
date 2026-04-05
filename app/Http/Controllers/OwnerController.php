@@ -42,6 +42,17 @@ class OwnerController extends Controller
                 });
             }
 
+            // Filter to owners linked to a specific project (via listings, seller_listings, or contracts)
+            if ($request->filled('project_id')) {
+                $projectId = $request->project_id;
+                $query->where(function ($q) use ($projectId) {
+                    $q->whereHas('listings', fn($lq) => $lq->where('project_id', $projectId))
+                      ->orWhereHas('sellerListings', fn($lq) => $lq->where('project_id', $projectId))
+                      ->orWhereHas('contracts', fn($cq) => $cq->whereHas('listing', fn($lq) => $lq->where('project_id', $projectId)))
+                      ->orWhereHas('buyerContracts', fn($cq) => $cq->whereHas('listing', fn($lq) => $lq->where('project_id', $projectId)));
+                });
+            }
+
             $perPage = min((int) $request->get('per_page', 100), 500);
             $page    = max(1, (int) $request->get('page', 1));
             $total   = $query->count();

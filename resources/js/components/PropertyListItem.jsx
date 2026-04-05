@@ -98,6 +98,14 @@ export default function PropertyListItem({
 
         <h3 className="font-semibold text-gray-900 mb-1 line-clamp-1">{property.title}</h3>
 
+        {/* Parent Building badge — shown when this is an apartment inside a building */}
+        {property.parentListing?.title && (
+          <div className="flex items-center gap-1 text-[10px] text-blue-600 bg-blue-50 border border-blue-100 rounded-md px-1.5 py-0.5 mb-1 w-fit">
+            <Building size={10} className="flex-shrink-0" />
+            <span className="font-medium">{property.parentListing.title}</span>
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500 mb-2">
           {property.type !== 'Building' && property.bedrooms > 0 && <span className="flex items-center gap-1"><Bed size={14} /> {property.bedrooms} {t('property.beds')}</span>}
           {property.type !== 'Building' && property.bathrooms > 0 && <span className="flex items-center gap-1"><Bath size={14} /> {property.bathrooms} {t('property.baths')}</span>}
