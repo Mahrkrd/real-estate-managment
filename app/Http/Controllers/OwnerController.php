@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Owner;
+use App\Models\Project;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -27,7 +28,7 @@ class OwnerController extends Controller
             if (!$user) {
                 return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
             }
-            $query = Owner::orderByDesc('id');
+            $query = Owner::with('projects')->orderByDesc('id');
 
             if ($user->role !== 'super_admin') {
                 $query->where('admin_id', $user->id);
@@ -38,15 +39,22 @@ class OwnerController extends Controller
                 $query->where(function ($sub) use ($q) {
                     $sub->where('name',  'like', "%{$q}%")
                         ->orWhere('phone', 'like', "%{$q}%")
-                        ->orWhere('phone2', 'like', "%{$q}%");
+                        ->orWhere('phone2', 'like', "%{$q}%")
+                        ->orWhere('id', $q);
                 });
             }
 
-            // Filter to owners linked to a specific project (via listings, seller_listings, or contracts)
+            // Filter by owner type: 'main' or 'project'
+            if ($request->filled('type')) {
+                $query->where('type', $request->type);
+            }
+
+            // Filter to owners linked to a specific project (via pivot table)
             if ($request->filled('project_id')) {
                 $projectId = $request->project_id;
                 $query->where(function ($q) use ($projectId) {
-                    $q->whereHas('listings', fn($lq) => $lq->where('project_id', $projectId))
+                    $q->whereHas('projects', fn($pq) => $pq->where('projects.id', $projectId))
+                      ->orWhereHas('listings', fn($lq) => $lq->where('project_id', $projectId))
                       ->orWhereHas('sellerListings', fn($lq) => $lq->where('project_id', $projectId))
                       ->orWhereHas('contracts', fn($cq) => $cq->whereHas('listing', fn($lq) => $lq->where('project_id', $projectId)))
                       ->orWhereHas('buyerContracts', fn($cq) => $cq->whereHas('listing', fn($lq) => $lq->where('project_id', $projectId)));
@@ -119,7 +127,20 @@ class OwnerController extends Controller
                 $data['default_phone'] = $data['phone'] ?? null;
             }
 
+            // If project_id is provided, mark as project owner type
+            $projectId = $request->input('project_id');
+            if ($projectId) {
+                $data['type'] = 'project';
+            }
+
             $owner = Owner::create($data);
+
+            // Auto-attach to project if project_id provided
+            if ($projectId) {
+                $owner->projects()->syncWithoutDetaching([$projectId]);
+            }
+
+            $owner->load('projects');
 
             return response()->json(['success' => true, 'data' => $owner], 201);
         } catch (ValidationException $e) {
@@ -144,7 +165,7 @@ class OwnerController extends Controller
             if (!$user) {
                 return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
             }
-            $owner = Owner::with(['listings.project', 'contracts.listing.project', 'buyerContracts.listing.project'])->findOrFail($id);
+            $owner = Owner::with(['listings.project', 'contracts.listing.project', 'buyerContracts.listing.project', 'projects'])->findOrFail($id);
 
             if ($user->role !== 'super_admin' && $owner->admin_id !== $user->id) {
                 return response()->json(['success' => false, 'message' => 'Forbidden'], 403);
@@ -240,6 +261,7 @@ class OwnerController extends Controller
                 return response()->json(['success' => false, 'message' => 'Forbidden'], 403);
             }
 
+            $owner->projects()->detach();
             $owner->delete();
 
             return response()->json(['success' => true, 'message' => 'Owner deleted']);
@@ -252,6 +274,114 @@ class OwnerController extends Controller
                 'line'      => $e->getLine(),
             ]);
             return response()->json(['success' => false, 'message' => 'Failed to delete owner: ' . $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Return filter options: projects list with owner counts for dynamic filter UI.
+     */
+    public function filterOptions(Request $request)
+    {
+        try {
+            $user = $request->user();
+            if (!$user) {
+                return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
+            }
+
+            // Count all owners visible to this user
+            $ownerQuery = Owner::query();
+            if ($user->role !== 'super_admin') {
+                $ownerQuery->where('admin_id', $user->id);
+            }
+            $totalOwners = (clone $ownerQuery)->count();
+            $mainOwners = (clone $ownerQuery)->where('type', 'main')->count();
+
+            // Get all projects with their owner counts
+            $projectQuery = Project::query();
+            if ($user->role !== 'super_admin') {
+                $projectQuery->where('admin_id', $user->id);
+            }
+            $projects = $projectQuery
+                ->withCount('owners')
+                ->orderBy('name')
+                ->get(['id', 'name', 'status'])
+                ->map(fn($p) => [
+                    'id' => $p->id,
+                    'name' => $p->name,
+                    'status' => $p->status,
+                    'owners_count' => $p->owners_count,
+                ]);
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'total_owners' => $totalOwners,
+                    'main_owners' => $mainOwners,
+                    'projects' => $projects,
+                ],
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('OwnerController@filterOptions: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Failed to load filter options'], 500);
+        }
+    }
+
+    /**
+     * Link an existing owner to a project (relationship system).
+     */
+    public function linkToProject(Request $request, $id)
+    {
+        try {
+            $user = $request->user();
+            if (!$user) {
+                return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
+            }
+            $owner = Owner::findOrFail($id);
+            if ($user->role !== 'super_admin' && $owner->admin_id !== $user->id) {
+                return response()->json(['success' => false, 'message' => 'Forbidden'], 403);
+            }
+
+            $projectId = $request->input('project_id');
+            if (!$projectId) {
+                return response()->json(['success' => false, 'message' => 'project_id is required'], 422);
+            }
+
+            $owner->projects()->syncWithoutDetaching([$projectId]);
+            $owner->load('projects');
+
+            return response()->json(['success' => true, 'data' => $owner]);
+        } catch (ModelNotFoundException $e) {
+            return response()->json(['success' => false, 'message' => 'Owner not found'], 404);
+        } catch (\Throwable $e) {
+            Log::error('OwnerController@linkToProject: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Failed to link owner to project'], 500);
+        }
+    }
+
+    /**
+     * Unlink an owner from a project.
+     */
+    public function unlinkFromProject(Request $request, $id, $projectId)
+    {
+        try {
+            $user = $request->user();
+            if (!$user) {
+                return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
+            }
+            $owner = Owner::findOrFail($id);
+            if ($user->role !== 'super_admin' && $owner->admin_id !== $user->id) {
+                return response()->json(['success' => false, 'message' => 'Forbidden'], 403);
+            }
+
+            $owner->projects()->detach($projectId);
+            $owner->load('projects');
+
+            return response()->json(['success' => true, 'data' => $owner]);
+        } catch (ModelNotFoundException $e) {
+            return response()->json(['success' => false, 'message' => 'Owner not found'], 404);
+        } catch (\Throwable $e) {
+            Log::error('OwnerController@unlinkFromProject: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Failed to unlink owner'], 500);
         }
     }
 }

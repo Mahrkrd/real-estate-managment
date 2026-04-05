@@ -362,7 +362,25 @@ class ContractController extends Controller
                 throw new \Exception('Failed to generate unique contract number after ' . $maxAttempts . ' attempts');
             });
             
-            return response()->json($contract->load(['admin', 'listing', 'landContract', 'financeContract', 'rentContract']), 201);
+            // Auto-link contract owners to the listing's project
+            $loadedContract = $contract->load(['admin', 'listing', 'landContract', 'financeContract', 'rentContract']);
+            if ($loadedContract->listing && $loadedContract->listing->project_id) {
+                $projectId = $loadedContract->listing->project_id;
+                if ($loadedContract->owner_id) {
+                    $sellerOwner = \App\Models\Owner::find($loadedContract->owner_id);
+                    if ($sellerOwner) {
+                        $sellerOwner->projects()->syncWithoutDetaching([$projectId]);
+                    }
+                }
+                if ($loadedContract->buyer_owner_id) {
+                    $buyerOwner = \App\Models\Owner::find($loadedContract->buyer_owner_id);
+                    if ($buyerOwner) {
+                        $buyerOwner->projects()->syncWithoutDetaching([$projectId]);
+                    }
+                }
+            }
+            
+            return response()->json($loadedContract, 201);
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('Contract Creation Error: ' . $e->getMessage());
             return response()->json(['message' => 'Server error: ' . $e->getMessage()], 500);

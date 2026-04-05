@@ -1,10 +1,11 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useOwnerStore, useLanguageStore } from '../lib/data'
 import { useAuthStore } from '../lib/auth'
 import {
   Search, Plus, User, Phone, Mail, MapPin, FileText,
-  Trash2, Edit3, X, Save, Loader2, Eye, Building2, ChevronRight, CheckCircle2
+  Trash2, Edit3, X, Save, Loader2, Eye, Building2, ChevronRight, CheckCircle2,
+  Globe, Filter, Hash, ChevronDown
 } from 'lucide-react'
 
 export default function OwnersPage() {
@@ -12,7 +13,7 @@ export default function OwnersPage() {
   const [searchParams] = useSearchParams()
   const { user } = useAuthStore()
   const { t } = useLanguageStore()
-  const { owners, fetchOwners, addOwner, updateOwner, deleteOwner, isLoading } = useOwnerStore()
+  const { owners, fetchOwners, addOwner, updateOwner, deleteOwner, isLoading, fetchFilterOptions, filterOptions } = useOwnerStore()
 
   // Selection mode for contract creation workflow
   const selectionMode = searchParams.get('mode') === 'select'
@@ -26,9 +27,60 @@ export default function OwnersPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
+  // ── FILTER STATE ──
+  // activeFilter: 'all' | 'main' | 'project_<id>'
+  const [activeFilter, setActiveFilter] = useState('all')
+  const [showFilterDropdown, setShowFilterDropdown] = useState(false)
+  const [filterLoading, setFilterLoading] = useState(false)
+
+  // Load owners + filter options on mount
   useEffect(() => {
     fetchOwners()
+    fetchFilterOptions()
+  }, [fetchOwners, fetchFilterOptions])
+
+  // Re-fetch owners when filter changes
+  const handleFilterChange = useCallback(async (filter) => {
+    setActiveFilter(filter)
+    setShowFilterDropdown(false)
+    setFilterLoading(true)
+    try {
+      const params = {}
+      if (filter === 'main') {
+        params.type = 'main'
+      } else if (filter.startsWith('project_')) {
+        params.project_id = filter.replace('project_', '')
+      }
+      await fetchOwners(params)
+    } finally {
+      setFilterLoading(false)
+    }
   }, [fetchOwners])
+
+  // Build filter options list
+  const filterOptionsList = useMemo(() => {
+    const items = [
+      { key: 'all', label: t('owners.allOwners') || 'All Owners', icon: 'globe', count: filterOptions?.total_owners ?? owners.length },
+      { key: 'main', label: t('owners.mainOwners') || 'Main Owners', icon: 'user', count: filterOptions?.main_owners ?? 0 },
+    ]
+    if (filterOptions?.projects) {
+      for (const proj of filterOptions.projects) {
+        items.push({
+          key: `project_${proj.id}`,
+          label: proj.name,
+          icon: 'building',
+          count: proj.owners_count ?? 0,
+          status: proj.status,
+        })
+      }
+    }
+    return items
+  }, [filterOptions, owners.length, t])
+
+  const activeFilterLabel = useMemo(() => {
+    const f = filterOptionsList.find(o => o.key === activeFilter)
+    return f?.label || (t('owners.allOwners') || 'All Owners')
+  }, [activeFilter, filterOptionsList, t])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -36,7 +88,8 @@ export default function OwnersPage() {
     return owners.filter(o =>
       (o.name || '').toLowerCase().includes(q) ||
       (o.phone || '').toLowerCase().includes(q) ||
-      (o.email || '').toLowerCase().includes(q)
+      (o.email || '').toLowerCase().includes(q) ||
+      String(o.id) === q
     )
   }, [owners, query])
 
@@ -153,16 +206,88 @@ export default function OwnersPage() {
           </div>
 
           {/* Search */}
-          <div className="mt-5 relative max-w-lg">
-            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
-            <input
-              type="text"
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder={t('actions.search') || 'Search owners...'}
-              className="w-full pl-10 pr-4 py-2.5 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl text-white placeholder-white/40 outline-none focus:bg-white focus:border-black transition-all text-sm"
-            />
+          <div className="mt-5 flex flex-col sm:flex-row gap-3 max-w-2xl">
+            <div className="relative flex-1">
+              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
+              <input
+                type="text"
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                placeholder={t('owners.searchByNamePhoneId') || 'Search by name, phone, or ID...'}
+                className="w-full pl-10 pr-4 py-2.5 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl text-white placeholder-white/40 outline-none focus:bg-white focus:text-gray-900 focus:border-black transition-all text-sm"
+              />
+            </div>
+            {/* Filter Dropdown */}
+            <div className="relative">
+              <button
+                onClick={() => setShowFilterDropdown(!showFilterDropdown)}
+                className="flex items-center gap-2 px-4 py-2.5 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl text-white hover:bg-white/20 transition-all text-sm font-medium whitespace-nowrap"
+              >
+                <Filter size={16} />
+                <span className="truncate max-w-[150px]">{activeFilterLabel}</span>
+                {filterLoading ? <Loader2 size={14} className="animate-spin" /> : <ChevronDown size={14} />}
+              </button>
+              {showFilterDropdown && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setShowFilterDropdown(false)} />
+                  <div className="absolute top-full mt-2 right-0 sm:left-0 w-72 bg-white rounded-2xl shadow-2xl border border-gray-100 z-50 py-2 max-h-80 overflow-y-auto animate-in fade-in slide-in-from-top-2 duration-200">
+                    {filterOptionsList.map(opt => (
+                      <button
+                        key={opt.key}
+                        onClick={() => handleFilterChange(opt.key)}
+                        className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm transition-colors ${
+                          activeFilter === opt.key
+                            ? 'bg-primary/5 text-primary font-semibold'
+                            : 'text-gray-700 hover:bg-gray-50'
+                        }`}
+                      >
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                          activeFilter === opt.key ? 'bg-primary/10' : 'bg-gray-100'
+                        }`}>
+                          {opt.icon === 'globe' && <Globe size={16} className={activeFilter === opt.key ? 'text-primary' : 'text-gray-400'} />}
+                          {opt.icon === 'user' && <User size={16} className={activeFilter === opt.key ? 'text-primary' : 'text-gray-400'} />}
+                          {opt.icon === 'building' && <Building2 size={16} className={activeFilter === opt.key ? 'text-primary' : 'text-gray-400'} />}
+                        </div>
+                        <div className="flex-1 text-left min-w-0">
+                          <span className="truncate block">{opt.label}</span>
+                          {opt.status && (
+                            <span className={`text-[10px] ${opt.status === 'active' ? 'text-emerald-500' : 'text-gray-400'}`}>
+                              {opt.status}
+                            </span>
+                          )}
+                        </div>
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
+                          activeFilter === opt.key
+                            ? 'bg-primary/10 text-primary'
+                            : 'bg-gray-100 text-gray-500'
+                        }`}>
+                          {opt.count}
+                        </span>
+                      </button>
+                    ))}
+                    {(!filterOptions?.projects || filterOptions.projects.length === 0) && (
+                      <div className="px-4 py-3 text-xs text-gray-400 text-center">
+                        {t('owners.noProjects') || 'No projects yet — create a project to see it here'}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
           </div>
+
+          {/* Active Filter Pill */}
+          {activeFilter !== 'all' && (
+            <div className="mt-3 flex items-center gap-2">
+              <span className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/15 backdrop-blur-sm border border-white/20 rounded-xl text-white text-xs font-medium">
+                <Filter size={12} />
+                {activeFilterLabel}
+                <button onClick={() => handleFilterChange('all')} className="ml-1 hover:bg-white/20 rounded-full p-0.5 transition-colors">
+                  <X size={12} />
+                </button>
+              </span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -206,7 +331,19 @@ export default function OwnersPage() {
                       <User size={22} className="text-primary" />
                     </div>
                   <div className="flex-1 min-w-0">
-                      <h3 className="font-bold text-gray-900 truncate text-sm">{owner.name}</h3>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <h3 className="font-bold text-gray-900 truncate text-sm">{owner.name}</h3>
+                        {owner.type === 'project' && (
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-600 border border-blue-100 shrink-0 uppercase">
+                            {t('owners.projectOwner') || 'Project'}
+                          </span>
+                        )}
+                        {owner.type === 'main' && (
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100 shrink-0 uppercase">
+                            {t('owners.mainOwner') || 'Main'}
+                          </span>
+                        )}
+                      </div>
                       {(owner.default_phone || owner.phone) && (
                         <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
                           <Phone size={10} /> {owner.default_phone || owner.phone}
@@ -217,6 +354,20 @@ export default function OwnersPage() {
                         <p className="text-xs text-gray-400 flex items-center gap-1 mt-0.5 truncate">
                           <Mail size={10} /> {owner.email}
                         </p>
+                      )}
+                      {owner.projects && owner.projects.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {owner.projects.slice(0, 3).map(proj => (
+                            <span key={proj.id} className="text-[9px] px-1.5 py-0.5 bg-gray-100 text-gray-500 rounded-md flex items-center gap-0.5">
+                              <Building2 size={8} /> {proj.name}
+                            </span>
+                          ))}
+                          {owner.projects.length > 3 && (
+                            <span className="text-[9px] px-1.5 py-0.5 bg-gray-100 text-gray-400 rounded-md">
+                              +{owner.projects.length - 3}
+                            </span>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>

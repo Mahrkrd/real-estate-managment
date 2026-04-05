@@ -1563,6 +1563,7 @@ export const useOwnerStore = create((set, get) => ({
   owners: [],
   isLoading: false,
   error: null,
+  filterOptions: null, // { total_owners, main_owners, projects: [...] }
 
   fetchOwners: async (params = {}) => {
     set({ isLoading: true })
@@ -1593,6 +1594,17 @@ export const useOwnerStore = create((set, get) => ({
       return Array.isArray(response) ? response : (response.data || [])
     } catch (error) {
       return []
+    }
+  },
+
+  fetchFilterOptions: async () => {
+    try {
+      const response = await apiClient.get('/owners/filter-options')
+      const data = response?.data || response
+      set({ filterOptions: data })
+      return data
+    } catch (error) {
+      return null
     }
   },
 
@@ -1660,6 +1672,36 @@ export const useOwnerStore = create((set, get) => ({
       }))
     } catch (error) {
       set({ error: error.message, isLoading: false })
+      throw error
+    }
+  },
+
+  linkOwnerToProject: async (ownerId, projectId) => {
+    try {
+      const response = await apiClient.post(`/owners/${ownerId}/link-project`, { project_id: projectId })
+      const owner = response?.data || response
+      if (owner?.id) {
+        set(state => ({
+          owners: state.owners.map(o => String(o.id) === String(ownerId) ? owner : o),
+        }))
+      }
+      return owner
+    } catch (error) {
+      throw error
+    }
+  },
+
+  unlinkOwnerFromProject: async (ownerId, projectId) => {
+    try {
+      const response = await apiClient.delete(`/owners/${ownerId}/unlink-project/${projectId}`)
+      const owner = response?.data || response
+      if (owner?.id) {
+        set(state => ({
+          owners: state.owners.map(o => String(o.id) === String(ownerId) ? owner : o),
+        }))
+      }
+      return owner
+    } catch (error) {
       throw error
     }
   },

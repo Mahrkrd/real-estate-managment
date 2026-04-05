@@ -358,6 +358,15 @@ class ListingController extends Controller
                 }
             }
             $listing                 = $this->listingService->createListing($validated);
+
+            // Auto-link owner to project when listing is inside a project
+            if (!empty($validated['project_id']) && !empty($validated['owner_id'])) {
+                $owner = \App\Models\Owner::find($validated['owner_id']);
+                if ($owner) {
+                    $owner->projects()->syncWithoutDetaching([$validated['project_id']]);
+                }
+            }
+
             return response()->json($listing, 201);
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('Listing Creation Error: ' . $e->getMessage());

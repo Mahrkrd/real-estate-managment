@@ -399,6 +399,16 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
                       <h4 className="font-bold text-gray-900 text-[15px] leading-snug truncate">
                         {owner.name}
                       </h4>
+                      {owner.type === 'project' && (
+                        <span className="inline-flex items-center text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-600 border border-blue-100 mt-0.5">
+                          <Building2 size={8} className="mr-0.5" />Project Owner
+                        </span>
+                      )}
+                      {owner.type === 'main' && (
+                        <span className="inline-flex items-center text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100 mt-0.5">
+                          <Users size={8} className="mr-0.5" />Main Owner
+                        </span>
+                      )}
                       {displayPhone && (
                         <p className="text-xs text-gray-500 flex items-center gap-1 mt-1 font-mono">
                           <Phone size={10} className="text-green-500 shrink-0" />

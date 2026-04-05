@@ -18,6 +18,7 @@ class Owner extends Model
         'email',
         'address',
         'notes',
+        'type',
     ];
 
     public function admin()
@@ -43,5 +44,10 @@ class Owner extends Model
     public function sellerListings()
     {
         return $this->hasMany(Listing::class, 'seller_owner_id');
+    }
+
+    public function projects()
+    {
+        return $this->belongsToMany(Project::class, 'project_owners')->withTimestamps();
     }
 }

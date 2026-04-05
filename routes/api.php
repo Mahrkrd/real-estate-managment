@@ -73,11 +73,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('admins/{id}/upgrade', [AdminController::class, 'upgrade'])->middleware('role:super_admin');
     
     // Owners
+    Route::get('owners/filter-options', [OwnerController::class, 'filterOptions']);
     Route::get('owners', [OwnerController::class, 'index']);
     Route::get('owners/{id}', [OwnerController::class, 'show']);
     Route::post('owners', [OwnerController::class, 'store']);
     Route::put('owners/{id}', [OwnerController::class, 'update']);
     Route::delete('owners/{id}', [OwnerController::class, 'destroy']);
+    Route::post('owners/{id}/link-project', [OwnerController::class, 'linkToProject']);
+    Route::delete('owners/{id}/unlink-project/{projectId}', [OwnerController::class, 'unlinkFromProject']);
 
     // Listing Types — read for all, write for super_admin only
     Route::get('listing-types', [ListingTypeController::class, 'index']);
