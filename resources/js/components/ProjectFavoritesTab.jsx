@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { usePropertyStore } from '../lib/data'
 import PropertyCard from './PropertyCard'
 import PropertyListItem from './PropertyListItem'
 import Pagination from './Pagination'
@@ -33,6 +34,15 @@ export default function ProjectFavoritesTab({
   const [currentPage, setCurrentPage] = useState(1)
   const [cardImageIndices, setCardImageIndices] = useState({})
   const itemsPerPage = 12
+
+  // Subscribe directly to the store's reactive favorites state.
+  // This is the key fix: useMemo deps change whenever favorites are toggled,
+  // so allFavorites recomputes immediately — no stale data.
+  const _storeFavs = usePropertyStore(s => s.favorites)
+  const _storeBldgFavs = usePropertyStore(s => s.buildingFavorites)
+  const _userId = user?.id || 'guest'
+  const userFavs = _storeFavs[_userId] || []
+  const userBldgFavs = _storeBldgFavs[_userId] || []
 
   // Helper: convert a project building into a PropertyCard-compatible Building object.
   // isFull=true  → building was directly favorited (show all active listings)
@@ -74,12 +84,15 @@ export default function ProjectFavoritesTab({
   // 1) Standalone listings directly favorited
   // 2) Buildings explicitly favorited (building-level) → show all active apartments
   // 3) Buildings not explicitly favorited but containing individually favorited apartments → show only those
+  //
+  // NOTE: depends on userFavs / userBldgFavs (reactive arrays from the store) so this
+  // recomputes immediately on every heart toggle — matching main FavoritesPage behavior.
   const allFavorites = useMemo(() => {
     if (!project) return []
 
     // 1) Direct favorited standalone listings (project.listings — not inside a building)
     const directFavListings = (project.listings || [])
-      .filter(l => isFavorite(l.id, user?.id))
+      .filter(l => userFavs.includes(l.id))
       .filter(l => {
         const ls = l.listingStatus || l.listing_status || 'available'
         return ls !== 'archived' && ls !== 'rented'
@@ -88,16 +101,16 @@ export default function ProjectFavoritesTab({
     // 2) Buildings that are fully favorited (building-level toggle)
     //    → building card shows ALL active apartments
     const directFavBuildings = (project.buildings || [])
-      .filter(b => isBuildingFavorite(b.id, user?.id))
+      .filter(b => userBldgFavs.includes(b.id))
       .map(b => buildingToCard(b, b.listings || [], true))
 
     // 3) Buildings NOT fully favorited but having individually favorited listings
     //    → building card shows ONLY the favorited active apartments
     const buildingsWithFavListings = (project.buildings || [])
-      .filter(b => !isBuildingFavorite(b.id, user?.id))
+      .filter(b => !userBldgFavs.includes(b.id))
       .map(b => {
         const favActive = (b.listings || []).filter(l => {
-          if (!isFavorite(l.id, user?.id)) return false
+          if (!userFavs.includes(l.id)) return false
           const ls = l.listingStatus || l.listing_status || 'available'
           return ls !== 'archived' && ls !== 'rented'
         })
@@ -108,7 +121,7 @@ export default function ProjectFavoritesTab({
 
     return [...directFavListings, ...directFavBuildings, ...buildingsWithFavListings]
       .sort((a, b) => new Date(b.createdAt || b.created_at || 0) - new Date(a.createdAt || a.created_at || 0))
-  }, [project, user, isFavorite, isBuildingFavorite])
+  }, [project, user, userFavs, userBldgFavs])
 
   // Filter by search + type
   const filteredFavorites = useMemo(() => {
@@ -145,19 +158,26 @@ export default function ProjectFavoritesTab({
   const nextCardImage = (id, total) => setCardImageIndices(prev => ({ ...prev, [id]: ((prev[id] || 0) + 1) % total }))
   const prevCardImage = (id, total) => setCardImageIndices(prev => ({ ...prev, [id]: ((prev[id] || 0) - 1 + total) % total }))
 
+  // Dispatch to the correct store: building IDs use buildingFavorites (localStorage),
+  // listing IDs use the listings favorites (synced with backend).
   const handleRemoveFavorite = (propertyId) => {
     if (user?.role === 'super_admin') return
-    toggleFavorite(propertyId, user?.id)
+    if (userBldgFavs.includes(propertyId)) {
+      toggleBuildingFavorite(propertyId, user?.id)
+    } else {
+      toggleFavorite(propertyId, user?.id)
+    }
   }
 
-  const handleRemoveBuildingFavorite = (buildingId) => {
-    if (user?.role === 'super_admin') return
-    toggleBuildingFavorite(buildingId, user?.id)
+  // A combined isFavorite that covers both listing-level and building-level favorites.
+  // PropertyCard calls this to decide if the heart is filled.
+  const isFavoriteForCard = (propId) => {
+    return userFavs.includes(propId) || userBldgFavs.includes(propId)
   }
 
   const cardProps = {
     user,
-    isFavorite,
+    isFavorite: isFavoriteForCard,
     onToggleFavorite: handleRemoveFavorite,
     onOpenGallery: () => {},
     onViewOnMap: (p) => navigate(`/map?propertyId=${p.id}`),

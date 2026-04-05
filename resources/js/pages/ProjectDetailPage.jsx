@@ -1471,7 +1471,7 @@ export default function ProjectDetailPage() {
                 {(activeTab === 'all' || activeTab === 'buildings') && listingViewMode === 'grid' && (project?.buildings || []).sort((a, b) => a.priority - b.priority).map(building => {
                       const bImgs = building.images && building.images.length > 0 ? building.images : []
                       const bIdx = buildingCardImageIndices[building.id] || 0
-                      const favorited = isFavorite(building.id, user?.id)
+                      const favorited = isBuildingFavorite(building.id, user?.id)
                       return (
                         <div key={building.id} className="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 group flex flex-col h-full">
                           {/* Image Section */}
@@ -1514,7 +1514,7 @@ export default function ProjectDetailPage() {
                                   {t('property.building') || 'Building'}
                                 </span>
                               </div>
-                              <button onClick={() => toggleFavorite(building.id, user?.id)}
+                              <button onClick={() => toggleBuildingFavorite(building.id, user?.id)}
                                 className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${favorited ? 'bg-red-500 text-white' : 'bg-white/90 text-gray-600 hover:bg-white hover:text-red-500'}`}>
                                 <Heart size={16} className={favorited ? 'fill-current' : ''} />
                               </button>
@@ -1669,7 +1669,12 @@ export default function ProjectDetailPage() {
             onContractClick={handleContractClick}
             onArchiveListing={handleArchiveListing}
             onShowApartments={(building) => {
-              openBuildingApartments(building)
+              // Use the pre-filtered apartmentListings from the favorites card
+              // (only the favorited apartments, not all) instead of reloading from API.
+              setSelectedBuilding(building)
+              setSelectedBuildingIsListing(false)
+              setBuildingApartments(building.apartmentListings || [])
+              setShowApartmentsModal(true)
             }}
           />
         )}
