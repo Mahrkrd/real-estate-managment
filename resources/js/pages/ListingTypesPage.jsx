@@ -18,22 +18,21 @@ import {
 } from 'lucide-react'
 
 const ALL_FIELDS = [
-  { key: 'area',        label: 'Area (m²)' },
-  { key: 'price',       label: 'Price' },
-  { key: 'bedrooms',    label: 'Bedrooms' },
-  { key: 'bathrooms',   label: 'Bathrooms' },
-  { key: 'rooms',       label: 'Rooms' },
-  { key: 'floors',      label: 'Floors' },
-  { key: 'facing',      label: 'Facing / Direction' },
-  { key: 'furnished',   label: 'Furnished' },
-  { key: 'year_built',  label: 'Year Built' },
-  { key: 'balcony',     label: 'Balcony' },
-  { key: 'unit_number', label: 'Unit Number' },
-  { key: 'area_number', label: 'Area / Plot Number' },
+  { key: 'area',        label: 'listingTypes.fieldArea' },
+  { key: 'price',       label: 'listingTypes.fieldPrice' },
+  { key: 'bedrooms',    label: 'listingTypes.fieldBedrooms' },
+  { key: 'bathrooms',   label: 'listingTypes.fieldBathrooms' },
+  { key: 'rooms',       label: 'listingTypes.fieldRooms' },
+  { key: 'floors',      label: 'listingTypes.fieldFloors' },
+  { key: 'facing',      label: 'listingTypes.fieldFacing' },
+  { key: 'furnished',   label: 'listingTypes.fieldFurnished' },
+  { key: 'year_built',  label: 'listingTypes.fieldYearBuilt' },
+  { key: 'balcony',     label: 'listingTypes.fieldBalcony' },
+  { key: 'unit_number', label: 'listingTypes.fieldUnitNumber' },
+  { key: 'area_number', label: 'listingTypes.fieldAreaNumber' },
 ]
 
 const CATEGORY_OPTIONS = ['residential', 'commercial', 'land']
-const CATEGORY_LABELS = { residential: '🏠 Residential', commercial: '🏢 Commercial', land: '🌍 Land' }
 const CATEGORY_COLORS = {
   residential: 'bg-emerald-100 text-emerald-700',
   commercial:  'bg-blue-100 text-blue-700',
@@ -180,8 +179,15 @@ export default function ListingTypesAdminPage() {
     }))
   }
 
-  const mainTypes = types.filter(t => !t.is_subunit)
-  const subunitTypes = types.filter(t => t.is_subunit)
+  const mainTypes = types.filter(tp => !tp.is_subunit)
+  const subunitTypes = types.filter(tp => tp.is_subunit)
+
+  const getCategoryLabel = (cat) => {
+    if (cat === 'residential') return `🏠 ${t('listingTypes.residential')}`
+    if (cat === 'commercial') return `🏢 ${t('listingTypes.commercial')}`
+    if (cat === 'land') return `🌍 ${t('listingTypes.landCategory')}`
+    return cat
+  }
 
   if (!user || user.role !== 'super_admin') return null
 
@@ -221,7 +227,7 @@ export default function ListingTypesAdminPage() {
             {/* Main Listing Types */}
             <div>
               <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
-                🏠 Main Listing Types
+                🏠 {t('listingTypes.mainTypes')}
                 <span className="text-xs font-normal text-gray-400">({mainTypes.length})</span>
               </h2>
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -235,11 +241,11 @@ export default function ListingTypesAdminPage() {
                             <span className="font-semibold text-gray-900 text-sm">{type.name}</span>
                             <div className="flex items-center gap-1.5 mt-0.5">
                               <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${CATEGORY_COLORS[type.category] || 'bg-gray-100 text-gray-600'}`}>
-                                {type.category}
+                                {getCategoryLabel(type.category)}
                               </span>
                               {type.is_active
-                                ? <span className="flex items-center gap-0.5 text-[10px] text-emerald-600 font-medium"><CheckCircle size={10} /> Active</span>
-                                : <span className="flex items-center gap-0.5 text-[10px] text-gray-400 font-medium"><XCircle size={10} /> Inactive</span>
+                                ? <span className="flex items-center gap-0.5 text-[10px] text-emerald-600 font-medium"><CheckCircle size={10} /> {t('listingTypes.activeLabel')}</span>
+                                : <span className="flex items-center gap-0.5 text-[10px] text-gray-400 font-medium"><XCircle size={10} /> {t('listingTypes.inactiveLabel')}</span>
                               }
                             </div>
                           </div>
@@ -249,12 +255,12 @@ export default function ListingTypesAdminPage() {
                             <Edit2 size={14} />
                           </button>
                           {!type.is_active && (
-                            <button onClick={() => apiClient.put(`/listing-types/${type.id}`, { is_active: true }).then(() => loadTypes()).catch(e => console.error(e))} className="p-1.5 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors" title="Show">
+                            <button onClick={() => apiClient.put(`/listing-types/${type.id}`, { is_active: true }).then(() => loadTypes()).catch(e => console.error(e))} className="p-1.5 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors" title={t('tooltips.edit')}>
                               <Eye size={14} />
                             </button>
                           )}
                           {type.is_active && (
-                            <button onClick={() => setHideTarget(type)} className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors" title="Hide">
+                            <button onClick={() => setHideTarget(type)} className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors" title={t('listingTypes.hideBtn')}>
                               <EyeOff size={14} />
                             </button>
                           )}
@@ -278,7 +284,7 @@ export default function ListingTypesAdminPage() {
             {subunitTypes.length > 0 && (
               <div>
                 <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
-                  🏢 Sub-Unit Types <span className="text-xs font-normal text-gray-400">(inside buildings)</span>
+                  🏢 {t('listingTypes.subUnitTypes')} <span className="text-xs font-normal text-gray-400">({t('listingTypes.insideBuildings')})</span>
                   <span className="text-xs font-normal text-gray-400">({subunitTypes.length})</span>
                 </h2>
                 <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -292,9 +298,9 @@ export default function ListingTypesAdminPage() {
                               <span className="font-semibold text-gray-900 text-sm">{type.name}</span>
                               <div className="flex items-center gap-1.5 mt-0.5">
                                 <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${CATEGORY_COLORS[type.category] || 'bg-gray-100 text-gray-600'}`}>
-                                  {type.category}
+                                  {getCategoryLabel(type.category)}
                                 </span>
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-100 text-purple-600">sub-unit</span>
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-100 text-purple-600">{t('listingTypes.subUnitBadge')}</span>
                                 {type.is_active
                                   ? <span className="flex items-center gap-0.5 text-[10px] text-emerald-600 font-medium"><CheckCircle size={10} /></span>
                                   : <span className="flex items-center gap-0.5 text-[10px] text-gray-400 font-medium"><XCircle size={10} /></span>
@@ -307,12 +313,12 @@ export default function ListingTypesAdminPage() {
                               <Edit2 size={14} />
                             </button>
                             {!type.is_active && (
-                              <button onClick={() => apiClient.put(`/listing-types/${type.id}`, { is_active: true }).then(() => loadTypes()).catch(e => console.error(e))} className="p-1.5 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors" title="Show">
+                              <button onClick={() => apiClient.put(`/listing-types/${type.id}`, { is_active: true }).then(() => loadTypes()).catch(e => console.error(e))} className="p-1.5 text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors" title={t('tooltips.edit')}>
                                 <Eye size={14} />
                               </button>
                             )}
                             {type.is_active && (
-                              <button onClick={() => setHideTarget(type)} className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors" title="Hide">
+                              <button onClick={() => setHideTarget(type)} className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors" title={t('listingTypes.hideBtn')}>
                                 <EyeOff size={14} />
                               </button>
                             )}
@@ -363,7 +369,7 @@ export default function ListingTypesAdminPage() {
                 {/* Icon + Name */}
                 <div className="flex gap-3">
                   <div className="flex-shrink-0">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Icon</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('listingTypes.iconLabel')}</label>
                     <button
                       type="button"
                       onClick={() => setShowEmojiPicker(!showEmojiPicker)}
@@ -373,13 +379,13 @@ export default function ListingTypesAdminPage() {
                     </button>
                   </div>
                   <div className="flex-1">
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Name <span className="text-red-400">*</span></label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('listingTypes.nameLabel')} <span className="text-red-400">*</span></label>
                     <input
                       required
                       value={form.name}
                       onChange={e => setForm(p => ({ ...p, name: e.target.value, slug: slugify(e.target.value) }))}
                       className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none text-sm"
-                      placeholder="e.g. Villa"
+                      placeholder={t('listingTypes.namePlaceholder')}
                     />
                     <p className="text-[10px] text-gray-400 mt-1 font-mono">slug: {form.slug || slugify(form.name || '')}</p>
                   </div>
@@ -388,7 +394,7 @@ export default function ListingTypesAdminPage() {
                 {/* Emoji Picker */}
                 {showEmojiPicker && (
                   <div className="p-3 bg-gray-50 rounded-xl border border-gray-200">
-                    <p className="text-xs font-medium text-gray-500 mb-2">Choose an icon:</p>
+                    <p className="text-xs font-medium text-gray-500 mb-2">{t('listingTypes.chooseIcon')}</p>
                     <div className="grid grid-cols-10 gap-1.5">
                       {EMOJI_OPTIONS.map((emoji, i) => (
                         <button
@@ -406,7 +412,7 @@ export default function ListingTypesAdminPage() {
                         value={form.icon}
                         onChange={e => setForm(p => ({ ...p, icon: e.target.value }))}
                         className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm text-center"
-                        placeholder="Or type/paste any emoji"
+                        placeholder={t('listingTypes.pasteEmoji')}
                         maxLength={4}
                       />
                     </div>
@@ -416,7 +422,7 @@ export default function ListingTypesAdminPage() {
                 {/* Category + Sort Order */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Category <span className="text-red-400">*</span></label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('listingTypes.categoryLabel')} <span className="text-red-400">*</span></label>
                     <select
                       required
                       value={form.category}
@@ -424,12 +430,12 @@ export default function ListingTypesAdminPage() {
                       className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none text-sm bg-white"
                     >
                       {CATEGORY_OPTIONS.map(c => (
-                        <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>
+                        <option key={c} value={c}>{getCategoryLabel(c)}</option>
                       ))}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Sort Order</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('listingTypes.sortOrderLabel')}</label>
                     <input
                       type="number"
                       min="0"
@@ -444,8 +450,8 @@ export default function ListingTypesAdminPage() {
                 <div className="p-3 bg-purple-50 rounded-xl border border-purple-100">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm font-medium text-gray-700">Sub-Unit Type</p>
-                      <p className="text-xs text-gray-400">Enable if this type lives inside a building (e.g. Apartment, Office)</p>
+                      <p className="text-sm font-medium text-gray-700">{t('listingTypes.subUnitTypeLabel')}</p>
+                      <p className="text-xs text-gray-400">{t('listingTypes.subUnitHint')}</p>
                     </div>
                     <button
                       type="button"
@@ -457,15 +463,15 @@ export default function ListingTypesAdminPage() {
                   </div>
                   {form.is_subunit && mainTypes.length > 0 && (
                     <div className="mt-3">
-                      <label className="block text-xs font-medium text-gray-600 mb-1">Parent Type</label>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">{t('listingTypes.parentTypeLabel')}</label>
                       <select
                         value={form.parent_type_slug}
                         onChange={e => setForm(p => ({ ...p, parent_type_slug: e.target.value }))}
                         className="w-full px-3 py-2 border border-purple-200 rounded-lg text-sm bg-white"
                       >
-                        <option value="building">Building</option>
-                        {mainTypes.filter(t => t.slug !== 'building').map(t => (
-                          <option key={t.slug} value={t.slug}>{t.icon} {t.name}</option>
+                        <option value="building">{t('listingTypes.buildingOption')}</option>
+                        {mainTypes.filter(tp => tp.slug !== 'building').map(tp => (
+                          <option key={tp.slug} value={tp.slug}>{tp.icon} {tp.name}</option>
                         ))}
                       </select>
                     </div>
@@ -475,8 +481,8 @@ export default function ListingTypesAdminPage() {
                 {/* Active toggle */}
                 <div className="flex items-center justify-between p-3 bg-gray-50 rounded-xl">
                   <div>
-                    <p className="text-sm font-medium text-gray-700">Active</p>
-                    <p className="text-xs text-gray-400">Inactive types won't appear in forms</p>
+                    <p className="text-sm font-medium text-gray-700">{t('listingTypes.activeLabel')}</p>
+                    <p className="text-xs text-gray-400">{t('listingTypes.inactiveHint')}</p>
                   </div>
                   <button
                     type="button"
@@ -489,8 +495,8 @@ export default function ListingTypesAdminPage() {
 
                 {/* Allowed Fields */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Allowed Fields</label>
-                  <p className="text-xs text-gray-400 mb-3">Select which fields are shown in forms for this type</p>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">{t('listingTypes.allowedFieldsLabel')}</label>
+                  <p className="text-xs text-gray-400 mb-3">{t('listingTypes.allowedFieldsHint')}</p>
                   <div className="grid grid-cols-2 gap-2">
                     {ALL_FIELDS.map(({ key, label }) => (
                       <button
@@ -508,7 +514,7 @@ export default function ListingTypesAdminPage() {
                         }`}>
                           {form.allowed_fields.includes(key) && <svg viewBox="0 0 10 8" className="w-2.5 h-2.5 text-white fill-current"><path d="M1 4l2.5 2.5L9 1" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>}
                         </span>
-                        <span className="truncate text-xs">{label}</span>
+                        <span className="truncate text-xs">{t(label)}</span>
                       </button>
                     ))}
                   </div>
@@ -542,9 +548,9 @@ export default function ListingTypesAdminPage() {
             <div className="w-14 h-14 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <EyeOff size={24} className="text-amber-600" />
             </div>
-            <h3 className="text-lg font-bold text-gray-900 mb-2">Hide &quot;{hideTarget.name}&quot;?</h3>
+            <h3 className="text-lg font-bold text-gray-900 mb-2">{t('listingTypes.hideTypeTitle').replace('{name}', hideTarget.name)}</h3>
             <p className="text-sm text-gray-500 mb-6">
-              This type will be hidden from forms. You can show it again anytime by clicking the eye icon.
+              {t('listingTypes.hideTypeDesc')}
             </p>
             <div className="flex gap-3">
               <button onClick={() => setHideTarget(null)} className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors text-sm">
@@ -556,7 +562,7 @@ export default function ListingTypesAdminPage() {
                 className="flex-1 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl transition-colors text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 {hiding ? <Loader2 size={16} className="animate-spin" /> : <EyeOff size={16} />}
-                Hide
+                {t('listingTypes.hideBtn')}
               </button>
             </div>
           </div>
