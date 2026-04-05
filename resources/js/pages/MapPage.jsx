@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback } from 'react'
+﻿import { useEffect, useState, useRef, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet'
 import MarkerClusterGroup from 'react-leaflet-cluster'
@@ -8,6 +8,7 @@ import { usePropertyStore, useLanguageStore, useAdminStore, useBuildingStore, us
 import { apiClient } from '../lib/api'
 import Pagination from '../components/Pagination'
 import OwnerSelectionModal from '../components/OwnerSelectionModal'
+import PropertyCard from '../components/PropertyCard'
 import TypeSelect from '../components/TypeSelect'
 import 'leaflet/dist/leaflet.css'
 import {
@@ -46,7 +47,7 @@ import {
   LayoutList,
   Edit3
 } from 'lucide-react'
-import { FileText, Archive } from 'lucide-react'
+import { FileText, Archive, Eye } from 'lucide-react'
 
 // Map Controls Component
 function MapControls({ onZoomIn, onZoomOut, onLocate, onAddMarker, isAddMode, canAdd }) {
@@ -245,7 +246,7 @@ function ApartmentPaginationGrid({ buildingId, buildingTitle, initialCount, onSe
 
           {perPage === 10000 && (
             <div className="text-[10px] text-gray-400 text-center italic py-2">
-              نیشاندان {total} / {total}
+              Ù†ÛŒØ´Ø§Ù†Ø¯Ø§Ù† {total} / {total}
             </div>
           )}
         </div>
@@ -257,6 +258,7 @@ function ApartmentPaginationGrid({ buildingId, buildingTitle, initialCount, onSe
 // Building Listings Paginated List Component
 function BuildingListingsPaginated({ building, expandedBuildingListing, setExpandedBuildingListing, handleArchiveClick, user, can, onAddListing }) {
   const { fetchApartmentsPaginated, refreshListings } = usePropertyStore()
+  const { t } = useLanguageStore()
   const [listings, setListings] = useState([])
   const [loading, setLoading] = useState(true)
   const [currentPage, setCurrentPage] = useState(1)
@@ -342,43 +344,43 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
         </div>
       </div>
 
-      <div className={`space-y-1.5 max-h-60 overflow-y-auto ${loading ? 'opacity-50' : ''}`}>
+      <div className={`space-y-1.5 max-h-72 overflow-y-auto ${loading ? 'opacity-50' : ''}`}>
         {listings.map(listing => {
           const isExpanded = expandedBuildingListing === listing.id
-          const statusColor = {
-            'Sale': 'bg-green-100 text-green-700',
-            'Rent': 'bg-blue-100 text-blue-700',
-            'Sold': 'bg-red-100 text-red-700',
-            'Rented': 'bg-purple-100 text-purple-700',
-          }[listing.status] || 'bg-gray-100 text-gray-700'
+          const isArchived = listing.listingStatus === 'archived' || listing.listingStatus === 'rented'
+          const statusBg = isArchived
+            ? 'bg-red-50 text-red-600'
+            : listing.status === 'Sale' ? 'bg-emerald-50 text-emerald-700'
+            : listing.status === 'Rent' ? 'bg-blue-50 text-blue-700'
+            : 'bg-gray-50 text-gray-600'
 
           return (
-            <div key={listing.id} className="border border-gray-200 rounded-lg overflow-hidden">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setExpandedBuildingListing(isExpanded ? null : listing.id)
-                }}
-                className="w-full flex items-center justify-between p-2 hover:bg-gray-50 transition-colors text-left"
-              >
-                <div className="flex items-center gap-2 flex-1 min-w-0">
-                  {listing.images && listing.images[0] && (
-                    <img src={listing.images[0]} alt="" className="w-8 h-8 rounded object-cover flex-shrink-0" />
-                  )}
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-text truncate">
-                      {listing.unit_number ? t('map.unitLabel', {number: listing.unit_number}) : listing.title}
-                    </p>
-                    <p className="text-[10px] text-gray-500">{listing.type} · {listing.rooms || 0}{t('property.roomsAbbr')} · {listing.area}m²</p>
+            <div key={listing.id} className="border border-gray-100 rounded-xl overflow-hidden bg-white shadow-sm">
+              {/* Compact row */}
+              <div className="flex items-center gap-2 px-2 py-2">
+                {listing.images?.[0] ? (
+                  <img src={listing.images[0]} alt="" className="w-9 h-9 rounded-lg object-cover flex-shrink-0" />
+                ) : (
+                  <div className="w-9 h-9 rounded-lg bg-gray-100 flex items-center justify-center flex-shrink-0">
+                    <Home size={14} className="text-gray-300" />
                   </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-semibold text-gray-900 truncate leading-snug">
+                    {listing.unit_number ? `#${listing.unit_number}` : listing.title}
+                  </p>
+                  <p className="text-[11px] font-bold text-primary">${(listing.price || 0).toLocaleString()}</p>
                 </div>
-                <div className="flex items-center gap-1.5 flex-shrink-0">
-                  <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${statusColor}`}>{listing.status}</span>
-                  <span className="text-xs font-bold text-primary">${(listing.price || 0).toLocaleString()}</span>
-                  <ChevronRight size={12} className={`text-gray-400 transition-transform ${isExpanded ? 'rotate-90' : ''}`} />
-                </div>
-              </button>
-
+                <span className={`text-[10px] px-1.5 py-0.5 rounded-lg font-medium flex-shrink-0 ${statusBg}`}>
+                  {isArchived ? (listing.listingStatus === 'rented' ? t('status.rented') : t('status.sold')) : listing.status}
+                </span>
+                <button
+                  onClick={(e) => { e.stopPropagation(); setExpandedBuildingListing(isExpanded ? null : listing.id) }}
+                  className={`w-7 h-7 flex items-center justify-center rounded-lg transition-all flex-shrink-0 ${isExpanded ? 'bg-primary/10 text-primary' : 'text-gray-400 hover:text-primary hover:bg-gray-100'}`}
+                >
+                  <Eye size={13} />
+                </button>
+              </div>
               {isExpanded && (
                 <div className="p-2 pt-0 border-t bg-gray-50 space-y-1.5">
                   {(() => {
@@ -476,120 +478,120 @@ function CityBadge({ city, landCount, onCityClick }) {
   )
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Listing-Type Color + Icon System
-// Each entry: color (hex), emoji, iconPath (inline SVG for 36×42 marker viewBox)
-// Icon active area ≈ x:9–27, y:8–25 (centered ~18,16)
-// ─────────────────────────────────────────────────────────────────────────────
+// Each entry: color (hex), emoji, iconPath (inline SVG for 36Ã—42 marker viewBox)
+// Icon active area â‰ˆ x:9â€“27, y:8â€“25 (centered ~18,16)
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const LISTING_TYPE_CONFIG = {
-  // ── Residential ────────────────────────────────────────────────────────────
+  // â”€â”€ Residential â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   'House': {
-    color: '#16A34A', emoji: '🏠',
+    color: '#16A34A', emoji: 'ðŸ ',
     iconPath: '<path d="M18 9L11 15V23H15V18H21V23H25V15Z" fill="white"/>',
   },
   'Villa': {
-    color: '#0D9488', emoji: '🏡',
+    color: '#0D9488', emoji: 'ðŸ¡',
     iconPath: '<path d="M18 9L11 14V18H25V14L18 9Z" fill="white"/><rect x="12" y="18" width="3" height="5" fill="white"/><rect x="21" y="18" width="3" height="5" fill="white"/><rect x="15" y="18" width="6" height="5" fill="white"/>',
   },
   'Chalet': {
-    color: '#0891B2', emoji: '🏕️',
+    color: '#0891B2', emoji: 'ðŸ•ï¸',
     iconPath: '<path d="M18 8L9 23H27L18 8Z" fill="white"/><rect x="16" y="18" width="4" height="5" fill="white" rx="0.5"/>',
   },
   'Duplex': {
-    color: '#6366F1', emoji: '🏘️',
+    color: '#6366F1', emoji: 'ðŸ˜ï¸',
     iconPath: '<rect x="9" y="11" width="7" height="12" fill="white" rx="0.5"/><rect x="20" y="11" width="7" height="12" fill="white" rx="0.5"/><rect x="9" y="23" width="18" height="2" fill="white"/>',
   },
   'Townhouse': {
-    color: '#2563EB', emoji: '🏚️',
+    color: '#2563EB', emoji: 'ðŸšï¸',
     iconPath: '<rect x="10" y="14" width="4" height="10" fill="white" rx="0.5"/><rect x="22" y="14" width="4" height="10" fill="white" rx="0.5"/><rect x="16" y="11" width="4" height="13" fill="white" rx="0.5"/>',
   },
-  // ── Commercial (standalone) ────────────────────────────────────────────────
+  // â”€â”€ Commercial (standalone) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   'Building': {
-    color: '#F97316', emoji: '🏗️',
+    color: '#F97316', emoji: 'ðŸ—ï¸',
     iconPath: '<rect x="11" y="8" width="14" height="16" fill="white" rx="0.5"/><rect x="13" y="10" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="17" y="10" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="21" y="10" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="13" y="14" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="17" y="14" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="21" y="14" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="16" y="21" width="4" height="3" fill="#F97316" rx="0.3"/>',
   },
   'Warehouse': {
-    color: '#D97706', emoji: '🏭',
+    color: '#D97706', emoji: 'ðŸ­',
     iconPath: '<path d="M9 15L18 9L27 15V24H9Z" fill="white"/><rect x="14" y="17" width="8" height="7" fill="#D97706" rx="0.5"/>',
   },
   'Hotel': {
-    color: '#B45309', emoji: '🏨',
+    color: '#B45309', emoji: 'ðŸ¨',
     iconPath: '<rect x="10" y="8" width="4" height="16" fill="white" rx="0.5"/><rect x="22" y="8" width="4" height="16" fill="white" rx="0.5"/><rect x="13" y="15" width="10" height="2" fill="white" rx="0.5"/>',
   },
   'Mall': {
-    color: '#CA8A04', emoji: '🛒',
+    color: '#CA8A04', emoji: 'ðŸ›’',
     iconPath: '<path d="M10 24H26V14C26 10 22 8 18 8C14 8 10 10 10 14Z" fill="white"/><rect x="15" y="17" width="6" height="7" fill="#CA8A04" rx="0.5"/>',
   },
   'Garage': {
-    color: '#64748B', emoji: '🅿️',
+    color: '#64748B', emoji: 'ðŸ…¿ï¸',
     iconPath: '<rect x="10" y="13" width="16" height="11" fill="white" rx="1"/><path d="M13 10H23L26 13H10Z" fill="white"/><rect x="13" y="16" width="5" height="4" fill="#64748B" rx="0.5"/>',
   },
-  // ── Land ───────────────────────────────────────────────────────────────────
+  // â”€â”€ Land â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   'Land': {
-    color: '#A16207', emoji: '🌍',
+    color: '#A16207', emoji: 'ðŸŒ',
     iconPath: '<path d="M10 20C12 14 16 11 18 12C20 11 24 14 26 20Z" fill="white"/><rect x="9" y="20" width="18" height="3" fill="white" rx="0.5"/>',
   },
   'Farm': {
-    color: '#4D7C0F', emoji: '🌾',
+    color: '#4D7C0F', emoji: 'ðŸŒ¾',
     iconPath: '<line x1="18" y1="23" x2="18" y2="13" stroke="white" stroke-width="1.5"/><path d="M18 19C17 19 14 17 14 14C14 11 16 9 18 9C20 9 22 11 22 14C22 17 19 19 18 19Z" fill="white"/>',
   },
   'Commercial Land': {
-    color: '#92400E', emoji: '🏗️',
+    color: '#92400E', emoji: 'ðŸ—ï¸',
     iconPath: '<rect x="9" y="11" width="18" height="13" fill="white" rx="0.5"/><line x1="9" y1="18" x2="27" y2="18" stroke="#92400E" stroke-width="1"/><line x1="15" y1="11" x2="15" y2="24" stroke="#92400E" stroke-width="1"/><line x1="21" y1="11" x2="21" y2="24" stroke="#92400E" stroke-width="1"/>',
   },
   'Garden': {
-    color: '#166534', emoji: '🌳',
+    color: '#166534', emoji: 'ðŸŒ³',
     iconPath: '<circle cx="18" cy="12" r="6" fill="white"/><circle cx="14" cy="16" r="4" fill="white"/><circle cx="22" cy="16" r="4" fill="white"/><rect x="17" y="19" width="2" height="5" fill="white"/>',
   },
-  // ── Residential Sub-units ─────────────────────────────────────────────────
+  // â”€â”€ Residential Sub-units â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   'Apartment': {
-    color: '#7C3AED', emoji: '🏢',
+    color: '#7C3AED', emoji: 'ðŸ¢',
     iconPath: '<rect x="13" y="8" width="10" height="16" fill="white" rx="0.5"/><rect x="15" y="10" width="2" height="2" fill="#7C3AED" rx="0.3"/><rect x="19" y="10" width="2" height="2" fill="#7C3AED" rx="0.3"/><rect x="15" y="14" width="2" height="2" fill="#7C3AED" rx="0.3"/><rect x="19" y="14" width="2" height="2" fill="#7C3AED" rx="0.3"/><rect x="16" y="21" width="4" height="3" fill="#7C3AED" rx="0.3"/>',
   },
   'Studio': {
-    color: '#9333EA', emoji: '🛋️',
+    color: '#9333EA', emoji: 'ðŸ›‹ï¸',
     iconPath: '<rect x="10" y="10" width="16" height="14" fill="white" rx="1"/><rect x="13" y="13" width="10" height="7" fill="#9333EA" rx="0.5"/>',
   },
   'Penthouse': {
-    color: '#C026D3', emoji: '🌆',
+    color: '#C026D3', emoji: 'ðŸŒ†',
     iconPath: '<rect x="12" y="13" width="12" height="11" fill="white" rx="0.5"/><rect x="15" y="11" width="6" height="2" fill="white" rx="0.5"/><path d="M18 8L16 11H20Z" fill="white"/><rect x="16" y="21" width="4" height="3" fill="#C026D3" rx="0.3"/>',
   },
   'Loft': {
-    color: '#DB2777', emoji: '🪟',
+    color: '#DB2777', emoji: 'ðŸªŸ',
     iconPath: '<rect x="10" y="12" width="16" height="12" fill="white" rx="0.5"/><path d="M10 12L18 17L26 12" stroke="#DB2777" stroke-width="1.5" fill="none"/><rect x="15" y="19" width="6" height="5" fill="#DB2777" rx="0.5"/>',
   },
-  // ── Commercial Sub-units ─────────────────────────────────────────────────
+  // â”€â”€ Commercial Sub-units â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   'Office': {
-    color: '#0369A1', emoji: '💼',
+    color: '#0369A1', emoji: 'ðŸ’¼',
     iconPath: '<rect x="11" y="14" width="14" height="10" fill="white" rx="1"/><path d="M14 14V12C14 11 15 10 16 10H20C21 10 22 11 22 12V14" fill="none" stroke="white" stroke-width="1.5"/><line x1="11" y1="18" x2="25" y2="18" stroke="#0369A1" stroke-width="1"/>',
   },
   'Shop': {
-    color: '#E11D48', emoji: '🏪',
+    color: '#E11D48', emoji: 'ðŸª',
     iconPath: '<rect x="10" y="15" width="16" height="9" fill="white" rx="0.5"/><path d="M10 15L13 9H23L26 15Z" fill="white"/><rect x="15" y="18" width="6" height="6" fill="#E11D48" rx="0.5"/>',
   },
   'Clinic': {
-    color: '#DC2626', emoji: '🏥',
+    color: '#DC2626', emoji: 'ðŸ¥',
     iconPath: '<path d="M16 9H20V13H24V17H20V21H16V17H12V13H16Z" fill="white"/>',
   },
   'Restaurant': {
-    color: '#C2410C', emoji: '🍽️',
+    color: '#C2410C', emoji: 'ðŸ½ï¸',
     iconPath: '<line x1="13" y1="8" x2="13" y2="24" stroke="white" stroke-width="1.5"/><line x1="11" y1="10" x2="13" y2="13" stroke="white" stroke-width="1.2"/><line x1="15" y1="10" x2="13" y2="13" stroke="white" stroke-width="1.2"/><line x1="19" y1="8" x2="19" y2="24" stroke="white" stroke-width="1.5"/><line x1="23" y1="8" x2="23" y2="24" stroke="white" stroke-width="1.5"/><path d="M19 8C19 12 23 12 23 8" fill="none" stroke="white" stroke-width="1.2"/>',
   },
   'Salon': {
-    color: '#BE185D', emoji: '💇',
+    color: '#BE185D', emoji: 'ðŸ’‡',
     iconPath: '<path d="M13 8L18 16L23 8" stroke="white" stroke-width="1.5" fill="none"/><path d="M13 23L18 16L23 23" stroke="white" stroke-width="1.5" fill="none"/><circle cx="12.5" cy="9" r="2" fill="white"/><circle cx="12.5" cy="22" r="2" fill="white"/>',
   },
   'Gym': {
-    color: '#B91C1C', emoji: '🏋️',
+    color: '#B91C1C', emoji: 'ðŸ‹ï¸',
     iconPath: '<rect x="10" y="14" width="3" height="6" fill="white" rx="1"/><rect x="13" y="12" width="2" height="10" fill="white" rx="1"/><rect x="15" y="15" width="6" height="4" fill="white" rx="0.5"/><rect x="21" y="12" width="2" height="10" fill="white" rx="1"/><rect x="23" y="14" width="3" height="6" fill="white" rx="1"/>',
   },
   'Storage': {
-    color: '#78716C', emoji: '📦',
+    color: '#78716C', emoji: 'ðŸ“¦',
     iconPath: '<rect x="10" y="16" width="16" height="8" fill="white" rx="0.5"/><path d="M10 16L18 12L26 16Z" fill="white"/><line x1="18" y1="12" x2="18" y2="24" stroke="#78716C" stroke-width="1"/>',
   },
 }
 const TYPE_CONFIG_FALLBACK = {
-  color: '#10B981', emoji: '🏠',
+  color: '#10B981', emoji: 'ðŸ ',
   iconPath: '<circle cx="18" cy="16" r="5" fill="white"/>',
 }
 const getTypeConfig = (typeName) =>
@@ -599,22 +601,22 @@ const getTypeConfig = (typeName) =>
 const LEGEND_CATEGORIES = [
   {
     key: 'residential',
-    label: { en: 'Residential', ku: 'نیشتەجێبوون', ar: 'سكني' },
+    label: { en: 'Residential', ku: 'Ù†ÛŒØ´ØªÛ•Ø¬ÛŽØ¨ÙˆÙˆÙ†', ar: 'Ø³ÙƒÙ†ÙŠ' },
     types: ['House', 'Villa', 'Chalet', 'Duplex', 'Townhouse'],
   },
   {
     key: 'commercial',
-    label: { en: 'Commercial', ku: 'بازرگانی', ar: 'تجاري' },
+    label: { en: 'Commercial', ku: 'Ø¨Ø§Ø²Ø±Ú¯Ø§Ù†ÛŒ', ar: 'ØªØ¬Ø§Ø±ÙŠ' },
     types: ['Building', 'Warehouse', 'Hotel', 'Mall', 'Garage'],
   },
   {
     key: 'land',
-    label: { en: 'Land', ku: 'زەوی', ar: 'أراضي' },
+    label: { en: 'Land', ku: 'Ø²Û•ÙˆÛŒ', ar: 'Ø£Ø±Ø§Ø¶ÙŠ' },
     types: ['Land', 'Farm', 'Commercial Land', 'Garden'],
   },
   {
     key: 'subunit',
-    label: { en: 'Units (Inside Building)', ku: 'یەکەکان (ناو بینا)', ar: 'وحدات (داخل مبنى)' },
+    label: { en: 'Units (Inside Building)', ku: 'ÛŒÛ•Ú©Û•Ú©Ø§Ù† (Ù†Ø§Ùˆ Ø¨ÛŒÙ†Ø§)', ar: 'ÙˆØ­Ø¯Ø§Øª (Ø¯Ø§Ø®Ù„ Ù…Ø¨Ù†Ù‰)' },
     types: ['Apartment', 'Studio', 'Penthouse', 'Loft', 'Office', 'Shop', 'Clinic', 'Restaurant', 'Salon', 'Gym', 'Storage'],
   },
 ]
@@ -1047,7 +1049,7 @@ export default function MapPage() {
     }
     
     if (!isAddMode) return
-    // Only admins may add markers — super_admin is read-only
+    // Only admins may add markers â€” super_admin is read-only
     if (user?.role !== 'admin') return
 
     setNewMarkerPosition([lat, lng])
@@ -1159,7 +1161,7 @@ export default function MapPage() {
       const route = status === 'Rent' ? 'rent' : 'sale'
       navigate(`/listings/${route}/${propertyId}`)
     } else {
-      // No contract access — open archive modal directly
+      // No contract access â€” open archive modal directly
       setArchivePropertyId(propertyId)
       setShowArchiveModal(true)
     }
@@ -1181,7 +1183,7 @@ export default function MapPage() {
     setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
   }
 
-  // ── Edit Modal Handlers ──────────────────
+  // â”€â”€ Edit Modal Handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const handleEditClick = (property) => {
     if (user?.role === 'super_admin') return
     if (property.addedBy !== user?.id) {
@@ -1284,7 +1286,7 @@ export default function MapPage() {
     }
   }
 
-  // ── Building Apartment Handlers ──────────────────
+  // â”€â”€ Building Apartment Handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const handleAddApartment = async (e) => {
     e.preventDefault()
     if (!apartmentBuildingId) return
@@ -1340,7 +1342,7 @@ export default function MapPage() {
       setPendingContractUrl(contractUrl)
       setShowContractOwnerModal(true)
     } else {
-      // No contract access — open archive modal directly
+      // No contract access â€” open archive modal directly
       setArchivePropertyId(apt.id)
       setShowArchiveModal(true)
     }
@@ -1364,7 +1366,7 @@ export default function MapPage() {
     }
   }
 
-  // ── Building Handlers ──────────────────────
+  // â”€â”€ Building Handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const handleCreateBuilding = async (e) => {
     e.preventDefault()
     if (!detectedLocation) return alert(t('errors.waitForLocation'))
@@ -1495,7 +1497,7 @@ export default function MapPage() {
       yearBuilt: parseInt(formData.yearBuilt) || null,
       lat: newMarkerPosition[0],
       lng: newMarkerPosition[1],
-      // Owner profile FK — backend will populate owner_name/owner_phone from this
+      // Owner profile FK â€” backend will populate owner_name/owner_phone from this
       ownerId: selectedOwner?.id || null,
     }
 
@@ -1683,7 +1685,7 @@ export default function MapPage() {
             canAdd={user?.role === 'admin' ? true : (can('create_listings') && !can('view_only'))}
           />
 
-          {/* ── Map Legend ── */}
+          {/* â”€â”€ Map Legend â”€â”€ */}
           <div className="absolute left-3 sm:left-6 bottom-3 sm:bottom-6 z-[1000]" style={{ maxWidth: '220px' }}>
             {/* Toggle chip */}
             <button
@@ -1691,9 +1693,9 @@ export default function MapPage() {
               onClick={() => setShowLegend(v => !v)}
               className="flex items-center gap-1.5 bg-white/95 backdrop-blur-md rounded-xl shadow-lg border border-white/60 px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-white transition-colors mb-1.5 w-full"
             >
-              <span className="text-base leading-none">🗺️</span>
+              <span className="text-base leading-none">ðŸ—ºï¸</span>
               <span className="flex-1 text-left">{t('map.legend')}</span>
-              <span className={`transition-transform duration-200 text-gray-400 text-[10px] ${showLegend ? 'rotate-0' : 'rotate-180'}`}>▲</span>
+              <span className={`transition-transform duration-200 text-gray-400 text-[10px] ${showLegend ? 'rotate-0' : 'rotate-180'}`}>â–²</span>
             </button>
 
             {showLegend && (
@@ -1712,7 +1714,7 @@ export default function MapPage() {
                         className="w-full flex items-center justify-between px-3 py-2 bg-gray-50/80 hover:bg-gray-100/80 transition-colors text-left"
                       >
                         <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wide">{catLabel}</span>
-                        <span className={`text-gray-400 text-[9px] transition-transform duration-150 ${isExpanded ? '' : 'rotate-180'}`}>▲</span>
+                        <span className={`text-gray-400 text-[9px] transition-transform duration-150 ${isExpanded ? '' : 'rotate-180'}`}>â–²</span>
                       </button>
 
                       {/* Type rows */}
@@ -1728,8 +1730,7 @@ export default function MapPage() {
                                   <svg width="14" height="18" viewBox="0 0 36 42" fill="none" xmlns="http://www.w3.org/2000/svg">
                                     <path d="M18 0C8.06 0 0 8.06 0 18C0 30.5 16.5 41 17.2 41.5C17.43 41.67 17.72 41.77 18 41.77C18.28 41.77 18.57 41.67 18.8 41.5C19.5 41 36 30.5 36 18C36 8.06 27.94 0 18 0Z"
                                       fill={cfg.color} stroke="white" strokeWidth="2"/>
-                                    {/* Simplified center dot for tiny size */}
-                                    <circle cx="18" cy="16" r="5" fill="white" fillOpacity="0.9"/>
+                                    <g dangerouslySetInnerHTML={{__html: cfg.iconPath}} />
                                   </svg>
                                 </div>
                                 <span className="text-[11px] font-medium text-gray-700 leading-none">{cfg.emoji} {typeName}</span>
@@ -1752,11 +1753,11 @@ export default function MapPage() {
                         <circle cx="26" cy="21" r="10" fill="white" fillOpacity="0.9"/>
                       </svg>
                     </div>
-                    <span className="text-[11px] font-medium text-gray-700 leading-none">🏘️ {t('projects.project') || 'Project'}</span>
+                    <span className="text-[11px] font-medium text-gray-700 leading-none">ðŸ˜ï¸ {t('projects.project') || 'Project'}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="w-3.5 h-3.5 rounded-sm bg-blue-500 border border-white shadow-sm flex-shrink-0"></div>
-                    <span className="text-[11px] font-medium text-gray-700 leading-none">🏢 {t('map.buildingMarker') || 'Building Complex'}</span>
+                    <span className="text-[11px] font-medium text-gray-700 leading-none">ðŸ¢ {t('map.buildingMarker') || 'Building Complex'}</span>
                   </div>
                 </div>
               </div>
@@ -1817,7 +1818,7 @@ export default function MapPage() {
                   })
               }}
             >
-              {/* ── Standalone Listing Markers (no building) ── */}
+              {/* â”€â”€ Standalone Listing Markers (no building) â”€â”€ */}
               {standaloneProperties.map((property, index) => {
                 
 
@@ -1826,7 +1827,7 @@ export default function MapPage() {
                   ? 'transform: scale(1.15) translateY(-5px); filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.9));'
                   : 'filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.3));'
 
-                // ── Type-based color + icon from LISTING_TYPE_CONFIG ────────
+                // â”€â”€ Type-based color + icon from LISTING_TYPE_CONFIG â”€â”€â”€â”€â”€â”€â”€â”€
                 const typeConfig = getTypeConfig(property.type)
                 const baseColor = isHighlighted ? '#3B82F6' : typeConfig.color
                 const iconPath = typeConfig.iconPath
@@ -1872,277 +1873,35 @@ export default function MapPage() {
                       className="custom-popup"
                       maxWidth={320}
                       minWidth={280}
-                      closeOnClick={true}
+                      closeOnClick={false}
                       autoClose={true}
-                      closeButton={true}
+                      closeButton={false}
                     >
-                      <div className="p-0 max-w-xs">
-                        {/* Property Image Carousel */}
-                        <div className="relative group">
-                          {(() => {
-                            const images = property.images || [property.image]
-                            const currentIndex = getPopupImageIndex(property.id)
-                            const currentImage = images[currentIndex]
-
-                            return (
-                              <>
-                                <img
-                                  src={currentImage}
-                                  alt={property.title}
-                                  className="w-full h-36 object-cover rounded-t-lg cursor-pointer"
-                                  onClick={() => handleOpenImageGallery(property.id, currentIndex)}
-                                />
-
-                                {/* Navigation Arrows */}
-                                {images.length > 1 && (
-                                  <>
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation()
-                                        prevPopupImage(property.id, images.length)
-                                      }}
-                                      className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors touch-manipulation"
-                                    >
-                                      <ChevronLeft size={16} />
-                                    </button>
-                                    <button
-                                      onClick={(e) => {
-                                        e.stopPropagation()
-                                        nextPopupImage(property.id, images.length)
-                                      }}
-                                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-black/50 hover:bg-black/70 text-white rounded-full transition-colors touch-manipulation"
-                                    >
-                                      <ChevronRight size={16} />
-                                    </button>
-
-                                    {/* Image Counter */}
-                                    <div className="absolute top-2 left-2 px-2 py-0.5 bg-black/60 text-white text-xs rounded-full">
-                                      {currentIndex + 1}/{images.length}
-                                    </div>
-                                  </>
-                                )}
-
-                                <button
-                                  onClick={() => handleOpenImageGallery(property.id, currentIndex)}
-                                  className="absolute top-2 right-2 p-2 bg-black/50 hover:bg-black/70 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity touch-manipulation"
-                                >
-                                  <Maximize size={16} />
-                                </button>
-                              </>
-                            )
-                          })()}
-                          <div className="absolute bottom-2 left-2 flex space-x-1">
-                            {property.type !== 'Building' && (
-                              <span className={`px-2 py-1 rounded-full text-xs font-bold ${property.status === 'Sale'
-                                ? 'bg-green-500 text-white'
-                                : 'bg-blue-500 text-white'
-                                }`}>
-                                {property.status === 'Sale' ? t('property.sale') : t('property.rent')}
-                              </span>
-                            )}
-                            <span className="px-2 py-1 rounded-full text-xs font-bold bg-primary text-white">
-                              {t(`property.${property.type?.toLowerCase()}`)}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Property Details */}
-                        <div className="p-3 space-y-3">
-                          {/* ── Header: Favorite | Title | Edit ── */}
-                          <div className="flex items-center gap-2">
-                            {/* Favorite Heart - LEFT */}
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                if (user?.role === 'super_admin') return
-                                toggleFavorite(property.id, user?.id)
-                              }}
-                              title={user?.role === 'super_admin' ? t('tooltips.readOnly') : t('tooltips.toggleFavorite')}
-                              className={`p-1.5 rounded-xl transition-all duration-300 touch-manipulation flex-shrink-0 ${isFavorite(property.id, user?.id) && user?.role !== 'super_admin'
-                                ? 'bg-red-50 text-red-500 scale-110'
-                                : user?.role === 'super_admin'
-                                  ? 'text-gray-300 opacity-70 cursor-not-allowed'
-                                  : 'text-gray-400 hover:text-red-500 hover:bg-red-50 hover:scale-110'
-                                }`}
-                            >
-                              <Heart size={16} className={isFavorite(property.id, user?.id) && user?.role !== 'super_admin' ? 'fill-current' : ''} />
-                            </button>
-
-                            {/* Contract / Archive Button */}
-                            {property.addedBy === user?.id && property.type !== 'Building' && (
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  handleArchiveClick(property.id, property.status)
-                                }}
-                                className={`p-1.5 text-white rounded-xl transition-all duration-300 touch-manipulation flex-shrink-0 ${can('create_contracts') ? 'bg-purple-600 hover:bg-purple-700' : 'bg-orange-600 hover:bg-orange-700'}`}
-                                title={can('create_contracts') ? t('tooltips.saleContract') : t('tooltips.archive')}
-                              >
-                                {can('create_contracts') ? <FileText size={14} /> : <Archive size={14} />}
-                              </button>
-                            )}
-
-                            {/* Title - CENTER (takes remaining space) */}
-                            <div className="flex-1 min-w-0">
-                              <h3 className="font-bold text-sm text-gray-900 leading-snug truncate">{property.title}</h3>
-                              {user?.role === 'super_admin' && adminMap[property.addedBy] && (
-                                <p className="text-[10px] text-blue-600 font-medium truncate flex items-center gap-1 mt-0.5">
-                                  <Users size={10} className="flex-shrink-0" /> {adminMap[property.addedBy]}
-                                </p>
-                              )}
-                            </div>
-
-                            {/* Edit Button - RIGHT */}
-                            {property.addedBy === user?.id && (
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  handleEditClick(property)
-                                }}
-                                className="p-1.5 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-xl transition-all duration-200 touch-manipulation flex-shrink-0"
-                                title={t('tooltips.editListing')}
-                              >
-                                <Edit3 size={14} />
-                              </button>
-                            )}
-                          </div>
-
-                          {property.type !== 'Building' && (
-                            <div className="flex items-center justify-between">
-                              <div className="flex flex-col">
-                                <span className="font-bold text-lg text-primary">
-                                  ${(property.price || 0).toLocaleString()}
-                                  {property.status === 'Rent' && <span className="text-xs">/{ t('property.month')}</span>}
-                                </span>
-                              </div>
-                              <span className="text-sm text-gray-600 bg-gray-100 px-2 py-1 rounded">{property.area}m²</span>
-                            </div>
-                          )}
-
-                          {property.type !== 'Building' && (() => {
-                            const stats = [
-                              { label: t('property.rooms'), value: property.rooms },
-                              { label: t('property.beds'), value: property.bedrooms },
-                              { label: t('property.baths'), value: property.bathrooms },
-                              { label: t('property.floors'), value: property.floors }
-                            ].filter(s => s.value > 0);
-
-                            if (stats.length === 0) return null;
-
-                            return (
-                              <div className="flex flex-wrap gap-1">
-                                {stats.map((stat, idx) => (
-                                  <span key={idx} className="inline-flex items-center gap-1 text-[11px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">
-                                    <span className="text-gray-400">{stat.label}</span>
-                                    <span className="font-bold text-gray-800">{stat.value}</span>
-                                  </span>
-                                ))}
-                              </div>
-                            );
-                          })()}
-
-                          {/* ── Apartment Circles (Building type only) ── */}
-                          {property.type === 'Building' && (
-                            <div className="border-t pt-2">
-                              <div className="flex items-center justify-between mb-2">
-                                <h4 className="text-xs font-bold text-gray-700 flex items-center gap-1">
-                                  <Building size={12} className="text-blue-600" />
-                                  {t('property.apartments')} ({property.activeApartmentCount || (property.apartmentListings || []).filter(a => a.listingStatus !== 'archived' && a.listingStatus !== 'rented').length})
-                                </h4>
-                                {property.addedBy === user?.id && (
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      // Reset all state before starting the flow
-                                      setSelectedApartmentOwner(null)
-                                      setApartmentBuildingId(property.id)
-                                      setApartmentFormData({
-                                        name: '', unitNumber: '', type: 'Apartment', floor: '', price: '', area: '',
-                                        rooms: '', bedrooms: '', bathrooms: '', status: 'Sale', facing: 'North',
-                                        yearBuilt: '', description: '', balcony: false, furnished: false
-                                      })
-                                      setApartmentImages([])
-                                      // Open OWNER MODAL FIRST — not the form
-                                      setShowOwnerModalApartment(true)
-                                    }}
-                                    className="flex items-center gap-0.5 text-xs bg-emerald-500 hover:bg-emerald-600 text-white px-2 py-0.5 rounded-full transition-colors touch-manipulation"
-                                  >
-                                    <Plus size={10} /> {t('actions.add')}
-                                  </button>
-                                )}
-                              </div>
-                              <ApartmentPaginationGrid
-                                buildingId={property.id}
-                                buildingTitle={property.title}
-                                initialCount={property.apartment_listings_count}
-                                onSelectApartment={setSelectedApartment}
-                                userRole={user?.role}
-                                userId={user?.id}
-                              />
-                              {/* Legend */}
-                              {(property.apartment_listings_count > 0) && (
-                                <div className="flex flex-wrap gap-2 mt-2 text-[9px] text-gray-500">
-                                  <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-green-500 inline-block"></span>{t('status.active')}</span>
-                                  <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-orange-500 inline-block"></span>{t('property.sale')}</span>
-                                  <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-blue-500 inline-block"></span>{t('property.rent')}</span>
-                                  <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-full bg-red-500 inline-block"></span>{t('status.sold')}</span>
-                                </div>
-                              )}
-                            </div>
-                          )}
-
-                          {/* ── Owner Info Card ── */}
-                          <div className="border-t pt-3">
-                            <div className="bg-gradient-to-r from-slate-50 to-blue-50 rounded-xl p-2.5 space-y-2">
-                              <div className="flex items-center gap-2.5">
-                                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center flex-shrink-0 shadow-sm">
-                                  <Users size={14} className="text-white" />
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <p className="font-bold text-sm text-gray-900 truncate">{property.ownerName}</p>
-                                  <a href={`tel:${property.ownerPhone}`} className="flex items-center gap-1 text-xs text-green-600 font-semibold hover:text-green-700 transition-colors">
-                                    <Phone size={11} className="flex-shrink-0" />
-                                    {property.ownerPhone}
-                                  </a>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* ── Location & Meta ── */}
-                          <div className="space-y-2">
-                            {property.city && (
-                              <div className="flex items-center gap-1.5 text-sm text-gray-700">
-                                <MapPin size={13} className="text-red-500 flex-shrink-0" />
-                                <span className="font-medium truncate">{property.city}</span>
-                              </div>
-                            )}
-                            <div className="flex flex-wrap gap-1.5">
-                              {property.areaNumber && (
-                                <span className="inline-flex items-center gap-1 bg-gray-100 text-gray-600 px-2 py-0.5 rounded-lg text-[11px] font-medium">
-                                  {t('property.area')}: {property.areaNumber}
-                                </span>
-                              )}
-                              <span className="inline-flex items-center gap-1 bg-gray-100 text-gray-600 px-2 py-0.5 rounded-lg text-[11px] font-medium">
-                                <Calendar size={10} /> {property.yearBuilt}
-                              </span>
-                              <span className="inline-flex items-center gap-1 bg-gray-100 text-gray-600 px-2 py-0.5 rounded-lg text-[11px] font-medium">
-                                <Compass size={10} /> {t(`property.${property.facing?.toLowerCase()}`)}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-1 text-[10px] text-gray-400">
-                              <MapPin size={9} className="flex-shrink-0" />
-                              <span className="font-mono">{property.lat.toFixed(4)}, {property.lng.toFixed(4)}</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
+                      <PropertyCard
+                        property={property}
+                        user={user}
+                        isFavorite={isFavorite}
+                        onToggleFavorite={(id) => toggleFavorite(id, user?.id)}
+                        onOpenGallery={(id, idx) => handleOpenImageGallery(id, idx)}
+                        onViewOnMap={null}
+                        onEdit={property.addedBy === user?.id ? handleEditClick : null}
+                        onDelete={null}
+                        onContract={property.addedBy === user?.id ? (prop) => handleArchiveClick(prop.id, prop.status) : null}
+                        onArchive={null}
+                        onShowApartments={null}
+                        getCardImageIndex={getPopupImageIndex}
+                        nextCardImage={nextPopupImage}
+                        prevCardImage={prevPopupImage}
+                        adminMap={adminMap}
+                        t={t}
+                        can={can}
+                      />
                     </Popup>
                   </Marker>
                 )
               })}
 
-              {/* ── Building Markers (one marker per building, shows all listings inside) ── */}
+              {/* â”€â”€ Building Markers (one marker per building, shows all listings inside) â”€â”€ */}
               {buildings.filter(b => (b.listings || []).length > 0).map((building) => {
                 
 
@@ -2242,7 +2001,7 @@ export default function MapPage() {
                                 {building.name}
                               </h3>
                               {building.city && (
-                                <p className="text-xs text-gray-500 mt-0.5">📍 {building.city}{building.district ? `, ${building.district}` : ''}</p>
+                                <p className="text-xs text-gray-500 mt-0.5">ðŸ“ {building.city}{building.district ? `, ${building.district}` : ''}</p>
                               )}
                             </div>
                           </div>
@@ -2332,7 +2091,7 @@ export default function MapPage() {
               })()
             }
 
-              {/* ── Project Markers (one marker per project) ── */}
+              {/* â”€â”€ Project Markers (one marker per project) â”€â”€ */}
               {projects.filter(p => p.lat && p.lng).map((project) => {
                 
 
@@ -2347,7 +2106,7 @@ export default function MapPage() {
                     </defs>
                     <path d="M26 2C15.5 2 7 10.5 7 21C7 35 26 70 26 70C26 70 45 35 45 21C45 10.5 36.5 2 26 2Z" fill="url(#projectGrad-${project.id})"/>
                     <circle cx="26" cy="21" r="12" fill="white" fill-opacity="0.95"/>
-                    <text x="26" y="26" text-anchor="middle" font-size="14" fill="#4F46E5">🏘</text>
+                    <text x="26" y="26" text-anchor="middle" font-size="14" fill="#4F46E5">ðŸ˜</text>
                   </svg>
                   <div style="position:absolute;top:-6px;right:-6px;background:#4F46E5;color:white;border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;border:2px solid white;">${(project.listingsCount || 0)}</div>
                 </div>`
@@ -2384,12 +2143,12 @@ export default function MapPage() {
                         )}
                         <div className="p-3 space-y-2">
                           <div>
-                            <h3 className="font-bold text-base text-text">🏘 {project.name}</h3>
+                            <h3 className="font-bold text-base text-text">ðŸ˜ {project.name}</h3>
                             {project.developerName && (
                               <p className="text-xs text-gray-500 mt-0.5">{project.developerName}</p>
                             )}
                             {project.city && (
-                              <p className="text-xs text-gray-500">📍 {project.city}{project.country ? `, ${project.country}` : ''}</p>
+                              <p className="text-xs text-gray-500">ðŸ“ {project.city}{project.country ? `, ${project.country}` : ''}</p>
                             )}
                           </div>
                           <div className="flex items-center gap-2 text-xs">
@@ -2458,11 +2217,11 @@ export default function MapPage() {
                       <p className="text-sm font-semibold text-text truncate">{property.title}</p>
                       <div className="mt-1 space-y-1">
                         <p className="text-xs text-gray-600">
-                          💰 ${property.price.toLocaleString()}
+                          ðŸ’° ${property.price.toLocaleString()}
                         </p>
                         {adminMap[property.addedBy] && (
                           <p className="text-xs text-blue-600 font-medium">
-                            👤 {adminMap[property.addedBy]}
+                            ðŸ‘¤ {adminMap[property.addedBy]}
                           </p>
                         )}
                         <p className="text-xs text-gray-500 flex items-center space-x-1">
@@ -2516,22 +2275,22 @@ export default function MapPage() {
                     <div className="flex items-start space-x-2">
                       <MapPin size={16} className="text-emerald-600 mt-0.5 flex-shrink-0" />
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-emerald-800">📍 {t('status.locationDetected')}</p>
+                        <p className="text-sm font-semibold text-emerald-800">ðŸ“ {t('status.locationDetected')}</p>
                         <p className="text-xs text-emerald-700 mt-0.5 break-words">{detectedLocation.displayName}</p>
                         <div className="flex flex-wrap gap-1.5 mt-1.5">
                           {detectedLocation.city && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
-                              🏙️ {detectedLocation.city}
+                              ðŸ™ï¸ {detectedLocation.city}
                             </span>
                           )}
                           {detectedLocation.district && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                              📌 {detectedLocation.district}
+                              ðŸ“Œ {detectedLocation.district}
                             </span>
                           )}
                           {detectedLocation.country && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
-                              🌍 {detectedLocation.country}
+                              ðŸŒ {detectedLocation.country}
                             </span>
                           )}
                         </div>
@@ -2691,7 +2450,7 @@ export default function MapPage() {
 
                     {/* Area */}
                     <div>
-                      <label className="block text-sm font-medium text-text mb-1">{t('forms.area')} (m²) *</label>
+                      <label className="block text-sm font-medium text-text mb-1">{t('forms.area')} (mÂ²) *</label>
                       <input
                         type="number"
                         required
@@ -2902,7 +2661,7 @@ export default function MapPage() {
         preSelected={selectedContractOwner}
       />
 
-      {/* Owner Selection Modal (Add Apartment form) — Opens FIRST, then auto-opens form */}
+      {/* Owner Selection Modal (Add Apartment form) â€” Opens FIRST, then auto-opens form */}
       <OwnerSelectionModal
         open={showOwnerModalApartment}
         onClose={() => setShowOwnerModalApartment(false)}
@@ -3145,7 +2904,7 @@ export default function MapPage() {
                               </div>
                               <div className="flex items-center text-gray-600">
                                 <Building size={14} className="mr-1" />
-                                <span>{land.area.toLocaleString()} m²</span>
+                                <span>{land.area.toLocaleString()} mÂ²</span>
                               </div>
                               <div className="flex items-center text-gray-600">
                                 <span className={`inline-block px-2 py-1 rounded text-xs font-semibold ${land.status === 'Sale'
@@ -3205,7 +2964,7 @@ export default function MapPage() {
         )
       }
 
-      {/* ── Add Apartment Modal ── */}
+      {/* â”€â”€ Add Apartment Modal â”€â”€ */}
       {
         showApartmentModal && (() => {
           const aptType = apartmentFormData.type || 'Apartment'
@@ -3236,11 +2995,11 @@ export default function MapPage() {
                 <div className="overflow-y-auto flex-1 px-5 py-4">
                   <form onSubmit={handleAddApartment} className="space-y-5" id="apartment-form">
 
-                    {/* Step 1: Type + Status — most important, shown first */}
+                    {/* Step 1: Type + Status â€” most important, shown first */}
                     <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
                       <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2.5">{t('forms.unitType') || 'UNIT TYPE & LISTING'}</p>
                       {(() => {
-                        const TYPE_ICONS = { Apartment:'🏢', Studio:'🛋️', Penthouse:'🌆', Office:'💼', Shop:'🏪', House:'🏠', Villa:'🏡', Land:'🌍', Building:'🏗️', Farm:'🌾', Chalet:'🏕️' }
+                        const TYPE_ICONS = { Apartment:'ðŸ¢', Studio:'ðŸ›‹ï¸', Penthouse:'ðŸŒ†', Office:'ðŸ’¼', Shop:'ðŸª', House:'ðŸ ', Villa:'ðŸ¡', Land:'ðŸŒ', Building:'ðŸ—ï¸', Farm:'ðŸŒ¾', Chalet:'ðŸ•ï¸' }
                         // Only show sub-unit types (Apartment, Studio, Office, Shop, etc.) - not main listings
                         const items = getSubunitTypes().length > 0 ? getSubunitTypes() : [
                           { name: 'Apartment' }, { name: 'Studio' }, { name: 'Penthouse' }, { name: 'Office' }, { name: 'Shop' }
@@ -3250,7 +3009,7 @@ export default function MapPage() {
                           <div style={colsStyle}>
                             {items.map((typeItem) => {
                               const v = typeItem.name
-                              const icon = TYPE_ICONS[v] || '🏠'
+                              const icon = TYPE_ICONS[v] || 'ðŸ '
                               return (
                                 <button key={v} type="button"
                                   onClick={() => setApartmentFormData(p => ({ ...p, type: v }))}
@@ -3300,7 +3059,7 @@ export default function MapPage() {
                       </div>
                     </div>
 
-                    {/* ── Section: Price & Area ── */}
+                    {/* â”€â”€ Section: Price & Area â”€â”€ */}
                     <div>
                       <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">Price & Area</p>
                       <div className="grid grid-cols-2 gap-3">
@@ -3317,7 +3076,7 @@ export default function MapPage() {
                           </div>
                         </div>
                         <div>
-                          <label className="text-xs font-semibold text-gray-600 mb-1 block">Unit Area (m²) *</label>
+                          <label className="text-xs font-semibold text-gray-600 mb-1 block">Unit Area (mÂ²) *</label>
                           <input type="number" placeholder="0" required value={apartmentFormData.area}
                             onChange={(e) => setApartmentFormData(prev => ({ ...prev, area: e.target.value }))}
                             className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
@@ -3325,7 +3084,7 @@ export default function MapPage() {
                       </div>
                     </div>
 
-                    {/* Floor + Facing — conditional */}
+                    {/* Floor + Facing â€” conditional */}
                     {showFloorFacing && (
                       <div className="grid grid-cols-2 gap-3">
                         <div>
@@ -3346,7 +3105,7 @@ export default function MapPage() {
                       </div>
                     )}
 
-                    {/* ── Section: Features ── */}
+                    {/* â”€â”€ Section: Features â”€â”€ */}
                     <div className="flex gap-6 py-2">
                       <label className="flex items-center gap-2 cursor-pointer group">
                         <input type="checkbox" checked={apartmentFormData.balcony}
@@ -3362,7 +3121,7 @@ export default function MapPage() {
                       </label>
                     </div>
 
-                    {/* ── Section: Room Details - Conditional for Apartment/Penthouse ── */}
+                    {/* â”€â”€ Section: Room Details - Conditional for Apartment/Penthouse â”€â”€ */}
                     {showLiving && (
                       <div>
                         <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">Rooms</p>
@@ -3389,7 +3148,7 @@ export default function MapPage() {
                       </div>
                     )}
 
-                    {/* Bathroom only — Studio */}
+                    {/* Bathroom only â€” Studio */}
                     {showStudioBath && (
                       <div className="grid grid-cols-2 gap-3">
                         <div>
@@ -3401,7 +3160,7 @@ export default function MapPage() {
                       </div>
                     )}
 
-                    {/* ── Section: Owner Profile (Required) ── */}
+                    {/* â”€â”€ Section: Owner Profile (Required) â”€â”€ */}
                     <div>
                       <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-2">
                         {t('property.owner') || 'Owner Profile'} <span className="text-red-500">*</span>
@@ -3428,7 +3187,7 @@ export default function MapPage() {
                       )}
                     </div>
 
-                    {/* ── Section: Description ── */}
+                    {/* â”€â”€ Section: Description â”€â”€ */}
                     <div>
                       <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">Description</p>
                       <textarea placeholder="Add notes, features, or any extra info about this unit..." value={apartmentFormData.description}
@@ -3437,7 +3196,7 @@ export default function MapPage() {
                         className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none resize-none" />
                     </div>
 
-                    {/* ── Section: Images ── */}
+                    {/* â”€â”€ Section: Images â”€â”€ */}
                     <div>
                       <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">
                         Images <span className="normal-case font-normal text-gray-400">({apartmentImages.length})</span>
@@ -3507,7 +3266,7 @@ export default function MapPage() {
         })()
       }
 
-      {/* ── Apartment Detail Modal ── */}
+      {/* â”€â”€ Apartment Detail Modal â”€â”€ */}
       {
         selectedApartment && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-4" onClick={() => setSelectedApartment(null)}>
@@ -3522,7 +3281,7 @@ export default function MapPage() {
                           selectedApartment.status === 'Rent' ? 'bg-blue-500' : 'bg-green-500'
                         }`}></span>
                       Unit {selectedApartment.unit_number || selectedApartment.aptIndex || selectedApartment.id}
-                      {selectedApartment.title ? <span className="text-xs font-normal text-gray-400">— {selectedApartment.title}</span> : null}
+                      {selectedApartment.title ? <span className="text-xs font-normal text-gray-400">â€” {selectedApartment.title}</span> : null}
                     </h2>
                     <p className="text-[10px] text-gray-500 mt-0.5">
                       in {selectedApartment.buildingTitle || (selectedApartment.parentListing?.title)}
@@ -3581,7 +3340,7 @@ export default function MapPage() {
                   </div>
                   <div className="text-center p-1.5 bg-gray-50 rounded-lg">
                     <p className="text-[9px] text-gray-500 uppercase">Area</p>
-                    <p className="text-xs font-bold text-text">{selectedApartment.area || 0}m²</p>
+                    <p className="text-xs font-bold text-text">{selectedApartment.area || 0}mÂ²</p>
                   </div>
                   <div className="text-center p-1.5 bg-gray-50 rounded-lg">
                     <p className="text-[9px] text-gray-500 uppercase">{t('property.rooms')}</p>
@@ -3649,7 +3408,7 @@ export default function MapPage() {
         )
       }
 
-      {/* ── Create Building Modal ── */}
+      {/* â”€â”€ Create Building Modal â”€â”€ */}
       {
         showBuildingModal && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[99999] p-4">
@@ -3725,7 +3484,7 @@ export default function MapPage() {
                         {buildingImages.map(img => (
                           <div key={img.id} className="relative">
                             <img src={img.url} alt="" className="w-14 h-14 rounded-lg object-cover" />
-                            <button type="button" onClick={() => setBuildingImages(prev => prev.filter(i => i.id !== img.id))} className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-[10px]">×</button>
+                            <button type="button" onClick={() => setBuildingImages(prev => prev.filter(i => i.id !== img.id))} className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-[10px]">Ã—</button>
                           </div>
                         ))}
                       </div>
@@ -3744,7 +3503,7 @@ export default function MapPage() {
         )
       }
 
-      {/* ── Add Listing to Building Modal ── */}
+      {/* â”€â”€ Add Listing to Building Modal â”€â”€ */}
       {
         showAddListingToBuildingModal && (
           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[99999] p-4">
@@ -3778,14 +3537,14 @@ export default function MapPage() {
                         {selectedBuildingListingOwner ? (
                           <div className="flex items-center gap-2 mt-1">
                             <span className="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 text-xs font-medium px-2 py-1 rounded-full">
-                              ✓ {selectedBuildingListingOwner.name}
+                              âœ“ {selectedBuildingListingOwner.name}
                             </span>
                             {selectedBuildingListingOwner.phone && (
                               <span className="text-xs text-emerald-700">{selectedBuildingListingOwner.phone}</span>
                             )}
                           </div>
                         ) : (
-                          <p className="text-xs text-red-600 font-semibold mt-1">⚠ No owner selected</p>
+                          <p className="text-xs text-red-600 font-semibold mt-1">âš  No owner selected</p>
                         )}
                       </div>
                     </div>
@@ -3836,7 +3595,7 @@ export default function MapPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs font-semibold text-gray-600">Area (m²) *</label>
+                      <label className="text-xs font-semibold text-gray-600">Area (mÂ²) *</label>
                       <input type="number" required value={buildingListingFormData.area} onChange={e => setBuildingListingFormData(p => ({ ...p, area: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
                     </div>
                     <div>
@@ -3891,7 +3650,7 @@ export default function MapPage() {
                         {buildingListingImages.map(img => (
                           <div key={img.id} className="relative">
                             <img src={img.url} alt="" className="w-14 h-14 rounded-lg object-cover" />
-                            <button type="button" onClick={() => setBuildingListingImages(prev => prev.filter(i => i.id !== img.id))} className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-[10px]">×</button>
+                            <button type="button" onClick={() => setBuildingListingImages(prev => prev.filter(i => i.id !== img.id))} className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-[10px]">Ã—</button>
                           </div>
                         ))}
                       </div>
@@ -3919,7 +3678,7 @@ export default function MapPage() {
         )
       }
 
-      {/* ── Edit Listing Modal ── */}
+      {/* â”€â”€ Edit Listing Modal â”€â”€ */}
       {showEditModal && editProperty && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-4">
           <div className="bg-white rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-xl">

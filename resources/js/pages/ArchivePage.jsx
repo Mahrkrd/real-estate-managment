@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../lib/auth'
 import { usePropertyStore, useLanguageStore } from '../lib/data'
@@ -386,6 +387,7 @@ export default function SalesArchivePage() {
     const [apartments, setApartments] = useState([])
     const [loading, setLoading] = useState(true)
     const [expandedApt, setExpandedApt] = useState(null)
+    const [detailAptId, setDetailAptId] = useState(null)
 
     useEffect(() => {
       const load = async () => {
@@ -417,133 +419,139 @@ export default function SalesArchivePage() {
 
     return (
       <>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-          {apartments.map((apt) => {
-            const isArchived = apt.listingStatus === 'archived' || apt.listingStatus === 'rented'
-            const isAptRent = apt.listingStatus === 'rented'
-            const history = apt.salesHistory || []
-            const latestRecord = history.length > 0 ? history[history.length - 1] : null
-            return (
-              <div key={apt.id} className={`bg-white border rounded-xl p-3 hover:shadow-lg transition-all duration-200 flex flex-col h-full ${isAptRent ? 'border-blue-100 bg-blue-50/20' : isArchived ? 'border-red-100 bg-red-50/20' : 'border-gray-100 hover:border-primary/20'}`}>
-                {/* Apartment Images */}
-                {apt.images && apt.images.length > 0 && (
-                  <div className="relative mb-2.5 rounded-lg overflow-hidden bg-gray-50 aspect-[4/3]">
-                    <img
-                      src={apt.images[0]}
-                      alt={apt.title}
-                      className="w-full h-full object-cover cursor-zoom-in hover:opacity-90 transition-opacity"
-                      onClick={() => setGalleryView({ images: apt.images, imageIndex: 0 })}
-                    />
-                    {apt.images.length > 1 && (
-                      <div className="absolute top-1.5 right-1.5 bg-black/60 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">
-                        +{apt.images.length - 1}
-                      </div>
-                    )}
-                    {/* Status Badge */}
-                    {isArchived && (
-                      <div className="absolute top-1.5 left-1.5">
-                        <span className={`text-[9px] font-bold uppercase px-2 py-0.5 rounded-full shadow ${isAptRent ? 'bg-blue-600 text-white' : 'bg-rose-600 text-white'}`}>
-                          {isAptRent ? t('status.rented').toUpperCase() : t('status.sold').toUpperCase()}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Apartment Header */}
-                <div className="flex items-start justify-between mb-2 gap-2">
-                  <h3 className="text-sm font-bold text-gray-900 leading-snug break-words flex-1">{apt.title}</h3>
-                  <div className="flex flex-col items-end gap-1 shrink-0">
-                    <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${apt.status === 'Sale' ? 'bg-orange-500 text-white' :
-                      apt.status === 'Rent' ? 'bg-blue-600 text-white' :
-                        'bg-emerald-500 text-white'
-                      }`}>
-                      {apt.status === 'Sale' ? t('property.forSale') : apt.status === 'Rent' ? t('property.forRent') : apt.status}
+        {detailAptId && (() => {
+          const detailApt = apartments.find(a => a.id === detailAptId)
+          if (!detailApt) return null
+          const isAptRentDetail = detailApt.listingStatus === 'rented'
+          const historyDetail = detailApt.salesHistory || []
+          const latestRecordDetail = historyDetail.length > 0 ? historyDetail[historyDetail.length - 1] : null
+          return createPortal(
+            <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[999999] p-4" onClick={() => setDetailAptId(null)}>
+              <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden" onClick={e => e.stopPropagation()}>
+                <div className="relative aspect-[16/9] overflow-hidden bg-gray-100">
+                  {detailApt.images?.[0] ? (
+                    <img src={detailApt.images[0]} alt={detailApt.title} className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center"><Building size={32} className="text-gray-200" /></div>
+                  )}
+                  <div className="absolute top-2.5 start-2.5">
+                    <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full shadow ${isAptRentDetail ? 'bg-blue-600 text-white' : 'bg-rose-600 text-white'}`}>
+                      {isAptRentDetail ? t('status.rented') : t('status.sold')}
                     </span>
                   </div>
+                  <button onClick={() => setDetailAptId(null)} className="absolute top-2 end-2 w-7 h-7 flex items-center justify-center bg-black/40 hover:bg-black/60 text-white rounded-full transition-colors">
+                    <X size={14} />
+                  </button>
                 </div>
-
-                {/* Apartment Stats */}
-                <div className="grid grid-cols-2 gap-x-3 gap-y-1 mb-2.5 bg-gray-50/60 p-2.5 rounded-lg border border-gray-100/50 text-xs">
-                  {apt.price > 0 && (
-                    <div className="col-span-2">
-                      <p className="text-base font-bold text-slate-900">${apt.price.toLocaleString()}</p>
+                <div className="p-4 space-y-3">
+                  <h3 className="text-base font-bold text-gray-900">{detailApt.title}</h3>
+                  {detailApt.price > 0 && (
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-xl font-bold text-gray-900">${detailApt.price?.toLocaleString()}</span>
+                      {detailApt.status === 'Rent' && <span className="text-xs text-gray-400">/mo</span>}
                     </div>
                   )}
-                  {apt.area > 0 && <p className="font-semibold text-gray-600">{apt.area}m²</p>}
-                  {apt.floors > 0 && <p className="font-semibold text-gray-600">Floor {apt.floors}</p>}
-                  <div className="col-span-2 pt-1 mt-0.5 border-t border-gray-100 flex items-center gap-2.5">
-                    {apt.bedrooms > 0 && <span className="flex items-center gap-1 text-[11px] font-semibold text-gray-500"><Bed size={12} /> {apt.bedrooms}</span>}
-                    {apt.bathrooms > 0 && <span className="flex items-center gap-1 text-[11px] font-semibold text-gray-500"><Bath size={12} /> {apt.bathrooms}</span>}
-                    {apt.rooms > 0 && <span className="flex items-center gap-1 text-[11px] font-semibold text-gray-500"><Building size={12} /> {apt.rooms}</span>}
+                  <div className="grid grid-cols-3 gap-2">
+                    {detailApt.bedrooms > 0 && (
+                      <div className="flex flex-col items-center bg-gray-50 rounded-xl py-2 border border-gray-100">
+                        <Bed size={16} className="text-gray-400 mb-1" /><span className="text-sm font-bold">{detailApt.bedrooms}</span><span className="text-[10px] text-gray-500">{t('property.beds')}</span>
+                      </div>
+                    )}
+                    {detailApt.bathrooms > 0 && (
+                      <div className="flex flex-col items-center bg-gray-50 rounded-xl py-2 border border-gray-100">
+                        <Bath size={16} className="text-gray-400 mb-1" /><span className="text-sm font-bold">{detailApt.bathrooms}</span><span className="text-[10px] text-gray-500">{t('property.baths')}</span>
+                      </div>
+                    )}
+                    {detailApt.area > 0 && (
+                      <div className="flex flex-col items-center bg-gray-50 rounded-xl py-2 border border-gray-100">
+                        <Square size={16} className="text-gray-400 mb-1" /><span className="text-sm font-bold">{detailApt.area}</span><span className="text-[10px] text-gray-500">m²</span>
+                      </div>
+                    )}
                   </div>
-                </div>
-
-                <div className="mt-auto">
-                  {/* Sales History Card */}
-                  {latestRecord ? (
+                  {latestRecordDetail ? (
                     <div
-                      onClick={() => history.length > 0 && setExpandedApt(apt.id)}
-                      className={`rounded-lg border overflow-hidden cursor-pointer transition-shadow hover:shadow-md mb-2 ${isAptRent ? 'border-blue-200' : 'border-rose-200'}`}
+                      onClick={() => { setDetailAptId(null); setExpandedApt(detailApt.id) }}
+                      className={`rounded-lg border overflow-hidden cursor-pointer transition-shadow hover:shadow-md ${isAptRentDetail ? 'border-blue-200' : 'border-rose-200'}`}
                     >
-                      {/* Header */}
-                      <div className={`px-2 py-1 flex items-center justify-between ${isAptRent ? 'bg-blue-600' : 'bg-rose-600'}`}>
+                      <div className={`px-2 py-1 flex items-center justify-between ${isAptRentDetail ? 'bg-blue-600' : 'bg-rose-600'}`}>
                         <span className="text-[9px] font-bold text-white uppercase tracking-wider flex items-center gap-1">
-                          <FileText size={9} /> {(latestRecord.transaction_type || latestRecord.transactionType) === 'rent' ? t('archive.rentalRecord') : t('archive.saleRecord')}
+                          <FileText size={9} /> {(latestRecordDetail.transaction_type || latestRecordDetail.transactionType) === 'rent' ? t('archive.rentalRecord') : t('archive.saleRecord')}
                         </span>
                         <span className="text-[9px] text-white/80 font-medium flex items-center gap-1">
-                          {formatDate(latestRecord.sold_date || latestRecord.soldDate)}
-                          {history.length > 1 && (
-                            <span className="bg-white/20 px-1 py-0.5 rounded text-[8px]">{history.length}</span>
-                          )}
+                          {formatDate(latestRecordDetail.sold_date || latestRecordDetail.soldDate)}
+                          {historyDetail.length > 1 && <span className="bg-white/20 px-1 py-0.5 rounded text-[8px]">{historyDetail.length}</span>}
                         </span>
                       </div>
-                      {/* Body */}
-                      <div className={`p-2 space-y-1.5 ${isAptRent ? 'bg-blue-50/50' : 'bg-rose-50/50'}`}>
+                      <div className={`p-2 space-y-1.5 ${isAptRentDetail ? 'bg-blue-50/50' : 'bg-rose-50/50'}`}>
                         <div className="flex items-center justify-between">
                           <div className="min-w-0 flex-1">
-                            <p className="text-[10px] text-gray-500 font-medium">{isAptRent ? t('archive.tenant') : t('archive.buyer')}</p>
-                            <p className="text-[12px] font-bold text-gray-900 truncate">{latestRecord.owner_name || latestRecord.ownerName}</p>
+                            <p className="text-[10px] text-gray-500 font-medium">{isAptRentDetail ? t('archive.tenant') : t('archive.buyer')}</p>
+                            <p className="text-[12px] font-bold text-gray-900 truncate">{latestRecordDetail.owner_name || latestRecordDetail.ownerName}</p>
                           </div>
                           <div className="text-right flex-shrink-0 ml-2">
                             <p className="text-[10px] text-gray-500 font-medium">{t('property.price')}</p>
-                            <p className={`text-[12px] font-bold ${isAptRent ? 'text-blue-700' : 'text-rose-700'}`}>${parseFloat(latestRecord.sold_price || latestRecord.soldPrice || 0).toLocaleString()}</p>
+                            <p className={`text-[12px] font-bold ${isAptRentDetail ? 'text-blue-700' : 'text-rose-700'}`}>${parseFloat(latestRecordDetail.sold_price || latestRecordDetail.soldPrice || 0).toLocaleString()}</p>
                           </div>
                         </div>
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1 text-[11px] text-gray-600">
-                            <Phone size={10} className="text-gray-400" />
-                            <span className="font-medium">{latestRecord.owner_phone || latestRecord.ownerPhone}</span>
-                          </div>
-                          {(latestRecord.contract_number || latestRecord.contractNumber) ? (
-                            <span className={`text-[9px] font-bold ${isAptRent ? 'text-blue-600' : 'text-rose-600'} bg-white px-1.5 py-0.5 rounded border ${isAptRent ? 'border-blue-200' : 'border-rose-200'}`}>
-                              #{latestRecord.contract_number || latestRecord.contractNumber}
-                            </span>
-                          ) : (
-                            <span className={`text-[9px] font-semibold ${isAptRent ? 'text-blue-500' : 'text-rose-500'}`}>
-                              {history.length > 1 ? t('archive.viewRecords', {count: history.length}) : t('actions.viewDetails') + ' →'}
-                            </span>
-                          )}
+                        <div className="flex items-center gap-1 text-[11px] text-gray-600">
+                          <Phone size={10} className="text-gray-400" />
+                          <span className="font-medium">{latestRecordDetail.owner_phone || latestRecordDetail.ownerPhone}</span>
                         </div>
                       </div>
                     </div>
-                  ) : (apt.ownerName && (
-                    <div className="pt-2 mb-2.5 border-t border-gray-100">
-                      <p className="text-xs font-bold text-gray-900">{apt.ownerName}</p>
-                      {apt.ownerPhone && <p className="text-[11px] font-medium text-primary/80">{apt.ownerPhone}</p>}
+                  ) : (detailApt.ownerName && (
+                    <div className="bg-gradient-to-r from-slate-50 to-blue-50/40 rounded-xl border border-gray-100 p-3 flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                        <Users size={16} className="text-primary" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold text-gray-900 truncate">{detailApt.ownerName}</p>
+                        {detailApt.ownerPhone && <a href={`tel:${detailApt.ownerPhone}`} className="text-xs text-primary font-medium flex items-center gap-1 mt-0.5 hover:underline"><Phone size={11} /> {detailApt.ownerPhone}</a>}
+                      </div>
                     </div>
                   ))}
-
-                  {/* Restore Button */}
-                  {user?.role !== 'super_admin' && apt.addedBy === user?.id && isArchived && (
-                    <button
-                      onClick={() => { setShowApartmentsModal(false); handleRestoreClick(apt.id) }}
-                      className="w-full flex items-center justify-center gap-1.5 py-2 px-3 bg-emerald-500 text-white hover:bg-emerald-600 rounded-lg transition-colors text-[10px] font-bold uppercase tracking-wider"
-                    >
-                      <RotateCcw size={14} />
+                  {user?.role !== 'super_admin' && detailApt.addedBy === user?.id && (
+                    <button onClick={() => { setDetailAptId(null); setShowApartmentsModal(false); handleRestoreClick(detailApt.id) }}
+                      className="w-full flex items-center justify-center gap-1.5 py-2.5 px-3 bg-emerald-500 text-white hover:bg-emerald-600 rounded-xl transition-colors text-sm font-bold">
+                      <RotateCcw size={15} />
                       {t('archive.restore')}
                     </button>
                   )}
+                </div>
+              </div>
+            </div>,
+            document.body
+          )
+        })()}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+          {apartments.map((apt) => {
+            const isAptRent = apt.listingStatus === 'rented'
+            return (
+              <div key={apt.id} className={`bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md border transition-all duration-200 flex flex-col ${isAptRent ? 'border-blue-100' : 'border-rose-100'}`}>
+                <div className="relative aspect-[16/10] overflow-hidden bg-gray-100">
+                  {apt.images?.[0] ? (
+                    <img src={apt.images[0]} alt={apt.title} className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center"><Building size={24} className="text-gray-200" /></div>
+                  )}
+                  <div className="absolute top-2 start-2">
+                    <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full shadow ${isAptRent ? 'bg-blue-600 text-white' : 'bg-rose-600 text-white'}`}>
+                      {isAptRent ? t('status.rented').toUpperCase() : t('status.sold').toUpperCase()}
+                    </span>
+                  </div>
+                </div>
+                <div className="px-3 pt-2.5 pb-3 flex flex-col flex-1">
+                  <h3 className="text-sm font-semibold text-gray-900 line-clamp-1 mb-1">{apt.title}</h3>
+                  {apt.price > 0 && (
+                    <div className="flex items-baseline gap-1 mb-2">
+                      <span className="text-base font-bold text-gray-900">${apt.price?.toLocaleString()}</span>
+                    </div>
+                  )}
+                  <div className="mt-auto flex items-center justify-end gap-1">
+                    <button onClick={() => setDetailAptId(apt.id)} className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-primary hover:bg-gray-100 rounded-lg transition-all" title={t('actions.viewDetails') || 'Details'}>
+                      <Eye size={13} />
+                    </button>
+                  </div>
                 </div>
               </div>
             )
