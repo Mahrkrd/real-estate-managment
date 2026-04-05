@@ -1148,6 +1148,11 @@ export default function MapPage() {
       return
     }
     try {
+      const imageUrls = await Promise.all(
+        apartmentImages.map(img =>
+          img.file ? apiClient.uploadImage(img.file) : Promise.resolve(img.url)
+        )
+      )
       await addApartment(apartmentBuildingId, {
         ...apartmentFormData,
         name: apartmentFormData.name || `Unit ${apartmentFormData.unitNumber || '-'}`,
@@ -1164,7 +1169,7 @@ export default function MapPage() {
         ownerName: selectedApartmentOwner.name,
         ownerPhone: selectedApartmentOwner.phone,
         owner_id: selectedApartmentOwner.id,
-        images: apartmentImages.map(img => img.url)
+        images: imageUrls
       })
       setShowApartmentModal(false)
       setApartmentBuildingId(null)
@@ -1219,11 +1224,16 @@ export default function MapPage() {
     e.preventDefault()
     if (!detectedLocation) return alert(t('errors.waitForLocation'))
     try {
+      const imageUrls = await Promise.all(
+        buildingImages.map(img =>
+          img.file ? apiClient.uploadImage(img.file) : Promise.resolve(img.url)
+        )
+      )
       await addBuilding({
         ...buildingFormData,
         lat: detectedLocation.lat,
         lng: detectedLocation.lng,
-        images: buildingImages.map(img => img.url)
+        images: imageUrls
       })
       setShowBuildingModal(false)
       setBuildingImages([])
@@ -1242,7 +1252,7 @@ export default function MapPage() {
     setSelectedBuildingId(buildingId)
     setSelectedBuildingListingOwner(null) // Reset owner selection
     setBuildingListingFormData({ // Reset form
-      title: '', unitNumber: '', type: 'Apartment', status: 'Sale', area: '',
+      title: '', unitNumber: '', type: 'Apartment', status: 'Sale', price: '', area: '',
       rooms: '', bedrooms: '', bathrooms: '', floors: '', yearBuilt: '', facing: 'North',
       description: '', balcony: false, furnished: false
     })
@@ -1267,6 +1277,7 @@ export default function MapPage() {
       )
       await addListingToBuilding(selectedBuildingId, {
         ...buildingListingFormData,
+        price: parseFloat(buildingListingFormData.price) || 0,
         area: parseFloat(buildingListingFormData.area) || 0,
         rooms: parseInt(buildingListingFormData.rooms) || 0,
         bedrooms: parseInt(buildingListingFormData.bedrooms) || 0,
@@ -1275,7 +1286,7 @@ export default function MapPage() {
         unit_number: buildingListingFormData.unitNumber,
         balcony: buildingListingFormData.balcony,
         furnished: buildingListingFormData.furnished,
-        images: buildingListingImages.map(img => img.url),
+        images: imageUrls,
         // NEW: Include owner data
         owner_id: selectedBuildingListingOwner?.id,
         ownerName: selectedBuildingListingOwner?.name,
@@ -1289,7 +1300,7 @@ export default function MapPage() {
       setShowOwnerModalBuildingListing(false) // Close owner modal
       setBuildingListingImages([])
       setBuildingListingFormData({
-        title: '', unitNumber: '', type: 'Apartment', status: 'Sale', area: '',
+        title: '', unitNumber: '', type: 'Apartment', status: 'Sale', price: '', area: '',
         rooms: '', bedrooms: '', bathrooms: '', floors: '', yearBuilt: '', facing: 'North',
         description: '', balcony: false, furnished: false
       })
@@ -3650,6 +3661,10 @@ export default function MapPage() {
                       <option value="Sale">{t('property.forSale')}</option>
                       <option value="Rent">{t('property.forRent')}</option>
                     </select>
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-gray-600">{t('property.price')} *</label>
+                    <input type="number" required min="0" step="any" value={buildingListingFormData.price} onChange={e => setBuildingListingFormData(p => ({ ...p, price: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" placeholder="e.g. 150000" />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>

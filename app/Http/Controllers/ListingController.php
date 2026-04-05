@@ -333,7 +333,7 @@ class ListingController extends Controller
                 $restrictedFields = ['price', 'bedrooms', 'bathrooms', 'rooms', 'floors', 'facing', 
                                    'area_number', 'year_built', 'furnished', 'balcony', 'unit_number'];
                 // Integer fields that have NOT NULL DB columns — default to 0 instead of null
-                $integerDefaults = ['rooms' => 0, 'bedrooms' => 0, 'bathrooms' => 0, 'floors' => 0];
+                $integerDefaults = ['rooms' => 0, 'bedrooms' => 0, 'bathrooms' => 0, 'floors' => 0, 'price' => 0];
                 
                 foreach ($restrictedFields as $field) {
                     // If field is not allowed for this type, set integer fields to 0 (not null) and clear others
@@ -352,7 +352,7 @@ class ListingController extends Controller
             if (!empty($data['owner_name'])) $validated['owner_name'] = $data['owner_name'];
             if (!empty($data['owner_phone'])) $validated['owner_phone'] = $data['owner_phone'];
             // Ensure NOT NULL integer columns always have a default value
-            foreach (['rooms' => 0, 'bedrooms' => 0, 'bathrooms' => 0, 'floors' => 0] as $col => $default) {
+            foreach (['rooms' => 0, 'bedrooms' => 0, 'bathrooms' => 0, 'floors' => 0, 'price' => 0] as $col => $default) {
                 if (!isset($validated[$col]) || $validated[$col] === null) {
                     $validated[$col] = $default;
                 }
@@ -623,6 +623,7 @@ class ListingController extends Controller
             'status'      => 'required|string|in:Sale,Rent',
             'ownerName'   => 'nullable|string',
             'ownerPhone'  => 'nullable|string',
+            'owner_id'    => 'nullable|integer',
             'description' => 'nullable|string',
             'images'      => 'nullable|array',
         ]);
@@ -659,6 +660,7 @@ class ListingController extends Controller
             'area_number'       => $listing->area_number,
             'owner_name'        => $data['ownerName'] ?? $listing->owner_name,
             'owner_phone'       => $data['ownerPhone'] ?? $listing->owner_phone,
+            'owner_id'          => !empty($data['owner_id']) ? (int) $data['owner_id'] : null,
             'lat'               => $listing->lat,
             'lng'               => $listing->lng,
             'images'            => $data['images'] ?? [],

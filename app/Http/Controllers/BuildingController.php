@@ -263,6 +263,7 @@ class BuildingController extends Controller
             'area_number'    => 'nullable|string',
             'owner_name'     => 'nullable|string',
             'owner_phone'    => 'nullable|string',
+            'owner_id'       => 'nullable|integer',
             'images'         => 'nullable|array',
             'listing_status' => 'sometimes|string',
         ]);
@@ -298,6 +299,7 @@ class BuildingController extends Controller
             $validated['country']    = $data['country'] ?? $building->country ?? '';
             $validated['district']   = $data['district'] ?? $building->district ?? '';
             $validated['full_address'] = $data['full_address'] ?? $building->full_address ?? '';
+            $validated['owner_id']   = !empty($data['owner_id']) ? (int) $data['owner_id'] : null;
             // Inherit project_id from the building so listings are linked to the project
             if ($building->project_id) {
                 $validated['project_id'] = $building->project_id;
