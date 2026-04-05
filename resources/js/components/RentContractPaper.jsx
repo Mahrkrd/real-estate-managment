@@ -3,6 +3,19 @@ import { useAuthStore } from '../lib/auth'
 import { useLanguageStore } from '../lib/data'
 import ContractLogo from './ContractLogo'
 
+const renderTerm = (text, values = {}) => {
+    if (!text) return null
+    const parts = text.split(/(\{[^}]+\})/)
+    return parts.map((part, i) => {
+        const match = part.match(/^\{([^}]+)\}$/)
+        if (match) {
+            const val = values[match[1]]
+            return val !== undefined ? val : '............'
+        }
+        return part
+    })
+}
+
 const detectTextDirection = (text) => {
     if (!text || typeof text !== 'string') return 'ltr'
     return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(text) ? 'rtl' : 'ltr'
@@ -41,7 +54,7 @@ export default function RentContractPaper({ contract, lang }) {
                                 {branded.companySubtitle || 'بو کرین و فروتنا ئەرد و خانیا و شقە'}
                             </div>
                             <div className="text-[10pt] font-bold text-gray-800 pt-0.5">
-                                رێڤەبەریا : <span className="text-blue-900 font-bold">{branded.companyManager || 'ناڤێ رێڤەبەری'}</span>
+                                {tForLang(lang, 'contracts.template.manager')} <span className="text-blue-900 font-bold">{branded.companyManager || 'ناڤێ رێڤەبەری'}</span>
                             </div>
                         </div>
                         <div className="flex-shrink-0 px-4">
@@ -69,12 +82,12 @@ export default function RentContractPaper({ contract, lang }) {
             <div className="py-2 border-b border-gray-200 mb-4" dir={lang === 'en' ? 'ltr' : 'rtl'}>
                 <div className="flex justify-between items-center px-2">
                     <div className="flex items-center gap-1 text-[10pt] font-bold">
-                        <span>بەروار :</span>
+                        <span>{tForLang(lang, 'contracts.template.date')}</span>
                         <span className="text-blue-900 font-black">
                             {contract.contractDate ? new Date(contract.contractDate).toLocaleDateString('en-GB').replace(/\//g, ' / ') : '../../....'}
                         </span>
                     </div>
-                    <div className="text-[18pt] font-black text-black">هەڤبەستا کرێگریێ</div>
+                    <div className="text-[18pt] font-black text-black">{tForLang(lang, 'rentContract.contractTitle')}</div>
                     <div className="flex gap-4 text-[9.5pt] font-bold">
                         {['cash', 'bank', 'check'].map(m => (
                             <label key={m} className="flex items-center gap-1.5">
@@ -98,7 +111,7 @@ export default function RentContractPaper({ contract, lang }) {
                             </span>
                         </div>
                         <div className="flex-1 flex items-center gap-2 justify-end">
-                            <span className="font-bold text-[10pt]">تەلەفون :</span>
+                            <span className="font-bold text-[10pt]">{tForLang(lang, 'contracts.phone')} :</span>
                             <span className="w-40 border-b-2 border-dotted border-gray-400 px-2 text-blue-900 font-black text-[11pt] text-center" dir="ltr">
                                 {contract.landlordPhone || contract.sellerPhone || '..............'}
                             </span>
@@ -112,7 +125,7 @@ export default function RentContractPaper({ contract, lang }) {
                             </span>
                         </div>
                         <div className="flex-1 flex items-center gap-2 justify-end">
-                            <span className="font-bold text-[10pt]">تەلەفون :</span>
+                            <span className="font-bold text-[10pt]">{tForLang(lang, 'contracts.phone')} :</span>
                             <span className="w-40 border-b-2 border-dotted border-gray-400 px-2 text-blue-900 font-black text-[11pt] text-center" dir="ltr">
                                 {contract.tenantPhone || contract.buyerPhone || '..............'}
                             </span>
@@ -136,8 +149,8 @@ export default function RentContractPaper({ contract, lang }) {
                                     <th>{tForLang(lang, 'contracts.template.propertyTable.type')}</th>
                                     <th>{tForLang(lang, 'contracts.template.propertyTable.houseNo')}</th>
                                     <th>{tForLang(lang, 'contracts.template.propertyTable.chain')}</th>
-                                    <th>تاخ</th>
-                                    <th>ژمارا پارچن</th>
+                                    <th>{tForLang(lang, 'contracts.template.propertyTable.district')}</th>
+                                    <th>{tForLang(lang, 'contracts.template.propertyTable.parcel')}</th>
                                     <th>{tForLang(lang, 'contracts.template.propertyTable.sectorNo')}</th>
                                     <th>{tForLang(lang, 'contracts.template.propertyTable.sectorName')}</th>
                                 </tr>
@@ -203,13 +216,21 @@ export default function RentContractPaper({ contract, lang }) {
                 {/* Rent Terms */}
                 <div className="text-[9.5pt] leading-[1.6] space-y-1 mb-2">
                     <p>
-                        ٢. کرێ مانگانە <span className="text-red-600 font-bold">{contract.monthlyRent ? Number(contract.monthlyRent).toLocaleString() : '................'}</span> <span className="text-red-600 font-bold">{contract.rentCurrency === 'Dinar' ? tForLang(lang, 'contracts.dinar') : tForLang(lang, 'contracts.dollar')}</span> ب ژێکچوونا هەردوو لایەنان، ل سەرەتایا هەر مانگێ تێتە دان.
+                        {renderTerm(tForLang(lang, 'rentContract.term2'), {
+                            amount: <span className="text-red-600 font-bold">{contract.monthlyRent ? Number(contract.monthlyRent).toLocaleString() : '................'}</span>,
+                            currency: <span className="text-red-600 font-bold">{contract.rentCurrency === 'Dinar' ? tForLang(lang, 'contracts.dinar') : tForLang(lang, 'contracts.dollar')}</span>
+                        })}
                     </p>
                     <p>
-                        ٣. کرێچی کوژمی ئەمانەتێ <span className="text-red-600 font-bold">{contract.depositAmount ? Number(contract.depositAmount).toLocaleString() : '................'}</span> دایە کو دوایی تەواوبوونا هەڤبەستێ دزڤرژینیتەڤە هەکە مولک ب حالەکی باش بیت.
+                        {renderTerm(tForLang(lang, 'rentContract.term3'), {
+                            deposit: <span className="text-red-600 font-bold">{contract.depositAmount ? Number(contract.depositAmount).toLocaleString() : '................'}</span>
+                        })}
                     </p>
                     <p>
-                        ٤. ماوەی کرێ لە <span className="text-red-600 font-bold">{contract.rentStartDate ? fmtDate(contract.rentStartDate) : '../../....'}</span> دەست پێ دکەت و ل <span className="text-red-600 font-bold">{contract.rentEndDate ? fmtDate(contract.rentEndDate) : '../../....'}</span> دکوتێت.
+                        {renderTerm(tForLang(lang, 'rentContract.term4'), {
+                            start: <span className="text-red-600 font-bold">{contract.rentStartDate ? fmtDate(contract.rentStartDate) : '../../....'}</span>,
+                            end: <span className="text-red-600 font-bold">{contract.rentEndDate ? fmtDate(contract.rentEndDate) : '../../....'}</span>
+                        })}
                     </p>
                     {contract.term1Details && <p>{tForLang(lang, 'rentContract.term5_special', { details: contract.term1Details })}</p>}
                     {contract.term2Utilities && <p>{tForLang(lang, 'rentContract.term6_utilities', { details: contract.term2Utilities })}</p>}

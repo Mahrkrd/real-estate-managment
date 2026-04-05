@@ -94,14 +94,14 @@ export default function ContractsArchivePage() {
         return () => window.removeEventListener('contract-deleted', handler)
     }, [user, currentPage, searchQuery, dateFilter, typeFilter, sortBy, sortOrder])
 
-    // Sync contract paper language with system language initially or when contract is opened
+    // Sync contract paper language when a contract is opened (independent of system language)
     useEffect(() => {
         if (showContractPreview?.contractLang) {
             setContractLang(showContractPreview.contractLang)
-        } else {
-            setContractLang(language)
+        } else if (showContractPreview) {
+            setContractLang(user?.default_contract_language || 'badini')
         }
-    }, [language, showContractPreview])
+    }, [showContractPreview, user?.default_contract_language])
 
     // Step 2 Modal state
     const [financeModalContract, setFinanceModalContract] = useState(null)

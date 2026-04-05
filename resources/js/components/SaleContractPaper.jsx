@@ -3,6 +3,19 @@ import { useAuthStore } from '../lib/auth'
 import { useLanguageStore } from '../lib/data'
 import ContractLogo from './ContractLogo'
 
+const renderTerm = (text, values = {}) => {
+    if (!text) return null
+    const parts = text.split(/(\{[^}]+\})/)
+    return parts.map((part, i) => {
+        const match = part.match(/^\{([^}]+)\}$/)
+        if (match) {
+            const val = values[match[1]]
+            return val !== undefined ? val : '............'
+        }
+        return part
+    })
+}
+
 const detectTextDirection = (text) => {
     if (!text || typeof text !== 'string') return 'ltr'
     return /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(text) ? 'rtl' : 'ltr'
@@ -42,7 +55,7 @@ export default function SaleContractPaper({ contract, lang }) {
                                 {branded.companySubtitle || 'بو فروتن و کرین و کرێکرنا خانوان و ناخان'}
                             </div>
                             <div className="text-[10pt] font-bold text-gray-800 pt-0.5">
-                                رێڤەبەریا : <span className="text-blue-900 font-bold">{branded.companyManager || 'ناڤێ رێڤەبەری'}</span>
+                                {tForLang(lang, 'contracts.template.manager')} <span className="text-blue-900 font-bold">{branded.companyManager || 'ناڤێ رێڤەبەری'}</span>
                             </div>
                         </div>
                         <div className="flex-shrink-0 px-4">
@@ -70,12 +83,12 @@ export default function SaleContractPaper({ contract, lang }) {
             <div className="py-2 border-b border-gray-200 mb-4" dir="rtl">
                 <div className="flex justify-between items-center px-2">
                     <div className="flex items-center gap-1 text-[10pt] font-bold">
-                        <span>بەروار :</span>
+                        <span>{tForLang(lang, 'contracts.template.date')}</span>
                         <span className="text-blue-900 font-black">
                             {contract.contractDate ? new Date(contract.contractDate).toLocaleDateString('en-GB').replace(/\//g, ' / ') : '../../....'}
                         </span>
                     </div>
-                    <div className="text-[18pt] font-black text-black">هەڤبەستا فروتنێ</div>
+                    <div className="text-[18pt] font-black text-black">{tForLang(lang, 'saleContract.contractTitle')}</div>
                     <div className="flex gap-4 text-[9.5pt] font-bold">
                         {[{ value: 'donum', label: 'دونەم' }, { value: 'nolk', label: 'نولک' }, { value: 'meter', label: 'مەتر' }].map(u => (
                             <label key={u.value} className="flex items-center gap-1.5">
@@ -93,13 +106,13 @@ export default function SaleContractPaper({ contract, lang }) {
                 <div className="space-y-4 mb-3 px-2">
                     <div className="flex items-center gap-4">
                         <div className="flex-[2] flex items-center gap-2">
-                            <span className="font-black text-[11pt] whitespace-nowrap">فروشیار :</span>
+                            <span className="font-black text-[11pt] whitespace-nowrap">{tForLang(lang, 'contracts.seller')} :</span>
                             <span className="flex-1 border-b-2 border-dotted border-gray-400 min-h-[22pt] px-2 text-blue-900 font-black text-[12pt]">
                                 {contract.sellerName || contract.landlordName || '................................................'}
                             </span>
                         </div>
                         <div className="flex-1 flex items-center gap-2 justify-end">
-                            <span className="font-bold text-[10pt]">تەلەفون :</span>
+                            <span className="font-bold text-[10pt]">{tForLang(lang, 'contracts.phone')} :</span>
                             <span className="w-40 border-b-2 border-dotted border-gray-400 px-2 text-blue-900 font-black text-[11pt] text-center" dir="ltr">
                                 {contract.sellerPhone || contract.landlordPhone || '..............'}
                             </span>
@@ -107,13 +120,13 @@ export default function SaleContractPaper({ contract, lang }) {
                     </div>
                     <div className="flex items-center gap-4">
                         <div className="flex-[2] flex items-center gap-2">
-                            <span className="font-black text-[11pt] whitespace-nowrap">بکر :</span>
+                            <span className="font-black text-[11pt] whitespace-nowrap">{tForLang(lang, 'contracts.buyer')} :</span>
                             <span className="flex-1 border-b-2 border-dotted border-gray-400 min-h-[22pt] px-2 text-blue-900 font-black text-[12pt]">
                                 {contract.buyerName || contract.tenantName || '................................................'}
                             </span>
                         </div>
                         <div className="flex-1 flex items-center gap-2 justify-end">
-                            <span className="font-bold text-[10pt]">تەلەفون :</span>
+                            <span className="font-bold text-[10pt]">{tForLang(lang, 'contracts.phone')} :</span>
                             <span className="w-40 border-b-2 border-dotted border-gray-400 px-2 text-blue-900 font-black text-[11pt] text-center" dir="ltr">
                                 {contract.buyerPhone || contract.tenantPhone || '..............'}
                             </span>
@@ -122,25 +135,25 @@ export default function SaleContractPaper({ contract, lang }) {
                 </div>
 
                 <p className="text-[10pt] text-gray-700 mb-4 leading-tight ps-2 italic">
-                    هەردوو لا سەر ناڤی هەڤبەستی ل دیڤ ئەڤان مرجان ل خوارئ رئککەفتن
+                    {tForLang(lang, 'contracts.template.agreementNotice')}
                 </p>
 
                 {/* Property Details Table */}
                 <div className="mb-4">
                     <p className="text-[10pt] font-black mb-3 ps-2">
-                        1. فروشیار دوپات دکەت کو ئەڤ ئاڤاهیێ ساخلەتێن وی ل خوارێ یێ فروتیە بکری.
+                        {tForLang(lang, 'contracts.template.propertyClause')}
                     </p>
                     <div className="overflow-hidden rounded-sm mx-2">
                         <table className="text-[10pt]">
                             <thead>
                                 <tr>
-                                    <th>جورا ئاڤاهی</th>
-                                    <th>ژمارا خانی</th>
-                                    <th>زنجیرە</th>
-                                    <th>تاخ</th>
-                                    <th>ژمارا پارچن</th>
-                                    <th>ژمارا کورتی</th>
-                                    <th>ناڤی کورتی</th>
+                                    <th>{tForLang(lang, 'contracts.template.propertyTable.type')}</th>
+                                    <th>{tForLang(lang, 'contracts.template.propertyTable.houseNo')}</th>
+                                    <th>{tForLang(lang, 'contracts.template.propertyTable.chain')}</th>
+                                    <th>{tForLang(lang, 'contracts.template.propertyTable.district')}</th>
+                                    <th>{tForLang(lang, 'contracts.template.propertyTable.parcel')}</th>
+                                    <th>{tForLang(lang, 'contracts.template.propertyTable.sectorNo')}</th>
+                                    <th>{tForLang(lang, 'contracts.template.propertyTable.sectorName')}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -158,37 +171,37 @@ export default function SaleContractPaper({ contract, lang }) {
                     </div>
                 </div>
 
-                {/* Sale Terms - Full Kurdish legal text matching the printed contract */}
+                {/* Sale Terms - bilingual via tForLang + renderTerm */}
                 <div className="text-[9.5pt] leading-[1.8] space-y-2 mb-3 px-2">
-                    <p>2. بهایێ فروتنێ ئەو ل سەر پێک هاتین <V>{contract.term2Details}</V> بو فروشیاری <V>{contract.term2Currency}</V> وەک دەسیع ژ بکری وەرگرتن و پشتی مامەلات و رایوت ل تایوب ب دوماهیک دەهن دێ پارچن وەرگریت .</p>
+                    <p>{renderTerm(tForLang(lang, 'contracts.template.term2'), { price: <V>{contract.term2Details}</V>, deposit: <V>{contract.term2Currency}</V> })} {tForLang(lang, 'contracts.template.term2Part2')}</p>
 
-                    <p>3. هەکە فروشیاری مامەلە برێڤە نەبر یان لێڤەبو پێتڤیە دسبعی بو بکری بزڤرینیت . ژ بلی هندێ دێ سوزێ دەت کو <V>{contract.term3Penalty || '0'}</V> بدەتێ و پتنقی ح هوزدارینین فەرمی نینە.</p>
+                    <p>{renderTerm(tForLang(lang, 'contracts.template.term3'), { penalty: <V>{contract.term3Penalty || '0'}</V> })}</p>
 
-                    <p>4. هە کە بکر ب مەرجێن ل سەری رازی بوو . دێ سوزێ دەت کو هەقی کرینێ بدەتە فروشیاری ئەوژ پشتی مامەلات و رایورت ل فەرمایگەها تایون ب دوماهیک دەهن و هەکە ژ گرینێن یان هەقی لێقەبو دێ سوزێ دەت کو <V>{contract.guarantor || '0'}</V> بدەتە فروشیاری و پتنقی ح هوزدارینین فەرمی نینە داخازا دسیعی بکەت .</p>
+                    <p>{renderTerm(tForLang(lang, 'contracts.template.term4'), { penalty: <V>{contract.guarantor || '0'}</V> })}</p>
 
-                    <p>5. هەمی خویکێن فروتنێ و مەزاختنین دی دێ بو <V>{contract.term5Details}</V> کەڤن .</p>
+                    <p>{renderTerm(tForLang(lang, 'contracts.template.term5'), { person: <V>{contract.term5Details}</V> })}</p>
 
-                    <p>6. باجین وەرگرتن و ژنک جواکرن و راستکرنت و خویکا ملکی دێل ل سەر فروشیاری بن .</p>
+                    <p>{tForLang(lang, 'contracts.template.term6')}</p>
 
-                    <p>7. هەر دوو لا دێ سوزێ دەن کو هەر نیک ژ وان دەلالین ب رێژا <V>{contract.commissionPercent || '1'}%</V> ژ سەدی ب دەت دەلالی <V>{contract.brokerName}</V> بن کو ب ناڤێرتقاندی ل هەڤبەستا فروتنێ دا کری و هەکە نیک ژ هەردوکا لا مەرجێن ڤی هەڤبەستی لێقەبو دێ سوزێ دەت کو دووجارکی دەلالیا لا سەری بدەت . بەلنی هەکە هەردوو لا پێک هاتن کول لی هەڤبەستی لېی ڤەبنەفە دەلالیا لا سەری دەن ل دیڤ رازبون و پکوتاها هەردوو لا نەف هەڤبەستە هاتنە نیمزاکرن.</p>
+                    <p>{renderTerm(tForLang(lang, 'contracts.template.term7'), { percent: <V>{contract.commissionPercent || '1'}</V>, name: <V>{contract.brokerName}</V> })}</p>
 
                     <div className="flex gap-10">
-                        <p>8. ژڤانێ ڤالاکرنا خانی بەر : <V>{fmtDate(contract.vacateDate)}</V></p>
+                        <p>{renderTerm(tForLang(lang, 'contracts.template.term8'), { date: <V>{fmtDate(contract.vacateDate)}</V> })}</p>
                     </div>
 
-                    <p>9. فروشیار دێ سوزێ دەت کو خانی ل ژڤانی دبارکری ل سەری ڤالاکت بەرەفازی وی دێ کریا هەیڤانە <V>{contract.witnessDetails || '0'}</V> دەت .</p>
+                    <p>{renderTerm(tForLang(lang, 'contracts.template.term9'), { rent: <V>{contract.witnessDetails || '0'}</V> })}</p>
                 </div>
 
                 {/* Notice */}
                 <div className="text-[9.5pt] mb-2 px-2">
-                    <span className="font-bold text-black">تیبینی : </span>
-                    <span className="text-gray-700">هەر ژ روژا نیمزاکرنا هەڤبەستە پتنقی هەردولا مامەلەتا خانی د (15) روژادا ب دوماهی بینن، بەروڤازی وێ نقیسییکە نەبا بەرسیاریە.</span>
+                    <span className="font-bold text-black">{tForLang(lang, 'contracts.template.noteLabel')} </span>
+                    <span className="text-gray-700">{tForLang(lang, 'contracts.template.validityNote')}</span>
                 </div>
 
                 {/* Notes */}
                 {contract.notes && (
                     <div className="text-[9.5pt] mb-2 px-2">
-                        <div className="font-bold text-black mb-1">تیبینی :</div>
+                        <div className="font-bold text-black mb-1">{tForLang(lang, 'contracts.template.noteLabel')}</div>
                         <pre className="text-red-600 font-sans text-[9.5pt] whitespace-pre-wrap break-words leading-[1.5em] block"
                             dir={detectTextDirection(contract.notes)}
                             style={{ textAlign: getTextAlign(contract.notes) }}>
@@ -200,7 +213,7 @@ export default function SaleContractPaper({ contract, lang }) {
                 {/* Signatures - 4 columns */}
                 <div className="contract-signatures grid grid-cols-4 gap-4 mt-8 pt-8 text-center text-[9pt] font-black px-2">
                     <div className="space-y-3">
-                        <p>ناڤن نیمزا فروشەری</p>
+                        <p>{tForLang(lang, 'contracts.template.sellerSig')}</p>
                         <p className="border-b border-dotted border-black px-2 pb-2 text-blue-900"
                             dir={detectTextDirection(contract.sellerSignatureName)}
                             style={{ textAlign: 'center' }}>
@@ -208,7 +221,7 @@ export default function SaleContractPaper({ contract, lang }) {
                         </p>
                     </div>
                     <div className="space-y-3">
-                        <p>ناف و واژویا شاهیدێ 1</p>
+                        <p>{tForLang(lang, 'contracts.template.witness1Sig')}</p>
                         <p className="border-b border-dotted border-black px-2 pb-2 text-blue-900"
                             dir={detectTextDirection(contract.witness1)}
                             style={{ textAlign: 'center' }}>
@@ -216,7 +229,7 @@ export default function SaleContractPaper({ contract, lang }) {
                         </p>
                     </div>
                     <div className="space-y-3">
-                        <p>ناڤ و واژویا شاهیدێ 2</p>
+                        <p>{tForLang(lang, 'contracts.template.witness2Sig')}</p>
                         <p className="border-b border-dotted border-black px-2 pb-2 text-blue-900"
                             dir={detectTextDirection(contract.witness2)}
                             style={{ textAlign: 'center' }}>
@@ -224,7 +237,7 @@ export default function SaleContractPaper({ contract, lang }) {
                         </p>
                     </div>
                     <div className="space-y-3">
-                        <p>ناڤن نیمزایا کریاری</p>
+                        <p>{tForLang(lang, 'contracts.template.buyerSig')}</p>
                         <p className="border-b border-dotted border-black px-2 pb-2 text-blue-900"
                             dir={detectTextDirection(contract.buyerSignatureName)}
                             style={{ textAlign: 'center' }}>

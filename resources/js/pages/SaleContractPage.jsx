@@ -57,12 +57,8 @@ export default function SaleContractPage() {
   useEffect(() => { fetchListingTypes() }, [])
 
   useEffect(() => {
-    if (user?.default_contract_language) {
-      setContractLang(user.default_contract_language)
-    } else {
-      setContractLang(language)
-    }
-  }, [language, user?.default_contract_language])
+    setContractLang(user?.default_contract_language || 'badini')
+  }, [user?.default_contract_language])
 
   // Auto-load owner profile from query parameter
   useEffect(() => {
