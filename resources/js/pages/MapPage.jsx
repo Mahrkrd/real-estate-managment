@@ -476,11 +476,154 @@ function CityBadge({ city, landCount, onCityClick }) {
   )
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Listing-Type Color + Icon System
+// Each entry: color (hex), emoji, iconPath (inline SVG for 36×42 marker viewBox)
+// Icon active area ≈ x:9–27, y:8–25 (centered ~18,16)
+// ─────────────────────────────────────────────────────────────────────────────
+const LISTING_TYPE_CONFIG = {
+  // ── Residential ────────────────────────────────────────────────────────────
+  'House': {
+    color: '#16A34A', emoji: '🏠',
+    iconPath: '<path d="M18 9L11 15V23H15V18H21V23H25V15Z" fill="white"/>',
+  },
+  'Villa': {
+    color: '#0D9488', emoji: '🏡',
+    iconPath: '<path d="M18 9L11 14V18H25V14L18 9Z" fill="white"/><rect x="12" y="18" width="3" height="5" fill="white"/><rect x="21" y="18" width="3" height="5" fill="white"/><rect x="15" y="18" width="6" height="5" fill="white"/>',
+  },
+  'Chalet': {
+    color: '#0891B2', emoji: '🏕️',
+    iconPath: '<path d="M18 8L9 23H27L18 8Z" fill="white"/><rect x="16" y="18" width="4" height="5" fill="white" rx="0.5"/>',
+  },
+  'Duplex': {
+    color: '#6366F1', emoji: '🏘️',
+    iconPath: '<rect x="9" y="11" width="7" height="12" fill="white" rx="0.5"/><rect x="20" y="11" width="7" height="12" fill="white" rx="0.5"/><rect x="9" y="23" width="18" height="2" fill="white"/>',
+  },
+  'Townhouse': {
+    color: '#2563EB', emoji: '🏚️',
+    iconPath: '<rect x="10" y="14" width="4" height="10" fill="white" rx="0.5"/><rect x="22" y="14" width="4" height="10" fill="white" rx="0.5"/><rect x="16" y="11" width="4" height="13" fill="white" rx="0.5"/>',
+  },
+  // ── Commercial (standalone) ────────────────────────────────────────────────
+  'Building': {
+    color: '#F97316', emoji: '🏗️',
+    iconPath: '<rect x="11" y="8" width="14" height="16" fill="white" rx="0.5"/><rect x="13" y="10" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="17" y="10" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="21" y="10" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="13" y="14" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="17" y="14" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="21" y="14" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="16" y="21" width="4" height="3" fill="#F97316" rx="0.3"/>',
+  },
+  'Warehouse': {
+    color: '#D97706', emoji: '🏭',
+    iconPath: '<path d="M9 15L18 9L27 15V24H9Z" fill="white"/><rect x="14" y="17" width="8" height="7" fill="#D97706" rx="0.5"/>',
+  },
+  'Hotel': {
+    color: '#B45309', emoji: '🏨',
+    iconPath: '<rect x="10" y="8" width="4" height="16" fill="white" rx="0.5"/><rect x="22" y="8" width="4" height="16" fill="white" rx="0.5"/><rect x="13" y="15" width="10" height="2" fill="white" rx="0.5"/>',
+  },
+  'Mall': {
+    color: '#CA8A04', emoji: '🛒',
+    iconPath: '<path d="M10 24H26V14C26 10 22 8 18 8C14 8 10 10 10 14Z" fill="white"/><rect x="15" y="17" width="6" height="7" fill="#CA8A04" rx="0.5"/>',
+  },
+  'Garage': {
+    color: '#64748B', emoji: '🅿️',
+    iconPath: '<rect x="10" y="13" width="16" height="11" fill="white" rx="1"/><path d="M13 10H23L26 13H10Z" fill="white"/><rect x="13" y="16" width="5" height="4" fill="#64748B" rx="0.5"/>',
+  },
+  // ── Land ───────────────────────────────────────────────────────────────────
+  'Land': {
+    color: '#A16207', emoji: '🌍',
+    iconPath: '<path d="M10 20C12 14 16 11 18 12C20 11 24 14 26 20Z" fill="white"/><rect x="9" y="20" width="18" height="3" fill="white" rx="0.5"/>',
+  },
+  'Farm': {
+    color: '#4D7C0F', emoji: '🌾',
+    iconPath: '<line x1="18" y1="23" x2="18" y2="13" stroke="white" stroke-width="1.5"/><path d="M18 19C17 19 14 17 14 14C14 11 16 9 18 9C20 9 22 11 22 14C22 17 19 19 18 19Z" fill="white"/>',
+  },
+  'Commercial Land': {
+    color: '#92400E', emoji: '🏗️',
+    iconPath: '<rect x="9" y="11" width="18" height="13" fill="white" rx="0.5"/><line x1="9" y1="18" x2="27" y2="18" stroke="#92400E" stroke-width="1"/><line x1="15" y1="11" x2="15" y2="24" stroke="#92400E" stroke-width="1"/><line x1="21" y1="11" x2="21" y2="24" stroke="#92400E" stroke-width="1"/>',
+  },
+  'Garden': {
+    color: '#166534', emoji: '🌳',
+    iconPath: '<circle cx="18" cy="12" r="6" fill="white"/><circle cx="14" cy="16" r="4" fill="white"/><circle cx="22" cy="16" r="4" fill="white"/><rect x="17" y="19" width="2" height="5" fill="white"/>',
+  },
+  // ── Residential Sub-units ─────────────────────────────────────────────────
+  'Apartment': {
+    color: '#7C3AED', emoji: '🏢',
+    iconPath: '<rect x="13" y="8" width="10" height="16" fill="white" rx="0.5"/><rect x="15" y="10" width="2" height="2" fill="#7C3AED" rx="0.3"/><rect x="19" y="10" width="2" height="2" fill="#7C3AED" rx="0.3"/><rect x="15" y="14" width="2" height="2" fill="#7C3AED" rx="0.3"/><rect x="19" y="14" width="2" height="2" fill="#7C3AED" rx="0.3"/><rect x="16" y="21" width="4" height="3" fill="#7C3AED" rx="0.3"/>',
+  },
+  'Studio': {
+    color: '#9333EA', emoji: '🛋️',
+    iconPath: '<rect x="10" y="10" width="16" height="14" fill="white" rx="1"/><rect x="13" y="13" width="10" height="7" fill="#9333EA" rx="0.5"/>',
+  },
+  'Penthouse': {
+    color: '#C026D3', emoji: '🌆',
+    iconPath: '<rect x="12" y="13" width="12" height="11" fill="white" rx="0.5"/><rect x="15" y="11" width="6" height="2" fill="white" rx="0.5"/><path d="M18 8L16 11H20Z" fill="white"/><rect x="16" y="21" width="4" height="3" fill="#C026D3" rx="0.3"/>',
+  },
+  'Loft': {
+    color: '#DB2777', emoji: '🪟',
+    iconPath: '<rect x="10" y="12" width="16" height="12" fill="white" rx="0.5"/><path d="M10 12L18 17L26 12" stroke="#DB2777" stroke-width="1.5" fill="none"/><rect x="15" y="19" width="6" height="5" fill="#DB2777" rx="0.5"/>',
+  },
+  // ── Commercial Sub-units ─────────────────────────────────────────────────
+  'Office': {
+    color: '#0369A1', emoji: '💼',
+    iconPath: '<rect x="11" y="14" width="14" height="10" fill="white" rx="1"/><path d="M14 14V12C14 11 15 10 16 10H20C21 10 22 11 22 12V14" fill="none" stroke="white" stroke-width="1.5"/><line x1="11" y1="18" x2="25" y2="18" stroke="#0369A1" stroke-width="1"/>',
+  },
+  'Shop': {
+    color: '#E11D48', emoji: '🏪',
+    iconPath: '<rect x="10" y="15" width="16" height="9" fill="white" rx="0.5"/><path d="M10 15L13 9H23L26 15Z" fill="white"/><rect x="15" y="18" width="6" height="6" fill="#E11D48" rx="0.5"/>',
+  },
+  'Clinic': {
+    color: '#DC2626', emoji: '🏥',
+    iconPath: '<path d="M16 9H20V13H24V17H20V21H16V17H12V13H16Z" fill="white"/>',
+  },
+  'Restaurant': {
+    color: '#C2410C', emoji: '🍽️',
+    iconPath: '<line x1="13" y1="8" x2="13" y2="24" stroke="white" stroke-width="1.5"/><line x1="11" y1="10" x2="13" y2="13" stroke="white" stroke-width="1.2"/><line x1="15" y1="10" x2="13" y2="13" stroke="white" stroke-width="1.2"/><line x1="19" y1="8" x2="19" y2="24" stroke="white" stroke-width="1.5"/><line x1="23" y1="8" x2="23" y2="24" stroke="white" stroke-width="1.5"/><path d="M19 8C19 12 23 12 23 8" fill="none" stroke="white" stroke-width="1.2"/>',
+  },
+  'Salon': {
+    color: '#BE185D', emoji: '💇',
+    iconPath: '<path d="M13 8L18 16L23 8" stroke="white" stroke-width="1.5" fill="none"/><path d="M13 23L18 16L23 23" stroke="white" stroke-width="1.5" fill="none"/><circle cx="12.5" cy="9" r="2" fill="white"/><circle cx="12.5" cy="22" r="2" fill="white"/>',
+  },
+  'Gym': {
+    color: '#B91C1C', emoji: '🏋️',
+    iconPath: '<rect x="10" y="14" width="3" height="6" fill="white" rx="1"/><rect x="13" y="12" width="2" height="10" fill="white" rx="1"/><rect x="15" y="15" width="6" height="4" fill="white" rx="0.5"/><rect x="21" y="12" width="2" height="10" fill="white" rx="1"/><rect x="23" y="14" width="3" height="6" fill="white" rx="1"/>',
+  },
+  'Storage': {
+    color: '#78716C', emoji: '📦',
+    iconPath: '<rect x="10" y="16" width="16" height="8" fill="white" rx="0.5"/><path d="M10 16L18 12L26 16Z" fill="white"/><line x1="18" y1="12" x2="18" y2="24" stroke="#78716C" stroke-width="1"/>',
+  },
+}
+const TYPE_CONFIG_FALLBACK = {
+  color: '#10B981', emoji: '🏠',
+  iconPath: '<circle cx="18" cy="16" r="5" fill="white"/>',
+}
+const getTypeConfig = (typeName) =>
+  LISTING_TYPE_CONFIG[typeName] || TYPE_CONFIG_FALLBACK
+
+// Legend category metadata
+const LEGEND_CATEGORIES = [
+  {
+    key: 'residential',
+    label: { en: 'Residential', ku: 'نیشتەجێبوون', ar: 'سكني' },
+    types: ['House', 'Villa', 'Chalet', 'Duplex', 'Townhouse'],
+  },
+  {
+    key: 'commercial',
+    label: { en: 'Commercial', ku: 'بازرگانی', ar: 'تجاري' },
+    types: ['Building', 'Warehouse', 'Hotel', 'Mall', 'Garage'],
+  },
+  {
+    key: 'land',
+    label: { en: 'Land', ku: 'زەوی', ar: 'أراضي' },
+    types: ['Land', 'Farm', 'Commercial Land', 'Garden'],
+  },
+  {
+    key: 'subunit',
+    label: { en: 'Units (Inside Building)', ku: 'یەکەکان (ناو بینا)', ar: 'وحدات (داخل مبنى)' },
+    types: ['Apartment', 'Studio', 'Penthouse', 'Loft', 'Office', 'Shop', 'Clinic', 'Restaurant', 'Salon', 'Gym', 'Storage'],
+  },
+]
+
 export default function MapPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const { user, can } = useAuthStore()
-  const { t } = useLanguageStore()
+  const { t, language } = useLanguageStore()
   const { fetchProperties, properties: storeProperties, getProperties, addProperty, setSelectedProperty, selectedProperty, toggleFavorite, isFavorite, archiveProperty, getArchiveHistory, getCityLandStats, getLandsByCity, addApartment, removeApartment, updateProperty, triggerListingsRefresh, refreshListings } = usePropertyStore()
   const { getAdminById } = useAdminStore()
   const { buildings, fetchBuildings, addBuilding, addListingToBuilding } = useBuildingStore()
@@ -519,6 +662,8 @@ export default function MapPage() {
   const [highlightedPropertyId, setHighlightedPropertyId] = useState(null)
   const [adminMap, setAdminMap] = useState({}) // Cache for admin id -> name mapping
   const [showMarkerList, setShowMarkerList] = useState(false) // Toggle marker list sidebar
+  const [showLegend, setShowLegend] = useState(true)        // Toggle map legend
+  const [expandedLegendCats, setExpandedLegendCats] = useState(['residential', 'commercial']) // expanded categories
   const mapRef = useRef(null)
   const fileInputRef = useRef(null)
   const markerRefsObj = useRef({})  // Store actual leaflet marker instances
@@ -1538,23 +1683,84 @@ export default function MapPage() {
             canAdd={user?.role === 'admin' ? true : (can('create_listings') && !can('view_only'))}
           />
 
-          {/* Color Legend */}
-          <div className="absolute left-4 sm:left-8 bottom-4 sm:bottom-8 z-[1000] bg-white/95 backdrop-blur-md rounded-xl shadow-2xl border border-white/50 p-3">
-            <div className="space-y-2">
-              <p className="text-xs font-bold text-gray-700 mb-2 uppercase tracking-wide">{t('map.legend')}</p>
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-blue-500 border-2 border-white shadow-sm"></div>
-                <span className="text-xs font-medium text-gray-700">{t('property.rent')}</span>
+          {/* ── Map Legend ── */}
+          <div className="absolute left-3 sm:left-6 bottom-3 sm:bottom-6 z-[1000]" style={{ maxWidth: '220px' }}>
+            {/* Toggle chip */}
+            <button
+              type="button"
+              onClick={() => setShowLegend(v => !v)}
+              className="flex items-center gap-1.5 bg-white/95 backdrop-blur-md rounded-xl shadow-lg border border-white/60 px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-white transition-colors mb-1.5 w-full"
+            >
+              <span className="text-base leading-none">🗺️</span>
+              <span className="flex-1 text-left">{t('map.legend')}</span>
+              <span className={`transition-transform duration-200 text-gray-400 text-[10px] ${showLegend ? 'rotate-0' : 'rotate-180'}`}>▲</span>
+            </button>
+
+            {showLegend && (
+              <div className="bg-white/97 backdrop-blur-md rounded-xl shadow-2xl border border-gray-100 overflow-hidden" style={{ maxHeight: '55vh', overflowY: 'auto' }}>
+                {LEGEND_CATEGORIES.map((cat) => {
+                  const isExpanded = expandedLegendCats.includes(cat.key)
+                  const catLabel = cat.label[language] || cat.label.en
+                  return (
+                    <div key={cat.key} className="border-b border-gray-50 last:border-b-0">
+                      {/* Category header */}
+                      <button
+                        type="button"
+                        onClick={() => setExpandedLegendCats(prev =>
+                          prev.includes(cat.key) ? prev.filter(k => k !== cat.key) : [...prev, cat.key]
+                        )}
+                        className="w-full flex items-center justify-between px-3 py-2 bg-gray-50/80 hover:bg-gray-100/80 transition-colors text-left"
+                      >
+                        <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wide">{catLabel}</span>
+                        <span className={`text-gray-400 text-[9px] transition-transform duration-150 ${isExpanded ? '' : 'rotate-180'}`}>▲</span>
+                      </button>
+
+                      {/* Type rows */}
+                      {isExpanded && (
+                        <div className="px-2 py-1.5 space-y-0.5">
+                          {cat.types.map((typeName) => {
+                            const cfg = LISTING_TYPE_CONFIG[typeName]
+                            if (!cfg) return null
+                            return (
+                              <div key={typeName} className="flex items-center gap-2 px-1 py-0.5 rounded-md hover:bg-gray-50 transition-colors">
+                                {/* Mini teardrop marker */}
+                                <div className="flex-shrink-0">
+                                  <svg width="14" height="18" viewBox="0 0 36 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M18 0C8.06 0 0 8.06 0 18C0 30.5 16.5 41 17.2 41.5C17.43 41.67 17.72 41.77 18 41.77C18.28 41.77 18.57 41.67 18.8 41.5C19.5 41 36 30.5 36 18C36 8.06 27.94 0 18 0Z"
+                                      fill={cfg.color} stroke="white" strokeWidth="2"/>
+                                    {/* Simplified center dot for tiny size */}
+                                    <circle cx="18" cy="16" r="5" fill="white" fillOpacity="0.9"/>
+                                  </svg>
+                                </div>
+                                <span className="text-[11px] font-medium text-gray-700 leading-none">{cfg.emoji} {typeName}</span>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+
+                {/* Special entries */}
+                <div className="border-t border-gray-100 px-3 py-2 space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <div className="flex-shrink-0">
+                      <svg width="14" height="18" viewBox="0 0 52 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M26 2C15.5 2 7 10.5 7 21C7 35 26 70 26 70C26 70 45 35 45 21C45 10.5 36.5 2 26 2Z" fill="url(#lgnd-proj)"/>
+                        <defs><linearGradient id="lgnd-proj" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor="#818CF8"/><stop offset="100%" stopColor="#4F46E5"/></linearGradient></defs>
+                        <circle cx="26" cy="21" r="10" fill="white" fillOpacity="0.9"/>
+                      </svg>
+                    </div>
+                    <span className="text-[11px] font-medium text-gray-700 leading-none">🏘️ {t('projects.project') || 'Project'}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="w-3.5 h-3.5 rounded-sm bg-blue-500 border border-white shadow-sm flex-shrink-0"></div>
+                    <span className="text-[11px] font-medium text-gray-700 leading-none">🏢 {t('map.buildingMarker') || 'Building Complex'}</span>
+                  </div>
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-green-500 border-2 border-white shadow-sm"></div>
-                <span className="text-xs font-medium text-gray-700">{t('property.sale')}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-3 h-3 rounded-full bg-orange-500 border-2 border-white shadow-sm"></div>
-                <span className="text-xs font-medium text-gray-700">{t('property.building')}</span>
-              </div>
-            </div>
+            )}
           </div>
 
           {/* Marker List Toggle Button (Super Admin Only) */}
@@ -1620,60 +1826,22 @@ export default function MapPage() {
                   ? 'transform: scale(1.15) translateY(-5px); filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.9));'
                   : 'filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.3));'
 
-                const getMarkerColor = (property, isHighlighted) => {
-                  if (isHighlighted) return '#3B82F6' // Bright Blue for highlighted
-                  
-                  // Building type → ORANGE
-                  if (property.type?.toLowerCase() === 'building') return '#F97316'
-                  
-                  // Status-based: RENT → BLUE, SALE → GREEN
-                  const s = (property.status || '').toLowerCase()
-                  if (s === 'rent' || s.includes('rent')) return '#3B82F6' // BLUE for Rent
-                  if (s === 'sale' || s.includes('sale')) return '#10B981' // GREEN for Sale
-                  
-                  // Archived/Sold → Red
-                  if (s.includes('sold') || s.includes('archived')) return '#B91C1C'
-                  
-                  // Default: Green for Sale
-                  return '#10B981'
-                }
-
-                const getIconPath = (type) => {
-                  const t = (type || '').toLowerCase()
-                  if (t.includes('house') || t.includes('villa') || t.includes('home')) {
-                    return '<path d="M24 16L18 11.5L12 16V23H16V19H20V23H24V16Z" fill="white" />'
-                  }
-                  if (t.includes('building') || t.includes('office') || t.includes('commercial')) {
-                    return '<path d="M12 10V24H24V10H12ZM14 13H16V15H14V13ZM14 17H16V19H14V17ZM18 13H20V15H18V13ZM18 17H20V19H18V17Z" fill="white" />'
-                  }
-                  if (t.includes('apartment') || t.includes('flat')) {
-                    return '<path d="M14 8V24H22V8H14ZM16 11H20V13H16V11ZM16 15H20V17H16V15ZM16 19H20V21H16V19Z" fill="white" />'
-                  }
-                  if (t.includes('land') || t.includes('lot') || t.includes('farm')) {
-                    return '<path d="M18 10L13 16H16L14 21H22L20 16H23L18 10ZM17 21V24H19V21H17Z" fill="white" />'
-                  }
-                  // Default pin dot if type is missing or unknown
-                  return '<circle cx="18" cy="16" r="4" fill="white" />'
-                }
-
-                const baseColor = getMarkerColor(property, isHighlighted)
-                const iconPath = getIconPath(property.type)
+                // ── Type-based color + icon from LISTING_TYPE_CONFIG ────────
+                const typeConfig = getTypeConfig(property.type)
+                const baseColor = isHighlighted ? '#3B82F6' : typeConfig.color
+                const iconPath = typeConfig.iconPath
 
                 // Custom Map Marker HTML (Modern Rounded Teardrop shape)
                 const customMarkerHtml = `
                 <div style="transition: all 0.3s ease; transform-origin: bottom center; ${highlightStyle}">
                   <svg width="36" height="42" viewBox="0 0 36 42" fill="none" xmlns="http://www.w3.org/2000/svg" class="hover:scale-110 transition-transform cursor-pointer origin-bottom">
-                    <!-- Drop Shadow -->
                     <defs>
-                      <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+                      <filter id="shadow-${property.id}" x="-20%" y="-20%" width="140%" height="140%">
                         <feDropShadow dx="0" dy="4" stdDeviation="3" flood-opacity="0.3"/>
                       </filter>
                     </defs>
-                    <!-- Teardrop body -->
                     <path d="M18 0C8.06 0 0 8.06 0 18C0 30.5 16.5 41 17.2 41.5C17.43 41.67 17.72 41.77 18 41.77C18.28 41.77 18.57 41.67 18.8 41.5C19.5 41 36 30.5 36 18C36 8.06 27.94 0 18 0Z" 
-                          fill="${baseColor}" stroke="white" stroke-width="2.5" filter="${isHighlighted ? '' : 'url(#shadow)'}"/>
-                    
-                    <!-- Inner Icon -->
+                          fill="${baseColor}" stroke="white" stroke-width="2.5" filter="${isHighlighted ? '' : `url(#shadow-${property.id})`}"/>
                     ${iconPath}
                   </svg>
                 </div>

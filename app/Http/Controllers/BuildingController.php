@@ -222,6 +222,7 @@ class BuildingController extends Controller
         foreach ([
             'ownerName'   => 'owner_name',
             'ownerPhone'  => 'owner_phone',
+            'ownerId'     => 'owner_id',
             'yearBuilt'   => 'year_built',
             'areaNumber'  => 'area_number',
             'fullAddress' => 'full_address',

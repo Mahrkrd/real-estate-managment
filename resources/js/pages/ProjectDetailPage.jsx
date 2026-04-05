@@ -886,7 +886,7 @@ export default function ProjectDetailPage() {
         facing: showFloorFacing ? apartmentForm.facing : null,
         ownerName: selectedApartmentOwner?.name || apartmentForm.ownerName || '',
         ownerPhone: selectedApartmentOwner?.phone || apartmentForm.ownerPhone || '',
-        ownerId: selectedApartmentOwner?.id || undefined,
+        owner_id: selectedApartmentOwner?.id || undefined,
         description: apartmentForm.description,
         city: selectedBuilding.city,
         country: selectedBuilding.country,

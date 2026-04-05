@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   Building,
   MapPin,
@@ -14,7 +15,8 @@ import {
   ShoppingBag,
   Home,
   Users,
-  Archive
+  Compass,
+  ChevronDown,
 } from 'lucide-react'
 
 export default function PropertyListItem({
@@ -35,6 +37,8 @@ export default function PropertyListItem({
   t,
   can,
 }) {
+  const [expanded, setExpanded] = useState(false)
+
   // Ensure images is always an array
   let images = []
   if (Array.isArray(property.images) && property.images.length > 0) {
@@ -47,9 +51,9 @@ export default function PropertyListItem({
   const favorited = isFavorite(property.id, user?.id) && user?.role !== 'super_admin'
 
   return (
-    <div className="bg-white rounded-xl shadow-sm hover:shadow-md transition-shadow p-4 flex flex-col sm:flex-row gap-4">
-      {/* Image */}
-      <div className="relative flex-shrink-0 w-full sm:w-48 h-40 sm:h-32 rounded-lg overflow-hidden bg-gray-100 group">
+    <div className="bg-white rounded-xl shadow-sm hover:shadow-md transition-all p-3 flex flex-col sm:flex-row gap-3 border border-gray-100/80">
+      {/* Image — smaller */}
+      <div className="relative flex-shrink-0 w-full sm:w-40 h-32 sm:h-28 rounded-lg overflow-hidden bg-gray-100 group">
         <img
           src={currentImage || 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" fill="%23d1d5db" viewBox="0 0 24 24"%3E%3Cpath d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/%3E%3C/svg%3E'}
           alt={property.title}
@@ -70,112 +74,133 @@ export default function PropertyListItem({
             >
               <ChevronRight size={14} />
             </button>
-            <span className="absolute bottom-1 start-1/2 -translate-x-1/2 text-xs bg-black/60 text-white px-2 py-0.5 rounded-full">
+            <span className="absolute bottom-1 start-1/2 -translate-x-1/2 text-[10px] bg-black/60 text-white px-1.5 py-0.5 rounded-full">
               {currentIndex + 1}/{images.length}
             </span>
           </>
         )}
+        {/* Status badge on image */}
+        {property.type !== 'Building' && (
+          <span className={`absolute top-1.5 start-1.5 px-1.5 py-0.5 text-[10px] font-semibold rounded-full ${property.status === 'Sale' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white'}`}>
+            {property.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
+          </span>
+        )}
       </div>
 
       {/* Content */}
-      <div className="flex-1 min-w-0">
-        <div className="flex flex-wrap items-center gap-2 mb-1">
-          {property.type !== 'Building' && (
-            <span className={`px-2 py-0.5 text-xs font-medium rounded ${property.status === 'Sale' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'
-              }`}>
-              {property.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
-            </span>
-          )}
-          <span className="px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-600 rounded">{t(`property.${property.type?.toLowerCase()}`)}</span>
-          {/* RENTED / SOLD badge for list view */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Row 1: Title + type + status badges */}
+        <div className="flex flex-wrap items-center gap-1.5 mb-1">
+          <h3 className="text-sm font-semibold text-gray-900 line-clamp-1">{property.title}</h3>
+          <span className="text-[9px] font-semibold text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded-md border border-gray-100 uppercase tracking-tight">{t(`property.${property.type?.toLowerCase()}`)}</span>
           {property.listingStatus === 'rented' && (
-            <span className="px-2 py-0.5 text-xs font-bold rounded bg-blue-700 text-white">🏠 {t('status.rented')}</span>
+            <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-blue-700 text-white">🏠 {t('status.rented')}</span>
           )}
           {property.listingStatus === 'archived' && (
-            <span className="px-2 py-0.5 text-xs font-bold rounded bg-red-600 text-white">🏷️ {t('status.sold')}</span>
+            <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-red-600 text-white">🏷️ {t('status.sold')}</span>
           )}
         </div>
 
-        <h3 className="font-semibold text-gray-900 mb-1 line-clamp-1">{property.title}</h3>
-
-        {/* Parent Building badge — shown when this is an apartment inside a building */}
+        {/* Parent Building badge */}
         {property.parentListing?.title && (
           <div className="flex items-center gap-1 text-[10px] text-blue-600 bg-blue-50 border border-blue-100 rounded-md px-1.5 py-0.5 mb-1 w-fit">
-            <Building size={10} className="flex-shrink-0" />
+            <Building size={9} className="flex-shrink-0" />
             <span className="font-medium">{property.parentListing.title}</span>
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500 mb-2">
-          {property.type !== 'Building' && property.bedrooms > 0 && <span className="flex items-center gap-1"><Bed size={14} /> {property.bedrooms} {t('property.beds')}</span>}
-          {property.type !== 'Building' && property.bathrooms > 0 && <span className="flex items-center gap-1"><Bath size={14} /> {property.bathrooms} {t('property.baths')}</span>}
-          {property.area > 0 && <span className="flex items-center gap-1"><Square size={14} /> {property.area}m²</span>}
-          {property.yearBuilt && <span className="flex items-center gap-1"><Calendar size={14} /> {property.yearBuilt}</span>}
+        {/* Row 2: Price + owner chip + facing chip */}
+        <div className="flex items-center gap-2 flex-wrap mb-1.5">
+          <span className="text-base font-bold text-gray-900">${property.price?.toLocaleString()}{property.type !== 'Building' && property.status === 'Rent' ? <span className="text-[10px] font-normal text-gray-400 ms-0.5">/{t('listings.monthAbbr')}</span> : null}</span>
+
+          <span className="inline-flex items-center gap-1 text-[10px] text-gray-600 bg-gray-50 border border-gray-100 rounded-md px-1.5 py-0.5">
+            <Users size={10} className="text-gray-400" />
+            <span className="font-medium truncate max-w-[120px]">{property.ownerName || '—'}</span>
+          </span>
+
+          {property.facing && (
+            <span className="inline-flex items-center gap-1 text-[10px] text-gray-600 bg-gray-50 border border-gray-100 rounded-md px-1.5 py-0.5">
+              <Compass size={10} className="text-gray-400" />
+              <span className="font-medium">{property.facing}</span>
+            </span>
+          )}
+
+          {/* Managed By (Super Admin) */}
+          {user?.role === 'super_admin' && adminMap && (
+            <span className="inline-flex items-center gap-1 text-[10px] text-blue-600 bg-blue-50 border border-blue-100 rounded-md px-1.5 py-0.5">
+              <Users size={10} className="text-blue-400" />
+              <span className="font-medium">{adminMap[property.addedBy] || t('messages.system')}</span>
+            </span>
+          )}
         </div>
 
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <span className="text-xl font-bold text-gray-900">
-              {property.type !== 'Building' ? (
-                <>
-                  ${property.price.toLocaleString()}
-                  {property.status === 'Rent' && <span className="text-sm font-normal text-gray-500">{t('property.month')}</span>}
-                </>
-              ) : (
-                <>${property.price.toLocaleString()}</>
-              )}
-            </span>
-
-            <div className="flex items-center gap-3 ps-4 border-is border-gray-200">
-              <div className="flex flex-col">
-                <span className="text-xs text-gray-500 uppercase font-semibold">{t('property.owner')}</span>
-                <span className="text-sm font-bold text-gray-900">{property.ownerName}</span>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-xs text-gray-500 uppercase font-semibold">{t('property.phone')}</span>
-                <span className="text-sm font-bold text-primary">{property.ownerPhone}</span>
-              </div>
+        {/* Expandable details */}
+        {expanded && (
+          <div className="border-t border-gray-100 pt-1.5 mb-1.5 space-y-1">
+            <div className="flex flex-wrap items-center gap-3 text-[11px] text-gray-500">
+              {property.type !== 'Building' && property.bedrooms > 0 && <span className="flex items-center gap-1"><Bed size={13} className="text-gray-400" /> {property.bedrooms} {t('property.beds')}</span>}
+              {property.type !== 'Building' && property.bathrooms > 0 && <span className="flex items-center gap-1"><Bath size={13} className="text-gray-400" /> {property.bathrooms} {t('property.baths')}</span>}
+              {property.area > 0 && <span className="flex items-center gap-1"><Square size={13} className="text-gray-400" /> {property.area}m²</span>}
+              {property.yearBuilt && <span className="flex items-center gap-1"><Calendar size={13} className="text-gray-400" /> {property.yearBuilt}</span>}
+            </div>
+            <div className="flex items-center gap-1 text-[11px] text-gray-500">
+              <MapPin size={11} className="text-gray-300 flex-shrink-0" />
+              <span className="truncate">{property.city || property.parentListing?.city || `${property.lat?.toFixed(2)}, ${property.lng?.toFixed(2)}`}</span>
+            </div>
+            <div className="flex items-center gap-1 text-[11px]">
+              <span className="text-gray-400">{t('property.phone')}:</span>
+              <span className="font-medium text-primary">{property.ownerPhone}</span>
             </div>
           </div>
+        )}
 
-          <div className="flex items-center gap-1">
-            <button
-              onClick={(e) => { e.stopPropagation(); if (user?.role !== 'super_admin') onToggleFavorite(property.id) }}
-              className={`p-2 rounded-lg transition-colors ${favorited ? 'text-red-500 bg-red-50' : 'text-gray-400 hover:text-red-500 hover:bg-red-50'}`}
-            >
-              <Heart size={16} className={favorited ? 'fill-current' : ''} />
-            </button>
-            <button onClick={() => onViewOnMap(property)} className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-primary hover:bg-gray-100 rounded-lg transition-all">
-              <Eye size={15} />
-            </button>
-            {user?.role !== 'super_admin' && (
-              <>
-                {onEdit && (
-                  <button onClick={() => onEdit(property)} className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all" title={t('actions.edit')}>
-                    <Edit size={15} />
-                  </button>
-                )}
-                {onContract && (
-                  <button
-                    onClick={(e) => { e.stopPropagation(); onContract(property) }}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                      property.status === 'Rent'
-                        ? 'bg-blue-600 text-white hover:bg-blue-700'
-                        : 'bg-emerald-500 text-white hover:bg-emerald-600'
-                    }`}
-                  >
-                    {property.status === 'Rent' ? <Home size={14} /> : <ShoppingBag size={14} />}
-                    <span>{property.status === 'Rent' ? t('property.rent') : t('property.sale')}</span>
-                  </button>
-                )}
-                {onDelete && property.type !== 'Building' && (
-                  <button onClick={() => onDelete(property.id)} className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all">
-                    <Trash2 size={15} />
-                  </button>
-                )}
-              </>
-            )}
-          </div>
+        {/* Actions row */}
+        <div className="flex items-center justify-end gap-1 mt-auto">
+          <button
+            onClick={(e) => { e.stopPropagation(); if (user?.role !== 'super_admin') onToggleFavorite(property.id) }}
+            className={`p-1.5 rounded-lg transition-colors ${favorited ? 'text-red-500 bg-red-50' : 'text-gray-400 hover:text-red-500 hover:bg-red-50'}`}
+          >
+            <Heart size={14} className={favorited ? 'fill-current' : ''} />
+          </button>
+          {/* Eye → expand details */}
+          <button
+            onClick={(e) => { e.stopPropagation(); setExpanded(v => !v); }}
+            className={`w-7 h-7 flex items-center justify-center rounded-lg transition-all ${expanded ? 'text-primary bg-primary/10' : 'text-gray-400 hover:text-primary hover:bg-gray-100'}`}
+            title={t('actions.viewDetails') || 'View details'}
+          >
+            {expanded ? <ChevronDown size={14} /> : <Eye size={13} />}
+          </button>
+          {/* MapPin → view on map */}
+          <button onClick={() => onViewOnMap(property)} className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-primary hover:bg-gray-100 rounded-lg transition-all" title={t('tooltips.viewOnMap')}>
+            <MapPin size={13} />
+          </button>
+          {user?.role !== 'super_admin' && (
+            <>
+              {onEdit && (
+                <button onClick={() => onEdit(property)} className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all" title={t('actions.edit')}>
+                  <Edit size={13} />
+                </button>
+              )}
+              {onContract && (
+                <button
+                  onClick={(e) => { e.stopPropagation(); onContract(property) }}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all flex items-center gap-1 ${
+                    property.status === 'Rent'
+                      ? 'bg-blue-600 text-white hover:bg-blue-700'
+                      : 'bg-emerald-500 text-white hover:bg-emerald-600'
+                  }`}
+                >
+                  {property.status === 'Rent' ? <Home size={12} /> : <ShoppingBag size={12} />}
+                  <span>{property.status === 'Rent' ? t('property.rent') : t('property.sale')}</span>
+                </button>
+              )}
+              {onDelete && property.type !== 'Building' && (
+                <button onClick={() => onDelete(property.id)} className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all">
+                  <Trash2 size={13} />
+                </button>
+              )}
+            </>
+          )}
         </div>
       </div>
     </div>
