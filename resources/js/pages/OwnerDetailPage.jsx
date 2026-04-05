@@ -8,7 +8,7 @@ import OwnerContractsPanel from '../components/OwnerContractsPanel'
 import OwnerArchivePanel from '../components/OwnerArchivePanel'
 import {
   ArrowLeft, User, Phone, Mail, MapPin, FileText,
-  Edit3, Save, Loader2, X, Home, Trash2, Archive
+  Edit3, Save, Loader2, X, Home, Archive
 } from 'lucide-react'
 
 export default function OwnerDetailPage() {
@@ -82,15 +82,7 @@ export default function OwnerDetailPage() {
     }
   }
 
-  const handleDeleteOwner = async () => {
-    if (!confirm(t('owners.confirmDelete') || 'Delete this owner and unlink all listings?')) return
-    try {
-      await apiClient.delete(`/owners/${ownerId}`)
-      navigate('/owners')
-    } catch (err) {
-      alert(err.message || 'Failed to delete')
-    }
-  }
+
 
   // ─── Loading / Not Found ─────────────────────────────────────────────────
   if (loading) {
@@ -248,6 +240,7 @@ export default function OwnerDetailPage() {
                     {owner.address && <span className="flex items-center gap-1.5"><MapPin size={13} /> {owner.address}</span>}
                   </div>
                   {owner.notes && <p className="mt-2 text-white/40 text-xs italic">{owner.notes}</p>}
+                  {user?.role !== 'super_admin' && (
                   <div className="flex items-center gap-2 mt-3">
                     <button
                       onClick={() => setEditing(true)}
@@ -255,13 +248,8 @@ export default function OwnerDetailPage() {
                     >
                       <Edit3 size={11} /> {t('actions.edit')}
                     </button>
-                    <button
-                      onClick={handleDeleteOwner}
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/20 hover:bg-red-500/30 text-red-200 rounded-lg text-xs font-semibold border border-red-400/20 transition-colors"
-                    >
-                      <Trash2 size={11} /> {t('actions.delete')}
-                    </button>
                   </div>
+                  )}
                 </>
               )}
             </div>

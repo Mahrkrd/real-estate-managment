@@ -289,16 +289,17 @@ export default function FavoritesPage() {
   }
 
   // Shared prop bundle for PropertyCard/PropertyListItem
+  const isSuperAdmin = user?.role === 'super_admin'
   const cardProps = {
     user,
     isFavorite,
     onToggleFavorite: (propertyId) => handleRemoveFavorite(propertyId),
     onOpenGallery: handleOpenImageGallery,
     onViewOnMap: handleViewProperty,
-    onEdit: handleEditClick,
-    onDelete: handleDeleteProperty,
-    onContract: handleArchiveClick,
-    onArchive: (property) => {
+    onEdit: isSuperAdmin ? null : handleEditClick,
+    onDelete: isSuperAdmin ? null : handleDeleteProperty,
+    onContract: isSuperAdmin ? null : handleArchiveClick,
+    onArchive: isSuperAdmin ? null : (property) => {
       setArchivePropertyId(property.id)
       setShowArchiveModal(true)
     },

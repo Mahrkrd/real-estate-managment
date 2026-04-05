@@ -150,6 +150,7 @@ export default function SettingsPage() {
 
                     <div className="flex gap-3">
                         {!isEditing ? (
+                            user?.role !== 'super_admin' && (
                             <button
                                 onClick={() => setIsEditing(true)}
                                 className="flex items-center gap-2.5 px-6 py-3.5 bg-accent text-primary-900 rounded-2xl font-black text-xs uppercase tracking-wider hover:bg-yellow-500 transition-all shadow-xl shadow-accent/20 active:scale-95"
@@ -157,6 +158,7 @@ export default function SettingsPage() {
                                 <Edit2 size={16} />
                                 {t('settings.updateProfile')}
                             </button>
+                            )
                         ) : (
                             <>
                                 <button

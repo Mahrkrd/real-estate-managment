@@ -280,7 +280,7 @@ export default function ProjectDetailPage() {
     }
   }
 
-  const canEdit = user?.role === 'super_admin' || project?.addedBy === user?.id
+  const canEdit = user?.role !== 'super_admin' && project?.addedBy === user?.id
 
   const loadContracts = async () => {
     setContractsLoading(true)

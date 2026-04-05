@@ -4,7 +4,7 @@ import { useOwnerStore, useLanguageStore } from '../lib/data'
 import { useAuthStore } from '../lib/auth'
 import {
   Search, Plus, User, Phone, Mail, MapPin, FileText,
-  Trash2, Edit3, X, Save, Loader2, Eye, Building2, ChevronRight, CheckCircle2,
+  Edit3, X, Save, Loader2, Eye, Building2, ChevronRight, CheckCircle2,
   Globe, Filter, Hash, ChevronDown
 } from 'lucide-react'
 
@@ -13,7 +13,7 @@ export default function OwnersPage() {
   const [searchParams] = useSearchParams()
   const { user } = useAuthStore()
   const { t } = useLanguageStore()
-  const { owners, fetchOwners, addOwner, updateOwner, deleteOwner, isLoading, fetchFilterOptions, filterOptions } = useOwnerStore()
+  const { owners, fetchOwners, addOwner, updateOwner, isLoading, fetchFilterOptions, filterOptions } = useOwnerStore()
 
   // Selection mode for contract creation workflow
   const selectionMode = searchParams.get('mode') === 'select'
@@ -162,14 +162,7 @@ export default function OwnersPage() {
     }
   }
 
-  const handleDelete = async (id) => {
-    if (!confirm(t('actions.confirmDelete') || 'Delete this owner?')) return
-    try {
-      await deleteOwner(id)
-    } catch (err) {
-      alert(err.message || 'Failed to delete')
-    }
-  }
+
 
   const openEdit = (owner) => {
     setEditOwner(owner)
@@ -197,12 +190,14 @@ export default function OwnersPage() {
               <h1 className="text-2xl font-bold text-white">{selectionMode ? (t('owners.selectOwner') || 'Select Owner Profile') : (t('navigation.owners') || 'Owners')}</h1>
               <p className="text-white/70 text-sm mt-1">{filtered.length} {t('owners.total') || 'owner profiles'}</p>
             </div>
-            <button
-              onClick={() => { setForm({ name: '', phone: '', phone2: '', default_phone: 'phone', email: '', address: '', notes: '' }); setError(''); setShowAddModal(true) }}
-              className="flex items-center gap-2 px-5 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl font-semibold text-sm transition-all backdrop-blur-sm border border-white/20"
-            >
-              <Plus size={18} /> {selectionMode ? (t('owners.createAndSelect') || 'Create & Select') : (t('actions.add') || 'Add Owner')}
-            </button>
+            {user?.role !== 'super_admin' && (
+              <button
+                onClick={() => { setForm({ name: '', phone: '', phone2: '', default_phone: 'phone', email: '', address: '', notes: '' }); setError(''); setShowAddModal(true) }}
+                className="flex items-center gap-2 px-5 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl font-semibold text-sm transition-all backdrop-blur-sm border border-white/20"
+              >
+                <Plus size={18} /> {selectionMode ? (t('owners.createAndSelect') || 'Create & Select') : (t('actions.add') || 'Add Owner')}
+              </button>
+            )}
           </div>
 
           {/* Search */}
@@ -387,6 +382,7 @@ export default function OwnersPage() {
                       <CheckCircle2 size={14} /> {t('actions.select') || 'Select'}
                     </div>
                   ) : (
+                    user?.role !== 'super_admin' && (
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <button
                         onClick={(e) => { e.stopPropagation(); openEdit(owner) }}
@@ -395,15 +391,9 @@ export default function OwnersPage() {
                       >
                         <Edit3 size={14} />
                       </button>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); handleDelete(owner.id) }}
-                        className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                        title={t('actions.delete') || 'Delete'}
-                      >
-                        <Trash2 size={14} />
-                      </button>
                       <ChevronRight size={14} className="text-gray-300 ml-1" />
                     </div>
+                    )
                   )}
                 </div>
               </div>

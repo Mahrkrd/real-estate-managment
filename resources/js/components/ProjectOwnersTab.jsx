@@ -629,6 +629,7 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
                           <Edit3 size={12} />
                           {t('actions.edit') || 'Edit'}
                         </button>
+                        {user?.role !== 'super_admin' && (
                         <button
                           onClick={handleProfileDelete}
                           className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/15 hover:bg-red-500/25 text-red-300 rounded-xl text-xs font-semibold border border-red-400/15 transition-all hover:border-red-400/30"
@@ -636,6 +637,7 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
                           <Trash2 size={12} />
                           {t('actions.delete') || 'Delete'}
                         </button>
+                        )}
                         <button
                           onClick={() => setSelectedOwner(null)}
                           title="Close profile"

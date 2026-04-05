@@ -55,7 +55,7 @@ export default function ProjectsPage() {
     }
   }, [searchParams])
 
-  const canCreate = user?.role === 'admin' || user?.role === 'super_admin'
+  const canCreate = user?.role === 'admin'
 
   const filteredProjects = projects.filter(p =>
     p.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -231,7 +231,7 @@ export default function ProjectsPage() {
                     </div>
                   )}
                   {/* Delete button for owners */}
-                  {(user?.role === 'super_admin' || project.addedBy === user?.id) && (
+                  {(user?.role !== 'super_admin' && project.addedBy === user?.id) && (
                     <button
                       onClick={(e) => handleDelete(project.id, e)}
                       className="absolute bottom-3 end-3 p-1.5 bg-red-500 hover:bg-red-600 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"

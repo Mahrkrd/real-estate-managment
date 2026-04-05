@@ -284,45 +284,12 @@ export default function SingleAdminDashboardPage() {
       ) : (
         <div className="space-y-5">
 
-          {/* Edit Controls Bar */}
-          <div className="flex items-center justify-between bg-white rounded-2xl shadow-sm border border-gray-100 px-6 py-4">
-            <div className="flex items-center gap-3">
-              <div className={`w-2 h-2 rounded-full ${isEditing ? 'bg-amber-400 animate-pulse' : 'bg-gray-300'}`} />
-              <h2 className="text-sm font-black text-gray-900 uppercase tracking-wider">
-                {isEditing ? t('admin.editingMode') : t('admin.adminProfile')}
-              </h2>
-            </div>
-            {!isEditing ? (
-              <button
-                onClick={() => setIsEditing(true)}
-                className="flex items-center gap-2 px-6 py-2.5 bg-slate-900 text-white rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-primary transition-all shadow-lg shadow-slate-900/20 active:scale-95"
-              >
-                <Edit3 size={14} />
-                {t('admin.editAdmin')}
-              </button>
-            ) : (
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => { setIsEditing(false); initEditForm(admin) }}
-                  className="flex items-center gap-2 px-5 py-2.5 bg-gray-100 text-gray-600 rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-gray-200 transition-all active:scale-95"
-                >
-                  <X size={14} />
-                  {t('buttons.cancel')}
-                </button>
-                <button
-                  onClick={handleSave}
-                  disabled={saving}
-                  className="flex items-center gap-2 px-6 py-2.5 bg-emerald-500 text-white rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-emerald-600 transition-all shadow-lg shadow-emerald-500/20 disabled:opacity-50 active:scale-95"
-                >
-                  {saving ? (
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  ) : (
-                    <Save size={14} />
-                  )}
-                  {t('admin.saveAllChanges')}
-                </button>
-              </div>
-            )}
+          {/* Admin Profile Header */}
+          <div className="flex items-center gap-3 bg-white rounded-2xl shadow-sm border border-gray-100 px-6 py-4">
+            <div className="w-2 h-2 rounded-full bg-gray-300" />
+            <h2 className="text-sm font-black text-gray-900 uppercase tracking-wider">
+              {t('admin.adminProfile')}
+            </h2>
           </div>
 
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">

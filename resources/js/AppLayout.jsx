@@ -12,7 +12,7 @@ export default function AppLayout() {
   const location = useLocation()
   const pathname = location.pathname
   const { user, hydrate, isHydrated } = useAuthStore()
-  const { fetchProperties } = usePropertyStore()
+  const { fetchProperties, fetchAllProperties } = usePropertyStore()
   const { fetchAdmins } = useAdminStore()
   const { fetchContracts } = useContractStore()
   const { language, dir, t } = useLanguageStore()
@@ -35,11 +35,15 @@ export default function AppLayout() {
   // Step 1.5: Load all data once authenticated
   useEffect(() => {
     if (isHydrated && user) {
-      fetchProperties().catch(() => {})
+      if (user.role === 'super_admin') {
+        fetchAllProperties().catch(() => {})
+      } else {
+        fetchProperties().catch(() => {})
+      }
       fetchAdmins().catch(() => {})
       fetchContracts().catch(() => {})
     }
-  }, [isHydrated, user, fetchProperties, fetchAdmins, fetchContracts])
+  }, [isHydrated, user, fetchProperties, fetchAllProperties, fetchAdmins, fetchContracts])
 
   // Step 2: Route protection - ONLY after hydration completes
   useEffect(() => {

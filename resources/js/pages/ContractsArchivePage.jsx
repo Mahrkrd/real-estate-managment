@@ -857,7 +857,7 @@ export default function ContractsArchivePage() {
                                                         >
                                                             <Eye className="w-4 h-4" />
                                                         </button>
-                                                        {(!contract.financeContract && contract.type !== 'financial_receipt' && contract.type !== 'rent') && !!user && (
+                                                        {(!contract.financeContract && contract.type !== 'financial_receipt' && contract.type !== 'rent') && !!user && user.role !== 'super_admin' && (
                                                             <button onClick={() => openFinanceModal(contract)}
                                                                 className="p-2 text-amber-600 hover:bg-amber-100 rounded-lg transition-colors"
                                                                 title={t('contracts.step2') || 'Complete Step 2'}
@@ -873,7 +873,7 @@ export default function ContractsArchivePage() {
                                                             const isLastContract = contractNum === maxNum
 
                                                             // Show delete only for non-hidden, last contract, if user has permission
-                                                            return !isHidden && !can('view_only') && can('delete_contracts') && isLastContract ? (
+                                                            return !isHidden && user.role !== 'super_admin' && !can('view_only') && can('delete_contracts') && isLastContract ? (
                                                                 <button onClick={() => openDeleteModal(contract.id)}
                                                                     className="p-2 text-red-400 hover:bg-red-100 rounded-lg transition-colors"
                                                                     title={t('actions.delete') || 'Delete'}
@@ -995,7 +995,7 @@ export default function ContractsArchivePage() {
                                         >
                                             <Eye className="w-4 h-4" /> {t('actions.view')}
                                         </button>
-                                        {(!contract.financeContract && contract.type !== 'financial_receipt' && contract.type !== 'rent') && !!user && (
+                                        {(!contract.financeContract && contract.type !== 'financial_receipt' && contract.type !== 'rent') && !!user && user.role !== 'super_admin' && (
                                             <button onClick={() => openFinanceModal(contract)}
                                                 className="px-3 py-1.5 text-sm text-amber-600 hover:bg-amber-100 rounded-lg transition-colors flex items-center gap-1"
                                             >
@@ -1009,7 +1009,7 @@ export default function ContractsArchivePage() {
                                             const isHidden = contract.is_hidden || contract.isHidden
                                             const isLastContract = contractNum === maxNum
 
-                                            return !isHidden && !can('view_only') && can('delete_contracts') && isLastContract ? (
+                                            return !isHidden && user.role !== 'super_admin' && !can('view_only') && can('delete_contracts') && isLastContract ? (
                                                 <button onClick={() => openDeleteModal(contract.id)}
                                                     className="px-3 py-1.5 text-sm text-red-600 hover:bg-red-100 rounded-lg transition-colors flex items-center gap-1"
                                                     title={t('actions.delete') || 'Delete'}

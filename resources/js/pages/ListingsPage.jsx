@@ -595,16 +595,17 @@ export default function ListingsPage() {
   }
 
   // Shared prop bundle for PropertyCard/PropertyListItem
+  const isSuperAdmin = user?.role === 'super_admin'
   const cardProps = {
     user,
     isFavorite,
     onToggleFavorite: (propertyId) => toggleFavorite(propertyId, user?.id),
     onOpenGallery: handleOpenImageGallery,
     onViewOnMap: handleViewOnMap,
-    onEdit: handleEditClick,
-    onDelete: handleDeleteProperty,
-    onContract: handleSaleClick,
-    onArchive: handleArchiveDirectClick,
+    onEdit: isSuperAdmin ? null : handleEditClick,
+    onDelete: isSuperAdmin ? null : handleDeleteProperty,
+    onContract: isSuperAdmin ? null : handleSaleClick,
+    onArchive: isSuperAdmin ? null : handleArchiveDirectClick,
     onShowApartments: (property) => {
       setSelectedBuilding(property);
       setApartmentCount(property.activeApartmentCount || 0);

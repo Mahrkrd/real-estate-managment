@@ -370,7 +370,7 @@ export default function SoldPage() {
             )}
 
             {/* Restore Button */}
-            {(user?.role === 'super_admin' || property.addedBy === user?.id) && (
+            {user?.role !== 'super_admin' && property.addedBy === user?.id && (
               <button
                 onClick={() => handleRestoreClick(property)}
                 className="w-full px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors flex items-center justify-center space-x-2 touch-manipulation mt-2"
@@ -479,7 +479,7 @@ export default function SoldPage() {
             )}
 
             {/* Restore Button */}
-            {(user?.role === 'super_admin' || property.addedBy === user?.id) && (
+            {user?.role !== 'super_admin' && property.addedBy === user?.id && (
               <button
                 onClick={() => handleRestoreClick(property)}
                 className="mt-2 w-full px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors flex items-center justify-center space-x-2 touch-manipulation"
