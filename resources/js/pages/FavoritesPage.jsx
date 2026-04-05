@@ -61,7 +61,7 @@ export default function FavoritesPage() {
 
   // Helper: compute favorites list from properties
   const computeFavorites = (userProperties) => {
-    // Direct favorites (root properties that are directly favorited)
+    // 1) Root listings/buildings directly favorited
     const directFavorites = userProperties.filter(prop => isFavorite(prop.id, user.id)).map(prop => {
       if (prop.type === 'Building' && prop.apartmentListings?.length) {
         const activeApts = prop.apartmentListings.filter(a => a.listingStatus !== 'archived' && a.listingStatus !== 'rented')
@@ -72,35 +72,38 @@ export default function FavoritesPage() {
           apartment_listings_count: activeApts.length,
           activeApartmentCount: activeApts.length,
           archivedApartmentCount: archivedApts.length,
+          _favoriteMode: 'full',
+          _totalActiveListings: activeApts.length,
         }
       }
       return prop
     })
 
-    // Individual apartments that are directly favorited (building itself NOT directly favorited)
-    // Show each favorited apartment as its own card with parent building context attached
-    const favoritedApartments = []
+    // 2) Buildings NOT directly favorited but containing individually favorited apartments
+    //    → show building card with ONLY the favorited apartments (mirrors ProjectFavoritesTab logic)
+    const buildingsWithFavApts = []
     userProperties.forEach(prop => {
-      if (isFavorite(prop.id, user.id)) return
-      if (!prop.apartmentListings?.length) return
-      const favApts = prop.apartmentListings.filter(apt => isFavorite(apt.id, user.id))
-      const favActiveApts = favApts.filter(apt => apt.listingStatus !== 'archived' && apt.listingStatus !== 'rented')
-      favActiveApts.forEach(apt => {
-        favoritedApartments.push({
-          ...apt,
-          // Attach parent building info so it is accessible for display/navigation
-          parentListing: apt.parentListing || {
-            id: prop.id,
-            title: prop.title,
-            city: prop.city,
-            ownerName: prop.ownerName,
-            ownerPhone: prop.ownerPhone,
-          },
-        })
+      if (isFavorite(prop.id, user.id)) return // already in directFavorites
+      if (prop.type !== 'Building' || !prop.apartmentListings?.length) return
+      const favActiveApts = prop.apartmentListings.filter(apt =>
+        isFavorite(apt.id, user.id) &&
+        apt.listingStatus !== 'archived' &&
+        apt.listingStatus !== 'rented'
+      )
+      if (favActiveApts.length === 0) return
+      const totalActive = prop.apartmentListings.filter(a => a.listingStatus !== 'archived' && a.listingStatus !== 'rented').length
+      buildingsWithFavApts.push({
+        ...prop,
+        apartmentListings: favActiveApts,
+        apartment_listings_count: favActiveApts.length,
+        activeApartmentCount: favActiveApts.length,
+        archivedApartmentCount: prop.apartmentListings.filter(a => a.listingStatus === 'archived' || a.listingStatus === 'rented').length,
+        _favoriteMode: 'partial',
+        _totalActiveListings: totalActive,
       })
     })
 
-    return [...directFavorites, ...favoritedApartments]
+    return [...directFavorites, ...buildingsWithFavApts]
       .sort((a, b) => new Date(b.createdAt || b.created_at || 0) - new Date(a.createdAt || a.created_at || 0))
   }
 
@@ -410,7 +413,18 @@ export default function FavoritesPage() {
                   const indexOfFirstItem = indexOfLastItem - itemsPerPage
                   const paginatedProperties = filteredProperties.slice(indexOfFirstItem, indexOfLastItem)
                   return paginatedProperties.map(property => (
-                    <div key={property.id} className="animate-in fade-in slide-in-from-bottom-3 duration-500 h-full">
+                    <div key={property.id} className="relative animate-in fade-in slide-in-from-bottom-3 duration-500 h-full">
+                      {property._favoriteMode && (
+                        <div className={`absolute top-2 start-2 z-10 flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold shadow pointer-events-none ${
+                          property._favoriteMode === 'full' ? 'bg-rose-500 text-white' : 'bg-amber-500 text-white'
+                        }`}>
+                          <Heart size={8} className="fill-current" />
+                          {property._favoriteMode === 'full'
+                            ? (t('favorites.fullBuilding') || 'Full Building')
+                            : `${property.apartmentListings?.length || 0}/${property._totalActiveListings || 0} ${t('favorites.partial') || 'Selected'}`
+                          }
+                        </div>
+                      )}
                       <PropertyCard property={property} {...cardProps} />
                     </div>
                   ))
@@ -426,7 +440,18 @@ export default function FavoritesPage() {
                   const indexOfFirstItem = indexOfLastItem - itemsPerPage
                   const paginatedProperties = filteredProperties.slice(indexOfFirstItem, indexOfLastItem)
                   return paginatedProperties.map(property => (
-                    <div key={property.id} className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+                    <div key={property.id} className="relative animate-in fade-in slide-in-from-bottom-2 duration-500">
+                      {property._favoriteMode && (
+                        <div className={`absolute top-3 start-3 z-10 flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold shadow pointer-events-none ${
+                          property._favoriteMode === 'full' ? 'bg-rose-500 text-white' : 'bg-amber-500 text-white'
+                        }`}>
+                          <Heart size={8} className="fill-current" />
+                          {property._favoriteMode === 'full'
+                            ? (t('favorites.fullBuilding') || 'Full Building')
+                            : `${property.apartmentListings?.length || 0}/${property._totalActiveListings || 0} ${t('favorites.partial') || 'Selected'}`
+                          }
+                        </div>
+                      )}
                       <PropertyListItem property={property} {...cardProps} />
                     </div>
                   ))

@@ -161,6 +161,15 @@ const getInitialFavorites = () => {
   }
 }
 
+const getInitialBuildingFavorites = () => {
+  const stored = localStorage.getItem('propertyStore_buildingFavorites')
+  try {
+    return stored ? JSON.parse(stored) : {}
+  } catch (e) {
+    return {}
+  }
+}
+
 const saveToLocalStorage = (key, data) => {
   try {
     localStorage.setItem(key, JSON.stringify(data))
@@ -245,6 +254,7 @@ export const usePropertyStore = create((set, get) => ({
   error: null,
   selectedProperty: null,
   favorites: getInitialFavorites(),
+  buildingFavorites: getInitialBuildingFavorites(),
   soldProperties: [],
   refreshListings: 0,
   triggerListingsRefresh: () => set(state => ({ refreshListings: state.refreshListings + 1 })),
@@ -545,6 +555,47 @@ export const usePropertyStore = create((set, get) => ({
     const adminId = userId || 'guest';
     const adminFavorites = get().favorites[adminId] || [];
     return allProperties.filter(p => adminFavorites.includes(p.id));
+  },
+
+  // ── Building-level favorites (project buildings, localStorage-only) ──
+  isBuildingFavorite: (buildingId, userId) => {
+    const adminId = userId || 'guest'
+    return (get().buildingFavorites[adminId] || []).includes(buildingId)
+  },
+
+  toggleBuildingFavorite: (buildingId, userId) => {
+    const adminId = userId || 'guest'
+    set(state => {
+      const existing = state.buildingFavorites[adminId] || []
+      const isFav = existing.includes(buildingId)
+      const next = {
+        ...state.buildingFavorites,
+        [adminId]: isFav
+          ? existing.filter(id => id !== buildingId)
+          : [...existing, buildingId]
+      }
+      saveToLocalStorage('propertyStore_buildingFavorites', next)
+      return { buildingFavorites: next }
+    })
+  },
+
+  // Merge is_favorite flags from a project API response into the listing favorites store.
+  // This ensures isFavorite(listingId) works correctly without a separate API round-trip.
+  syncProjectFavorites: (projectData, userId) => {
+    const adminId = userId || 'guest'
+    const favIds = []
+    ;(projectData.listings || []).forEach(l => { if (l.is_favorite) favIds.push(l.id) })
+    ;(projectData.buildings || []).forEach(b => {
+      ;(b.listings || []).forEach(l => { if (l.is_favorite) favIds.push(l.id) })
+    })
+    if (favIds.length === 0) return
+    set(state => {
+      const existing = state.favorites[adminId] || []
+      const merged = Array.from(new Set([...existing, ...favIds]))
+      const newFavorites = { ...state.favorites, [adminId]: merged }
+      saveToLocalStorage('propertyStore_favorites', newFavorites)
+      return { favorites: newFavorites }
+    })
   },
 
   markAsSold: (propertyId, lastPrice) => {

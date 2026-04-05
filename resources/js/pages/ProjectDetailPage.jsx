@@ -83,7 +83,7 @@ export default function ProjectDetailPage() {
   const { t, language, tForLang } = useLanguageStore()
   const { updateContract } = useContractStore()
   const { fetchProject, updateProject, removeListing, addProjectBuilding, attachOwner, detachOwner } = useProjectStore()
-  const { addProperty, addApartment, updateProperty, deleteProperty, fetchApartmentsPaginated, toggleFavorite, isFavorite, archiveProperty, restoreProperty } = usePropertyStore()
+  const { addProperty, addApartment, updateProperty, deleteProperty, fetchApartmentsPaginated, toggleFavorite, isFavorite, archiveProperty, restoreProperty, isBuildingFavorite, toggleBuildingFavorite, syncProjectFavorites } = usePropertyStore()
   const { addListingToBuilding } = useBuildingStore()
   const { fetchTypes: fetchListingTypes, typeAllows, types: listingTypes, getSubunitTypes } = useListingTypeStore()
 
@@ -275,6 +275,9 @@ export default function ProjectDetailPage() {
         }))
       }
       setProject(data)
+      // Sync is_favorite flags from backend response into the favorites store so
+      // isFavorite(listingId) works correctly without a separate loadFavorites call.
+      syncProjectFavorites(data, user?.id)
       setEditForm({
         name: data.name,
         description: data.description || '',
@@ -618,13 +621,13 @@ export default function ProjectDetailPage() {
   // Favorites = active listings that are favorited (including building favorites)
   const favoriteListings = () => {
     if (!project) return []
-    // Direct favorited listings
+    // Direct favorited standalone listings
     const directFav = (project.listings || []).filter(l => isFavorite(l.id, user?.id))
-    // Favorited buildings
-    const favBuildings = (project.buildings || []).filter(b => isFavorite(b.id, user?.id))
-    // Buildings with favorited apartments (not directly favorited buildings)
+    // Buildings that are fully favorited (building-level)
+    const favBuildings = (project.buildings || []).filter(b => isBuildingFavorite(b.id, user?.id))
+    // Buildings NOT fully favorited but with individually favorited apartments
     const buildingsWithFavApts = (project.buildings || [])
-      .filter(b => !isFavorite(b.id, user?.id))
+      .filter(b => !isBuildingFavorite(b.id, user?.id))
       .filter(b => (b.listings || []).some(a => isFavorite(a.id, user?.id)))
     return [...directFav, ...favBuildings, ...buildingsWithFavApts]
   }
@@ -1659,6 +1662,8 @@ export default function ProjectDetailPage() {
             canEdit={canEdit}
             isFavorite={isFavorite}
             toggleFavorite={toggleFavorite}
+            isBuildingFavorite={isBuildingFavorite}
+            toggleBuildingFavorite={toggleBuildingFavorite}
             onEditListing={handleEditListing}
             onDeleteListing={handleDeleteListing}
             onContractClick={handleContractClick}

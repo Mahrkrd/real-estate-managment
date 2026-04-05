@@ -18,6 +18,8 @@ export default function ProjectFavoritesTab({
   canEdit,
   isFavorite,
   toggleFavorite,
+  isBuildingFavorite = () => false,
+  toggleBuildingFavorite = () => {},
   onEditListing,
   onDeleteListing,
   onContractClick,
@@ -32,8 +34,10 @@ export default function ProjectFavoritesTab({
   const [cardImageIndices, setCardImageIndices] = useState({})
   const itemsPerPage = 12
 
-  // Helper: convert a project building into a PropertyCard-compatible Building object
-  const buildingToCard = (building, filteredListings) => {
+  // Helper: convert a project building into a PropertyCard-compatible Building object.
+  // isFull=true  → building was directly favorited (show all active listings)
+  // isFull=false → only some listings inside are favorited (show only those)
+  const buildingToCard = (building, filteredListings, isFull = false) => {
     const activeApts = filteredListings.filter(l => {
       const ls = l.listingStatus || l.listing_status || 'available'
       return ls !== 'archived' && ls !== 'rented'
@@ -42,21 +46,34 @@ export default function ProjectFavoritesTab({
       const ls = l.listingStatus || l.listing_status || 'available'
       return ls === 'archived' || ls === 'rented'
     })
+    // Total active in the full building (for partial badge counter)
+    const totalActive = (building.listings || []).filter(l => {
+      const ls = l.listingStatus || l.listing_status || 'available'
+      return ls !== 'archived' && ls !== 'rented'
+    }).length
+    // Derive status from actual listings (Sale if any Sale, else Rent)
+    const hasRent = activeApts.some(a => a.status === 'Rent')
+    const hasSale = activeApts.some(a => a.status === 'Sale')
     return {
       ...building,
-      title: building.name,          // PropertyCard reads `title`
-      type: 'Building',              // triggers building-specific card layout
-      status: 'Sale',                // required non-null for card badge
+      title: building.name,
+      type: 'Building',
+      status: hasSale ? 'Sale' : hasRent ? 'Rent' : 'Sale',
       price: 0,
-      apartmentListings: activeApts, // PropertyCard reads this for unit list
+      apartmentListings: activeApts,
       apartment_listings_count: activeApts.length,
       activeApartmentCount: activeApts.length,
       archivedApartmentCount: archivedApts.length,
       listingStatus: 'available',
+      _favoriteMode: isFull ? 'full' : 'partial',
+      _totalActiveListings: totalActive,
     }
   }
 
-  // Compute favorites — mirrors FavoritesPage.computeFavorites() but for project data
+  // Compute favorites — three cases:
+  // 1) Standalone listings directly favorited
+  // 2) Buildings explicitly favorited (building-level) → show all active apartments
+  // 3) Buildings not explicitly favorited but containing individually favorited apartments → show only those
   const allFavorites = useMemo(() => {
     if (!project) return []
 
@@ -68,15 +85,16 @@ export default function ProjectFavoritesTab({
         return ls !== 'archived' && ls !== 'rented'
       })
 
-    // 2) Buildings that are directly favorited → show card with ALL their active listings
+    // 2) Buildings that are fully favorited (building-level toggle)
+    //    → building card shows ALL active apartments
     const directFavBuildings = (project.buildings || [])
-      .filter(b => isFavorite(b.id, user?.id))
-      .map(b => buildingToCard(b, b.listings || []))
+      .filter(b => isBuildingFavorite(b.id, user?.id))
+      .map(b => buildingToCard(b, b.listings || [], true))
 
-    // 3) Buildings NOT directly favorited but having favorited listings inside them
-    //    → show building card with ONLY the favorited listings
+    // 3) Buildings NOT fully favorited but having individually favorited listings
+    //    → building card shows ONLY the favorited active apartments
     const buildingsWithFavListings = (project.buildings || [])
-      .filter(b => !isFavorite(b.id, user?.id))
+      .filter(b => !isBuildingFavorite(b.id, user?.id))
       .map(b => {
         const favActive = (b.listings || []).filter(l => {
           if (!isFavorite(l.id, user?.id)) return false
@@ -84,13 +102,13 @@ export default function ProjectFavoritesTab({
           return ls !== 'archived' && ls !== 'rented'
         })
         if (favActive.length === 0) return null
-        return buildingToCard(b, favActive)
+        return buildingToCard(b, favActive, false)
       })
       .filter(Boolean)
 
     return [...directFavListings, ...directFavBuildings, ...buildingsWithFavListings]
       .sort((a, b) => new Date(b.createdAt || b.created_at || 0) - new Date(a.createdAt || a.created_at || 0))
-  }, [project, user, isFavorite])
+  }, [project, user, isFavorite, isBuildingFavorite])
 
   // Filter by search + type
   const filteredFavorites = useMemo(() => {
@@ -130,6 +148,11 @@ export default function ProjectFavoritesTab({
   const handleRemoveFavorite = (propertyId) => {
     if (user?.role === 'super_admin') return
     toggleFavorite(propertyId, user?.id)
+  }
+
+  const handleRemoveBuildingFavorite = (buildingId) => {
+    if (user?.role === 'super_admin') return
+    toggleBuildingFavorite(buildingId, user?.id)
   }
 
   const cardProps = {
@@ -237,7 +260,20 @@ export default function ProjectFavoritesTab({
           {viewMode === 'grid' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-4">
               {paginatedItems.map(property => (
-                <div key={property.id} className="animate-in fade-in slide-in-from-bottom-3 duration-500 h-full">
+                <div key={property.id} className="relative animate-in fade-in slide-in-from-bottom-3 duration-500 h-full">
+                  {property._favoriteMode && (
+                    <div className={`absolute top-2 start-2 z-10 flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold shadow pointer-events-none ${
+                      property._favoriteMode === 'full'
+                        ? 'bg-rose-500 text-white'
+                        : 'bg-amber-500 text-white'
+                    }`}>
+                      <Heart size={8} className="fill-current" />
+                      {property._favoriteMode === 'full'
+                        ? (t('favorites.fullBuilding') || 'Full Building')
+                        : `${property.apartmentListings?.length || 0}/${property._totalActiveListings || 0} ${t('favorites.partial') || 'Selected'}`
+                      }
+                    </div>
+                  )}
                   <PropertyCard property={property} {...cardProps} />
                 </div>
               ))}
@@ -248,7 +284,20 @@ export default function ProjectFavoritesTab({
           {viewMode === 'list' && (
             <div className="space-y-4">
               {paginatedItems.map(property => (
-                <div key={property.id} className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+                <div key={property.id} className="relative animate-in fade-in slide-in-from-bottom-2 duration-500">
+                  {property._favoriteMode && (
+                    <div className={`absolute top-3 start-3 z-10 flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold shadow pointer-events-none ${
+                      property._favoriteMode === 'full'
+                        ? 'bg-rose-500 text-white'
+                        : 'bg-amber-500 text-white'
+                    }`}>
+                      <Heart size={8} className="fill-current" />
+                      {property._favoriteMode === 'full'
+                        ? (t('favorites.fullBuilding') || 'Full Building')
+                        : `${property.apartmentListings?.length || 0}/${property._totalActiveListings || 0} ${t('favorites.partial') || 'Selected'}`
+                      }
+                    </div>
+                  )}
                   <PropertyListItem property={property} {...cardProps} />
                 </div>
               ))}
