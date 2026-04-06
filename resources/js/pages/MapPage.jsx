@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, useRef, useCallback } from 'react'
+﻿import { useEffect, useState, useRef, useCallback, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet'
 import MarkerClusterGroup from 'react-leaflet-cluster'
@@ -9,6 +9,7 @@ import { apiClient } from '../lib/api'
 import Pagination from '../components/Pagination'
 import OwnerSelectionModal from '../components/OwnerSelectionModal'
 import PropertyCard from '../components/PropertyCard'
+import PropertyListItem from '../components/PropertyListItem'
 import TypeSelect from '../components/TypeSelect'
 import 'leaflet/dist/leaflet.css'
 import {
@@ -30,7 +31,8 @@ import {
   Compass,
   Move,
   Image as ImageIcon,
-
+  Search,
+  LayoutGrid,
   Upload,
   Trash2,
   ChevronLeft,
@@ -328,7 +330,7 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
                 onAddListing(building.id)
               }}
               className="text-[10px] font-bold text-emerald-600 hover:bg-emerald-50 px-2 py-0.5 rounded transition-colors flex items-center gap-1"
-              title="Add new listing to this building"
+              title={t('map.addListingToBuilding')}
             >
               <Plus size={12} /> {t('actions.add') || 'Add'}
             </button>
@@ -374,7 +376,7 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
                   <p className="text-[11px] font-bold text-primary">${(listing.price || 0).toLocaleString()}</p>
                 </div>
                 <span className={`text-[10px] px-1.5 py-0.5 rounded-lg font-medium flex-shrink-0 ${statusBg}`}>
-                  {isArchived ? (listing.listingStatus === 'rented' ? t('status.rented') : t('status.sold')) : listing.status}
+                  {isArchived ? (listing.listingStatus === 'rented' ? t('status.rented') : t('status.sold')) : (t(`property.${listing.status?.toLowerCase()}`) || listing.status)}
                 </span>
                 <button
                   onClick={(e) => { e.stopPropagation(); setExpandedBuildingListing(isExpanded ? null : listing.id) }}
@@ -444,7 +446,7 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
         <div className="mt-2 pt-2 border-t border-gray-100">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[10px] text-gray-500 font-medium italic">
-              {perPage === 10000 ? `Showing all ${total}` : `Showing ${Math.min(total, (currentPage - 1) * perPage + 1)}-${Math.min(total, currentPage * perPage)} of ${total}`}
+              {perPage === 10000 ? `${t('pagination.showingAll')} ${total}` : `${Math.min(total, (currentPage - 1) * perPage + 1)}-${Math.min(total, currentPage * perPage)} / ${total}`}
             </span>
           </div>
 
@@ -458,6 +460,219 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
           )}
         </div>
       )}
+    </div>
+  )
+}
+
+// ─── Full-Screen Building Listings Panel ────────────────────────────────────
+function BuildingListingsFullPanel({ building, onClose, onAddListing, user, can, t, isFavorite, toggleFavorite, adminMap, handleArchiveClick, refreshListings }) {
+  const { fetchApartmentsPaginated } = usePropertyStore()
+  const [allListings, setAllListings] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [viewMode, setViewMode] = useState('grid')
+  const [search, setSearch] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
+  const [cardImageIndices, setCardImageIndices] = useState({})
+  const ITEMS_PER_PAGE = 12
+
+  useEffect(() => {
+    let isMounted = true
+    const loadAll = async () => {
+      setLoading(true)
+      try {
+        const res = await fetchApartmentsPaginated(building.id, 1, 500, true, false)
+        if (isMounted) setAllListings(res.data || [])
+      } catch (err) {
+        console.error('Failed to load building listings:', err)
+      } finally {
+        if (isMounted) setLoading(false)
+      }
+    }
+    loadAll()
+    return () => { isMounted = false }
+  }, [building.id, fetchApartmentsPaginated, refreshListings])
+
+  const filtered = useMemo(() => {
+    if (!search.trim()) return allListings
+    const q = search.toLowerCase()
+    return allListings.filter(l =>
+      (l.title || '').toLowerCase().includes(q) ||
+      (l.unit_number || '').toLowerCase().includes(q) ||
+      (l.ownerName || l.owner_name || '').toLowerCase().includes(q)
+    )
+  }, [allListings, search])
+
+  useEffect(() => { setCurrentPage(1) }, [search])
+
+  const totalFiltered = filtered.length
+  const paginated = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
+
+  const getCardImageIndex = (id) => cardImageIndices[id] || 0
+  const nextCardImage = (id, total) => setCardImageIndices(prev => ({ ...prev, [id]: ((prev[id] || 0) + 1) % total }))
+  const prevCardImage = (id, total) => setCardImageIndices(prev => ({ ...prev, [id]: ((prev[id] || 0) - 1 + total) % total }))
+
+  return (
+    <div
+      className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[99999] p-2 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-3xl shadow-2xl w-full max-w-5xl max-h-[95vh] flex flex-col"
+        onClick={e => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-gray-100 flex-shrink-0">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 bg-orange-100 rounded-xl">
+              <Building size={20} className="text-orange-600" />
+            </div>
+            <div>
+              <h2 className="text-xl font-black text-text leading-tight">{building.name}</h2>
+              <p className="text-xs text-gray-500 mt-0.5">
+                {building.city}{building.district ? `, ${building.district}` : ''}
+                {totalFiltered > 0 && <span className="ml-1.5 font-semibold text-primary">{totalFiltered} {t('property.listings')}</span>}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {(user?.role === 'admin' || can?.('create_listings')) && (
+              <button
+                onClick={() => onAddListing(building.id)}
+                className="flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl transition-colors shadow-sm"
+              >
+                <Plus size={14} />
+                <span className="hidden sm:inline">{t('actions.addListing')}</span>
+              </button>
+            )}
+            <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-xl transition-colors">
+              <X size={20} />
+            </button>
+          </div>
+        </div>
+
+        {/* Toolbar */}
+        <div className="flex items-center gap-3 px-5 py-3 border-b border-gray-50 flex-shrink-0">
+          <div className="flex-1 relative">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            <input
+              type="text"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder={t('listings.searchPlaceholder')}
+              className="w-full pl-9 pr-8 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+            />
+            {search && (
+              <button onClick={() => setSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+                <X size={13} />
+              </button>
+            )}
+          </div>
+          <div className="flex items-center bg-gray-100 rounded-xl p-1 flex-shrink-0">
+            <button
+              onClick={() => setViewMode('grid')}
+              className={`p-1.5 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-white shadow text-primary' : 'text-gray-400 hover:text-gray-600'}`}
+              title={t('listings.grid')}
+            >
+              <LayoutGrid size={16} />
+            </button>
+            <button
+              onClick={() => setViewMode('list')}
+              className={`p-1.5 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white shadow text-primary' : 'text-gray-400 hover:text-gray-600'}`}
+              title={t('listings.list')}
+            >
+              <ListIcon size={16} />
+            </button>
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 overflow-y-auto px-5 py-4">
+          {loading ? (
+            <div className="flex items-center justify-center py-16">
+              <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin"></div>
+            </div>
+          ) : paginated.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 text-center">
+              <div className="p-4 bg-gray-100 rounded-2xl mb-4">
+                <Building size={32} className="text-gray-400" />
+              </div>
+              <p className="text-gray-600 font-semibold mb-1">
+                {search ? t('actions.noResults') : t('map.noListingsInBuilding')}
+              </p>
+              {!search && (user?.role === 'admin' || can?.('create_listings')) && (
+                <button
+                  onClick={() => onAddListing(building.id)}
+                  className="mt-4 flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl transition-colors"
+                >
+                  <Plus size={14} />
+                  {t('actions.addListing')}
+                </button>
+              )}
+            </div>
+          ) : viewMode === 'grid' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              {paginated.map(listing => (
+                <PropertyCard
+                  key={listing.id}
+                  property={listing}
+                  user={user}
+                  isFavorite={isFavorite}
+                  onToggleFavorite={(id) => toggleFavorite(id, user?.id)}
+                  onOpenGallery={null}
+                  onViewOnMap={null}
+                  onEdit={null}
+                  onDelete={null}
+                  onContract={listing.addedBy === user?.id ? (prop) => handleArchiveClick(prop.id, prop.status) : null}
+                  onArchive={null}
+                  onShowApartments={null}
+                  getCardImageIndex={getCardImageIndex}
+                  nextCardImage={nextCardImage}
+                  prevCardImage={prevCardImage}
+                  adminMap={adminMap}
+                  t={t}
+                  can={can}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {paginated.map(listing => (
+                <PropertyListItem
+                  key={listing.id}
+                  property={listing}
+                  user={user}
+                  isFavorite={isFavorite}
+                  onToggleFavorite={(id) => toggleFavorite(id, user?.id)}
+                  onOpenGallery={null}
+                  onViewOnMap={null}
+                  onEdit={null}
+                  onDelete={null}
+                  onContract={listing.addedBy === user?.id ? (prop) => handleArchiveClick(prop.id, prop.status) : null}
+                  onArchive={null}
+                  getCardImageIndex={getCardImageIndex}
+                  nextCardImage={nextCardImage}
+                  prevCardImage={prevCardImage}
+                  adminMap={adminMap}
+                  t={t}
+                  can={can}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Footer: Pagination */}
+        {totalFiltered > ITEMS_PER_PAGE && (
+          <div className="px-5 py-3 border-t border-gray-100 flex-shrink-0">
+            <Pagination
+              currentPage={currentPage}
+              totalItems={totalFiltered}
+              itemsPerPage={ITEMS_PER_PAGE}
+              onPageChange={setCurrentPage}
+            />
+          </div>
+        )}
+      </div>
     </div>
   )
 }
@@ -482,7 +697,7 @@ function CityBadge({ city, landCount, onCityClick }) {
 
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Listing-Type Color + Icon System
-// Each entry: color (hex), emoji, iconPath (inline SVG for 36Ã—42 marker viewBox)
+// Each entry: color (hex), emoji, iconPath (inline SVG for 36&times;42 marker viewBox)
 // Icon active area â‰ˆ x:9â€“27, y:8â€“25 (centered ~18,16)
 // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const LISTING_TYPE_CONFIG = {
@@ -603,22 +818,22 @@ const getTypeConfig = (typeName) =>
 const LEGEND_CATEGORIES = [
   {
     key: 'residential',
-    label: { en: 'Residential', ku: '', ar: '' },
+    label: { en: 'Residential', badini: 'نیشتەجێبوون', ar: 'سكني' },
     types: ['House', 'Villa', 'Chalet', 'Duplex', 'Townhouse'],
   },
   {
     key: 'commercial',
-    label: { en: 'Commercial', ku: '', ar: '' },
+    label: { en: 'Commercial', badini: 'بازرگانی', ar: 'تجاري' },
     types: ['Building', 'Warehouse', 'Hotel', 'Mall', 'Garage'],
   },
   {
     key: 'land',
-    label: { en: 'Land', ku: '', ar: '' },
+    label: { en: 'Land', badini: 'ئەرد', ar: 'أراضي' },
     types: ['Land', 'Farm', 'Commercial Land', 'Garden'],
   },
   {
     key: 'subunit',
-    label: { en: 'Units (Inside Building)', ku: '', ar: '' },
+    label: { en: 'Units (Inside Building)', badini: 'یەکینەکان (ناو ئاڤاهی)', ar: 'وحدات (داخل المبنى)' },
     types: ['Apartment', 'Studio', 'Penthouse', 'Loft', 'Office', 'Shop', 'Clinic', 'Restaurant', 'Salon', 'Gym', 'Storage'],
   },
 ]
@@ -693,6 +908,8 @@ export default function MapPage() {
   const [selectedBuildingListingOwner, setSelectedBuildingListingOwner] = useState(null)
   const [showOwnerModalBuildingListing, setShowOwnerModalBuildingListing] = useState(false)
   const [expandedBuildingListing, setExpandedBuildingListing] = useState(null) // listing ID inside building popup
+  const [showBuildingListingsModal, setShowBuildingListingsModal] = useState(false)
+  const [selectedBuildingForListings, setSelectedBuildingForListings] = useState(null)
   const [buildingFormData, setBuildingFormData] = useState({
     name: '', city: '', country: '', district: '', fullAddress: '', areaNumber: '',
     totalFloors: '', yearBuilt: '', ownerName: '', ownerPhone: '', description: ''
@@ -1107,7 +1324,7 @@ export default function MapPage() {
     const totalImages = selectedImages.length + files.length
 
     if (totalImages > 10) {
-      setImageError(`Maximum 10 images allowed. You tried to add ${files.length} but already have ${selectedImages.length}.`)
+      setImageError(t('map.maxImagesError').replace('{max}', '10').replace('{tried}', files.length).replace('{have}', selectedImages.length))
       return
     }
 
@@ -1408,6 +1625,11 @@ export default function MapPage() {
     // Open owner modal FIRST (not listing form)
     setShowOwnerModalBuildingListing(true)
   }
+
+  const handleViewBuildingListings = useCallback((building) => {
+    setSelectedBuildingForListings(building)
+    setShowBuildingListingsModal(true)
+  }, [])
 
   const handleAddListingToBuilding = async (e) => {
     e.preventDefault()
@@ -1743,7 +1965,7 @@ export default function MapPage() {
                                     <g dangerouslySetInnerHTML={{__html: cfg.iconPath}} />
                                   </svg>
                                 </div>
-                                <span className="text-[11px] font-medium text-gray-700 leading-none">{cfg.emoji} {typeName}</span>
+                                <span className="text-[11px] font-medium text-gray-700 leading-none">{cfg.emoji} {t(`property.${typeName.toLowerCase()}`) || typeName}</span>
                               </div>
                             )
                           })}
@@ -2025,11 +2247,32 @@ export default function MapPage() {
                           <div className="flex items-center justify-between">
                             <div>
                               <h3 className="font-bold text-base text-text flex items-center gap-1.5">
-                                <Building size={16} className="text-blue-600" />
+                                <Building size={16} className="text-orange-500" />
                                 {building.name}
                               </h3>
                               {building.city && (
                                 <p className="text-xs text-gray-500 mt-0.5">{building.city}{building.district ? `, ${building.district}` : ''}</p>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1.5 flex-shrink-0">
+                              {/* View All Listings Button */}
+                              <button
+                                onClick={(e) => { e.stopPropagation(); handleViewBuildingListings(building) }}
+                                className="flex items-center gap-1 px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition-colors shadow-sm"
+                                title={t('map.viewAllListings')}
+                              >
+                                <LayoutGrid size={12} />
+                                {t('map.viewAllListings')}
+                              </button>
+                              {/* Add Listing Button */}
+                              {(user?.role === 'admin' || can?.('create_listings')) && (
+                                <button
+                                  onClick={(e) => { e.stopPropagation(); handleStartAddListingToBuilding(building.id) }}
+                                  className="flex items-center gap-1 px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition-colors shadow-sm"
+                                  title={t('map.addListingToBuilding')}
+                                >
+                                  <Plus size={12} />
+                                </button>
                               )}
                             </div>
                           </div>
@@ -2509,7 +2752,7 @@ export default function MapPage() {
                           className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
                           value={formData.areaNumber}
                           onChange={(e) => setFormData({ ...formData, areaNumber: e.target.value })}
-                          placeholder="e.g., A-1, Zone 5"
+                          placeholder={t('forms.unitNumberPlaceholder') || 'A-1'}
                         />
                       </div>
                     )}
@@ -2905,7 +3148,7 @@ export default function MapPage() {
                   <div>
                     <h2 className="text-2xl font-bold text-text">{selectedCity.name}</h2>
                     <p className="text-gray-600 text-sm mt-1">
-                      {cityLands.length} land {cityLands.length === 1 ? 'property' : 'properties'} available
+                      {cityLands.length === 1 ? t('map.landPropertyCount').replace('{count}', cityLands.length) : t('map.landPropertiesCount').replace('{count}', cityLands.length)}
                     </p>
                   </div>
                   <button
@@ -2921,7 +3164,7 @@ export default function MapPage() {
                   {cityLands.length === 0 ? (
                     <div className="text-center py-8">
                       <MapPin className="h-12 w-12 text-gray-300 mx-auto mb-3" />
-                      <p className="text-gray-500">No land properties found in this city</p>
+                      <p className="text-gray-500">{t('map.noLandProperties')}</p>
                     </div>
                   ) : (
                     cityLands.map(land => (
@@ -3023,7 +3266,7 @@ export default function MapPage() {
                       </span>
                       {t('actions.addApartment') || 'Add Unit'}
                     </h2>
-                    <p className="text-xs text-gray-400 mt-0.5">Fill in all the details below</p>
+                    <p className="text-xs text-gray-400 mt-0.5">{t('map.fillDetails')}</p>
                   </div>
                   <button onClick={() => { setShowApartmentModal(false); setApartmentImages([]); setSelectedApartmentOwner(null) }} className="p-2 hover:bg-gray-100 rounded-xl transition-colors">
                     <X size={20} />
@@ -3058,7 +3301,7 @@ export default function MapPage() {
                                       : 'border-gray-200 bg-white text-gray-500 hover:border-emerald-300'
                                   }`}>
                                   <span className="text-lg leading-none">{icon}</span>
-                                  <span className="text-[10px] font-bold leading-none">{v}</span>
+                                              <span className="text-[10px] font-bold leading-none">{t(`property.${v.toLowerCase()}`) || v}</span>
                                 </button>
                               )
                             })}
@@ -3081,16 +3324,16 @@ export default function MapPage() {
                     </div>
 
                     <div>
-                      <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">Unit Details</p>
+                      <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">{t('forms.unitType') || 'Unit Details'}</p>
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <label className="text-xs font-semibold text-gray-600 mb-1 block">Unit Number *</label>
+                          <label className="text-xs font-semibold text-gray-600 mb-1 block">{t('property.unitNumber')} *</label>
                           <input type="text" placeholder="101, A2, etc." required value={apartmentFormData.unitNumber}
                             onChange={(e) => setApartmentFormData(prev => ({ ...prev, unitNumber: e.target.value }))}
                             className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
                         </div>
                         <div>
-                          <label className="text-xs font-semibold text-gray-600 mb-1 block">Floor Number</label>
+                          <label className="text-xs font-semibold text-gray-600 mb-1 block">{t('building.floorNumber')}</label>
                           <input type="number" placeholder="1" value={apartmentFormData.floor}
                             onChange={(e) => setApartmentFormData(prev => ({ ...prev, floor: e.target.value }))}
                             className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
@@ -3100,12 +3343,12 @@ export default function MapPage() {
 
                     {/* â”€â”€ Section: Price & Area â”€â”€ */}
                     <div>
-                      <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">Price & Area</p>
+                      <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">{t('map.priceAndArea')}</p>
                       <div className="grid grid-cols-2 gap-3">
                         <div>
                           <label className="text-xs font-semibold text-gray-600 mb-1 block">
                             {t('property.price') || 'Price'} *
-                            {apartmentFormData.status === 'Rent' && <span className="ml-1 text-gray-400 font-normal">/mo</span>}
+                            {apartmentFormData.status === 'Rent' && <span className="ml-1 text-gray-400 font-normal">{t('map.perMonth')}</span>}
                           </label>
                           <div className="relative">
                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span>
@@ -3115,7 +3358,7 @@ export default function MapPage() {
                           </div>
                         </div>
                         <div>
-                          <label className="text-xs font-semibold text-gray-600 mb-1 block">Unit Area (mÂ²) *</label>
+                          <label className="text-xs font-semibold text-gray-600 mb-1 block">{t('forms.unitAreaLabel')} *</label>
                           <input type="number" placeholder="0" required value={apartmentFormData.area}
                             onChange={(e) => setApartmentFormData(prev => ({ ...prev, area: e.target.value }))}
                             className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
@@ -3150,35 +3393,35 @@ export default function MapPage() {
                         <input type="checkbox" checked={apartmentFormData.balcony}
                           onChange={(e) => setApartmentFormData(prev => ({ ...prev, balcony: e.target.checked }))}
                           className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
-                        <span className="text-sm font-semibold text-gray-700 group-hover:text-blue-600 transition-colors">Has Balcony</span>
+                        <span className="text-sm font-semibold text-gray-700 group-hover:text-blue-600 transition-colors">{t('property.hasBalcony')}</span>
                       </label>
                       <label className="flex items-center gap-2 cursor-pointer group">
                         <input type="checkbox" checked={apartmentFormData.furnished}
                           onChange={(e) => setApartmentFormData(prev => ({ ...prev, furnished: e.target.checked }))}
                           className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
-                        <span className="text-sm font-semibold text-gray-700 group-hover:text-blue-600 transition-colors">Furnished</span>
+                        <span className="text-sm font-semibold text-gray-700 group-hover:text-blue-600 transition-colors">{t('property.furnished')}</span>
                       </label>
                     </div>
 
                     {/* â”€â”€ Section: Room Details - Conditional for Apartment/Penthouse â”€â”€ */}
                     {showLiving && (
                       <div>
-                        <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">Rooms</p>
+                        <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">{t('map.rooms') || 'Rooms'}</p>
                         <div className="grid grid-cols-3 gap-3">
                           <div>
-                            <label className="text-xs font-semibold text-gray-600 mb-1 block">Total Rooms</label>
+                            <label className="text-xs font-semibold text-gray-600 mb-1 block">{t('forms.totalRooms')}</label>
                             <input type="number" placeholder="0" value={apartmentFormData.rooms}
                               onChange={(e) => setApartmentFormData(prev => ({ ...prev, rooms: e.target.value }))}
                               className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
                           </div>
                           <div>
-                            <label className="text-xs font-semibold text-gray-600 mb-1 block">Bedrooms</label>
+                            <label className="text-xs font-semibold text-gray-600 mb-1 block">{t('property.bedrooms')}</label>
                             <input type="number" placeholder="0" value={apartmentFormData.bedrooms}
                               onChange={(e) => setApartmentFormData(prev => ({ ...prev, bedrooms: e.target.value }))}
                               className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
                           </div>
                           <div>
-                            <label className="text-xs font-semibold text-gray-600 mb-1 block">Bathrooms</label>
+                            <label className="text-xs font-semibold text-gray-600 mb-1 block">{t('property.bathrooms')}</label>
                             <input type="number" placeholder="0" value={apartmentFormData.bathrooms}
                               onChange={(e) => setApartmentFormData(prev => ({ ...prev, bathrooms: e.target.value }))}
                               className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
@@ -3228,8 +3471,8 @@ export default function MapPage() {
 
                     {/* â”€â”€ Section: Description â”€â”€ */}
                     <div>
-                      <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">Description</p>
-                      <textarea placeholder="Add notes, features, or any extra info about this unit..." value={apartmentFormData.description}
+                      <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">{t('property.description')}</p>
+                      <textarea placeholder={t('forms.descriptionPlaceholder')} value={apartmentFormData.description}
                         onChange={(e) => setApartmentFormData(prev => ({ ...prev, description: e.target.value }))}
                         rows={3}
                         className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none resize-none" />
@@ -3238,7 +3481,7 @@ export default function MapPage() {
                     {/* â”€â”€ Section: Images â”€â”€ */}
                     <div>
                       <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-3">
-                        Images <span className="normal-case font-normal text-gray-400">({apartmentImages.length})</span>
+                        {t('property.images')} <span className="normal-case font-normal text-gray-400">({apartmentImages.length})</span>
                       </p>
                       {true && (
                         <label className="flex flex-col items-center justify-center gap-2 w-full py-5 border-2 border-dashed border-blue-200 rounded-2xl hover:border-blue-400 hover:bg-blue-50 cursor-pointer transition-all">
@@ -3246,7 +3489,7 @@ export default function MapPage() {
                             <Upload size={18} className="text-blue-500" />
                           </div>
                           <div className="text-center">
-                            <p className="text-sm font-semibold text-blue-600">Click to upload photos</p>
+                            <p className="text-sm font-semibold text-blue-600">{t('map.clickUploadPhotos')}</p>
                             <p className="text-xs text-gray-400 mt-0.5">JPG, PNG, WEBP</p>
                           </div>
                           <input type="file" multiple accept="image/*" className="hidden"
@@ -3270,7 +3513,7 @@ export default function MapPage() {
                             <div key={img.id} className="relative group aspect-square">
                               <img src={img.url} alt="" className="w-full h-full object-cover rounded-xl" />
                               {idx === 0 && (
-                                <span className="absolute top-1 left-1 bg-blue-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md">Cover</span>
+                                <span className="absolute top-1 left-1 bg-blue-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md">{t('map.coverLabel')}</span>
                               )}
                               <button type="button"
                                 onClick={() => setApartmentImages(prev => prev.filter(i => i.id !== img.id))}
@@ -3319,11 +3562,11 @@ export default function MapPage() {
                         selectedApartment.status === 'Sale' ? 'bg-orange-500' :
                           selectedApartment.status === 'Rent' ? 'bg-blue-500' : 'bg-green-500'
                         }`}></span>
-                      Unit {selectedApartment.unit_number || selectedApartment.aptIndex || selectedApartment.id}
+                      {t('map.unit')} {selectedApartment.unit_number || selectedApartment.aptIndex || selectedApartment.id}
                       {selectedApartment.title ? <span className="text-xs font-normal text-gray-400">â€” {selectedApartment.title}</span> : null}
                     </h2>
                     <p className="text-[10px] text-gray-500 mt-0.5">
-                      in {selectedApartment.buildingTitle || (selectedApartment.parentListing?.title)}
+                      {t('map.inBuilding').replace('{building}', selectedApartment.buildingTitle || (selectedApartment.parentListing?.title))}
                     </p>
                   </div>
                   <button onClick={() => setSelectedApartment(null)} className="p-1 hover:bg-gray-100 rounded-full transition-colors">
@@ -3345,12 +3588,12 @@ export default function MapPage() {
                   )}
                   {selectedApartment.furnished && (
                     <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-700">
-                      Furnished
+                      {t('property.furnished')}
                     </span>
                   )}
                   {selectedApartment.listingStatus === 'archived' && (
                     <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">
-                      Sold
+                      {t('property.sold')}
                     </span>
                   )}
                 </div>
@@ -3360,7 +3603,7 @@ export default function MapPage() {
                   <div className="mb-3 rounded-lg overflow-hidden bg-gray-100 cursor-pointer" onClick={() => handleOpenApartmentImageGallery(selectedApartment.id, 0)}>
                     <img src={selectedApartment.images[0]} alt={selectedApartment.title} className="w-full h-36 object-cover" />
                     {selectedApartment.images && selectedApartment.images.length > 1 && (
-                      <span className="text-xs text-gray-500 px-2 py-1">+{selectedApartment.images.length - 1} more</span>
+                      <span className="text-xs text-gray-500 px-2 py-1">+{selectedApartment.images.length - 1} {t('map.morePhotos').replace('+{count} ', '')}</span>
                     )}
                   </div>
                 )}
@@ -3369,16 +3612,16 @@ export default function MapPage() {
                 <div className="grid grid-cols-3 gap-2 mb-3">
                   {selectedApartment.floors > 0 && (
                     <div className="text-center p-1.5 bg-gray-50 rounded-lg">
-                      <p className="text-[9px] text-gray-500 uppercase">Floor</p>
+                      <p className="text-[9px] text-gray-500 uppercase">{t('map.floor')}</p>
                       <p className="text-xs font-bold text-text">{selectedApartment.floors}</p>
                     </div>
                   )}
                   <div className="text-center p-1.5 bg-gray-50 rounded-lg">
-                    <p className="text-[9px] text-gray-500 uppercase">Price</p>
+                    <p className="text-[9px] text-gray-500 uppercase">{t('property.price')}</p>
                     <p className="text-xs font-bold text-primary">${(selectedApartment.price || 0).toLocaleString()}</p>
                   </div>
                   <div className="text-center p-1.5 bg-gray-50 rounded-lg">
-                    <p className="text-[9px] text-gray-500 uppercase">Area</p>
+                    <p className="text-[9px] text-gray-500 uppercase">{t('map.area')}</p>
                     <p className="text-xs font-bold text-text">{selectedApartment.area || 0}mÂ²</p>
                   </div>
                   <div className="text-center p-1.5 bg-gray-50 rounded-lg">
@@ -3456,28 +3699,28 @@ export default function MapPage() {
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-lg font-bold text-text flex items-center gap-2">
                     <Building size={20} className="text-indigo-600" />
-                    Create New Building
+                    {t('actions.createBuilding')}
                   </h2>
                   <button onClick={() => { setShowBuildingModal(false); setBuildingImages([]); setImageError('') }} className="p-2 hover:bg-gray-100 rounded-full"><X size={18} /></button>
                 </div>
                 <form onSubmit={handleCreateBuilding} className="space-y-3">
                   <div>
-                    <label className="text-xs font-semibold text-gray-600">Building Name</label>
-                    <input type="text" required value={buildingFormData.name} onChange={e => setBuildingFormData(p => ({ ...p, name: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent" placeholder="e.g. Sunrise Tower" />
+                    <label className="text-xs font-semibold text-gray-600">{t('property.title')}</label>
+                    <input type="text" required value={buildingFormData.name} onChange={e => setBuildingFormData(p => ({ ...p, name: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent" />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs font-semibold text-gray-600">City</label>
+                      <label className="text-xs font-semibold text-gray-600">{t('property.city')}</label>
                       <input type="text" required value={buildingFormData.city} onChange={e => setBuildingFormData(p => ({ ...p, city: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-gray-600">Country</label>
+                      <label className="text-xs font-semibold text-gray-600">{t('projects.country')}</label>
                       <input type="text" value={buildingFormData.country} onChange={e => setBuildingFormData(p => ({ ...p, country: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs font-semibold text-gray-600">District</label>
+                      <label className="text-xs font-semibold text-gray-600">{t('contracts.district')}</label>
                       <input type="text" value={buildingFormData.district} onChange={e => setBuildingFormData(p => ({ ...p, district: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
                     </div>
                     <div>
@@ -3486,31 +3729,31 @@ export default function MapPage() {
                     </div>
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-gray-600">Full Address</label>
+                    <label className="text-xs font-semibold text-gray-600">{t('forms.fullAddress')}</label>
                     <input type="text" value={buildingFormData.fullAddress} onChange={e => setBuildingFormData(p => ({ ...p, fullAddress: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs font-semibold text-gray-600">Owner Name</label>
-                      <input type="text" value={buildingFormData.ownerName} onChange={e => setBuildingFormData(p => ({ ...p, ownerName: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" placeholder="Building Owner" />
+                      <label className="text-xs font-semibold text-gray-600">{t('property.owner')}</label>
+                      <input type="text" value={buildingFormData.ownerName} onChange={e => setBuildingFormData(p => ({ ...p, ownerName: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" placeholder={t('forms.ownerName')} />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-gray-600">Owner Phone</label>
+                      <label className="text-xs font-semibold text-gray-600">{t('property.phone')}</label>
                       <input type="text" value={buildingFormData.ownerPhone} onChange={e => setBuildingFormData(p => ({ ...p, ownerPhone: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" placeholder="+964..." />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs font-semibold text-gray-600">Total Floors</label>
+                      <label className="text-xs font-semibold text-gray-600">{t('property.totalFloors')}</label>
                       <input type="number" min="1" value={buildingFormData.totalFloors} onChange={e => setBuildingFormData(p => ({ ...p, totalFloors: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-gray-600">Year Built</label>
+                      <label className="text-xs font-semibold text-gray-600">{t('property.yearBuilt')}</label>
                       <input type="number" value={buildingFormData.yearBuilt} onChange={e => setBuildingFormData(p => ({ ...p, yearBuilt: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" />
                     </div>
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-gray-600">Description</label>
+                    <label className="text-xs font-semibold text-gray-600">{t('property.description')}</label>
                     <textarea value={buildingFormData.description} onChange={e => setBuildingFormData(p => ({ ...p, description: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500" rows={2} />
                   </div>
                   {/* Building Images */}
@@ -3523,7 +3766,7 @@ export default function MapPage() {
                         {buildingImages.map(img => (
                           <div key={img.id} className="relative">
                             <img src={img.url} alt="" className="w-14 h-14 rounded-lg object-cover" />
-                            <button type="button" onClick={() => setBuildingImages(prev => prev.filter(i => i.id !== img.id))} className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-[10px]">Ã—</button>
+                            <button type="button" onClick={() => setBuildingImages(prev => prev.filter(i => i.id !== img.id))} className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-[10px]">&times;</button>
                           </div>
                         ))}
                       </div>
@@ -3551,7 +3794,7 @@ export default function MapPage() {
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-lg font-bold text-text flex items-center gap-2">
                     <Plus size={20} className="text-emerald-600" />
-                    Add Listing to Building
+                    {t('map.addListingToBuilding')}
                   </h2>
                   <button onClick={() => { setShowAddListingToBuildingModal(false); setBuildingListingImages([]) }} className="p-2 hover:bg-gray-100 rounded-full"><X size={18} /></button>
                 </div>
@@ -3561,7 +3804,7 @@ export default function MapPage() {
                     <div className="flex items-center gap-2 mb-4 p-2 bg-indigo-50 rounded-lg">
                       <Building size={16} className="text-indigo-600" />
                       <span className="text-sm font-semibold text-indigo-800">{bld.name}</span>
-                      <span className="text-xs text-indigo-600">({(bld.listings || []).length} listings)</span>
+                      <span className="text-xs text-indigo-600">({(bld.listings || []).length} {t('property.listings')})</span>
                     </div>
                   ) : null
                 })()}
@@ -3572,18 +3815,18 @@ export default function MapPage() {
                     <div className="flex items-center gap-2">
                       <User size={16} className="text-emerald-600" />
                       <div>
-                        <p className="text-xs font-semibold text-gray-600">Owner Profile</p>
+                        <p className="text-xs font-semibold text-gray-600">{t('property.owner')}</p>
                         {selectedBuildingListingOwner ? (
                           <div className="flex items-center gap-2 mt-1">
                             <span className="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 text-xs font-medium px-2 py-1 rounded-full">
-                              âœ“ {selectedBuildingListingOwner.name}
+                              ✓ {selectedBuildingListingOwner.name}
                             </span>
                             {selectedBuildingListingOwner.phone && (
                               <span className="text-xs text-emerald-700">{selectedBuildingListingOwner.phone}</span>
                             )}
                           </div>
                         ) : (
-                          <p className="text-xs text-red-600 font-semibold mt-1">âš  No owner selected</p>
+                          <p className="text-xs text-red-600 font-semibold mt-1">⚠ {t('errors.ownerRequired')}</p>
                         )}
                       </div>
                     </div>
@@ -3595,23 +3838,23 @@ export default function MapPage() {
                       }}
                       className="text-xs px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded transition-colors font-medium"
                     >
-                      {selectedBuildingListingOwner ? 'Change' : 'Select'}
+                      {selectedBuildingListingOwner ? t('actions.changeOwner') : t('actions.selectOwner')}
                     </button>
                   </div>
                 </div>
 
                 <form onSubmit={handleAddListingToBuilding} className="space-y-3">
                   <div>
-                    <label className="text-xs font-semibold text-gray-600">Title *</label>
-                    <input type="text" required value={buildingListingFormData.title} onChange={e => setBuildingListingFormData(p => ({ ...p, title: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" placeholder="e.g. Apartment 101" />
+                    <label className="text-xs font-semibold text-gray-600">{t('forms.propertyTitle')} *</label>
+                    <input type="text" required value={buildingListingFormData.title} onChange={e => setBuildingListingFormData(p => ({ ...p, title: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" placeholder={t('forms.titlePlaceholder')} />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs font-semibold text-gray-600">Unit Number *</label>
-                      <input type="text" required value={buildingListingFormData.unitNumber} onChange={e => setBuildingListingFormData(p => ({ ...p, unitNumber: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" placeholder="e.g. 101, A5" />
+                      <label className="text-xs font-semibold text-gray-600">{t('property.unitNumber')} *</label>
+                      <input type="text" required value={buildingListingFormData.unitNumber} onChange={e => setBuildingListingFormData(p => ({ ...p, unitNumber: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" placeholder={t('forms.unitNumberPlaceholder')} />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-gray-600">Type *</label>
+                      <label className="text-xs font-semibold text-gray-600">{t('forms.type')} *</label>
                       <TypeSelect
                         value={buildingListingFormData.type}
                         onChange={(name) => setBuildingListingFormData(p => ({ ...p, type: name }))}
@@ -3622,7 +3865,7 @@ export default function MapPage() {
                     </div>
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-gray-600">Status *</label>
+                    <label className="text-xs font-semibold text-gray-600">{t('forms.status')} *</label>
                     <select required value={buildingListingFormData.status} onChange={e => setBuildingListingFormData(p => ({ ...p, status: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500">
                       <option value="Sale">{t('property.forSale')}</option>
                       <option value="Rent">{t('property.forRent')}</option>
@@ -3630,35 +3873,42 @@ export default function MapPage() {
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-gray-600">{t('property.price')} *</label>
-                    <input type="number" required min="0" step="any" value={buildingListingFormData.price} onChange={e => setBuildingListingFormData(p => ({ ...p, price: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" placeholder="e.g. 150000" />
+                    <input type="number" required min="0" step="any" value={buildingListingFormData.price} onChange={e => setBuildingListingFormData(p => ({ ...p, price: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" placeholder={t('forms.pricePlaceholder') || '150000'} />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs font-semibold text-gray-600">Area (mÂ²) *</label>
+                      <label className="text-xs font-semibold text-gray-600">{t('forms.area')} *</label>
                       <input type="number" required value={buildingListingFormData.area} onChange={e => setBuildingListingFormData(p => ({ ...p, area: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
                     </div>
                     <div>
                       <label className="text-xs font-semibold text-gray-600">{t('property.facing')}</label>
                       <select value={buildingListingFormData.facing} onChange={e => setBuildingListingFormData(p => ({ ...p, facing: e.target.value }))} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500">
-                        <option value="North">{t('property.north')}</option><option value="South">{t('property.south')}</option><option value="East">{t('property.east')}</option><option value="West">{t('property.west')}</option>
+                        <option value="North">{t('property.north')}</option>
+                        <option value="South">{t('property.south')}</option>
+                        <option value="East">{t('property.east')}</option>
+                        <option value="West">{t('property.west')}</option>
+                        <option value="Northeast">{t('property.northeast')}</option>
+                        <option value="Northwest">{t('property.northwest')}</option>
+                        <option value="Southeast">{t('property.southeast')}</option>
+                        <option value="Southwest">{t('property.southwest')}</option>
                       </select>
                     </div>
                   </div>
                   <div className="grid grid-cols-4 gap-2">
                     <div>
-                      <label className="text-xs font-semibold text-gray-600">Rooms</label>
+                      <label className="text-xs font-semibold text-gray-600">{t('property.rooms')}</label>
                       <input type="number" value={buildingListingFormData.rooms} onChange={e => setBuildingListingFormData(p => ({ ...p, rooms: e.target.value }))} className="w-full mt-1 px-2 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-gray-600">Beds</label>
+                      <label className="text-xs font-semibold text-gray-600">{t('property.beds')}</label>
                       <input type="number" value={buildingListingFormData.bedrooms} onChange={e => setBuildingListingFormData(p => ({ ...p, bedrooms: e.target.value }))} className="w-full mt-1 px-2 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-gray-600">Baths</label>
+                      <label className="text-xs font-semibold text-gray-600">{t('property.baths')}</label>
                       <input type="number" value={buildingListingFormData.bathrooms} onChange={e => setBuildingListingFormData(p => ({ ...p, bathrooms: e.target.value }))} className="w-full mt-1 px-2 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-gray-600">Floor</label>
+                      <label className="text-xs font-semibold text-gray-600">{t('property.floor')}</label>
                       <input type="number" value={buildingListingFormData.floors} onChange={e => setBuildingListingFormData(p => ({ ...p, floors: e.target.value }))} className="w-full mt-1 px-2 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
                     </div>
                   </div>
@@ -3667,17 +3917,17 @@ export default function MapPage() {
                       <input type="checkbox" checked={buildingListingFormData.balcony}
                         onChange={(e) => setBuildingListingFormData(prev => ({ ...prev, balcony: e.target.checked }))}
                         className="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500" />
-                      <span className="text-sm font-semibold text-gray-700 group-hover:text-emerald-600 transition-colors">Has Balcony</span>
+                      <span className="text-sm font-semibold text-gray-700 group-hover:text-emerald-600 transition-colors">{t('property.hasBalcony')}</span>
                     </label>
                     <label className="flex items-center gap-2 cursor-pointer group">
                       <input type="checkbox" checked={buildingListingFormData.furnished}
                         onChange={(e) => setBuildingListingFormData(prev => ({ ...prev, furnished: e.target.checked }))}
                         className="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500" />
-                      <span className="text-sm font-semibold text-gray-700 group-hover:text-emerald-600 transition-colors">Furnished</span>
+                      <span className="text-sm font-semibold text-gray-700 group-hover:text-emerald-600 transition-colors">{t('property.furnished')}</span>
                     </label>
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-gray-600">Description</label>
+                    <label className="text-xs font-semibold text-gray-600">{t('forms.description')}</label>
                     <textarea value={buildingListingFormData.description} onChange={e => setBuildingListingFormData(p => ({ ...p, description: e.target.value }))} rows={2} className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
                   </div>
                   {/* Listing Images */}
@@ -3689,7 +3939,7 @@ export default function MapPage() {
                         {buildingListingImages.map(img => (
                           <div key={img.id} className="relative">
                             <img src={img.url} alt="" className="w-14 h-14 rounded-lg object-cover" />
-                            <button type="button" onClick={() => setBuildingListingImages(prev => prev.filter(i => i.id !== img.id))} className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-[10px]">Ã—</button>
+                            <button type="button" onClick={() => setBuildingListingImages(prev => prev.filter(i => i.id !== img.id))} className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-[10px]">&times;</button>
                           </div>
                         ))}
                       </div>
@@ -3705,7 +3955,7 @@ export default function MapPage() {
                           ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                           : 'bg-gray-200 text-gray-400 cursor-not-allowed'
                       }`}
-                      title={!selectedBuildingListingOwner ? 'Please select an owner first' : ''}
+                      title={!selectedBuildingListingOwner ? t('errors.ownerRequired') : ''}
                     >
                       <Save size={14} /> {t('actions.addListing')}
                     </button>
@@ -3888,6 +4138,25 @@ export default function MapPage() {
             </form>
           </div>
         </div>
+      )}
+      {/* Building Listings Full-Screen Modal */}
+      {showBuildingListingsModal && selectedBuildingForListings && (
+        <BuildingListingsFullPanel
+          building={selectedBuildingForListings}
+          onClose={() => { setShowBuildingListingsModal(false); setSelectedBuildingForListings(null) }}
+          onAddListing={(buildingId) => {
+            setShowBuildingListingsModal(false)
+            handleStartAddListingToBuilding(buildingId)
+          }}
+          user={user}
+          can={can}
+          t={t}
+          isFavorite={isFavorite}
+          toggleFavorite={toggleFavorite}
+          adminMap={adminMap}
+          handleArchiveClick={handleArchiveClick}
+          refreshListings={refreshListings}
+        />
       )}
     </div >
   )

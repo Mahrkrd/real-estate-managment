@@ -77,7 +77,9 @@
     "addType": "زێدەکرنا جۆری",
     "editType": "دەستکاریا جۆری",
     "addListingType": "زێدەکرنا جۆرێ عەقاری",
-    "addApartment": "زێدەکرنا شوقەیێ"
+    "addApartment": "زێدەکرنا شوقەیێ",
+    "changeOwner": "گوهۆڕینا خودانی",
+    "selectOwner": "هەلبژارتنا خودانی"
   },
   "admin": {
     "accountExpired": "هژمار ب سەرچوویە",
@@ -218,6 +220,24 @@
     "shop": "دوکان",
     "office": "نڤیسینگەهـ",
     "warehouse": "کۆگەهـ",
+    "chalet": "شالێ",
+    "duplex": "دوپلێکس",
+    "townhouse": "تاون هاوس",
+    "hotel": "ئۆتێل",
+    "mall": "مۆڵ",
+    "garage": "گەراج",
+    "farm": "کێلگە",
+    "commercialLand": "ئەردێ بازرگانی",
+    "commercial land": "ئەردێ بازرگانی",
+    "garden": "باخچە",
+    "studio": "ستودیۆ",
+    "penthouse": "پێنتهاوس",
+    "loft": "لۆفت",
+    "clinic": "کلینیک",
+    "restaurant": "چێشتخانە",
+    "salon": "سالۆن",
+    "gym": "یاریگا",
+    "storage": "مەخزەن",
     "other": "نەدیار",
     "north": "باکور",
     "south": "باشور",
@@ -391,7 +411,22 @@
     "rooms": "ژوور",
     "area": "رووبەر",
     "unitTooltip": "یەکا {unit} — {status}\\nنهۆم: {floor} | ${price}",
-    "pickOnMap": "جهی ل سەر نەخشەیێ هەلبژێرە"
+    "pickOnMap": "جهی ل سەر نەخشەیێ هەلبژێرە",
+    "addListingToBuilding": "زێدەکرنا عەقاری بۆ ئاڤاهی",
+    "buildingMarker": "کۆمپلێکسا ئاڤاهی",
+    "zoomToCity": "نێزیکبوونا باژێر",
+    "viewAllListings": "نیشاندانا عەقاراتان",
+    "buildingListings": "عەقاراتێن ئاڤاهی",
+    "fillDetails": "هەمی وردەکاریان بنڤیسە",
+    "clickUploadPhotos": "بۆ بارکرنا وێنەیان کلیک بکە",
+    "coverLabel": "بەرگ",
+    "morePhotos": "+{count} زێدەتر",
+    "landPropertiesCount": "{count} موڵکێن ئەردی هەیە",
+    "landPropertyCount": "{count} موڵکەکا ئەردی هەیە",
+    "noLandProperties": "هیچ موڵکەکا ئەردی ل ڤێ باژێری نەهاتیە دیتن",
+    "perMonth": "/مانگ",
+    "maxImagesError": "زێدەترین {max} وێنە. هون هەوڵ دا {tried} زێدە بکن لێ هونێ هەیە {have}.",
+    "inBuilding": "ل ناڤ {building}"
   },
   "forms": {
     "addNewProperty": "زێدەکرنا عەقارێ نوو",
@@ -449,6 +484,7 @@
     "areaLabel": "رووبەر (m²)",
     "unitNumberPlaceholder": "نموونە: 101, A5",
     "unitAreaLabel": "رووبەرێ یەکەیێ (m²)",
+    "pricePlaceholder": "نموونە: 150000",
     "addImages": "زێدەکرنا وێنەیان"
   },
   "modals": {
@@ -493,7 +529,8 @@
     "of": "ژ",
     "noResults": "چ ئەنجامێن وەک هەڤ نینن",
     "showingAll": "نیشاندانا هەمیێ {total}",
-    "showingRange": "نیشاندانا {from}-{to} ژ {total}"
+    "showingRange": "نیشاندانا {from}-{to} ژ {total}",
+    "items": "بڕگە"
   },
   "user": {
     "name": "ناڤ",
@@ -907,7 +944,8 @@
     "fillReceiverName": "ناڤێ وەرگری بنویسە",
     "fillSalePrice": "بهایێ فروتنێ بنویسە",
     "receiptSaveError": "خەلەتی د پاراستنا وەسڵی دا",
-    "ownerNotFound": "خودان نەهاتە دیتن"
+    "ownerNotFound": "خودان نەهاتە دیتن",
+    "ownerRequired": "هیۚیەكە بەری هینگێ پڕۆفایلا خودانی هەلبژێرە"
   },
   "placeholders": {
     "ownerName": "ناڤێ خودانی",
@@ -1104,6 +1142,7 @@
     "contractSelectionMode": "چێکرنا گرێبەستێ: خودانەکی هەلبژێرە یان چێ بکە",
     "selectionHint": "خودانەکێ هەبووی هەلبژێرە یان ئێکێ نوو چێ بکە بۆ بەردەوام بوونێ",
     "selectOwner": "هەلبژارتنا خودانی",
+    "selectProfile": "هەلبژارتنا پەڕاوا خودانی",
     "total": "پەڕاوێن خودانان",
     "createAndSelect": "چێکرن و هەلبژارتن",
     "noOwners": "چ خودان نینن",
@@ -1115,6 +1154,7 @@
   "projects": {
     "title": "پرۆژەیێن ئاکنجیبوونێ",
     "projects": "پرۆژە",
+    "project": "پرۆژە",
     "listings": "مولک",
     "create": "چێکرنا پرۆژەی",
     "name": "ناڤێ پرۆژەی",

@@ -16,9 +16,9 @@ import { useEffect } from 'react'
 import { useListingTypeStore, groupTypesByCategory, useLanguageStore } from '../lib/data'
 
 const CATEGORY_KEYS = {
-  residential: 'forms.residential',
-  commercial:  'forms.commercial',
-  land:        'forms.land',
+  residential: 'listingTypes.residential',
+  commercial:  'listingTypes.commercial',
+  land:        'listingTypes.landCategory',
 }
 
 export default function TypeSelect({
@@ -51,7 +51,7 @@ export default function TypeSelect({
 
   const handleChange = (e) => {
     const name = e.target.value
-    const found = filteredTypes.find(t => t.name === name)
+    const found = filteredTypes.find(item => item.name === name)
     onChange(name, found || null)
   }
 
@@ -68,9 +68,9 @@ export default function TypeSelect({
       {Object.entries(grouped).map(([cat, items]) =>
         items.length > 0 ? (
           <optgroup key={cat} label={t(CATEGORY_KEYS[cat]) || cat}>
-            {items.map(t => (
-              <option key={t.id} value={t.name}>
-                {t.name}
+            {items.map(typeItem => (
+              <option key={typeItem.id} value={typeItem.name}>
+                {t(`property.${typeItem.name.toLowerCase()}`) || typeItem.name}
               </option>
             ))}
           </optgroup>

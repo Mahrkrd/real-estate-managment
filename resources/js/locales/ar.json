@@ -77,7 +77,9 @@
     "addType": "إضافة نوع",
     "editType": "تعديل النوع",
     "addListingType": "إضافة نوع عقار",
-    "addApartment": "إضافة شقة"
+    "addApartment": "إضافة شقة",
+    "changeOwner": "تغيير المالك",
+    "selectOwner": "اختيار ملف صاحب العقار"
   },
   "admin": {
     "accountExpired": "الحساب منتهي",
@@ -218,6 +220,24 @@
     "shop": "متجر",
     "office": "مكتب",
     "warehouse": "مستودع",
+    "chalet": "شاليه",
+    "duplex": "دوبلكس",
+    "townhouse": "تاون هاوس",
+    "hotel": "فندق",
+    "mall": "مول تجاري",
+    "garage": "كراج",
+    "farm": "مزرعة",
+    "commercialLand": "أرض تجارية",
+    "commercial land": "أرض تجارية",
+    "garden": "حديقة",
+    "studio": "ستوديو",
+    "penthouse": "بنتهاوس",
+    "loft": "لوفت",
+    "clinic": "عيادة",
+    "restaurant": "مطعم",
+    "salon": "صالون",
+    "gym": "صالة رياضية",
+    "storage": "مخزن",
     "other": "آخر",
     "north": "شمال",
     "south": "جنوب",
@@ -391,7 +411,22 @@
     "rooms": "غرف",
     "area": "مساحة",
     "unitTooltip": "وحدة {unit} — {status}\\nطابق: {floor} | ${price}",
-    "pickOnMap": "اختيار الموقع على الخريطة"
+    "pickOnMap": "اختيار الموقع على الخريطة",
+    "addListingToBuilding": "إضافة عقار إلى المبنى",
+    "buildingMarker": "مجمع المبنى",
+    "zoomToCity": "التكبير إلى المدينة",
+    "viewAllListings": "عرض العقارات",
+    "buildingListings": "عقارات المبنى",
+    "fillDetails": "قم بملء جميع التفاصيل أدناه",
+    "clickUploadPhotos": "انقر لتحميل الصور",
+    "coverLabel": "الغلاف",
+    "morePhotos": "+{count} المزيد",
+    "landPropertiesCount": "{count} عقارات أراضي متاحة",
+    "landPropertyCount": "{count} عقار أرض متاح",
+    "noLandProperties": "لا توجد عقارات أراضي في هذه المدينة",
+    "perMonth": "/شهر",
+    "maxImagesError": "الحد الأقصى {max} صور. حاولت إضافة {tried} ولديك بالفعل {have}.",
+    "inBuilding": "في {building}"
   },
   "forms": {
     "addNewProperty": "إضافة عقار جديد",
@@ -449,6 +484,7 @@
     "areaLabel": "المساحة (m²)",
     "unitNumberPlaceholder": "مثال: 101، A5",
     "unitAreaLabel": "مساحة الوحدة (m²)",
+    "pricePlaceholder": "مثال: 150000",
     "addImages": "إضافة صور"
   },
   "modals": {
@@ -493,7 +529,8 @@
     "of": "من",
     "noResults": "لا توجد نتائج مطابقة لتلك المعايير",
     "showingAll": "عرض الكل {total}",
-    "showingRange": "عرض {from}-{to} من {total}"
+    "showingRange": "عرض {from}-{to} من {total}",
+    "items": "عناصر"
   },
   "user": {
     "name": "الاسم",
@@ -890,6 +927,7 @@
     "failedAddApartment": "فشل إضافة الشقة",
     "failedRemoveApartment": "فشل إزالة الشقة",
     "failedAddListingToBuilding": "فشل إضافة العقار إلى المبنى",
+    "ownerRequired": "يرجى اختيار ملف صاحب العقار أولاً",
     "contractNotFound": "لم يتم العثور على العقد",
     "copyFailed": "فشل النسخ",
     "emailAlreadyExists": "يوجد حساب بهذا البريد الإلكتروني مسبقاً",
@@ -1104,6 +1142,7 @@
     "contractSelectionMode": "إنشاء العقد: اختر أو أنشئ ملف مالك",
     "selectionHint": "اختر مالكاً موجوداً أو أنشئ مالكاً جديداً للمتابعة مع إنشاء العقد",
     "selectOwner": "اختر ملف المالك",
+    "selectProfile": "اختيار ملف المالك",
     "total": "ملفات المالك",
     "createAndSelect": "إنشاء واختيار",
     "noOwners": "لا يوجد ملاك",
@@ -1115,6 +1154,7 @@
   "projects": {
     "title": "المشاريع السكنية",
     "projects": "المشاريع",
+    "project": "مشروع",
     "listings": "العقارات",
     "create": "إنشاء مشروع",
     "name": "اسم المشروع",

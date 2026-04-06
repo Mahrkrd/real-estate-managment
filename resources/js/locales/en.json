@@ -77,7 +77,9 @@
     "restore": "Restore",
     "browseListings": "Browse Listings",
     "addListing": "Add Listing",
-    "viewDetails": "View Details"
+    "viewDetails": "View Details",
+    "changeOwner": "Change Owner",
+    "selectOwner": "Select Owner Profile"
   },
   "property": {
     "title": "Title",
@@ -111,6 +113,24 @@
     "shop": "Shop",
     "office": "Office",
     "warehouse": "Warehouse",
+    "chalet": "Chalet",
+    "duplex": "Duplex",
+    "townhouse": "Townhouse",
+    "hotel": "Hotel",
+    "mall": "Mall",
+    "garage": "Garage",
+    "farm": "Farm",
+    "commercialLand": "Commercial Land",
+    "commercial land": "Commercial Land",
+    "garden": "Garden",
+    "studio": "Studio",
+    "penthouse": "Penthouse",
+    "loft": "Loft",
+    "clinic": "Clinic",
+    "restaurant": "Restaurant",
+    "salon": "Salon",
+    "gym": "Gym",
+    "storage": "Storage",
     "other": "Other",
     "north": "North",
     "south": "South",
@@ -284,7 +304,22 @@
     "floor": "Floor",
     "rooms": "Rooms",
     "area": "Area",
-    "unitTooltip": "Unit {unit} — {status}\nFloor: {floor} | ${price}"
+    "unitTooltip": "Unit {unit} — {status}\nFloor: {floor} | ${price}",
+    "addListingToBuilding": "Add Listing to Building",
+    "buildingMarker": "Building Complex",
+    "zoomToCity": "Zoom to City",
+    "viewAllListings": "View Listings",
+    "buildingListings": "Building Listings",
+    "fillDetails": "Fill in all the details below",
+    "clickUploadPhotos": "Click to upload photos",
+    "coverLabel": "Cover",
+    "morePhotos": "+{count} more",
+    "landPropertiesCount": "{count} land properties available",
+    "landPropertyCount": "{count} land property available",
+    "noLandProperties": "No land properties found in this city",
+    "perMonth": "/mo",
+    "maxImagesError": "Maximum {max} images allowed. You tried to add {tried} but already have {have}.",
+    "inBuilding": "in {building}"
   },
   "forms": {
     "addNewProperty": "Add New Property",
@@ -342,7 +377,8 @@
     "priceLabel": "Price ($)",
     "areaLabel": "Area (m²)",
     "unitNumberPlaceholder": "e.g. 101, A5",
-    "unitAreaLabel": "Unit Area (m²)"
+    "unitAreaLabel": "Unit Area (m²)",
+    "pricePlaceholder": "e.g. 150000"
   },
   "modals": {
     "confirmDelete": "Are you sure you want to delete this property?",
@@ -386,7 +422,8 @@
     "of": "of",
     "noResults": "No matching results",
     "showingAll": "Showing all {total}",
-    "showingRange": "Showing {from}-{to} of {total}"
+    "showingRange": "Showing {from}-{to} of {total}",
+    "items": "items"
   },
   "user": {
     "name": "Name",
@@ -746,6 +783,7 @@
   "projects": {
     "title": "Residential Projects",
     "projects": "Projects",
+    "project": "Project",
     "listings": "Listings",
     "create": "Create Project",
     "name": "Project Name",
@@ -872,6 +910,7 @@
     "contractSelectionMode": "Contract Creation: Select or Create Owner Profile",
     "selectionHint": "Choose an existing owner or create a new one to continue with contract creation",
     "selectOwner": "Select Owner Profile",
+    "selectProfile": "Choose Owner Profile",
     "total": "owner profiles",
     "createAndSelect": "Create & Select",
     "noOwners": "No Owners Found",
@@ -1035,6 +1074,7 @@
     "failedAddApartment": "Failed to add apartment",
     "failedRemoveApartment": "Failed to remove apartment",
     "failedAddListingToBuilding": "Failed to add property to building",
+    "ownerRequired": "Please select an owner profile first",
     "contractNotFound": "Contract not found",
     "copyFailed": "Copy failed",
     "openContractFirst": "Please open the contract preview first",
