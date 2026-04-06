@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
+import { getTypeColor, hexToRgba } from '../utils/listingTypeColors'
 import {
   Building,
   MapPin,
@@ -45,6 +46,8 @@ export default function PropertyCard({
   isRtl = false,
 }) {
   const [showModal, setShowModal] = useState(false)
+
+  const typeColor = getTypeColor(property.type)
 
   // Ensure images is always an array
   let images = []
@@ -107,7 +110,7 @@ export default function PropertyCard({
           {/* Title + type */}
           <div className="flex items-start justify-between gap-2">
             <h3 className="text-base font-bold text-gray-900 leading-snug flex-1">{property.title}</h3>
-            <span className="text-[9px] font-semibold text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded-md border border-gray-100 uppercase tracking-tight flex-shrink-0">
+            <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-md border uppercase tracking-tight flex-shrink-0" style={{ color: typeColor, backgroundColor: hexToRgba(typeColor, 0.08), borderColor: hexToRgba(typeColor, 0.25) }}>
               {t(`property.${property.type?.toLowerCase()}`)}
             </span>
           </div>
@@ -228,7 +231,7 @@ export default function PropertyCard({
   return (
     <>
       {showModal && <DetailModal />}
-      <div className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 group flex flex-col h-full border border-gray-100/80">
+      <div className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 group flex flex-col h-full border border-gray-100/80" style={{ borderTopColor: typeColor, borderTopWidth: '3px' }}>
         {/* Image — compact 16:10 ratio */}
         <div className="relative aspect-[16/10] overflow-hidden bg-gray-100">
           <img
@@ -310,7 +313,7 @@ export default function PropertyCard({
           {/* Row 1: Title + Type badge */}
           <div className="flex items-start justify-between gap-2 mb-1.5">
             <h3 className="text-sm font-semibold text-gray-900 line-clamp-1 leading-snug flex-1 min-w-0">{property.title}</h3>
-            <span className="text-[9px] font-semibold text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded-md border border-gray-100 uppercase tracking-tight flex-shrink-0 whitespace-nowrap">
+            <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-md border uppercase tracking-tight flex-shrink-0 whitespace-nowrap" style={{ color: typeColor, backgroundColor: hexToRgba(typeColor, 0.08), borderColor: hexToRgba(typeColor, 0.25) }}>
               {t(`property.${property.type?.toLowerCase()}`)}
             </span>
           </div>
@@ -364,7 +367,8 @@ export default function PropertyCard({
             {property.type === 'Building' && onShowApartments && (
               <button
                 onClick={(e) => { e.stopPropagation(); onShowApartments(property); }}
-                className="w-full px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all flex items-center justify-center gap-1.5 bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200"
+                className="w-full px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all flex items-center justify-center gap-1.5 border"
+                style={{ color: typeColor, backgroundColor: hexToRgba(typeColor, 0.07), borderColor: hexToRgba(typeColor, 0.25) }}
               >
                 <Building size={12} />
                 <span>{t('property.viewDepartments')} ({property.activeApartmentCount || 0})</span>
