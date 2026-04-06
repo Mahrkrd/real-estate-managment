@@ -1,19 +1,40 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useOwnerStore, useLanguageStore } from '../lib/data'
 import { useAuthStore } from '../lib/auth'
 import {
-  Search, Plus, User, Phone, Mail, MapPin, FileText,
-  Edit3, X, Save, Loader2, Eye, Building2, ChevronRight, CheckCircle2,
-  Globe, Filter, Hash, ChevronDown
+  Search, Plus, User, Phone, Mail, MapPin,
+  Edit3, X, Save, Loader2, Building2, ChevronRight, CheckCircle2,
 } from 'lucide-react'
+
+// ── Avatar helpers ─────────────────────────────────────────────────────────────
+const AVATAR_COLORS = [
+  ['bg-violet-500', 'text-violet-50'],
+  ['bg-blue-500',   'text-blue-50'],
+  ['bg-emerald-500','text-emerald-50'],
+  ['bg-rose-500',   'text-rose-50'],
+  ['bg-amber-500',  'text-amber-50'],
+  ['bg-cyan-500',   'text-cyan-50'],
+  ['bg-pink-500',   'text-pink-50'],
+  ['bg-teal-500',   'text-teal-50'],
+  ['bg-indigo-500', 'text-indigo-50'],
+  ['bg-orange-500', 'text-orange-50'],
+]
+function avatarColor(name = '') {
+  let h = 0
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) & 0xffff
+  return AVATAR_COLORS[h % AVATAR_COLORS.length]
+}
+function initials(name = '') {
+  return name.trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() || '').join('') || '?'
+}
 
 export default function OwnersPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { user } = useAuthStore()
   const { t } = useLanguageStore()
-  const { owners, fetchOwners, addOwner, updateOwner, isLoading, fetchFilterOptions, filterOptions } = useOwnerStore()
+  const { owners, fetchOwners, addOwner, updateOwner, isLoading } = useOwnerStore()
 
   // Selection mode for contract creation workflow
   const selectionMode = searchParams.get('mode') === 'select'
@@ -27,60 +48,10 @@ export default function OwnersPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  // ── FILTER STATE ──
-  // activeFilter: 'all' | 'main' | 'project_<id>'
-  const [activeFilter, setActiveFilter] = useState('all')
-  const [showFilterDropdown, setShowFilterDropdown] = useState(false)
-  const [filterLoading, setFilterLoading] = useState(false)
-
-  // Load owners + filter options on mount
+  // Load all owners on mount
   useEffect(() => {
     fetchOwners()
-    fetchFilterOptions()
-  }, [fetchOwners, fetchFilterOptions])
-
-  // Re-fetch owners when filter changes
-  const handleFilterChange = useCallback(async (filter) => {
-    setActiveFilter(filter)
-    setShowFilterDropdown(false)
-    setFilterLoading(true)
-    try {
-      const params = {}
-      if (filter === 'main') {
-        params.context = 'main'
-      } else if (filter.startsWith('project_')) {
-        params.project_id = filter.replace('project_', '')
-      }
-      await fetchOwners(params)
-    } finally {
-      setFilterLoading(false)
-    }
   }, [fetchOwners])
-
-  // Build filter options list
-  const filterOptionsList = useMemo(() => {
-    const items = [
-      { key: 'all', label: t('owners.allOwners') || 'All Owners', icon: 'globe', count: filterOptions?.total_owners ?? owners.length },
-      { key: 'main', label: t('owners.mainOwners') || 'Main Owners', icon: 'user', count: filterOptions?.main_owners ?? 0 },
-    ]
-    if (filterOptions?.projects) {
-      for (const proj of filterOptions.projects) {
-        items.push({
-          key: `project_${proj.id}`,
-          label: proj.name,
-          icon: 'building',
-          count: proj.owners_count ?? 0,
-          status: proj.status,
-        })
-      }
-    }
-    return items
-  }, [filterOptions, owners.length, t])
-
-  const activeFilterLabel = useMemo(() => {
-    const f = filterOptionsList.find(o => o.key === activeFilter)
-    return f?.label || (t('owners.allOwners') || 'All Owners')
-  }, [activeFilter, filterOptionsList, t])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -172,143 +143,112 @@ export default function OwnersPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-gray-50">
-      {/* Header */}
-      <div className={`${selectionMode ? 'bg-gradient-to-r from-emerald-600 to-emerald-700' : 'bg-gradient-to-r from-primary to-primary-700'} px-6 py-8`}>
+    <div className="min-h-screen bg-gray-50">
+      {/* ── Header ─────────────────────────────────────────────── */}
+      <div className={`${selectionMode ? 'bg-gradient-to-r from-emerald-600 to-emerald-700' : 'bg-gradient-to-r from-primary to-blue-700'} px-6 pt-8 pb-6`}>
         <div className="max-w-7xl mx-auto">
           {selectionMode && (
-            <div className="mb-4 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl p-4">
-              <p className="text-white font-semibold flex items-center gap-2">
-                <CheckCircle2 size={18} />
-                {t('owners.contractSelectionMode') || 'Contract Creation: Select or Create Owner Profile'}
-              </p>
-              <p className="text-white/70 text-xs mt-1">{t('owners.selectionHint') || 'Choose an existing owner or create a new one to continue with contract creation'}</p>
+            <div className="mb-4 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl p-3.5 flex items-start gap-3">
+              <CheckCircle2 size={18} className="text-white shrink-0 mt-0.5" />
+              <div>
+                <p className="text-white font-semibold text-sm">{t('owners.contractSelectionMode') || 'Select or Create an Owner Profile'}</p>
+                <p className="text-white/70 text-xs mt-0.5">{t('owners.selectionHint') || 'Choose an existing owner or create a new one to continue'}</p>
+              </div>
             </div>
           )}
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-white">{selectionMode ? (t('owners.selectOwner') || 'Select Owner Profile') : (t('navigation.owners') || 'Owners')}</h1>
-              <p className="text-white/70 text-sm mt-1">{filtered.length} {t('owners.total') || 'owner profiles'}</p>
+              <h1 className="text-2xl font-bold text-white leading-tight">
+                {selectionMode ? (t('owners.selectOwner') || 'Select Owner') : (t('navigation.owners') || 'Owners')}
+              </h1>
+              <p className="text-white/60 text-sm mt-0.5">
+                {isLoading ? '...' : `${filtered.length} ${t('owners.total') || 'profiles'}`}
+              </p>
             </div>
             {user?.role !== 'super_admin' && (
               <button
                 onClick={() => { setForm({ name: '', phone: '', phone2: '', default_phone: 'phone', email: '', address: '', notes: '' }); setError(''); setShowAddModal(true) }}
-                className="flex items-center gap-2 px-5 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl font-semibold text-sm transition-all backdrop-blur-sm border border-white/20"
+                className="shrink-0 flex items-center gap-2 px-4 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl font-semibold text-sm transition-all backdrop-blur-sm border border-white/20"
               >
-                <Plus size={18} /> {selectionMode ? (t('owners.createAndSelect') || 'Create & Select') : (t('actions.add') || 'Add Owner')}
+                <Plus size={16} />
+                <span className="hidden sm:inline">{selectionMode ? (t('owners.createAndSelect') || 'New Owner') : (t('actions.add') || 'Add Owner')}</span>
+                <span className="sm:hidden">{t('actions.add') || 'Add'}</span>
               </button>
             )}
           </div>
 
           {/* Search */}
-          <div className="mt-5 flex flex-col sm:flex-row gap-3 max-w-2xl">
-            <div className="relative flex-1">
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50" />
-              <input
-                type="text"
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-                placeholder={t('owners.searchByNamePhoneId') || 'Search by name, phone, or ID...'}
-                className="w-full pl-10 pr-4 py-2.5 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl text-white placeholder-white/40 outline-none focus:bg-white focus:text-gray-900 focus:border-black transition-all text-sm"
-              />
-            </div>
-            {/* Filter Dropdown */}
-            <div className="relative">
-              <button
-                onClick={() => setShowFilterDropdown(!showFilterDropdown)}
-                className="flex items-center gap-2 px-4 py-2.5 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl text-white hover:bg-white/20 transition-all text-sm font-medium whitespace-nowrap"
-              >
-                <Filter size={16} />
-                <span className="truncate max-w-[150px]">{activeFilterLabel}</span>
-                {filterLoading ? <Loader2 size={14} className="animate-spin" /> : <ChevronDown size={14} />}
+          <div className="mt-4 relative max-w-lg">
+            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/50" />
+            <input
+              type="text"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              placeholder={t('owners.searchByNamePhoneId') || 'Search by name, phone, or ID...'}
+              className="w-full pl-10 pr-9 py-2.5 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl text-white placeholder-white/40 outline-none focus:bg-white focus:text-gray-900 focus:placeholder-gray-400 focus:border-transparent transition-all text-sm"
+            />
+            {query && (
+              <button onClick={() => setQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/60 hover:text-white transition-colors">
+                <X size={14} />
               </button>
-              {showFilterDropdown && (
-                <>
-                  <div className="fixed inset-0 z-40" onClick={() => setShowFilterDropdown(false)} />
-                  <div className="absolute top-full mt-2 right-0 sm:left-0 w-72 bg-white rounded-2xl shadow-2xl border border-gray-100 z-50 py-2 max-h-80 overflow-y-auto animate-in fade-in slide-in-from-top-2 duration-200">
-                    {filterOptionsList.map(opt => (
-                      <button
-                        key={opt.key}
-                        onClick={() => handleFilterChange(opt.key)}
-                        className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm transition-colors ${
-                          activeFilter === opt.key
-                            ? 'bg-primary/5 text-primary font-semibold'
-                            : 'text-gray-700 hover:bg-gray-50'
-                        }`}
-                      >
-                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                          activeFilter === opt.key ? 'bg-primary/10' : 'bg-gray-100'
-                        }`}>
-                          {opt.icon === 'globe' && <Globe size={16} className={activeFilter === opt.key ? 'text-primary' : 'text-gray-400'} />}
-                          {opt.icon === 'user' && <User size={16} className={activeFilter === opt.key ? 'text-primary' : 'text-gray-400'} />}
-                          {opt.icon === 'building' && <Building2 size={16} className={activeFilter === opt.key ? 'text-primary' : 'text-gray-400'} />}
-                        </div>
-                        <div className="flex-1 text-left min-w-0">
-                          <span className="truncate block">{opt.label}</span>
-                          {opt.status && (
-                            <span className={`text-[10px] ${opt.status === 'active' ? 'text-emerald-500' : 'text-gray-400'}`}>
-                              {opt.status}
-                            </span>
-                          )}
-                        </div>
-                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-                          activeFilter === opt.key
-                            ? 'bg-primary/10 text-primary'
-                            : 'bg-gray-100 text-gray-500'
-                        }`}>
-                          {opt.count}
-                        </span>
-                      </button>
-                    ))}
-                    {(!filterOptions?.projects || filterOptions.projects.length === 0) && (
-                      <div className="px-4 py-3 text-xs text-gray-400 text-center">
-                        {t('owners.noProjects') || 'No projects yet — create a project to see it here'}
-                      </div>
-                    )}
-                  </div>
-                </>
-              )}
-            </div>
+            )}
           </div>
-
-          {/* Active Filter Pill */}
-          {activeFilter !== 'all' && (
-            <div className="mt-3 flex items-center gap-2">
-              <span className="inline-flex items-center gap-2 px-3 py-1.5 bg-white/15 backdrop-blur-sm border border-white/20 rounded-xl text-white text-xs font-medium">
-                <Filter size={12} />
-                {activeFilterLabel}
-                <button onClick={() => handleFilterChange('all')} className="ml-1 hover:bg-white/20 rounded-full p-0.5 transition-colors">
-                  <X size={12} />
-                </button>
-              </span>
-            </div>
-          )}
         </div>
       </div>
 
-      {/* Owner Cards Grid */}
-      <div className="max-w-7xl mx-auto px-6 py-6">
+      {/* ── Owner Cards Grid ──────────────────────────────────── */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
         {isLoading && owners.length === 0 ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 size={32} className="animate-spin text-primary" />
+          /* Skeleton loading */
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {[...Array(8)].map((_, i) => (
+              <div key={i} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 animate-pulse">
+                <div className="flex items-start gap-3 mb-4">
+                  <div className="w-12 h-12 rounded-xl bg-gray-200 shrink-0" />
+                  <div className="flex-1 space-y-2 pt-1">
+                    <div className="h-3.5 bg-gray-200 rounded-full w-3/4" />
+                    <div className="h-3 bg-gray-100 rounded-full w-1/2" />
+                  </div>
+                </div>
+                <div className="h-2.5 bg-gray-100 rounded-full w-2/3" />
+              </div>
+            ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="text-center py-20">
-            <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gray-100 flex items-center justify-center">
-              <User size={28} className="text-gray-300" />
+          <div className="flex flex-col items-center justify-center py-24 text-center">
+            <div className="w-20 h-20 mx-auto mb-5 rounded-3xl bg-white border border-gray-100 shadow-sm flex items-center justify-center">
+              <User size={32} className="text-gray-300" />
             </div>
-            <h3 className="text-lg font-bold text-gray-900 mb-1">{t('owners.noOwners') || 'No Owners Found'}</h3>
-            <p className="text-sm text-gray-500">{query ? (t('owners.noSearchResults') || 'Try a different search') : (t('owners.addFirst') || 'Add your first owner profile')}</p>
+            <h3 className="text-lg font-bold text-gray-900 mb-1.5">
+              {query ? (t('owners.noSearchResults') || 'No results found') : (t('owners.noOwners') || 'No Owners Yet')}
+            </h3>
+            <p className="text-sm text-gray-400 max-w-[260px]">
+              {query
+                ? (t('owners.tryDifferentSearch') || 'Try searching by a different name or phone number')
+                : (t('owners.addFirst') || 'Add your first owner profile to get started')}
+            </p>
+            {!query && user?.role !== 'super_admin' && (
+              <button
+                onClick={() => { setForm({ name: '', phone: '', phone2: '', default_phone: 'phone', email: '', address: '', notes: '' }); setError(''); setShowAddModal(true) }}
+                className="mt-5 flex items-center gap-2 px-5 py-2.5 bg-primary text-white rounded-xl font-semibold text-sm shadow-sm shadow-primary/25 hover:bg-blue-700 transition-colors"
+              >
+                <Plus size={16} /> {t('owners.addOwner') || 'Add Owner'}
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {filtered.map(owner => (
+            {filtered.map(owner => {
+              const [bg, fg] = avatarColor(owner.name || '')
+              const displayPhone = owner.default_phone || owner.phone
+              const secondPhone = (owner.phone2 && owner.phone2 !== displayPhone) ? owner.phone2 : null
+              return (
               <div
                 key={owner.id}
-                className={`group bg-white rounded-2xl border shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden cursor-pointer ${
-                  selectionMode 
-                    ? 'border-emerald-200 hover:border-emerald-400 hover:ring-2 hover:ring-emerald-200' 
-                    : 'border-gray-100 hover:border-primary/20'
+                className={`group bg-white rounded-2xl border shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden cursor-pointer flex flex-col ${
+                  selectionMode
+                    ? 'border-gray-200 hover:border-emerald-400 hover:ring-2 hover:ring-emerald-200'
+                    : 'border-gray-100 hover:border-primary/30 hover:-translate-y-0.5'
                 }`}
                 onClick={() => {
                   if (selectionMode) {
@@ -319,85 +259,79 @@ export default function OwnersPage() {
                   }
                 }}
               >
-                {/* Card Header */}
-                <div className="p-5 pb-3">
-                  <div className="flex items-start gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary/10 to-primary/20 flex items-center justify-center shrink-0 group-hover:from-primary/20 group-hover:to-primary/30 transition-colors">
-                      <User size={22} className="text-primary" />
+                {/* Card body */}
+                <div className="p-5 flex-1">
+                  <div className="flex items-start gap-3.5">
+                    {/* Avatar */}
+                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 font-bold text-[15px] ${bg} ${fg}`}>
+                      {initials(owner.name)}
                     </div>
-                  <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <h3 className="font-bold text-gray-900 truncate text-sm">{owner.name}</h3>
-                        {owner.type === 'project' && (
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-600 border border-blue-100 shrink-0 uppercase">
-                            {t('owners.projectOwner') || 'Project'}
-                          </span>
-                        )}
-                        {owner.type === 'main' && (
-                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100 shrink-0 uppercase">
-                            {t('owners.mainOwner') || 'Main'}
-                          </span>
-                        )}
-                      </div>
-                      {(owner.default_phone || owner.phone) && (
-                        <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
-                          <Phone size={10} /> {owner.default_phone || owner.phone}
-                          {owner.phone2 && <span className="text-gray-300 ml-1">· {owner.phone2}</span>}
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-bold text-gray-900 text-sm leading-tight truncate">{owner.name}</h3>
+                      {displayPhone && (
+                        <p className="text-xs text-gray-500 flex items-center gap-1 mt-1">
+                          <Phone size={10} className="shrink-0" />
+                          <span className="truncate">{displayPhone}</span>
+                          {secondPhone && <span className="text-gray-300 shrink-0">· {secondPhone}</span>}
                         </p>
                       )}
                       {owner.email && (
                         <p className="text-xs text-gray-400 flex items-center gap-1 mt-0.5 truncate">
-                          <Mail size={10} /> {owner.email}
+                          <Mail size={10} className="shrink-0" /> {owner.email}
                         </p>
                       )}
-                      {owner.projects && owner.projects.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-1">
-                          {owner.projects.slice(0, 3).map(proj => (
-                            <span key={proj.id} className="text-[9px] px-1.5 py-0.5 bg-gray-100 text-gray-500 rounded-md flex items-center gap-0.5">
-                              <Building2 size={8} /> {proj.name}
-                            </span>
-                          ))}
-                          {owner.projects.length > 3 && (
-                            <span className="text-[9px] px-1.5 py-0.5 bg-gray-100 text-gray-400 rounded-md">
-                              +{owner.projects.length - 3}
-                            </span>
-                          )}
-                        </div>
+                      {owner.address && (
+                        <p className="text-xs text-gray-400 flex items-center gap-1 mt-0.5 truncate">
+                          <MapPin size={10} className="shrink-0" /> {owner.address}
+                        </p>
                       )}
                     </div>
                   </div>
+
+                  {/* Projects list */}
+                  {owner.projects && owner.projects.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-3 pt-3 border-t border-gray-50">
+                      {owner.projects.slice(0, 3).map(proj => (
+                        <span key={proj.id} className="inline-flex items-center gap-0.5 text-[9px] px-1.5 py-0.5 bg-blue-50 text-blue-600 rounded-md font-medium">
+                          <Building2 size={8} /> {proj.name}
+                        </span>
+                      ))}
+                      {owner.projects.length > 3 && (
+                        <span className="text-[9px] px-1.5 py-0.5 bg-gray-100 text-gray-400 rounded-md font-medium">
+                          +{owner.projects.length - 3}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
 
-                {/* Card Footer */}
-                <div className="px-5 pb-4 flex items-center justify-between">
-                  <div className="flex items-center gap-3 text-xs text-gray-400">
-                    {owner.address && (
-                      <span className="flex items-center gap-1 truncate max-w-[120px]">
-                        <MapPin size={10} /> {owner.address}
-                      </span>
-                    )}
-                  </div>
+                {/* Card footer */}
+                <div className={`px-5 py-3 border-t flex items-center justify-between ${
+                  selectionMode ? 'border-emerald-50 bg-emerald-50/50' : 'border-gray-50 bg-gray-50/50'
+                }`}>
                   {selectionMode ? (
-                    <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-50 text-emerald-600 rounded-lg text-xs font-bold border border-emerald-200">
+                    <div className="flex items-center gap-1.5 text-emerald-600 text-xs font-bold">
                       <CheckCircle2 size={14} /> {t('actions.select') || 'Select'}
                     </div>
                   ) : (
-                    user?.role !== 'super_admin' && (
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <span className="text-[10px] text-gray-400 font-medium">#{owner.id}</span>
+                  )}
+                  <div className={`flex items-center gap-1 ${selectionMode ? '' : 'opacity-0 group-hover:opacity-100'} transition-opacity`}>
+                    {!selectionMode && user?.role !== 'super_admin' && (
                       <button
                         onClick={(e) => { e.stopPropagation(); openEdit(owner) }}
                         className="p-1.5 text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
                         title={t('actions.edit') || 'Edit'}
                       >
-                        <Edit3 size={14} />
+                        <Edit3 size={13} />
                       </button>
-                      <ChevronRight size={14} className="text-gray-300 ml-1" />
-                    </div>
-                    )
-                  )}
+                    )}
+                    <ChevronRight size={14} className="text-gray-300 group-hover:text-gray-400 transition-colors" />
+                  </div>
                 </div>
               </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>

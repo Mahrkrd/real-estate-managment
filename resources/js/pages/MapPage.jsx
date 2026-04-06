@@ -132,6 +132,8 @@ function MapEventHandler({ isAddMode, onMapClick, mapRef }) {
     const handleClick = (e) => {
       if (isAddMode) {
         onMapClick(e)
+      } else {
+        map.closePopup()
       }
     }
 
@@ -246,7 +248,7 @@ function ApartmentPaginationGrid({ buildingId, buildingTitle, initialCount, onSe
 
           {perPage === 10000 && (
             <div className="text-[10px] text-gray-400 text-center italic py-2">
-              Ù†ÛŒØ´Ø§Ù†Ø¯Ø§Ù† {total} / {total}
+              {t('pagination.showingAll')} {total} {t('pagination.items')}
             </div>
           )}
         </div>
@@ -601,22 +603,22 @@ const getTypeConfig = (typeName) =>
 const LEGEND_CATEGORIES = [
   {
     key: 'residential',
-    label: { en: 'Residential', ku: 'Ù†ÛŒØ´ØªÛ•Ø¬ÛŽØ¨ÙˆÙˆÙ†', ar: 'Ø³ÙƒÙ†ÙŠ' },
+    label: { en: 'Residential', ku: '', ar: '' },
     types: ['House', 'Villa', 'Chalet', 'Duplex', 'Townhouse'],
   },
   {
     key: 'commercial',
-    label: { en: 'Commercial', ku: 'Ø¨Ø§Ø²Ø±Ú¯Ø§Ù†ÛŒ', ar: 'ØªØ¬Ø§Ø±ÙŠ' },
+    label: { en: 'Commercial', ku: '', ar: '' },
     types: ['Building', 'Warehouse', 'Hotel', 'Mall', 'Garage'],
   },
   {
     key: 'land',
-    label: { en: 'Land', ku: 'Ø²Û•ÙˆÛŒ', ar: 'Ø£Ø±Ø§Ø¶ÙŠ' },
+    label: { en: 'Land', ku: '', ar: '' },
     types: ['Land', 'Farm', 'Commercial Land', 'Garden'],
   },
   {
     key: 'subunit',
-    label: { en: 'Units (Inside Building)', ku: 'ÛŒÛ•Ú©Û•Ú©Ø§Ù† (Ù†Ø§Ùˆ Ø¨ÛŒÙ†Ø§)', ar: 'ÙˆØ­Ø¯Ø§Øª (Ø¯Ø§Ø®Ù„ Ù…Ø¨Ù†Ù‰)' },
+    label: { en: 'Units (Inside Building)', ku: '', ar: '' },
     types: ['Apartment', 'Studio', 'Penthouse', 'Loft', 'Office', 'Shop', 'Clinic', 'Restaurant', 'Salon', 'Gym', 'Storage'],
   },
 ]
@@ -1366,7 +1368,6 @@ export default function MapPage() {
     }
   }
 
-  // â”€â”€ Building Handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const handleCreateBuilding = async (e) => {
     e.preventDefault()
     if (!detectedLocation) return alert(t('errors.waitForLocation'))
@@ -1561,6 +1562,14 @@ export default function MapPage() {
     setSelectedOwner(null)
   }
 
+  // Dynamic: compute which types are actually on the map
+  const activeTypeSet = new Set([
+    ...standaloneProperties.map(p => p.type).filter(Boolean),
+    ...buildings.flatMap(b => (b.listings || []).map(l => l.type)).filter(Boolean)
+  ])
+  const hasProjects = projects.filter(p => p.lat && p.lng).length > 0
+  const hasBuildings = buildings.filter(b => (b.listings || []).length > 0).length > 0
+
   if (!isClient) {
     return (
       <div className="h-full flex items-center justify-center bg-white rounded-2xl">
@@ -1693,9 +1702,9 @@ export default function MapPage() {
               onClick={() => setShowLegend(v => !v)}
               className="flex items-center gap-1.5 bg-white/95 backdrop-blur-md rounded-xl shadow-lg border border-white/60 px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-white transition-colors mb-1.5 w-full"
             >
-              <span className="text-base leading-none">ðŸ—ºï¸</span>
+              <Layers size={14} className="text-gray-600 flex-shrink-0" />
               <span className="flex-1 text-left">{t('map.legend')}</span>
-              <span className={`transition-transform duration-200 text-gray-400 text-[10px] ${showLegend ? 'rotate-0' : 'rotate-180'}`}>â–²</span>
+              <span className={`transition-transform duration-200 text-gray-400 text-[10px] ${showLegend ? 'rotate-0' : 'rotate-180'}`}>&#9650;</span>
             </button>
 
             {showLegend && (
@@ -1703,6 +1712,8 @@ export default function MapPage() {
                 {LEGEND_CATEGORIES.map((cat) => {
                   const isExpanded = expandedLegendCats.includes(cat.key)
                   const catLabel = cat.label[language] || cat.label.en
+                  const activeTypes = cat.types.filter(typeName => activeTypeSet.has(typeName))
+                  if (activeTypes.length === 0) return null
                   return (
                     <div key={cat.key} className="border-b border-gray-50 last:border-b-0">
                       {/* Category header */}
@@ -1714,13 +1725,12 @@ export default function MapPage() {
                         className="w-full flex items-center justify-between px-3 py-2 bg-gray-50/80 hover:bg-gray-100/80 transition-colors text-left"
                       >
                         <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wide">{catLabel}</span>
-                        <span className={`text-gray-400 text-[9px] transition-transform duration-150 ${isExpanded ? '' : 'rotate-180'}`}>â–²</span>
+                        <span className={`text-gray-400 text-[9px] transition-transform duration-150 ${isExpanded ? '' : 'rotate-180'}`}>&#9650;</span>
                       </button>
 
-                      {/* Type rows */}
                       {isExpanded && (
                         <div className="px-2 py-1.5 space-y-0.5">
-                          {cat.types.map((typeName) => {
+                          {activeTypes.map((typeName) => {
                             const cfg = LISTING_TYPE_CONFIG[typeName]
                             if (!cfg) return null
                             return (
@@ -1743,23 +1753,41 @@ export default function MapPage() {
                   )
                 })}
 
-                {/* Special entries */}
-                <div className="border-t border-gray-100 px-3 py-2 space-y-1.5">
-                  <div className="flex items-center gap-2">
-                    <div className="flex-shrink-0">
-                      <svg width="14" height="18" viewBox="0 0 52 72" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M26 2C15.5 2 7 10.5 7 21C7 35 26 70 26 70C26 70 45 35 45 21C45 10.5 36.5 2 26 2Z" fill="url(#lgnd-proj)"/>
-                        <defs><linearGradient id="lgnd-proj" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor="#818CF8"/><stop offset="100%" stopColor="#4F46E5"/></linearGradient></defs>
-                        <circle cx="26" cy="21" r="10" fill="white" fillOpacity="0.9"/>
-                      </svg>
-                    </div>
-                    <span className="text-[11px] font-medium text-gray-700 leading-none">ðŸ˜ï¸ {t('projects.project') || 'Project'}</span>
+                {(hasProjects || hasBuildings) && (
+                  <div className="border-t border-gray-100 px-3 py-2 space-y-1.5">
+                    {hasProjects && (
+                      <div className="flex items-center gap-2">
+                        <div className="flex-shrink-0">
+                          <svg width="14" height="18" viewBox="0 0 52 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <defs><linearGradient id="lgnd-proj" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor="#818CF8"/><stop offset="100%" stopColor="#4F46E5"/></linearGradient></defs>
+                            <path d="M26 2C15.5 2 7 10.5 7 21C7 35 26 70 26 70C26 70 45 35 45 21C45 10.5 36.5 2 26 2Z" fill="url(#lgnd-proj)" stroke="white" strokeWidth="1.5"/>
+                            <circle cx="26" cy="21" r="10" fill="white" fillOpacity="0.97"/>
+                            <rect x="21" y="16" width="4" height="9" fill="#4F46E5" rx="0.5"/>
+                            <rect x="26" y="14" width="4" height="11" fill="#4F46E5" rx="0.5"/>
+                            <rect x="31" y="17" width="3" height="8" fill="#818CF8" rx="0.5"/>
+                          </svg>
+                        </div>
+                        <span className="text-[11px] font-medium text-gray-700 leading-none">{t('projects.project') || 'Project'}</span>
+                      </div>
+                    )}
+                    {hasBuildings && (
+                      <div className="flex items-center gap-2">
+                        <div className="flex-shrink-0">
+                          <svg width="14" height="18" viewBox="0 0 50 70" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <defs><linearGradient id="lgnd-bldg" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor="#FB923C"/><stop offset="100%" stopColor="#F97316"/></linearGradient></defs>
+                            <path d="M25 2C15 2 7 10 7 20C7 33 25 68 25 68C25 68 43 33 43 20C43 10 35 2 25 2Z" fill="url(#lgnd-bldg)" stroke="white" strokeWidth="1.5"/>
+                            <rect x="17" y="14" width="8" height="10" fill="white" rx="0.5"/>
+                            <circle cx="19" cy="17" r="1" fill="#F97316"/>
+                            <circle cx="22" cy="17" r="1" fill="#F97316"/>
+                            <circle cx="19" cy="21" r="1" fill="#F97316"/>
+                            <circle cx="22" cy="21" r="1" fill="#F97316"/>
+                          </svg>
+                        </div>
+                        <span className="text-[11px] font-medium text-gray-700 leading-none">{t('map.buildingMarker') || 'Building Complex'}</span>
+                      </div>
+                    )}
                   </div>
-                  <div className="flex items-center gap-2">
-                    <div className="w-3.5 h-3.5 rounded-sm bg-blue-500 border border-white shadow-sm flex-shrink-0"></div>
-                    <span className="text-[11px] font-medium text-gray-700 leading-none">ðŸ¢ {t('map.buildingMarker') || 'Building Complex'}</span>
-                  </div>
-                </div>
+                )}
               </div>
             )}
           </div>
@@ -2001,7 +2029,7 @@ export default function MapPage() {
                                 {building.name}
                               </h3>
                               {building.city && (
-                                <p className="text-xs text-gray-500 mt-0.5">ðŸ“ {building.city}{building.district ? `, ${building.district}` : ''}</p>
+                                <p className="text-xs text-gray-500 mt-0.5">{building.city}{building.district ? `, ${building.district}` : ''}</p>
                               )}
                             </div>
                           </div>
@@ -2104,9 +2132,20 @@ export default function MapPage() {
                         <stop offset="100%" style="stop-color:#4F46E5;stop-opacity:1" />
                       </linearGradient>
                     </defs>
-                    <path d="M26 2C15.5 2 7 10.5 7 21C7 35 26 70 26 70C26 70 45 35 45 21C45 10.5 36.5 2 26 2Z" fill="url(#projectGrad-${project.id})"/>
-                    <circle cx="26" cy="21" r="12" fill="white" fill-opacity="0.95"/>
-                    <text x="26" y="26" text-anchor="middle" font-size="14" fill="#4F46E5">ðŸ˜</text>
+                    <path d="M26 2C15.5 2 7 10.5 7 21C7 35 26 70 26 70C26 70 45 35 45 21C45 10.5 36.5 2 26 2Z" fill="url(#projectGrad-${project.id})" stroke="white" stroke-width="2"/>
+                    <circle cx="26" cy="21" r="12" fill="white" fill-opacity="0.97"/>
+                    <rect x="20" y="15" width="5" height="11" fill="#4F46E5" rx="0.8"/>
+                    <rect x="26" y="12" width="5" height="14" fill="#4F46E5" rx="0.8"/>
+                    <rect x="32" y="17" width="4" height="9" fill="#818CF8" rx="0.8"/>
+                    <rect x="17" y="19" width="3" height="7" fill="#818CF8" rx="0.8"/>
+                    <rect x="21.5" y="17" width="1.5" height="1.5" fill="white" rx="0.2"/>
+                    <rect x="23.5" y="17" width="1.5" height="1.5" fill="white" rx="0.2"/>
+                    <rect x="27" y="14" width="1.5" height="1.5" fill="white" rx="0.2"/>
+                    <rect x="29" y="14" width="1.5" height="1.5" fill="white" rx="0.2"/>
+                    <rect x="27" y="17" width="1.5" height="1.5" fill="white" rx="0.2"/>
+                    <rect x="29" y="17" width="1.5" height="1.5" fill="white" rx="0.2"/>
+                    <rect x="27" y="20" width="1.5" height="1.5" fill="white" rx="0.2"/>
+                    <rect x="29" y="20" width="1.5" height="1.5" fill="white" rx="0.2"/>
                   </svg>
                   <div style="position:absolute;top:-6px;right:-6px;background:#4F46E5;color:white;border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;border:2px solid white;">${(project.listingsCount || 0)}</div>
                 </div>`
@@ -2143,12 +2182,12 @@ export default function MapPage() {
                         )}
                         <div className="p-3 space-y-2">
                           <div>
-                            <h3 className="font-bold text-base text-text">ðŸ˜ {project.name}</h3>
+                            <h3 className="font-bold text-base text-text">{project.name}</h3>
                             {project.developerName && (
                               <p className="text-xs text-gray-500 mt-0.5">{project.developerName}</p>
                             )}
                             {project.city && (
-                              <p className="text-xs text-gray-500">ðŸ“ {project.city}{project.country ? `, ${project.country}` : ''}</p>
+                              <p className="text-xs text-gray-500">{project.city}{project.country ? `, ${project.country}` : ''}</p>
                             )}
                           </div>
                           <div className="flex items-center gap-2 text-xs">
@@ -3320,7 +3359,7 @@ export default function MapPage() {
                 {selectedApartment.images && selectedApartment.images.length > 0 && (
                   <div className="mb-3 rounded-lg overflow-hidden bg-gray-100 cursor-pointer" onClick={() => handleOpenApartmentImageGallery(selectedApartment.id, 0)}>
                     <img src={selectedApartment.images[0]} alt={selectedApartment.title} className="w-full h-36 object-cover" />
-                    {selectedApartment.images.length > 1 && (
+                    {selectedApartment.images && selectedApartment.images.length > 1 && (
                       <span className="text-xs text-gray-500 px-2 py-1">+{selectedApartment.images.length - 1} more</span>
                     )}
                   </div>

@@ -2,13 +2,13 @@
 import { createPortal } from 'react-dom'
 import {
   Search, Plus, User, Phone, Mail, MapPin,
-  X, Check, Loader2, Building2, Globe, Star, Filter, Users,
+  X, Check, Loader2,
   ChevronLeft,
 } from 'lucide-react'
 import { useOwnerStore } from '../lib/data'
 
 /**
- * OwnerSelectionModal — v4 (Stable Fixed-Height Design)
+ * OwnerSelectionModal — v5 (No Scope Tabs — All Owners)
  * ──────────────────────────────────────────────────────
  * Props:
  *   open        – boolean
@@ -16,7 +16,7 @@ import { useOwnerStore } from '../lib/data'
  *   onSelect    – (owner) => void
  *   t           – translation fn
  *   preSelected – owner | null
- *   projectId   – number | null
+ *   projectId   – number | null  (used only when creating a new owner to auto-attach)
  *   projectName – string | null
  */
 
@@ -48,13 +48,9 @@ export default function OwnerSelectionModal({
   projectId = null,
   projectName = null,
 }) {
-  const { searchOwners, addOwner, fetchOwners, fetchProjectOwners } = useOwnerStore()
+  const { searchOwners, addOwner, fetchOwners } = useOwnerStore()
 
-  const [scope, setScope] = useState(() => projectId ? 'current_project' : 'all')
   const [allOwners, setAllOwners] = useState([])
-  const [projectOwners, setProjectOwners] = useState([])
-  const [mainOwners, setMainOwners] = useState([])
-  const [projectTypeOwners, setProjectTypeOwners] = useState([])
   const [searchResults, setSearchResults] = useState([])
   const [query, setQuery] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -82,24 +78,16 @@ export default function OwnerSelectionModal({
     }
   }, [open])
 
-  // ── Load owners when modal opens ──────────────────────────────
+  // ── Load all owners when modal opens ──────────────────────────
   const loadOwners = useCallback(async () => {
     setIsLoading(true)
     try {
-      const [all, proj, main, projType] = await Promise.all([
-        fetchOwners(),
-        projectId ? fetchProjectOwners(projectId) : Promise.resolve([]),
-        fetchOwners({ context: 'main' }),
-        fetchOwners({ type: 'project' }),
-      ])
+      const all = await fetchOwners()
       setAllOwners(Array.isArray(all) ? all : [])
-      setProjectOwners(Array.isArray(proj) ? proj : [])
-      setMainOwners(Array.isArray(main) ? main : [])
-      setProjectTypeOwners(Array.isArray(projType) ? projType : [])
     } finally {
       setIsLoading(false)
     }
-  }, [fetchOwners, fetchProjectOwners, projectId])
+  }, [fetchOwners])
 
   useEffect(() => {
     if (open) {
@@ -108,7 +96,6 @@ export default function OwnerSelectionModal({
       setQuery('')
       setSearchResults([])
       setCreateError('')
-      setScope(projectId ? 'current_project' : 'all')
       setNewOwner({ name: '', phone: '', phone2: '', default_phone: 'phone', email: '', address: '', notes: '' })
       loadOwners()
       setTimeout(() => searchRef.current?.focus(), 200)
@@ -123,32 +110,13 @@ export default function OwnerSelectionModal({
     if (!q.trim()) { setSearchResults([]); setIsSearching(false); return }
     setIsSearching(true)
     debounceRef.current = setTimeout(async () => {
-      const params = {}
-      if (scope === 'current_project' && projectId) params.project_id = projectId
-      else if (scope === 'main') params.context = 'main'
-      else if (scope === 'project_owners') params.type = 'project'
-      const data = await searchOwners(q.trim(), params)
+      const data = await searchOwners(q.trim())
       setSearchResults(Array.isArray(data) ? data : [])
       setIsSearching(false)
     }, 250)
-  }, [searchOwners, scope, projectId])
+  }, [searchOwners])
 
-  const handleScopeChange = (newScope) => {
-    setScope(newScope)
-    setQuery('')
-    setSearchResults([])
-    if (listRef.current) listRef.current.scrollTop = 0
-  }
-
-  useEffect(() => {
-    if (query.trim()) handleSearch(query)
-  }, [scope]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const baseList = scope === 'current_project' ? projectOwners
-    : scope === 'main' ? mainOwners
-    : scope === 'project_owners' ? projectTypeOwners
-    : allOwners
-  const displayOwners = query.trim() ? searchResults : baseList
+  const displayOwners = query.trim() ? searchResults : allOwners
 
   // ── Create new owner ──────────────────────────────────────────
   const handleCreate = async (e) => {
@@ -172,12 +140,6 @@ export default function OwnerSelectionModal({
       if (projectId) payload.project_id = projectId
       const created = await addOwner(payload)
       setAllOwners(prev => [created, ...prev])
-      if (projectId) {
-        setProjectOwners(prev => [created, ...prev])
-        setProjectTypeOwners(prev => [created, ...prev])
-      } else {
-        setMainOwners(prev => [created, ...prev])
-      }
       setSelected(created)
       onSelect(created)
       setShowCreate(false)
@@ -200,20 +162,6 @@ export default function OwnerSelectionModal({
   }, [open, onClose])
 
   if (!open) return null
-
-  const hasProjectMode = Boolean(projectId)
-
-  const tabs = [
-    ...(hasProjectMode ? [{
-      id: 'current_project',
-      icon: <Building2 className="w-3.5 h-3.5" />,
-      label: projectName || t('projects.currentProject') || 'This Project',
-      count: projectOwners.length,
-    }] : []),
-    { id: 'main',           icon: <Globe className="w-3.5 h-3.5" />,  label: t('owners.mainOwners') || 'Main',    count: mainOwners.length },
-    { id: 'project_owners', icon: <Users className="w-3.5 h-3.5" />,  label: t('owners.projectOwners') || 'Project', count: projectTypeOwners.length },
-    { id: 'all',            icon: <Filter className="w-3.5 h-3.5" />, label: t('owners.allOwners') || 'All',      count: allOwners.length },
-  ]
 
   return createPortal(
     /* ── Backdrop ── */
@@ -400,9 +348,9 @@ export default function OwnerSelectionModal({
                     <h2 className="text-[15px] font-bold text-gray-900 leading-tight">
                       {t('owners.selectProfile') || 'Select Owner'}
                     </h2>
-                    {hasProjectMode && (
+                    {projectId && projectName && (
                       <p className="text-[11px] text-gray-400 mt-0.5">
-                        {projectName || t('projects.project') || 'Project'}
+                        {projectName}
                       </p>
                     )}
                   </div>
@@ -450,33 +398,6 @@ export default function OwnerSelectionModal({
               </div>
             </div>
 
-            {/* ─── Scope Tabs ─── */}
-            <div className="px-4 pb-2 flex-shrink-0">
-              <div className="flex gap-1 bg-gray-100 rounded-xl p-1 overflow-x-auto scrollbar-none">
-                {tabs.map(tab => (
-                  <button
-                    key={tab.id}
-                    onClick={() => handleScopeChange(tab.id)}
-                    className={`flex items-center gap-1.5 py-1.5 px-3 rounded-lg text-[11px] font-bold transition-all whitespace-nowrap flex-shrink-0 ${
-                      scope === tab.id
-                        ? 'bg-white text-primary shadow-sm'
-                        : 'text-gray-500 hover:text-gray-700 hover:bg-white/50'
-                    }`}
-                  >
-                    {tab.icon}
-                    <span>{tab.label}</span>
-                    {tab.count > 0 && (
-                      <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full leading-none ${
-                        scope === tab.id ? 'bg-primary/10 text-primary' : 'bg-gray-200 text-gray-500'
-                      }`}>
-                        {tab.count}
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
-            </div>
-
             {/* ─── Results info bar ─── */}
             <div className="px-5 pb-1.5 flex-shrink-0 flex items-center justify-between min-h-[20px]">
               <span className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide">
@@ -495,7 +416,7 @@ export default function OwnerSelectionModal({
               )}
             </div>
 
-            {/* ─── SCROLLABLE LIST — flex-1 + overflow-y-auto, the panel is fixed height so this never resizes the modal ─── */}
+            {/* ─── SCROLLABLE LIST ─── */}
             <div
               ref={listRef}
               className="flex-1 overflow-y-auto px-4 pb-4 overscroll-contain min-h-0"
@@ -518,49 +439,27 @@ export default function OwnerSelectionModal({
                   <div className="w-16 h-16 rounded-2xl bg-gray-100 mb-4 flex items-center justify-center">
                     <User className="w-7 h-7 text-gray-300" />
                   </div>
-                  {scope === 'current_project' && !query.trim() ? (
-                    <>
-                      <p className="text-sm font-bold text-gray-600 mb-1">
-                        {t('owners.noProjectOwners') || 'No owners in this project yet'}
-                      </p>
-                      <p className="text-xs text-gray-400 mb-4 max-w-[220px]">
-                        {t('owners.noProjectOwnersHint') || 'Owners appear here once linked to a listing in this project'}
-                      </p>
-                      <button
-                        onClick={() => handleScopeChange('all')}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition-colors"
-                      >
-                        <Globe className="w-3.5 h-3.5" />
-                        {t('owners.showAllOwners') || 'Show All Owners'}
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-sm font-bold text-gray-600 mb-1">
-                        {query.trim() ? (t('owners.noResults') || 'No owners found') : (t('owners.noOwners') || 'No profiles yet')}
-                      </p>
-                      {query.trim() && (
-                        <p className="text-xs text-gray-400 mb-4">
-                          {t('owners.tryDifferent') || 'Try a different name or phone number'}
-                        </p>
-                      )}
-                      <button
-                        onClick={() => { setShowCreate(true); setCreateError('') }}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition-colors mt-1"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        {t('owners.createFirst') || 'Create New Owner'}
-                      </button>
-                    </>
+                  <p className="text-sm font-bold text-gray-600 mb-1">
+                    {query.trim() ? (t('owners.noResults') || 'No owners found') : (t('owners.noOwners') || 'No profiles yet')}
+                  </p>
+                  {query.trim() && (
+                    <p className="text-xs text-gray-400 mb-4">
+                      {t('owners.tryDifferent') || 'Try a different name or phone number'}
+                    </p>
                   )}
+                  <button
+                    onClick={() => { setShowCreate(true); setCreateError('') }}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 bg-primary text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition-colors mt-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    {t('owners.createFirst') || 'Create New Owner'}
+                  </button>
                 </div>
               ) : (
                 <div className="space-y-1.5 pt-0.5">
                   {displayOwners.map((owner) => {
                     const isActive = String(selected?.id) === String(owner.id)
                     const [bg] = avatarColor(owner.name)
-                    const ownerType = owner.type || 'main'
-                    const inProject = scope === 'all' && hasProjectMode && projectOwners.some(p => String(p.id) === String(owner.id))
                     const displayPhone = owner.default_phone || owner.phone || owner.phone2
 
                     return (
@@ -581,26 +480,9 @@ export default function OwnerSelectionModal({
 
                         {/* Name + phone */}
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className={`text-sm font-bold truncate transition-colors ${isActive ? 'text-primary' : 'text-gray-900'}`}>
-                              {owner.name}
-                            </span>
-                            {ownerType === 'project' && (
-                              <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-600 border border-blue-100 uppercase shrink-0">
-                                {t('owners.projectLabel') || 'Project'}
-                              </span>
-                            )}
-                            {ownerType === 'main' && scope === 'all' && !inProject && (
-                              <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100 uppercase shrink-0">
-                                {t('owners.mainLabel') || 'Main'}
-                              </span>
-                            )}
-                            {inProject && (
-                              <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-100 shrink-0 uppercase">
-                                {t('projects.inProject') || 'IN PROJECT'}
-                              </span>
-                            )}
-                          </div>
+                          <span className={`text-sm font-bold block truncate transition-colors ${isActive ? 'text-primary' : 'text-gray-900'}`}>
+                            {owner.name}
+                          </span>
                           {displayPhone && (
                             <p className={`text-xs mt-0.5 flex items-center gap-1 truncate ${isActive ? 'text-primary/70' : 'text-gray-500'}`}>
                               <Phone className="w-3 h-3 shrink-0" />
