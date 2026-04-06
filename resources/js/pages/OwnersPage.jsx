@@ -33,7 +33,8 @@ export default function OwnersPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { user } = useAuthStore()
-  const { t } = useLanguageStore()
+  const { t, dir } = useLanguageStore()
+  const isRtl = dir === 'rtl'
   const { owners, fetchOwners, addOwner, updateOwner, isLoading } = useOwnerStore()
 
   // Selection mode for contract creation workflow
@@ -179,16 +180,16 @@ export default function OwnersPage() {
 
           {/* Search */}
           <div className="mt-4 relative max-w-lg">
-            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/50" />
+            <Search size={16} className={`absolute ${isRtl ? 'right-3.5' : 'left-3.5'} top-1/2 -translate-y-1/2 text-white/50`} />
             <input
               type="text"
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder={t('owners.searchByNamePhoneId') || 'Search by name, phone, or ID...'}
-              className="w-full pl-10 pr-9 py-2.5 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl text-white placeholder-white/40 outline-none focus:bg-white focus:text-gray-900 focus:placeholder-gray-400 focus:border-transparent transition-all text-sm"
+              className={`w-full ${isRtl ? 'pr-10 pl-9' : 'pl-10 pr-9'} py-2.5 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl text-white placeholder-white/40 outline-none focus:bg-white focus:text-gray-900 focus:placeholder-gray-400 focus:border-transparent transition-all text-sm`}
             />
             {query && (
-              <button onClick={() => setQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/60 hover:text-white transition-colors">
+              <button onClick={() => setQuery('')} className={`absolute ${isRtl ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 text-white/60 hover:text-white transition-colors`}>
                 <X size={14} />
               </button>
             )}

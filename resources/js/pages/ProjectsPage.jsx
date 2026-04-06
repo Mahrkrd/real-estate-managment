@@ -21,7 +21,8 @@ export default function ProjectsPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { user, can } = useAuthStore()
-  const { t } = useLanguageStore()
+  const { t, dir } = useLanguageStore()
+  const isRtl = dir === 'rtl'
   const { projects, fetchProjects, createProject, deleteProject, isLoading } = useProjectStore()
 
   const [search, setSearch] = useState('')
@@ -137,13 +138,13 @@ export default function ProjectsPage() {
           <div className="flex items-center gap-2">
             {/* Search */}
             <div className="relative hidden sm:block">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Search size={16} className={`absolute ${isRtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-gray-400`} />
               <input
                 type="text"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
                 placeholder={t('actions.search') || 'Search...'}
-                className="pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none w-48"
+                className={`${isRtl ? 'pr-9 pl-3' : 'pl-9 pr-3'} py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none w-48`}
               />
             </div>
             {canCreate && (
@@ -159,13 +160,13 @@ export default function ProjectsPage() {
         </div>
         {/* Mobile search */}
         <div className="mt-3 sm:hidden relative">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Search size={16} className={`absolute ${isRtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-gray-400`} />
           <input
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder={t('actions.search') || 'Search...'}
-            className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
+            className={`w-full ${isRtl ? 'pr-9 pl-3' : 'pl-9 pr-3'} py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none`}
           />
         </div>
       </div>

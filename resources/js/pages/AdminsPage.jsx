@@ -21,7 +21,8 @@ import {
 export default function AdminsPage() {
   const { user } = useAuthStore()
   const { getAdmins, addAdmin, updateAdmin, deleteAdmin } = useAdminStore()
-  const { t } = useLanguageStore()
+  const { t, dir } = useLanguageStore()
+  const isRtl = dir === 'rtl'
   const [admins, setAdmins] = useState([])
   const [searchTerm, setSearchTerm] = useState('')
   const [showAddModal, setShowAddModal] = useState(false)
@@ -118,11 +119,11 @@ export default function AdminsPage() {
         {/* Search */}
         <div className="mt-6">
           <div className="relative max-w-md">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={16} />
+            <Search className={`absolute ${isRtl ? 'right-3' : 'left-3'} top-1/2 transform -translate-y-1/2 text-gray-400`} size={16} />
             <input
               type="text"
               placeholder={t('placeholders.searchAdmins')}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
+              className={`w-full ${isRtl ? 'pr-10 pl-4' : 'pl-10 pr-4'} py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent`}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />

@@ -52,11 +52,11 @@ import {
 import { FileText, Archive, Eye } from 'lucide-react'
 
 // Map Controls Component
-function MapControls({ onZoomIn, onZoomOut, onLocate, onAddMarker, isAddMode, canAdd }) {
+function MapControls({ onZoomIn, onZoomOut, onLocate, onAddMarker, isAddMode, canAdd, isRtl }) {
   const { t } = useLanguageStore()
 
   return (
-    <div className="absolute right-4 sm:right-5 top-1/2 -translate-y-1/2 z-[1000] flex flex-col gap-2.5" style={{ pointerEvents: 'auto' }}>
+    <div className={`absolute ${isRtl ? 'left-4 sm:left-5' : 'right-4 sm:right-5'} top-1/2 -translate-y-1/2 z-[1000] flex flex-col gap-2.5`} style={{ pointerEvents: 'auto' }}>
       {/* Zoom Controls */}
       <div className="flex flex-col overflow-hidden rounded-2xl shadow-2xl border border-gray-100" style={{ background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(20px)' }}>
         <button
@@ -568,16 +568,16 @@ function BuildingListingsFullPanel({ building, onClose, onAddListing, user, can,
         {/* Toolbar */}
         <div className="flex items-center gap-3 px-5 py-3 border-b border-gray-50 flex-shrink-0">
           <div className="flex-1 relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            <Search size={14} className={`absolute ${isRtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none`} />
             <input
               type="text"
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder={t('listings.searchPlaceholder')}
-              className="w-full pl-9 pr-8 py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
+              className={`w-full ${isRtl ? 'pr-9 pl-8' : 'pl-9 pr-8'} py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none`}
             />
             {search && (
-              <button onClick={() => setSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+              <button onClick={() => setSearch('')} className={`absolute ${isRtl ? 'left-2.5' : 'right-2.5'} top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600`}>
                 <X size={13} />
               </button>
             )}
@@ -646,6 +646,7 @@ function BuildingListingsFullPanel({ building, onClose, onAddListing, user, can,
                   adminMap={adminMap}
                   t={t}
                   can={can}
+                  isRtl={isRtl}
                 />
               ))}
             </div>
@@ -670,6 +671,7 @@ function BuildingListingsFullPanel({ building, onClose, onAddListing, user, can,
                   adminMap={adminMap}
                   t={t}
                   can={can}
+                  isRtl={isRtl}
                 />
               ))}
             </div>
@@ -846,7 +848,8 @@ export default function MapPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const { user, can } = useAuthStore()
-  const { t, language } = useLanguageStore()
+  const { t, language, dir } = useLanguageStore()
+  const isRtl = dir === 'rtl'
   const { fetchProperties, properties: storeProperties, getProperties, addProperty, setSelectedProperty, selectedProperty, toggleFavorite, isFavorite, archiveProperty, getArchiveHistory, getCityLandStats, getLandsByCity, addApartment, removeApartment, updateProperty, triggerListingsRefresh, refreshListings } = usePropertyStore()
   const { getAdminById } = useAdminStore()
   const { buildings, fetchBuildings, addBuilding, addListingToBuilding } = useBuildingStore()
@@ -1953,11 +1956,12 @@ export default function MapPage() {
             onAddMarker={handleToggleAddMode}
             isAddMode={isAddMode}
             canAdd={user?.role === 'admin' ? true : (can('create_listings') && !can('view_only'))}
+            isRtl={isRtl}
           />
 
           {/* â”€â”€ Map Legend â”€â”€ */}
-          {/* ── Map Legend (redesigned) ── */}
-          <div className="absolute left-3 sm:left-5 bottom-3 sm:bottom-5 z-[1000]" style={{ maxWidth: '240px', pointerEvents: 'auto' }}>
+          {/* Map Legend (redesigned) */}
+          <div className={`absolute ${isRtl ? 'right-3 sm:right-5' : 'left-3 sm:left-5'} bottom-3 sm:bottom-5 z-[1000]`} style={{ maxWidth: '240px', pointerEvents: 'auto' }}>
             {/* Toggle Button */}
             <button
               type="button"
@@ -1968,7 +1972,7 @@ export default function MapPage() {
               <div className={`p-1 rounded-lg transition-all duration-200 ${showLegend ? 'bg-primary/10 text-primary' : 'bg-gray-100 text-gray-500 group-hover:bg-primary/10 group-hover:text-primary'}`}>
                 <Layers size={13} />
               </div>
-              <span className="flex-1 text-left tracking-wide">{t('map.legend')}</span>
+              <span className={`flex-1 ${isRtl ? 'text-right' : 'text-left'} tracking-wide`}>{t('map.legend')}</span>
               <span
                 className={`w-4 h-4 flex items-center justify-center rounded-full transition-all duration-300 text-[10px] ${
                   showLegend ? 'bg-primary text-white rotate-0' : 'bg-gray-100 text-gray-400 rotate-180'
@@ -2064,7 +2068,7 @@ export default function MapPage() {
             <button
               onClick={() => setShowMarkerList(!showMarkerList)}
               title={showMarkerList ? t('sidebar.close') : t('sidebar.menu')}
-              className={`absolute bottom-5 right-5 z-[1000] w-11 h-11 flex items-center justify-center rounded-2xl shadow-xl border transition-all duration-200 ${
+              className={`absolute bottom-5 ${isRtl ? 'left-5' : 'right-5'} z-[1000] w-11 h-11 flex items-center justify-center rounded-2xl shadow-xl border transition-all duration-200 ${
                 showMarkerList
                   ? 'bg-primary border-primary text-white'
                   : 'border-gray-100 text-gray-500 hover:text-primary hover:bg-primary/5'
@@ -2197,6 +2201,7 @@ export default function MapPage() {
                         adminMap={adminMap}
                         t={t}
                         can={can}
+                        isRtl={isRtl}
                       />
                     </Popup>
                   </Marker>
@@ -3148,9 +3153,9 @@ export default function MapPage() {
                       e.stopPropagation()
                       handlePreviousImage()
                     }}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40"
+                    className={`absolute ${isRtl ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40`}
                   >
-                    <ChevronLeft size={28} />
+                    <ChevronLeft size={28} className={isRtl ? 'transform rotate-180' : ''} />
                   </button>
                 )}
 
@@ -3171,9 +3176,9 @@ export default function MapPage() {
                       e.stopPropagation()
                       handleNextImageGallery()
                     }}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40"
+                    className={`absolute ${isRtl ? 'left-4' : 'right-4'} top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40`}
                   >
-                    <ChevronRight size={28} />
+                    <ChevronRight size={28} className={isRtl ? 'transform rotate-180' : ''} />
                   </button>
                 )}
 
@@ -3401,13 +3406,13 @@ export default function MapPage() {
                         <div>
                           <label className="text-xs font-semibold text-gray-600 mb-1 block">
                             {t('property.price') || 'Price'} *
-                            {apartmentFormData.status === 'Rent' && <span className="ml-1 text-gray-400 font-normal">{t('map.perMonth')}</span>}
+                            {apartmentFormData.status === 'Rent' && <span className={`${isRtl ? 'mr-1' : 'ml-1'} text-gray-400 font-normal`}>{t('map.perMonth')}</span>}
                           </label>
                           <div className="relative">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span>
+                            <span className={`absolute ${isRtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-gray-400 text-sm`}>$</span>
                             <input type="number" placeholder="0" required value={apartmentFormData.price}
                               onChange={(e) => setApartmentFormData(prev => ({ ...prev, price: e.target.value }))}
-                              className="w-full pl-7 pr-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
+                              className={`w-full ${isRtl ? 'pr-7 pl-3' : 'pl-7 pr-3'} py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none`} />
                           </div>
                         </div>
                         <div>

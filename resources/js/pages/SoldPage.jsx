@@ -28,7 +28,8 @@ import {
 export default function SoldPage() {
   const navigate = useNavigate()
   const { user, can } = useAuthStore()
-  const { t } = useLanguageStore()
+  const { t, dir } = useLanguageStore()
+  const isRtl = dir === 'rtl'
   const { properties, getProperties, getSoldData, isSold, archiveProperty, restoreProperty, fetchProperties } = usePropertyStore()
   const [soldProperties, setSoldProperties] = useState([])
   const [filteredProperties, setFilteredProperties] = useState([])
@@ -515,13 +516,13 @@ export default function SoldPage() {
         {/* Search and Controls */}
         <div className="flex flex-col sm:flex-row gap-4">
           <div className="flex-1 relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
+            <Search className={`absolute ${isRtl ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 text-gray-400`} size={20} />
             <input
               type="text"
               placeholder={t('placeholders.searchSoldProperties')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
+              className={`w-full ${isRtl ? 'pr-12 pl-4' : 'pl-12 pr-4'} py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent`}
             />
           </div>
 
@@ -803,9 +804,9 @@ export default function SoldPage() {
                     e.stopPropagation()
                     handlePreviousImage()
                   }}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40"
+                  className={`absolute ${isRtl ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40`}
                 >
-                  <ChevronLeft size={28} />
+                  <ChevronLeft size={28} className={isRtl ? 'rotate-180' : ''} />
                 </button>
               )}
 
@@ -826,9 +827,9 @@ export default function SoldPage() {
                     e.stopPropagation()
                     handleNextImage()
                   }}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40"
+                  className={`absolute ${isRtl ? 'left-4' : 'right-4'} top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40`}
                 >
-                  <ChevronRight size={28} />
+                  <ChevronRight size={28} className={isRtl ? 'rotate-180' : ''} />
                 </button>
               )}
 

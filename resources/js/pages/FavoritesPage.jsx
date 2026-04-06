@@ -36,7 +36,8 @@ import {
 export default function FavoritesPage() {
   const navigate = useNavigate()
   const { user, can } = useAuthStore()
-  const { t } = useLanguageStore()
+  const { t, dir } = useLanguageStore()
+  const isRtl = dir === 'rtl'
   const { getProperties, deleteProperty, toggleFavorite, isFavorite, archiveProperty, updateProperty, fetchProperties, loadFavorites } = usePropertyStore()
   const [properties, setProperties] = useState([])
   const [filteredProperties, setFilteredProperties] = useState([])
@@ -314,6 +315,7 @@ export default function FavoritesPage() {
     prevCardImage,
     t,
     can,
+    isRtl,
   }
 
   return (
@@ -358,13 +360,13 @@ export default function FavoritesPage() {
           {/* Search */}
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
-              <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Search size={18} className={`absolute ${isRtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-gray-400`} />
               <input
                 type="text"
                 placeholder={t('favorites.searchPlaceholder')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-colors"
+                className={`w-full ${isRtl ? 'pr-10 pl-4' : 'pl-10 pr-4'} py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-colors`}
               />
             </div>
             {/* Filter */}
@@ -622,9 +624,9 @@ export default function FavoritesPage() {
                       e.stopPropagation()
                       handlePreviousImage()
                     }}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40"
+                    className={`absolute ${isRtl ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40`}
                   >
-                    <ChevronLeft size={28} />
+                    <ChevronLeft size={28} className={isRtl ? 'rotate-180' : ''} />
                   </button>
                 )}
 
@@ -645,9 +647,9 @@ export default function FavoritesPage() {
                       e.stopPropagation()
                       handleNextImage()
                     }}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40"
+                    className={`absolute ${isRtl ? 'left-4' : 'right-4'} top-1/2 -translate-y-1/2 p-3 bg-white/20 hover:bg-white/40 text-white rounded-full transition-colors touch-manipulation z-40`}
                   >
-                    <ChevronRight size={28} />
+                    <ChevronRight size={28} className={isRtl ? 'rotate-180' : ''} />
                   </button>
                 )}
 

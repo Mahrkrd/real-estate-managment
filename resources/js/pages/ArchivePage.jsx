@@ -44,7 +44,8 @@ import OwnerSearchSelect from '../components/OwnerSearchSelect'
 export default function SalesArchivePage() {
   const navigate = useNavigate()
   const { user, can } = useAuthStore()
-  const { t } = useLanguageStore()
+  const { t, dir } = useLanguageStore()
+  const isRtl = dir === 'rtl'
   const { archivedProperties, getArchivedProperties, restoreProperty, fetchArchivedProperties, toggleFavorite, isFavorite } = usePropertyStore()
 
   // ... state ...
@@ -1326,13 +1327,13 @@ export default function SalesArchivePage() {
           {/* Search + Type Filter Row */}
           <div className="flex flex-col sm:flex-row gap-2 pt-1">
             <div className="relative flex-1">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Search size={16} className={`absolute ${isRtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-gray-400`} />
               <input
                 type="text"
                 placeholder={t('archive.searchPlaceholder')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-colors"
+                className={`w-full ${isRtl ? 'pr-10 pl-4' : 'pl-10 pr-4'} py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-colors`}
               />
             </div>
             {/* Sold / Rent filter */}
@@ -1608,13 +1609,13 @@ export default function SalesArchivePage() {
                 <div className="relative">
                   <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">{t('archive.newSellingPrice')}</label>
                   <div className="relative">
-                    <DollarSign size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <DollarSign size={18} className={`absolute ${isRtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-gray-400`} />
                     <input
                       type="number"
                       autoFocus
                       value={restoreData.price}
                       onChange={(e) => setRestoreData({ ...restoreData, price: e.target.value })}
-                      className="w-full pl-10 pr-4 py-3 bg-gray-50 border-2 border-transparent focus:border-emerald-500 focus:bg-white rounded-xl outline-none transition-all font-bold text-lg text-gray-900 placeholder:text-gray-300"
+                      className={`w-full ${isRtl ? 'pr-10 pl-4' : 'pl-10 pr-4'} py-3 bg-gray-50 border-2 border-transparent focus:border-emerald-500 focus:bg-white rounded-xl outline-none transition-all font-bold text-lg text-gray-900 placeholder:text-gray-300`}
                       placeholder={t('placeholders.price')}
                     />
                   </div>
@@ -1720,15 +1721,15 @@ export default function SalesArchivePage() {
                 <>
                   <button
                     onClick={(e) => { e.stopPropagation(); handlePreviousImage() }}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50"
+                    className={`absolute ${isRtl ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50`}
                   >
-                    <ChevronLeft size={32} />
+                    <ChevronLeft size={32} className={isRtl ? 'rotate-180' : ''} />
                   </button>
                   <button
                     onClick={(e) => { e.stopPropagation(); handleNextImage() }}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50"
+                    className={`absolute ${isRtl ? 'left-4' : 'right-4'} top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50`}
                   >
-                    <ChevronRight size={32} />
+                    <ChevronRight size={32} className={isRtl ? 'rotate-180' : ''} />
                   </button>
                 </>
               )}

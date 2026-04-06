@@ -79,7 +79,8 @@ export default function ProjectDetailPage() {
   const projectId = params.id
   const { user } = useAuthStore()
   const { can, canUseContractLanguage } = useAuthStore()
-  const { t, language, tForLang } = useLanguageStore()
+  const { t, language, tForLang, dir } = useLanguageStore()
+  const isRtl = dir === 'rtl'
   const { updateContract } = useContractStore()
   const { fetchProject, updateProject, removeListing, addProjectBuilding, attachOwner, detachOwner } = useProjectStore()
   const { addProperty, addApartment, updateProperty, deleteProperty, fetchApartmentsPaginated, toggleFavorite, isFavorite, archiveProperty, restoreProperty, isBuildingFavorite, toggleBuildingFavorite, syncProjectFavorites } = usePropertyStore()
@@ -1055,6 +1056,7 @@ export default function ProjectDetailPage() {
     adminMap: {},
     t,
     can,
+    isRtl,
   }
 
   return (
@@ -1075,12 +1077,12 @@ export default function ProjectDetailPage() {
         {project.images && project.images.length > 1 && (
           <>
             <button onClick={() => setImageIndex(prev => prev === 0 ? project.images.length - 1 : prev - 1)}
-              className="absolute left-4 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center bg-white/20 hover:bg-white/40 backdrop-blur-sm text-white rounded-full transition-all">
-              <ChevronLeft size={20} />
+              className={`absolute ${isRtl ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center bg-white/20 hover:bg-white/40 backdrop-blur-sm text-white rounded-full transition-all`}>
+              <ChevronLeft size={20} className={isRtl ? 'rotate-180' : ''} />
             </button>
             <button onClick={() => setImageIndex(prev => prev === project.images.length - 1 ? 0 : prev + 1)}
-              className="absolute right-4 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center bg-white/20 hover:bg-white/40 backdrop-blur-sm text-white rounded-full transition-all">
-              <ChevronRight size={20} />
+              className={`absolute ${isRtl ? 'left-4' : 'right-4'} top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center bg-white/20 hover:bg-white/40 backdrop-blur-sm text-white rounded-full transition-all`}>
+              <ChevronRight size={20} className={isRtl ? 'rotate-180' : ''} />
             </button>
             <div className="absolute bottom-16 start-1/2 -translate-x-1/2 flex gap-1.5">
               {project.images.slice(0, 7).map((_, idx) => (
@@ -2848,13 +2850,13 @@ export default function ProjectDetailPage() {
                     <div>
                       <label className="text-xs font-semibold text-gray-600">
                         {t('property.price') || 'Price'} <span className="text-red-500">*</span>
-                        {apartmentForm.status === 'Rent' && <span className="ml-1 text-gray-400 font-normal">/mo</span>}
+                        {apartmentForm.status === 'Rent' && <span className={`${isRtl ? 'mr-1' : 'ml-1'} text-gray-400 font-normal`}>/mo</span>}
                       </label>
                       <div className="relative mt-1">
-                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">$</span>
+                        <span className={`absolute ${isRtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-gray-400 text-sm`}>$</span>
                         <input type="number" required min="0" value={apartmentForm.price}
                           onChange={e => setApartmentForm(p => ({ ...p, price: e.target.value }))}
-                          className="w-full pl-7 pr-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent" />
+                          className={`w-full ${isRtl ? 'pr-7 pl-3' : 'pl-7 pr-3'} py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent`} />
                       </div>
                     </div>
                     <div>
@@ -3172,15 +3174,15 @@ export default function ProjectDetailPage() {
               <>
                 <button
                   onClick={(e) => { e.stopPropagation(); setGalleryIndex((galleryIndex - 1 + galleryImages.length) % galleryImages.length) }}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50"
+                  className={`absolute ${isRtl ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50`}
                 >
-                  <ChevronLeft size={32} />
+                  <ChevronLeft size={32} className={isRtl ? 'rotate-180' : ''} />
                 </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); setGalleryIndex((galleryIndex + 1) % galleryImages.length) }}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50"
+                  className={`absolute ${isRtl ? 'left-4' : 'right-4'} top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50`}
                 >
-                  <ChevronRight size={32} />
+                  <ChevronRight size={32} className={isRtl ? 'rotate-180' : ''} />
                 </button>
               </>
             )}

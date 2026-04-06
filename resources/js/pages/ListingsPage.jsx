@@ -42,7 +42,8 @@ export default function ListingsPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { user, can } = useAuthStore()
-  const { t } = useLanguageStore()
+  const { t, dir } = useLanguageStore()
+  const isRtl = dir === 'rtl'
   const { fetchProperties, isLoading, properties: storeProperties, getProperties, deleteProperty, toggleFavorite, isFavorite, archiveProperty, updateProperty } = usePropertyStore()
   const { fetchAdmins, getAdminById } = useAdminStore()
   const { fetchTypes: fetchListingTypes, typeAllows } = useListingTypeStore()
@@ -607,6 +608,7 @@ export default function ListingsPage() {
     adminMap,
     t,
     can,
+    isRtl,
   }
 
   const activeFiltersCount = [filters.type, filters.status, filters.priceRange].filter(f => f !== 'all').length
@@ -1015,15 +1017,15 @@ export default function ListingsPage() {
                 <>
                   <button
                     onClick={(e) => { e.stopPropagation(); handlePreviousImage() }}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50"
+                    className={`absolute ${isRtl ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50`}
                   >
-                    <ChevronLeft size={32} />
+                    <ChevronLeft size={32} className={isRtl ? 'rotate-180' : ''} />
                   </button>
                   <button
                     onClick={(e) => { e.stopPropagation(); handleNextImage() }}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50"
+                    className={`absolute ${isRtl ? 'left-4' : 'right-4'} top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50`}
                   >
-                    <ChevronRight size={32} />
+                    <ChevronRight size={32} className={isRtl ? 'rotate-180' : ''} />
                   </button>
                 </>
               )}

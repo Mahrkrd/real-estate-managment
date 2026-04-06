@@ -36,6 +36,7 @@ export default function PropertyListItem({
   adminMap,
   t,
   can,
+  isRtl = false,
 }) {
   const [expanded, setExpanded] = useState(false)
 
@@ -66,15 +67,15 @@ export default function PropertyListItem({
               onClick={(e) => { e.stopPropagation(); prevCardImage(property.id, images.length) }}
               className="absolute start-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center bg-white/90 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
             >
-              <ChevronLeft size={14} />
+              <ChevronLeft size={14} className={`${isRtl ? 'rotate-180' : ''}`} />
             </button>
             <button
               onClick={(e) => { e.stopPropagation(); nextCardImage(property.id, images.length) }}
               className="absolute end-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center bg-white/90 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
             >
-              <ChevronRight size={14} />
+              <ChevronRight size={14} className={`${isRtl ? 'rotate-180' : ''}`} />
             </button>
-            <span className="absolute bottom-1 start-1/2 -translate-x-1/2 text-[10px] bg-black/60 text-white px-1.5 py-0.5 rounded-full">
+            <span className={`absolute bottom-1 start-1/2 text-[10px] bg-black/60 text-white px-1.5 py-0.5 rounded-full ${isRtl ? 'translate-x-1/2' : '-translate-x-1/2'}`}>
               {currentIndex + 1}/{images.length}
             </span>
           </>

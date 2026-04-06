@@ -42,6 +42,7 @@ export default function PropertyCard({
   adminMap,
   t,
   can,
+  isRtl = false,
 }) {
   const [showModal, setShowModal] = useState(false)
 
@@ -244,15 +245,15 @@ export default function PropertyCard({
                 onClick={(e) => { e.stopPropagation(); prevCardImage(property.id, images.length) }}
                 className="absolute start-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
               >
-                <ChevronLeft size={15} className="text-gray-700" />
+                <ChevronLeft size={15} className={`text-gray-700 ${isRtl ? 'rotate-180' : ''}`} />
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); nextCardImage(property.id, images.length) }}
                 className="absolute end-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
               >
-                <ChevronRight size={15} className="text-gray-700" />
+                <ChevronRight size={15} className={`text-gray-700 ${isRtl ? 'rotate-180' : ''}`} />
               </button>
-              <div className="absolute bottom-2 start-1/2 -translate-x-1/2 flex gap-1">
+              <div className={`absolute bottom-2 start-1/2 flex gap-1 ${isRtl ? 'translate-x-1/2' : '-translate-x-1/2'}`}>
                 {images.slice(0, 5).map((_, idx) => (
                   <span key={idx} className={`w-1.5 h-1.5 rounded-full transition-colors ${idx === currentIndex ? 'bg-white' : 'bg-white/40'}`} />
                 ))}
