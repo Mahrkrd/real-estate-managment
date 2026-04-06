@@ -539,6 +539,7 @@ function BuildingListingsFullPanel({ building, onClose, onAddListing, user, can,
               <button
                 onClick={() => onAddListing(building.id)}
                 className="flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl transition-colors shadow-sm"
+                title={t('actions.addListing')}
               >
                 <Plus size={14} />
                 <span className="hidden sm:inline">{t('actions.addListing')}</span>
@@ -1662,8 +1663,12 @@ export default function MapPage() {
         ownerName: selectedBuildingListingOwner?.name,
         ownerPhone: selectedBuildingListingOwner?.phone
       })
+      
       // Also refresh standalone listings since a new listing was created
       await fetchProperties()
+      await fetchBuildings()
+      
+      // Close modals and reset form state
       setShowAddListingToBuildingModal(false)
       setSelectedBuildingId(null)
       setSelectedBuildingListingOwner(null) // Reset owner selection
@@ -1674,8 +1679,20 @@ export default function MapPage() {
         rooms: '', bedrooms: '', bathrooms: '', floors: '', yearBuilt: '', facing: 'North',
         description: '', balcony: false, furnished: false
       })
-      await fetchProperties()
-      await fetchBuildings()
+      
+      // Show success notification
+      const notification = document.createElement('div')
+      notification.className = 'fixed top-4 right-4 bg-emerald-600 text-white px-4 py-3 rounded-xl shadow-lg z-[99999] font-semibold text-sm flex items-center gap-2 animate-pulse'
+      notification.innerHTML = `
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20,6 9,17 4,12"></polyline>
+        </svg>
+        ${t('messages.listingAddedSuccessfully') || 'Listing added successfully to building!'}
+      `
+      document.body.appendChild(notification)
+      setTimeout(() => {
+        notification.remove()
+      }, 4000)
     } catch (error) {
       alert(t('errors.failedAddListingToBuilding') + ': ' + error.message)
     }
