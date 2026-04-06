@@ -37,8 +37,14 @@ a {
   width: 100%;
   border-radius: 1rem;
   z-index: 1;
+  -webkit-border-radius: 1rem;
+  -moz-border-radius: 1rem;
+  -ms-border-radius: 1rem;
+  -o-border-radius: 1rem;
 }
-
+.leaflet-container a {
+  color: #ffffff !important;
+}
 .leaflet-popup-content-wrapper {
   border-radius: 0.75rem;
   box-shadow: 0 10px 40px -3px rgb(0 0 0 / 0.15), 0 4px 6px -4px rgb(0 0 0 / 0.1);

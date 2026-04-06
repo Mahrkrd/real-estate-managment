@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback, useMemo } from 'react'
+﻿import { useEffect, useState, useRef, useCallback, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet'
 import MarkerClusterGroup from 'react-leaflet-cluster'
@@ -56,40 +56,54 @@ function MapControls({ onZoomIn, onZoomOut, onLocate, onAddMarker, isAddMode, ca
   const { t } = useLanguageStore()
 
   return (
-    <div className="absolute right-4 sm:right-8 top-4 sm:top-8 z-[1000]">
-      <div className="flex items-center gap-1.5 bg-white/90 backdrop-blur-md p-1.5 rounded-2xl shadow-2xl border border-white/50">
-        {/* Zoom In */}
+    <div className="absolute right-4 sm:right-5 top-1/2 -translate-y-1/2 z-[1000] flex flex-col gap-2.5" style={{ pointerEvents: 'auto' }}>
+      {/* Zoom Controls */}
+      <div className="flex flex-col overflow-hidden rounded-2xl shadow-2xl border border-gray-100" style={{ background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(20px)' }}>
         <button
           onClick={onZoomIn}
-          className="p-2 sm:p-2.5 hover:bg-gray-100 rounded-xl transition-colors text-primary-600 flex items-center justify-center"
           title={t('map.zoomIn')}
+          className="w-11 h-11 flex items-center justify-center text-gray-500 hover:text-primary hover:bg-primary/8 transition-all duration-200 group"
         >
-          <ZoomIn size={18} className="sm:w-5 sm:h-5" />
+          <ZoomIn size={16} className="group-hover:scale-125 transition-transform duration-200" />
         </button>
-
-        {/* Location Button */}
+        <div className="h-px bg-gray-100 mx-2" />
         <button
-          onClick={onLocate}
-          className="p-2 sm:p-2.5 hover:bg-gray-100 rounded-xl transition-colors text-primary-600 border-x border-gray-100 flex items-center justify-center px-2.5 sm:px-3"
-          title={t('map.center')}
+          onClick={onZoomOut}
+          title={t('map.zoomOut')}
+          className="w-11 h-11 flex items-center justify-center text-gray-500 hover:text-primary hover:bg-primary/8 transition-all duration-200 group"
         >
-          <Crosshair size={18} className="sm:w-5 sm:h-5" />
+          <ZoomOut size={16} className="group-hover:scale-125 transition-transform duration-200" />
         </button>
-
-        {/* Add Marker Button */}
-        {canAdd && (
-          <button
-            onClick={onAddMarker}
-            className={`p-2 sm:p-2.5 rounded-xl transition-all duration-300 flex items-center justify-center ${isAddMode
-              ? 'bg-accent text-white shadow-lg shadow-accent/30 scale-105'
-              : 'bg-primary text-white hover:bg-primary-900 shadow-lg shadow-primary/20'
-              }`}
-            title={isAddMode ? t('map.clickToPlace') : t('map.addMarker')}
-          >
-            <Plus size={18} className="sm:w-5 sm:h-5" />
-          </button>
-        )}
       </div>
+
+      {/* Locate / Center */}
+      <button
+        onClick={onLocate}
+        title={t('map.center')}
+        className="w-11 h-11 flex items-center justify-center rounded-2xl shadow-xl border border-gray-100 text-gray-500 hover:text-white hover:bg-primary hover:border-primary transition-all duration-200 group"
+        style={{ background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(20px)' }}
+      >
+        <Crosshair size={16} className="group-hover:rotate-45 transition-transform duration-300" />
+      </button>
+
+      {/* Add Marker */}
+      {canAdd && (
+        <button
+          onClick={onAddMarker}
+          title={isAddMode ? t('map.clickToPlace') : t('map.addMarker')}
+          className={`w-11 h-11 flex items-center justify-center rounded-2xl shadow-xl border transition-all duration-300 group ${
+            isAddMode
+              ? 'bg-red-500 border-red-400 text-white shadow-red-300/50 scale-110'
+              : 'bg-primary border-primary/80 text-white shadow-primary/30 hover:scale-105 hover:bg-primary-800'
+          }`}
+          style={{ backdropFilter: 'blur(20px)' }}
+        >
+          <Plus
+            size={17}
+            className={`transition-transform duration-300 ${isAddMode ? 'rotate-45' : 'group-hover:rotate-90'}`}
+          />
+        </button>
+      )}
     </div>
   )
 }
@@ -695,121 +709,110 @@ function CityBadge({ city, landCount, onCityClick }) {
     </div>
   )
 }
-
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// Listing-Type Color + Icon System
-// Each entry: color (hex), emoji, iconPath (inline SVG for 36&times;42 marker viewBox)
-// Icon active area â‰ˆ x:9â€“27, y:8â€“25 (centered ~18,16)
-// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const LISTING_TYPE_CONFIG = {
-  // â”€â”€ Residential â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   'House': {
-    color: '#16A34A', emoji: ' ',
+    color: '#16A34A',
     iconPath: '<path d="M18 9L11 15V23H15V18H21V23H25V15Z" fill="white"/>',
   },
   'Villa': {
-    color: '#0D9488', emoji: '',
+    color: '#0D9488',
     iconPath: '<path d="M18 9L11 14V18H25V14L18 9Z" fill="white"/><rect x="12" y="18" width="3" height="5" fill="white"/><rect x="21" y="18" width="3" height="5" fill="white"/><rect x="15" y="18" width="6" height="5" fill="white"/>',
   },
   'Chalet': {
-    color: '#0891B2', emoji: '',
+    color: '#0891B2',
     iconPath: '<path d="M18 8L9 23H27L18 8Z" fill="white"/><rect x="16" y="18" width="4" height="5" fill="white" rx="0.5"/>',
   },
   'Duplex': {
-    color: '#6366F1', emoji: '',
+    color: '#6366F1',
     iconPath: '<rect x="9" y="11" width="7" height="12" fill="white" rx="0.5"/><rect x="20" y="11" width="7" height="12" fill="white" rx="0.5"/><rect x="9" y="23" width="18" height="2" fill="white"/>',
   },
   'Townhouse': {
-    color: '#2563EB', emoji: '',
+    color: '#2563EB',
     iconPath: '<rect x="10" y="14" width="4" height="10" fill="white" rx="0.5"/><rect x="22" y="14" width="4" height="10" fill="white" rx="0.5"/><rect x="16" y="11" width="4" height="13" fill="white" rx="0.5"/>',
   },
-  // â”€â”€ Commercial (standalone) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   'Building': {
-    color: '#F97316', emoji: '',
+    color: '#F97316',
     iconPath: '<rect x="11" y="8" width="14" height="16" fill="white" rx="0.5"/><rect x="13" y="10" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="17" y="10" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="21" y="10" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="13" y="14" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="17" y="14" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="21" y="14" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="16" y="21" width="4" height="3" fill="#F97316" rx="0.3"/>',
   },
   'Warehouse': {
-    color: '#D97706', emoji: 'ðŸ­',
+    color: '#D97706',
     iconPath: '<path d="M9 15L18 9L27 15V24H9Z" fill="white"/><rect x="14" y="17" width="8" height="7" fill="#D97706" rx="0.5"/>',
   },
   'Hotel': {
-    color: '#B45309', emoji: 'ðŸ¨',
+    color: '#B45309',
     iconPath: '<rect x="10" y="8" width="4" height="16" fill="white" rx="0.5"/><rect x="22" y="8" width="4" height="16" fill="white" rx="0.5"/><rect x="13" y="15" width="10" height="2" fill="white" rx="0.5"/>',
   },
   'Mall': {
-    color: '#CA8A04', emoji: 'ðŸ›’',
+    color: '#CA8A04',
     iconPath: '<path d="M10 24H26V14C26 10 22 8 18 8C14 8 10 10 10 14Z" fill="white"/><rect x="15" y="17" width="6" height="7" fill="#CA8A04" rx="0.5"/>',
   },
   'Garage': {
-    color: '#64748B', emoji: 'ðŸ…¿ï¸',
+    color: '#64748B',
     iconPath: '<rect x="10" y="13" width="16" height="11" fill="white" rx="1"/><path d="M13 10H23L26 13H10Z" fill="white"/><rect x="13" y="16" width="5" height="4" fill="#64748B" rx="0.5"/>',
   },
-  // â”€â”€ Land â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   'Land': {
-    color: '#A16207', emoji: 'ðŸŒ',
+    color: '#A16207',
     iconPath: '<path d="M10 20C12 14 16 11 18 12C20 11 24 14 26 20Z" fill="white"/><rect x="9" y="20" width="18" height="3" fill="white" rx="0.5"/>',
   },
   'Farm': {
-    color: '#4D7C0F', emoji: 'ðŸŒ¾',
+    color: '#4D7C0F',
     iconPath: '<line x1="18" y1="23" x2="18" y2="13" stroke="white" stroke-width="1.5"/><path d="M18 19C17 19 14 17 14 14C14 11 16 9 18 9C20 9 22 11 22 14C22 17 19 19 18 19Z" fill="white"/>',
   },
   'Commercial Land': {
-    color: '#92400E', emoji: 'ðŸ—ï¸',
+    color: '#92400E',
     iconPath: '<rect x="9" y="11" width="18" height="13" fill="white" rx="0.5"/><line x1="9" y1="18" x2="27" y2="18" stroke="#92400E" stroke-width="1"/><line x1="15" y1="11" x2="15" y2="24" stroke="#92400E" stroke-width="1"/><line x1="21" y1="11" x2="21" y2="24" stroke="#92400E" stroke-width="1"/>',
   },
   'Garden': {
-    color: '#166534', emoji: 'ðŸŒ³',
+    color: '#166534',
     iconPath: '<circle cx="18" cy="12" r="6" fill="white"/><circle cx="14" cy="16" r="4" fill="white"/><circle cx="22" cy="16" r="4" fill="white"/><rect x="17" y="19" width="2" height="5" fill="white"/>',
   },
-  // â”€â”€ Residential Sub-units â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   'Apartment': {
-    color: '#7C3AED', emoji: 'ðŸ¢',
+    color: '#7C3AED',
     iconPath: '<rect x="13" y="8" width="10" height="16" fill="white" rx="0.5"/><rect x="15" y="10" width="2" height="2" fill="#7C3AED" rx="0.3"/><rect x="19" y="10" width="2" height="2" fill="#7C3AED" rx="0.3"/><rect x="15" y="14" width="2" height="2" fill="#7C3AED" rx="0.3"/><rect x="19" y="14" width="2" height="2" fill="#7C3AED" rx="0.3"/><rect x="16" y="21" width="4" height="3" fill="#7C3AED" rx="0.3"/>',
   },
   'Studio': {
-    color: '#9333EA', emoji: 'ðŸ›‹ï¸',
+    color: '#9333EA',
     iconPath: '<rect x="10" y="10" width="16" height="14" fill="white" rx="1"/><rect x="13" y="13" width="10" height="7" fill="#9333EA" rx="0.5"/>',
   },
   'Penthouse': {
-    color: '#C026D3', emoji: 'ðŸŒ†',
+    color: '#C026D3',
     iconPath: '<rect x="12" y="13" width="12" height="11" fill="white" rx="0.5"/><rect x="15" y="11" width="6" height="2" fill="white" rx="0.5"/><path d="M18 8L16 11H20Z" fill="white"/><rect x="16" y="21" width="4" height="3" fill="#C026D3" rx="0.3"/>',
   },
   'Loft': {
-    color: '#DB2777', emoji: 'ðŸªŸ',
+    color: '#DB2777',
     iconPath: '<rect x="10" y="12" width="16" height="12" fill="white" rx="0.5"/><path d="M10 12L18 17L26 12" stroke="#DB2777" stroke-width="1.5" fill="none"/><rect x="15" y="19" width="6" height="5" fill="#DB2777" rx="0.5"/>',
   },
-  // â”€â”€ Commercial Sub-units â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   'Office': {
-    color: '#0369A1', emoji: 'ðŸ’¼',
+    color: '#0369A1',
     iconPath: '<rect x="11" y="14" width="14" height="10" fill="white" rx="1"/><path d="M14 14V12C14 11 15 10 16 10H20C21 10 22 11 22 12V14" fill="none" stroke="white" stroke-width="1.5"/><line x1="11" y1="18" x2="25" y2="18" stroke="#0369A1" stroke-width="1"/>',
   },
   'Shop': {
-    color: '#E11D48', emoji: 'ðŸª',
+    color: '#E11D48',
     iconPath: '<rect x="10" y="15" width="16" height="9" fill="white" rx="0.5"/><path d="M10 15L13 9H23L26 15Z" fill="white"/><rect x="15" y="18" width="6" height="6" fill="#E11D48" rx="0.5"/>',
   },
   'Clinic': {
-    color: '#DC2626', emoji: 'ðŸ¥',
+    color: '#DC2626',
     iconPath: '<path d="M16 9H20V13H24V17H20V21H16V17H12V13H16Z" fill="white"/>',
   },
   'Restaurant': {
-    color: '#C2410C', emoji: 'ðŸ½ï¸',
+    color: '#C2410C',
     iconPath: '<line x1="13" y1="8" x2="13" y2="24" stroke="white" stroke-width="1.5"/><line x1="11" y1="10" x2="13" y2="13" stroke="white" stroke-width="1.2"/><line x1="15" y1="10" x2="13" y2="13" stroke="white" stroke-width="1.2"/><line x1="19" y1="8" x2="19" y2="24" stroke="white" stroke-width="1.5"/><line x1="23" y1="8" x2="23" y2="24" stroke="white" stroke-width="1.5"/><path d="M19 8C19 12 23 12 23 8" fill="none" stroke="white" stroke-width="1.2"/>',
   },
   'Salon': {
-    color: '#BE185D', emoji: 'ðŸ’‡',
+    color: '#BE185D',
     iconPath: '<path d="M13 8L18 16L23 8" stroke="white" stroke-width="1.5" fill="none"/><path d="M13 23L18 16L23 23" stroke="white" stroke-width="1.5" fill="none"/><circle cx="12.5" cy="9" r="2" fill="white"/><circle cx="12.5" cy="22" r="2" fill="white"/>',
   },
   'Gym': {
-    color: '#B91C1C', emoji: 'ðŸ‹ï¸',
+    color: '#B91C1C',
     iconPath: '<rect x="10" y="14" width="3" height="6" fill="white" rx="1"/><rect x="13" y="12" width="2" height="10" fill="white" rx="1"/><rect x="15" y="15" width="6" height="4" fill="white" rx="0.5"/><rect x="21" y="12" width="2" height="10" fill="white" rx="1"/><rect x="23" y="14" width="3" height="6" fill="white" rx="1"/>',
   },
   'Storage': {
-    color: '#78716C', emoji: 'ðŸ“¦',
+    color: '#78716C',
     iconPath: '<rect x="10" y="16" width="16" height="8" fill="white" rx="0.5"/><path d="M10 16L18 12L26 16Z" fill="white"/><line x1="18" y1="12" x2="18" y2="24" stroke="#78716C" stroke-width="1"/>',
   },
 }
 const TYPE_CONFIG_FALLBACK = {
-  color: '#10B981', emoji: 'ðŸ ',
+  color: '#10B981',
   iconPath: '<circle cx="18" cy="16" r="5" fill="white"/>',
 }
 const getTypeConfig = (typeName) =>
@@ -1379,13 +1382,11 @@ export default function MapPage() {
   // Archive handlers
   const handleArchiveClick = (propertyId, status) => {
     if (can('create_contracts')) {
-      // Show owner selection prompt FIRST, then navigate with owner_id
+      // Route to the correct contract page based on property status
       const route = status === 'Rent' ? 'rent' : 'sale'
-      setPendingContractUrl('/listings/' + route + '/' + propertyId)
-      setSelectedContractOwner(null)
-      setShowContractOwnerModal(true)
+      navigate(`/listings/${route}/${propertyId}`)
     } else {
-      // No contract access - open archive modal directly
+      // No contract access â€” open archive modal directly
       setArchivePropertyId(propertyId)
       setShowArchiveModal(true)
     }
@@ -1955,20 +1956,36 @@ export default function MapPage() {
           />
 
           {/* â”€â”€ Map Legend â”€â”€ */}
-          <div className="absolute left-3 sm:left-6 bottom-3 sm:bottom-6 z-[1000]" style={{ maxWidth: '220px' }}>
-            {/* Toggle chip */}
+          {/* ── Map Legend (redesigned) ── */}
+          <div className="absolute left-3 sm:left-5 bottom-3 sm:bottom-5 z-[1000]" style={{ maxWidth: '240px', pointerEvents: 'auto' }}>
+            {/* Toggle Button */}
             <button
               type="button"
               onClick={() => setShowLegend(v => !v)}
-              className="flex items-center gap-1.5 bg-white/95 backdrop-blur-md rounded-xl shadow-lg border border-white/60 px-3 py-1.5 text-xs font-bold text-gray-700 hover:bg-white transition-colors mb-1.5 w-full"
+              className="group flex items-center gap-2 px-3.5 py-2 rounded-2xl shadow-xl border border-gray-100/80 text-xs font-semibold text-gray-700 hover:text-primary transition-all duration-200 mb-2"
+              style={{ background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(20px)' }}
             >
-              <Layers size={14} className="text-gray-600 flex-shrink-0" />
-              <span className="flex-1 text-left">{t('map.legend')}</span>
-              <span className={`transition-transform duration-200 text-gray-400 text-[10px] ${showLegend ? 'rotate-0' : 'rotate-180'}`}>&#9650;</span>
+              <div className={`p-1 rounded-lg transition-all duration-200 ${showLegend ? 'bg-primary/10 text-primary' : 'bg-gray-100 text-gray-500 group-hover:bg-primary/10 group-hover:text-primary'}`}>
+                <Layers size={13} />
+              </div>
+              <span className="flex-1 text-left tracking-wide">{t('map.legend')}</span>
+              <span
+                className={`w-4 h-4 flex items-center justify-center rounded-full transition-all duration-300 text-[10px] ${
+                  showLegend ? 'bg-primary text-white rotate-0' : 'bg-gray-100 text-gray-400 rotate-180'
+                }`}
+              >&#9650;</span>
             </button>
 
             {showLegend && (
-              <div className="bg-white/97 backdrop-blur-md rounded-xl shadow-2xl border border-gray-100 overflow-hidden" style={{ maxHeight: '55vh', overflowY: 'auto' }}>
+              <div
+                className="rounded-2xl shadow-2xl border border-gray-100/80 overflow-hidden"
+                style={{
+                  background: 'rgba(255,255,255,0.97)',
+                  backdropFilter: 'blur(24px)',
+                  maxHeight: '52vh',
+                  overflowY: 'auto',
+                }}
+              >
                 {LEGEND_CATEGORIES.map((cat) => {
                   const isExpanded = expandedLegendCats.includes(cat.key)
                   const catLabel = cat.label[language] || cat.label.en
@@ -1976,34 +1993,39 @@ export default function MapPage() {
                   if (activeTypes.length === 0) return null
                   return (
                     <div key={cat.key} className="border-b border-gray-50 last:border-b-0">
-                      {/* Category header */}
                       <button
                         type="button"
                         onClick={() => setExpandedLegendCats(prev =>
                           prev.includes(cat.key) ? prev.filter(k => k !== cat.key) : [...prev, cat.key]
                         )}
-                        className="w-full flex items-center justify-between px-3 py-2 bg-gray-50/80 hover:bg-gray-100/80 transition-colors text-left"
+                        className="w-full flex items-center justify-between px-3.5 py-2 hover:bg-gray-50/80 transition-colors text-left"
                       >
-                        <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wide">{catLabel}</span>
-                        <span className={`text-gray-400 text-[9px] transition-transform duration-150 ${isExpanded ? '' : 'rotate-180'}`}>&#9650;</span>
+                        <div className="flex items-center gap-2">
+                          <div className="w-1.5 h-1.5 rounded-full bg-gray-400" />
+                          <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">{catLabel}</span>
+                          <span className="text-[9px] font-bold bg-gray-100 text-gray-400 px-1.5 py-0.5 rounded-full">
+                            {activeTypes.length}
+                          </span>
+                        </div>
+                        <span className={`text-[9px] text-gray-300 transition-transform duration-200 ${isExpanded ? 'rotate-0' : 'rotate-180'}`}>&#9650;</span>
                       </button>
 
                       {isExpanded && (
-                        <div className="px-2 py-1.5 space-y-0.5">
+                        <div className="px-3 pb-2.5 pt-0.5 space-y-0.5">
                           {activeTypes.map((typeName) => {
                             const cfg = LISTING_TYPE_CONFIG[typeName]
                             if (!cfg) return null
                             return (
-                              <div key={typeName} className="flex items-center gap-2 px-1 py-0.5 rounded-md hover:bg-gray-50 transition-colors">
-                                {/* Mini teardrop marker */}
-                                <div className="flex-shrink-0">
-                                  <svg width="14" height="18" viewBox="0 0 36 42" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                    <path d="M18 0C8.06 0 0 8.06 0 18C0 30.5 16.5 41 17.2 41.5C17.43 41.67 17.72 41.77 18 41.77C18.28 41.77 18.57 41.67 18.8 41.5C19.5 41 36 30.5 36 18C36 8.06 27.94 0 18 0Z"
-                                      fill={cfg.color} stroke="white" strokeWidth="2"/>
-                                    <g dangerouslySetInnerHTML={{__html: cfg.iconPath}} />
-                                  </svg>
+                              <div key={typeName} className="flex items-center gap-2.5 px-1.5 py-1 rounded-xl hover:bg-gray-50 transition-colors group/item">
+                                <div
+                                  className="w-5 h-5 rounded-lg flex-shrink-0 flex items-center justify-center shadow-sm"
+                                  style={{ background: cfg.color + '20', border: `1.5px solid ${cfg.color}40` }}
+                                >
+                                  <div className="w-2 h-2 rounded-sm" style={{ background: cfg.color }} />
                                 </div>
-                                <span className="text-[11px] font-medium text-gray-700 leading-none">{cfg.emoji} {t(`property.${typeName.toLowerCase()}`) || typeName}</span>
+                                <span className="text-[11px] font-medium text-gray-600 group-hover/item:text-gray-900 transition-colors leading-none">
+                                  {t(`property.${typeName.toLowerCase()}`) || typeName}
+                                </span>
                               </div>
                             )
                           })}
@@ -2014,36 +2036,21 @@ export default function MapPage() {
                 })}
 
                 {(hasProjects || hasBuildings) && (
-                  <div className="border-t border-gray-100 px-3 py-2 space-y-1.5">
+                  <div className="px-3.5 py-2.5 bg-gray-50/60 space-y-1.5">
                     {hasProjects && (
-                      <div className="flex items-center gap-2">
-                        <div className="flex-shrink-0">
-                          <svg width="14" height="18" viewBox="0 0 52 72" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <defs><linearGradient id="lgnd-proj" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor="#818CF8"/><stop offset="100%" stopColor="#4F46E5"/></linearGradient></defs>
-                            <path d="M26 2C15.5 2 7 10.5 7 21C7 35 26 70 26 70C26 70 45 35 45 21C45 10.5 36.5 2 26 2Z" fill="url(#lgnd-proj)" stroke="white" strokeWidth="1.5"/>
-                            <circle cx="26" cy="21" r="10" fill="white" fillOpacity="0.97"/>
-                            <rect x="21" y="16" width="4" height="9" fill="#4F46E5" rx="0.5"/>
-                            <rect x="26" y="14" width="4" height="11" fill="#4F46E5" rx="0.5"/>
-                            <rect x="31" y="17" width="3" height="8" fill="#818CF8" rx="0.5"/>
-                          </svg>
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-5 h-5 rounded-lg flex-shrink-0 flex items-center justify-center shadow-sm" style={{ background: '#EEF2FF', border: '1.5px solid #818CF840' }}>
+                          <div className="w-2 h-2 rounded-sm" style={{ background: '#4F46E5' }} />
                         </div>
-                        <span className="text-[11px] font-medium text-gray-700 leading-none">{t('projects.project') || 'Project'}</span>
+                        <span className="text-[11px] font-medium text-gray-600 leading-none">{t('projects.project') || 'Project'}</span>
                       </div>
                     )}
                     {hasBuildings && (
-                      <div className="flex items-center gap-2">
-                        <div className="flex-shrink-0">
-                          <svg width="14" height="18" viewBox="0 0 50 70" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <defs><linearGradient id="lgnd-bldg" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor="#FB923C"/><stop offset="100%" stopColor="#F97316"/></linearGradient></defs>
-                            <path d="M25 2C15 2 7 10 7 20C7 33 25 68 25 68C25 68 43 33 43 20C43 10 35 2 25 2Z" fill="url(#lgnd-bldg)" stroke="white" strokeWidth="1.5"/>
-                            <rect x="17" y="14" width="8" height="10" fill="white" rx="0.5"/>
-                            <circle cx="19" cy="17" r="1" fill="#F97316"/>
-                            <circle cx="22" cy="17" r="1" fill="#F97316"/>
-                            <circle cx="19" cy="21" r="1" fill="#F97316"/>
-                            <circle cx="22" cy="21" r="1" fill="#F97316"/>
-                          </svg>
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-5 h-5 rounded-lg flex-shrink-0 flex items-center justify-center shadow-sm" style={{ background: '#FFF7ED', border: '1.5px solid #F9731640' }}>
+                          <div className="w-2 h-2 rounded-sm" style={{ background: '#F97316' }} />
                         </div>
-                        <span className="text-[11px] font-medium text-gray-700 leading-none">{t('map.buildingMarker') || 'Building Complex'}</span>
+                        <span className="text-[11px] font-medium text-gray-600 leading-none">{t('map.buildingMarker') || 'Building'}</span>
                       </div>
                     )}
                   </div>
@@ -2056,10 +2063,15 @@ export default function MapPage() {
           {user?.role === 'super_admin' && (
             <button
               onClick={() => setShowMarkerList(!showMarkerList)}
-              className="absolute top-20 right-4 z-[400] bg-white text-gray-700 p-2 rounded-xl shadow-lg hover:bg-gray-100 transition-colors"
               title={showMarkerList ? t('sidebar.close') : t('sidebar.menu')}
+              className={`absolute bottom-5 right-5 z-[1000] w-11 h-11 flex items-center justify-center rounded-2xl shadow-xl border transition-all duration-200 ${
+                showMarkerList
+                  ? 'bg-primary border-primary text-white'
+                  : 'border-gray-100 text-gray-500 hover:text-primary hover:bg-primary/5'
+              }`}
+              style={{ background: showMarkerList ? undefined : 'rgba(255,255,255,0.97)', backdropFilter: 'blur(20px)' }}
             >
-              <ListIcon size={18} />
+              <ListIcon size={16} />
             </button>
           )}
 
@@ -2481,8 +2493,9 @@ export default function MapPage() {
                           </div>
                           <a
                             href={`/projects/${project.id}`}
-                            className="block w-full text-center px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg transition-colors"
-                          >
+                            className="block w-full text-center px-3 py-2 bg-indigo-600 hover:bg-indigo-700  text-sm font-semibold rounded-lg transition-colors"
+                           
+                        >
                             {t('projects.viewProject') || 'View Project'}
                           </a>
                         </div>
@@ -2539,11 +2552,11 @@ export default function MapPage() {
                       <p className="text-sm font-semibold text-text truncate">{property.title}</p>
                       <div className="mt-1 space-y-1">
                         <p className="text-xs text-gray-600">
-                          ðŸ’° ${property.price.toLocaleString()}
+                           ${property.price.toLocaleString()}
                         </p>
                         {adminMap[property.addedBy] && (
                           <p className="text-xs text-blue-600 font-medium">
-                            ðŸ‘¤ {adminMap[property.addedBy]}
+                             {adminMap[property.addedBy]}
                           </p>
                         )}
                         <p className="text-xs text-gray-500 flex items-center space-x-1">
@@ -2597,22 +2610,22 @@ export default function MapPage() {
                     <div className="flex items-start space-x-2">
                       <MapPin size={16} className="text-emerald-600 mt-0.5 flex-shrink-0" />
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-emerald-800">ðŸ“ {t('status.locationDetected')}</p>
+                        <p className="text-sm font-semibold text-emerald-800"> {t('status.locationDetected')}</p>
                         <p className="text-xs text-emerald-700 mt-0.5 break-words">{detectedLocation.displayName}</p>
                         <div className="flex flex-wrap gap-1.5 mt-1.5">
                           {detectedLocation.city && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
-                              ðŸ™ï¸ {detectedLocation.city}
+                               {detectedLocation.city}
                             </span>
                           )}
                           {detectedLocation.district && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                              ðŸ“Œ {detectedLocation.district}
+                               {detectedLocation.district}
                             </span>
                           )}
                           {detectedLocation.country && (
                             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
-                              ðŸŒ {detectedLocation.country}
+                               {detectedLocation.country}
                             </span>
                           )}
                         </div>
@@ -3321,7 +3334,7 @@ export default function MapPage() {
                     <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
                       <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2.5">{t('forms.unitType') || 'UNIT TYPE & LISTING'}</p>
                       {(() => {
-                        const TYPE_ICONS = { Apartment:'ðŸ¢', Studio:'ðŸ›‹ï¸', Penthouse:'ðŸŒ†', Office:'ðŸ’¼', Shop:'ðŸª', House:'ðŸ ', Villa:'ðŸ¡', Land:'ðŸŒ', Building:'ðŸ—ï¸', Farm:'ðŸŒ¾', Chalet:'ðŸ•ï¸' }
+                        const TYPE_ICONS = { Apartment:'', Studio:'', Penthouse:'', Office:'', Shop:'', House:'', Villa:'', Land:'', Building:'', Farm:'', Chalet:'' }
                         // Only show sub-unit types (Apartment, Studio, Office, Shop, etc.) - not main listings
                         const items = getSubunitTypes().length > 0 ? getSubunitTypes() : [
                           { name: 'Apartment' }, { name: 'Studio' }, { name: 'Penthouse' }, { name: 'Office' }, { name: 'Shop' }
@@ -3331,7 +3344,7 @@ export default function MapPage() {
                           <div style={colsStyle}>
                             {items.map((typeItem) => {
                               const v = typeItem.name
-                              const icon = TYPE_ICONS[v] || 'ðŸ '
+                              const icon = TYPE_ICONS[v] || ''
                               return (
                                 <button key={v} type="button"
                                   onClick={() => setApartmentFormData(p => ({ ...p, type: v }))}
