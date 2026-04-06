@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, useRef, useCallback, useMemo } from 'react'
+import { useEffect, useState, useRef, useCallback, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet'
 import MarkerClusterGroup from 'react-leaflet-cluster'
@@ -465,7 +465,7 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
 }
 
 // ─── Full-Screen Building Listings Panel ────────────────────────────────────
-function BuildingListingsFullPanel({ building, onClose, onAddListing, user, can, t, isFavorite, toggleFavorite, adminMap, handleArchiveClick, refreshListings }) {
+function BuildingListingsFullPanel({ building, onClose, onAddListing, user, can, t, isFavorite, toggleFavorite, adminMap, handleArchiveClick, refreshListings, isPhysicalBuilding = true }) {
   const { fetchApartmentsPaginated } = usePropertyStore()
   const [allListings, setAllListings] = useState([])
   const [loading, setLoading] = useState(true)
@@ -480,7 +480,7 @@ function BuildingListingsFullPanel({ building, onClose, onAddListing, user, can,
     const loadAll = async () => {
       setLoading(true)
       try {
-        const res = await fetchApartmentsPaginated(building.id, 1, 500, true, false)
+        const res = await fetchApartmentsPaginated(building.id, 1, 500, isPhysicalBuilding, false)
         if (isMounted) setAllListings(res.data || [])
       } catch (err) {
         console.error('Failed to load building listings:', err)
@@ -704,28 +704,28 @@ function CityBadge({ city, landCount, onCityClick }) {
 const LISTING_TYPE_CONFIG = {
   // â”€â”€ Residential â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   'House': {
-    color: '#16A34A', emoji: 'ðŸ ',
+    color: '#16A34A', emoji: ' ',
     iconPath: '<path d="M18 9L11 15V23H15V18H21V23H25V15Z" fill="white"/>',
   },
   'Villa': {
-    color: '#0D9488', emoji: 'ðŸ¡',
+    color: '#0D9488', emoji: '',
     iconPath: '<path d="M18 9L11 14V18H25V14L18 9Z" fill="white"/><rect x="12" y="18" width="3" height="5" fill="white"/><rect x="21" y="18" width="3" height="5" fill="white"/><rect x="15" y="18" width="6" height="5" fill="white"/>',
   },
   'Chalet': {
-    color: '#0891B2', emoji: 'ðŸ•ï¸',
+    color: '#0891B2', emoji: '',
     iconPath: '<path d="M18 8L9 23H27L18 8Z" fill="white"/><rect x="16" y="18" width="4" height="5" fill="white" rx="0.5"/>',
   },
   'Duplex': {
-    color: '#6366F1', emoji: 'ðŸ˜ï¸',
+    color: '#6366F1', emoji: '',
     iconPath: '<rect x="9" y="11" width="7" height="12" fill="white" rx="0.5"/><rect x="20" y="11" width="7" height="12" fill="white" rx="0.5"/><rect x="9" y="23" width="18" height="2" fill="white"/>',
   },
   'Townhouse': {
-    color: '#2563EB', emoji: 'ðŸšï¸',
+    color: '#2563EB', emoji: '',
     iconPath: '<rect x="10" y="14" width="4" height="10" fill="white" rx="0.5"/><rect x="22" y="14" width="4" height="10" fill="white" rx="0.5"/><rect x="16" y="11" width="4" height="13" fill="white" rx="0.5"/>',
   },
   // â”€â”€ Commercial (standalone) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   'Building': {
-    color: '#F97316', emoji: 'ðŸ—ï¸',
+    color: '#F97316', emoji: '',
     iconPath: '<rect x="11" y="8" width="14" height="16" fill="white" rx="0.5"/><rect x="13" y="10" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="17" y="10" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="21" y="10" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="13" y="14" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="17" y="14" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="21" y="14" width="2" height="2" fill="#F97316" rx="0.3"/><rect x="16" y="21" width="4" height="3" fill="#F97316" rx="0.3"/>',
   },
   'Warehouse': {
@@ -911,6 +911,8 @@ export default function MapPage() {
   const [expandedBuildingListing, setExpandedBuildingListing] = useState(null) // listing ID inside building popup
   const [showBuildingListingsModal, setShowBuildingListingsModal] = useState(false)
   const [selectedBuildingForListings, setSelectedBuildingForListings] = useState(null)
+  const [showStandaloneListingsPanel, setShowStandaloneListingsPanel] = useState(false)
+  const [selectedStandaloneProperty, setSelectedStandaloneProperty] = useState(null)
   const [buildingFormData, setBuildingFormData] = useState({
     name: '', city: '', country: '', district: '', fullAddress: '', areaNumber: '',
     totalFloors: '', yearBuilt: '', ownerName: '', ownerPhone: '', description: ''
@@ -1377,11 +1379,13 @@ export default function MapPage() {
   // Archive handlers
   const handleArchiveClick = (propertyId, status) => {
     if (can('create_contracts')) {
-      // Route to the correct contract page based on property status
+      // Show owner selection prompt FIRST, then navigate with owner_id
       const route = status === 'Rent' ? 'rent' : 'sale'
-      navigate(`/listings/${route}/${propertyId}`)
+      setPendingContractUrl('/listings/' + route + '/' + propertyId)
+      setSelectedContractOwner(null)
+      setShowContractOwnerModal(true)
     } else {
-      // No contract access â€” open archive modal directly
+      // No contract access - open archive modal directly
       setArchivePropertyId(propertyId)
       setShowArchiveModal(true)
     }
@@ -1630,6 +1634,23 @@ export default function MapPage() {
   const handleViewBuildingListings = useCallback((building) => {
     setSelectedBuildingForListings(building)
     setShowBuildingListingsModal(true)
+  }, [])
+
+  const handleViewStandaloneListings = useCallback((property) => {
+    setSelectedStandaloneProperty(property)
+    setShowStandaloneListingsPanel(true)
+  }, [])
+
+  const handleCreateListingInStandalone = useCallback((property) => {
+    setApartmentBuildingId(property.id)
+    setApartmentFormData({
+      name: '', unitNumber: '', type: 'Apartment', floor: '', price: '', area: '',
+      rooms: '', bedrooms: '', bathrooms: '', status: 'Sale', facing: 'North',
+      yearBuilt: '', description: '', balcony: false, furnished: false
+    })
+    setApartmentImages([])
+    setSelectedApartmentOwner(null)
+    setShowOwnerModalApartment(true)
   }, [])
 
   const handleAddListingToBuilding = async (e) => {
@@ -2156,6 +2177,8 @@ export default function MapPage() {
                         onContract={property.addedBy === user?.id ? (prop) => handleArchiveClick(prop.id, prop.status) : null}
                         onArchive={null}
                         onShowApartments={null}
+                        onCreateListing={property.type === 'Building' && (user?.role === 'admin' || can?.('create_listings')) ? handleCreateListingInStandalone : null}
+                        onViewListings={property.type === 'Building' ? handleViewStandaloneListings : null}
                         getCardImageIndex={getPopupImageIndex}
                         nextCardImage={nextPopupImage}
                         prevCardImage={prevPopupImage}
@@ -4164,6 +4187,42 @@ export default function MapPage() {
           onAddListing={(buildingId) => {
             setShowBuildingListingsModal(false)
             handleStartAddListingToBuilding(buildingId)
+          }}
+          user={user}
+          can={can}
+          t={t}
+          isFavorite={isFavorite}
+          toggleFavorite={toggleFavorite}
+          adminMap={adminMap}
+          handleArchiveClick={handleArchiveClick}
+          refreshListings={refreshListings}
+        />
+      )}
+
+      {/* Standalone Building Listings Full-Screen Modal (for type=Building standalone listings) */}
+      {showStandaloneListingsPanel && selectedStandaloneProperty && (
+        <BuildingListingsFullPanel
+          building={{
+            id: selectedStandaloneProperty.id,
+            name: selectedStandaloneProperty.title,
+            city: selectedStandaloneProperty.city,
+            district: selectedStandaloneProperty.district,
+            listings_count: selectedStandaloneProperty.activeApartmentCount || 0,
+            images: selectedStandaloneProperty.images || [],
+          }}
+          isPhysicalBuilding={false}
+          onClose={() => { setShowStandaloneListingsPanel(false); setSelectedStandaloneProperty(null) }}
+          onAddListing={(listingId) => {
+            setShowStandaloneListingsPanel(false)
+            setApartmentBuildingId(listingId)
+            setApartmentFormData({
+              name: '', unitNumber: '', type: 'Apartment', floor: '', price: '', area: '',
+              rooms: '', bedrooms: '', bathrooms: '', status: 'Sale', facing: 'North',
+              yearBuilt: '', description: '', balcony: false, furnished: false
+            })
+            setApartmentImages([])
+            setSelectedApartmentOwner(null)
+            setShowOwnerModalApartment(true)
           }}
           user={user}
           can={can}

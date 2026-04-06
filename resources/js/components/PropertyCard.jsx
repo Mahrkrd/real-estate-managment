@@ -19,6 +19,7 @@ import {
   Compass,
   X,
   Phone,
+  Plus,
 } from 'lucide-react'
 
 export default function PropertyCard({
@@ -33,6 +34,8 @@ export default function PropertyCard({
   onContract,
   onArchive,
   onShowApartments,
+  onCreateListing,
+  onViewListings,
   getCardImageIndex,
   nextCardImage,
   prevCardImage,
@@ -369,11 +372,28 @@ export default function PropertyCard({
 
             {/* Icon action row */}
             <div className="flex items-center gap-1 justify-end">
-              {/* Eye → opens detail modal (card size never changes) */}
+              {/* Create Listing (buildings only) */}
+              {property.type === 'Building' && onCreateListing && (
+                <button
+                  onClick={(e) => { e.stopPropagation(); onCreateListing(property); }}
+                  className="w-7 h-7 flex items-center justify-center text-emerald-600 hover:bg-emerald-50 rounded-lg transition-all"
+                  title={t('actions.addListing') || 'Add Listing'}
+                >
+                  <Plus size={13} />
+                </button>
+              )}
+              {/* Eye → view listings for buildings, detail modal for others */}
               <button
-                onClick={(e) => { e.stopPropagation(); setShowModal(true); }}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  if (property.type === 'Building' && onViewListings) {
+                    onViewListings(property)
+                  } else {
+                    setShowModal(true)
+                  }
+                }}
                 className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-primary hover:bg-gray-100 rounded-lg transition-all"
-                title={t('actions.viewDetails') || 'View details'}
+                title={property.type === 'Building' ? (t('map.viewAllListings') || 'View Listings') : (t('actions.viewDetails') || 'View details')}
               >
                 <Eye size={13} />
               </button>

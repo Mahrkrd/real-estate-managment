@@ -1,14 +1,14 @@
-﻿// Helper to generate user number like ┌ÿ. 2026-001
+﻿// Helper to generate user number like ┌. 2026-001
 function getUserNumber(index) {
   const year = 2026;
   const num = String(index + 1).padStart(3, '0');
-  return `┌ÿ. ${year}-${num}`;
+  return `${year}-${num}`;
 }
 
 const ALL_LANGUAGES = [
-  { code: 'badini', name: 'Badini', flag: '≡ƒç«≡ƒç╢' },
-  { code: 'en', name: 'English', flag: '≡ƒç¼≡ƒçº' },
-  { code: 'ar', name: 'Arabic', flag: '≡ƒç╕≡ƒçª' },
+  { code: 'badini', name: 'Badini' },
+  { code: 'en', name: 'English' },
+  { code: 'ar', name: 'Arabic' },
 ]
 
 import { useEffect, useState } from 'react'
@@ -646,7 +646,7 @@ export default function SuperAdminAdminsPage() {
                   <label className="text-sm font-semibold text-gray-700 ms-1">{t('admin.systemPassword')}</label>
                   <input
                     type="password"
-                    placeholder="ΓÇóΓÇóΓÇóΓÇóΓÇóΓÇóΓÇóΓÇó"
+                    placeholder="Enter Password"
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
@@ -657,7 +657,7 @@ export default function SuperAdminAdminsPage() {
                   <label className="text-sm font-semibold text-gray-700 ms-1">{t('admin.confirmPassword')}</label>
                   <input
                     type="password"
-                    placeholder="ΓÇóΓÇóΓÇóΓÇóΓÇóΓÇóΓÇóΓÇó"
+                    placeholder="Confirm Password"
                     value={form.confirm}
                     onChange={(e) => setForm({ ...form, confirm: e.target.value })}
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
