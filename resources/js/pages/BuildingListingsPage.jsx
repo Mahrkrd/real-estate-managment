@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from 'react'
 import { createPortal } from 'react-dom'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuthStore } from '../lib/auth'
 import { usePropertyStore, useLanguageStore } from '../lib/data'
 import { apiClient } from '../lib/api'
@@ -18,6 +18,7 @@ import {
   Bath,
   Square,
   Eye,
+  Edit,
   Trash2,
   ShoppingBag,
   Calendar,
@@ -48,17 +49,19 @@ function normalizeApt(l) {
     images: l.images || [],
     description: l.description || '',
     listingStatus: l.listing_status || l.listingStatus || 'available',
-    buildingId: l.building_id || l.buildingId || null,
+    buildingId: l.building_id || l.buildingId || l.parent_listing_id || null,
   }
 }
 
 export default function BuildingListingsPage() {
   const navigate = useNavigate()
   const { id: projectId, buildingId } = useParams()
+  const [searchParams] = useSearchParams()
+  const isListingType = searchParams.get('type') === 'listing'
   const { user } = useAuthStore()
   const { t, dir } = useLanguageStore()
   const isRtl = dir === 'rtl'
-  const { toggleFavorite, isFavorite, deleteProperty } = usePropertyStore()
+  const { toggleFavorite, isFavorite, deleteProperty, updateProperty } = usePropertyStore()
 
   const [building, setBuilding] = useState(null)
   const [apartments, setApartments] = useState([])
@@ -67,25 +70,45 @@ export default function BuildingListingsPage() {
   const [detailAptId, setDetailAptId] = useState(null)
   const [search, setSearch] = useState('')
 
+  // Edit modal state
+  const [editApt, setEditApt] = useState(null)
+  const [editSaving, setEditSaving] = useState(false)
+
   // Pagination
   const [currentPage, setCurrentPage] = useState(1)
   const itemsPerPage = 24
 
   useEffect(() => {
     loadData()
-  }, [buildingId])
+  }, [buildingId, isListingType])
 
   const loadData = async () => {
     setLoading(true)
     setError(null)
     try {
-      // GET /buildings/:id returns the building WITH all its listings pre-loaded
-      const bldData = await apiClient.get(`/buildings/${buildingId}`)
-      setBuilding(bldData)
-
-      // The building response includes a "listings" array with ALL listings
-      const rawListings = bldData.listings || []
-      setApartments(rawListings.map(normalizeApt))
+      if (isListingType) {
+        // Building is actually a listing of type "Building" — fetch from listings endpoint
+        const [listingData, aptsData] = await Promise.all([
+          apiClient.get(`/listings/${buildingId}`),
+          apiClient.get('/listings', { params: { parent_listing_id: buildingId, per_page: 10000 } }),
+        ])
+        setBuilding({
+          id: listingData.id,
+          name: listingData.title || listingData.name || '',
+          city: listingData.city || '',
+          total_floors: listingData.floors || 0,
+          year_built: listingData.year_built || null,
+          admin_id: listingData.admin_id,
+        })
+        const rawListings = aptsData.data || aptsData || []
+        setApartments((Array.isArray(rawListings) ? rawListings : []).map(normalizeApt))
+      } else {
+        // Physical building from buildings table
+        const bldData = await apiClient.get(`/buildings/${buildingId}`)
+        setBuilding(bldData)
+        const rawListings = bldData.listings || []
+        setApartments(rawListings.map(normalizeApt))
+      }
     } catch (err) {
       console.error('BuildingListingsPage: load failed', err)
       setError(err.message || 'Failed to load data')
@@ -130,8 +153,40 @@ export default function BuildingListingsPage() {
     navigate(contractUrl)
   }
 
-  // canEdit: user owns the building
-  const canEdit = user?.role !== 'super_admin' && building && String(building.admin_id) === String(user?.id)
+  const handleEditOpen = (apt) => {
+    setEditApt({ ...apt })
+  }
+
+  const handleEditSave = async () => {
+    if (!editApt) return
+    setEditSaving(true)
+    try {
+      await updateProperty(editApt.id, {
+        title: editApt.title,
+        unitNumber: editApt.unitNumber,
+        type: editApt.type,
+        status: editApt.status,
+        price: parseFloat(editApt.price) || 0,
+        area: parseFloat(editApt.area) || 0,
+        bedrooms: parseInt(editApt.bedrooms) || 0,
+        bathrooms: parseInt(editApt.bathrooms) || 0,
+        rooms: parseInt(editApt.rooms) || 0,
+        floors: parseInt(editApt.floors) || 0,
+        facing: editApt.facing || '',
+        description: editApt.description || '',
+      })
+      setEditApt(null)
+      await loadData()
+    } catch (err) {
+      console.error('Edit failed:', err)
+      alert(err.message || 'Failed to save')
+    } finally {
+      setEditSaving(false)
+    }
+  }
+
+  // canEdit: user owns the building OR is super_admin
+  const canEdit = building && (user?.role === 'super_admin' || String(building.admin_id) === String(user?.id))
 
   // ─── Loading ────────────────────────────────────────────────
   if (loading) {
@@ -161,7 +216,7 @@ export default function BuildingListingsPage() {
             {t('actions.back') || 'Back'}
           </button>
         </div>
-      </div>
+      </div>                    
     )
   }
 
@@ -343,13 +398,22 @@ export default function BuildingListingsPage() {
                           <Eye size={13} />
                         </button>
                         {canEdit && !isArchived && (
-                          <button
-                            onClick={() => handleDeleteApartment(apt.id)}
-                            className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
-                            title={t('actions.delete') || 'Delete'}
-                          >
-                            <Trash2 size={13} />
-                          </button>
+                          <>
+                            <button
+                              onClick={() => handleEditOpen(apt)}
+                              className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all"
+                              title={t('actions.edit') || 'Edit'}
+                            >
+                              <Edit size={13} />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteApartment(apt.id)}
+                              className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                              title={t('actions.delete') || 'Delete'}
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </>
                         )}
                       </div>
                     </div>
@@ -470,6 +534,13 @@ export default function BuildingListingsPage() {
                 {canEdit && !detailIsArchived && (
                   <div className="flex items-center gap-2 pt-1">
                     <button
+                      onClick={() => { setDetailAptId(null); handleEditOpen(detailApt) }}
+                      className="w-9 h-9 flex items-center justify-center text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-xl transition-all"
+                      title={t('actions.edit') || 'Edit'}
+                    >
+                      <Edit size={15} />
+                    </button>
+                    <button
                       onClick={() => { setDetailAptId(null); handleDeleteApartment(detailApt.id) }}
                       className="w-9 h-9 flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all"
                       title={t('actions.delete') || 'Delete'}
@@ -491,6 +562,92 @@ export default function BuildingListingsPage() {
           document.body
         )
       })()}
+
+      {/* ── Edit modal ──────────────────────────────────────── */}
+      {editApt && createPortal(
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[99999] p-4"
+          onClick={() => setEditApt(null)}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="p-5 border-b border-gray-100 flex items-center justify-between">
+              <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                <Edit size={18} className="text-amber-600" />
+                {t('actions.edit') || 'Edit Unit'}
+              </h2>
+              <button onClick={() => setEditApt(null)} className="w-8 h-8 flex items-center justify-center hover:bg-gray-100 rounded-lg transition-colors">
+                <X size={16} className="text-gray-500" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-gray-500 mb-1">{t('property.title') || 'Title'}</label>
+                <input type="text" value={editApt.title} onChange={e => setEditApt(p => ({ ...p, title: e.target.value }))}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 outline-none" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-gray-500 mb-1">{t('property.price') || 'Price'}</label>
+                  <input type="number" value={editApt.price} onChange={e => setEditApt(p => ({ ...p, price: e.target.value }))}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 outline-none" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-500 mb-1">{t('property.area') || 'Area'} (m²)</label>
+                  <input type="number" value={editApt.area} onChange={e => setEditApt(p => ({ ...p, area: e.target.value }))}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 outline-none" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-gray-500 mb-1">{t('property.status') || 'Status'}</label>
+                  <select value={editApt.status} onChange={e => setEditApt(p => ({ ...p, status: e.target.value }))}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 outline-none">
+                    <option value="Sale">{t('property.forSale') || 'For Sale'}</option>
+                    <option value="Rent">{t('property.forRent') || 'For Rent'}</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-500 mb-1">{t('property.unitNumber') || 'Unit #'}</label>
+                  <input type="text" value={editApt.unitNumber} onChange={e => setEditApt(p => ({ ...p, unitNumber: e.target.value }))}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 outline-none" />
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-gray-500 mb-1">{t('property.beds') || 'Beds'}</label>
+                  <input type="number" value={editApt.bedrooms} onChange={e => setEditApt(p => ({ ...p, bedrooms: e.target.value }))}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 outline-none" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-500 mb-1">{t('property.baths') || 'Baths'}</label>
+                  <input type="number" value={editApt.bathrooms} onChange={e => setEditApt(p => ({ ...p, bathrooms: e.target.value }))}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 outline-none" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-500 mb-1">{t('property.floors') || 'Floors'}</label>
+                  <input type="number" value={editApt.floors} onChange={e => setEditApt(p => ({ ...p, floors: e.target.value }))}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 outline-none" />
+                </div>
+              </div>
+              <div className="flex items-center gap-3 pt-2">
+                <button onClick={() => setEditApt(null)}
+                  className="flex-1 px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl text-sm font-semibold hover:bg-gray-200 transition-colors">
+                  {t('actions.cancel') || 'Cancel'}
+                </button>
+                <button onClick={handleEditSave} disabled={editSaving}
+                  className="flex-1 px-4 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-semibold hover:bg-indigo-700 transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                  {editSaving && <Loader2 size={14} className="animate-spin" />}
+                  {t('actions.save') || 'Save'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   )
 }

@@ -2713,7 +2713,7 @@ export default function ProjectDetailPage() {
                       <button
                         onClick={() => {
                           setShowApartmentsModal(false)
-                          navigate(`/projects/${projectId}/buildings/${selectedBuilding.id}/listings`)
+                          navigate(`/projects/${projectId}/buildings/${selectedBuilding.id}/listings${selectedBuildingIsListing ? '?type=listing' : ''}`)
                         }}
                         className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white rounded-2xl text-sm font-bold shadow-lg shadow-indigo-500/25 transition-all hover:shadow-indigo-500/40 hover:scale-[1.02] active:scale-[0.98]">
                         <span>{t('actions.viewAll') || 'View All'} ({buildingApartments.length})</span>
