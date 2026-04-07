@@ -1434,6 +1434,10 @@ function normalizeProjectListing(l) {
 }
 
 function normalizeProjectBuilding(b) {
+  // Normalize listings first and filter to only active ones
+  const allListings = (b.listings || []).map(normalizeProjectListing)
+  const activeListings = allListings.filter(l => l.listingStatus !== 'archived' && l.listingStatus !== 'rented')
+  
   return {
     id: b.id,
     name: b.name,
@@ -1456,8 +1460,9 @@ function normalizeProjectBuilding(b) {
     lng: b.lng ? parseFloat(b.lng) : null,
     addedBy: b.admin_id,
     projectId: b.project_id,
-    listingsCount: b.listings_count || (b.listings ? b.listings.length : 0),
-    listings: (b.listings || []).map(normalizeProjectListing),
+    // Count only active listings (not archived or rented)
+    listingsCount: activeListings.length,
+    listings: activeListings,
     dateAdded: b.created_at ? b.created_at.split('T')[0] : null,
   }
 }

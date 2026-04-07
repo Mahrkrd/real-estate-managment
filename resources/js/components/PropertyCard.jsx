@@ -371,7 +371,7 @@ export default function PropertyCard({
                 style={{ color: typeColor, backgroundColor: hexToRgba(typeColor, 0.07), borderColor: hexToRgba(typeColor, 0.25) }}
               >
                 <Building size={12} />
-                <span>{t('property.viewDepartments')} ({property.activeApartmentCount || 0})</span>
+                <span>{t('property.viewDepartments')}</span>
               </button>
             )}
 

@@ -102,12 +102,17 @@ class ProjectController extends Controller
             'buildings' => function ($q) {
                 $q->with([
                     'listings' => function ($lq) {
-                        $lq->with(['salesHistory' => function($sq) {
-                            $sq->orderBy('sold_date', 'desc');
-                        }])->orderBy('created_at', 'asc');
+                        // Only ACTIVE listings (not archived or rented)
+                        $lq->whereNotIn('listing_status', ['archived', 'rented'])
+                           ->with(['salesHistory' => function($sq) {
+                               $sq->orderBy('sold_date', 'desc');
+                           }])->orderBy('created_at', 'asc');
                     },
                     'admin',
-                ])->withCount('listings');
+                ])->withCount(['listings' => function ($q) {
+                    // Count only ACTIVE listings (not archived or rented)
+                    $q->whereNotIn('listing_status', ['archived', 'rented']);
+                }]);
             },
         ])->withCount('listings')->findOrFail($id);
 

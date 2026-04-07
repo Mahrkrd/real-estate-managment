@@ -57,6 +57,7 @@ import {
   Globe,
   Mail,
   UserPlus,
+  ArrowRight,
 } from 'lucide-react'
 
 const STATUS_COLOR = {
@@ -438,7 +439,10 @@ export default function ProjectDetailPage() {
     if (!project?.listings) return []
     return project.listings.filter(l => {
       const ls = l.listingStatus || l.listing_status || 'active'
-      return ls !== 'archived' && ls !== 'rented'
+      if (ls === 'archived' || ls === 'rented') return false
+      // Exclude listings that belong to a building — those are scoped to their parent building, not the top-level grid
+      if (l.parentListingId || l.parent_listing_id || l.parentListing?.id) return false
+      return true
     })
   }
 
@@ -2646,7 +2650,7 @@ export default function ProjectDetailPage() {
                     )
                   })()}
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
-                    {buildingApartments.map(apt => {
+                    {(buildingApartments.length > 5 ? buildingApartments.slice(0, 5) : buildingApartments).map(apt => {
                       const isArchived = apt.listingStatus === 'archived' || apt.listingStatus === 'rented'
                       return (
                         <div key={apt.id} className={`bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md border transition-all duration-200 flex flex-col ${isArchived ? 'border-red-100' : 'border-gray-100/80'}`}>
@@ -2703,6 +2707,20 @@ export default function ProjectDetailPage() {
                       )
                     })}
                   </div>
+                  {/* More button - shown when building has more than 5 listings */}
+                  {buildingApartments.length > 5 && (
+                    <div className="flex justify-center mt-4">
+                      <button
+                        onClick={() => {
+                          setShowApartmentsModal(false)
+                          navigate(`/projects/${projectId}/buildings/${selectedBuilding.id}/listings`)
+                        }}
+                        className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-500 to-indigo-600 hover:from-indigo-600 hover:to-indigo-700 text-white rounded-2xl text-sm font-bold shadow-lg shadow-indigo-500/25 transition-all hover:shadow-indigo-500/40 hover:scale-[1.02] active:scale-[0.98]">
+                        <span>{t('actions.viewAll') || 'View All'} ({buildingApartments.length})</span>
+                        <ArrowRight size={16} />
+                      </button>
+                    </div>
+                  )}
                 </>
               )}
 

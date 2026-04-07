@@ -10,6 +10,7 @@ import SaleContractPage from './pages/SaleContractPage';
 import RentContractPage from './pages/RentContractPage';
 import ProjectsPage from './pages/ProjectsPage';
 import ProjectDetailPage from './pages/ProjectDetailPage';
+import BuildingListingsPage from './pages/BuildingListingsPage';
 import OwnersPage from './pages/OwnersPage';
 import OwnerDetailPage from './pages/OwnerDetailPage';
 import AdminsPage from './pages/AdminsPage';
@@ -43,6 +44,7 @@ root.render(
                 <Route path="/listings/rent/:id" element={<RentContractPage />} />
                 <Route path="/projects" element={<ProjectsPage />} />
                 <Route path="/projects/:id" element={<ProjectDetailPage />} />
+                <Route path="/projects/:id/buildings/:buildingId/listings" element={<BuildingListingsPage />} />
                 <Route path="/owners" element={<OwnersPage />} />
                 <Route path="/owners/:id" element={<OwnerDetailPage />} />
                 <Route path="/admins" element={<AdminsPage />} />
