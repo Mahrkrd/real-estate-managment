@@ -117,12 +117,10 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
 
   const fetchStats = async (ownerId) => {
     try {
-      const pid = project?.id
-      const p = pid ? { project_id: pid } : {}
       const [l, c, a] = await Promise.all([
-        apiClient.get('/listings', { params: { owner_id: ownerId, listing_status: 'available', per_page: 1, ...p } }),
-        apiClient.get('/contracts', { params: { owner_id: ownerId, per_page: 1, ...p } }),
-        apiClient.get('/listings', { params: { owner_id: ownerId, listing_status: 'archived,rented', per_page: 1, ...p } }),
+        apiClient.get('/listings', { params: { owner_id: ownerId, listing_status: 'available', per_page: 1 } }),
+        apiClient.get('/contracts', { params: { owner_id: ownerId, per_page: 1 } }),
+        apiClient.get('/listings', { params: { owner_id: ownerId, listing_status: 'archived,rented', per_page: 1 } }),
       ])
       setProfileStats({
         listings: l?.total ?? l?.data?.length ?? 0,
@@ -737,7 +735,6 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
                 user={user}
                 t={t}
                 onStatsChange={() => fetchStats(selectedOwner.id)}
-                projectId={project?.id}
               />
             )}
             {profileTab === 'contracts' && (
@@ -747,7 +744,6 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
                 user={user}
                 t={t}
                 language={language}
-                projectId={project?.id}
               />
             )}
             {profileTab === 'archived' && (
@@ -756,7 +752,6 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
                 ownerName={selectedOwner.name}
                 user={user}
                 t={t}
-                projectId={project?.id}
               />
             )}
           </div>
