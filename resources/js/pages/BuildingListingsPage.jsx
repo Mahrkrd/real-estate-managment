@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuthStore } from '../lib/auth'
-import { usePropertyStore, useLanguageStore } from '../lib/data'
+import { usePropertyStore, useLanguageStore, useListingTypeStore } from '../lib/data'
 import { apiClient } from '../lib/api'
 import { getTypeColor, hexToRgba } from '../utils/listingTypeColors'
 import {
@@ -520,6 +520,7 @@ function GalleryModal({ apt, imgIdx, onClose, onPrev, onNext, isRtl }) {
 // ── Edit Modal — isolated per listing, scoped data ────────────────────────────
 function EditModal({ apt, onClose, onSave, saving, t }) {
   const typeColor = getTypeColor(apt.type)
+  const { typeAllows } = useListingTypeStore()
   const [form, setForm] = useState({ ...apt })
   const set = (field) => (e) => setForm(p => ({ ...p, [field]: e.target.value }))
 
@@ -552,6 +553,7 @@ function EditModal({ apt, onClose, onSave, saving, t }) {
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
+            {typeAllows(form.type, 'price') && (
             <div>
               <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">{t('property.price') || 'Price'} ($)</label>
               <input
@@ -559,6 +561,7 @@ function EditModal({ apt, onClose, onSave, saving, t }) {
                 className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
               />
             </div>
+            )}
             <div>
               <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">{t('property.area') || 'Area'} (m²)</label>
               <input
@@ -586,7 +589,9 @@ function EditModal({ apt, onClose, onSave, saving, t }) {
               />
             </div>
           </div>
+          {(typeAllows(form.type, 'bedrooms') || typeAllows(form.type, 'bathrooms') || typeAllows(form.type, 'floors')) && (
           <div className="grid grid-cols-3 gap-3">
+            {typeAllows(form.type, 'bedrooms') && (
             <div>
               <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">{t('property.beds') || 'Beds'}</label>
               <input
@@ -594,6 +599,8 @@ function EditModal({ apt, onClose, onSave, saving, t }) {
                 className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
               />
             </div>
+            )}
+            {typeAllows(form.type, 'bathrooms') && (
             <div>
               <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">{t('property.baths') || 'Baths'}</label>
               <input
@@ -601,6 +608,8 @@ function EditModal({ apt, onClose, onSave, saving, t }) {
                 className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
               />
             </div>
+            )}
+            {typeAllows(form.type, 'floors') && (
             <div>
               <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">{t('property.floors') || 'Floors'}</label>
               <input
@@ -608,7 +617,10 @@ function EditModal({ apt, onClose, onSave, saving, t }) {
                 className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
               />
             </div>
+            )}
           </div>
+          )}
+          {typeAllows(form.type, 'facing') && (
           <div>
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">{t('property.facing') || 'Facing'}</label>
             <select
@@ -621,6 +633,7 @@ function EditModal({ apt, onClose, onSave, saving, t }) {
               ))}
             </select>
           </div>
+          )}
           <div>
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">{t('property.description') || 'Description'}</label>
             <textarea

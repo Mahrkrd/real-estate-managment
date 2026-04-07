@@ -1876,7 +1876,7 @@ export default function ProjectDetailPage() {
             <div className="flex-1 overflow-y-auto p-5">
               <form id="edit-listing-form" onSubmit={handleEditListingSave} className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
-                  {editListingData.type !== 'Building' && (
+                  {editListingData.type?.toLowerCase() !== 'building' && (
                     <div>
                       <label className="block text-sm font-medium text-text mb-1">{t('property.status')} *</label>
                       <select required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
@@ -1886,16 +1886,9 @@ export default function ProjectDetailPage() {
                       </select>
                     </div>
                   )}
-                  {editListingData.type !== 'Building' && (
+                  {typeAllows(editListingData.type, 'price') && editListingData.type?.toLowerCase() !== 'building' && (
                     <div>
                       <label className="block text-sm font-medium text-text mb-1">{t('property.price')} *</label>
-                      <input type="number" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
-                        value={editListingData.price || ''} onChange={e => setEditListingData(prev => ({ ...prev, price: e.target.value }))} />
-                    </div>
-                  )}
-                  {editListingData.type === 'Building' && (
-                    <div className="col-span-2">
-                      <label className="block text-sm font-medium text-text mb-1">{t('property.price') || 'Price'} *</label>
                       <input type="number" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                         value={editListingData.price || ''} onChange={e => setEditListingData(prev => ({ ...prev, price: e.target.value }))} />
                     </div>
@@ -1907,13 +1900,15 @@ export default function ProjectDetailPage() {
                     <input type="number" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                       value={editListingData.area || ''} onChange={e => setEditListingData(prev => ({ ...prev, area: e.target.value }))} />
                   </div>
+                  {typeAllows(editListingData.type, 'area_number') && (
                   <div>
                     <label className="block text-sm font-medium text-text mb-1">{t('property.areaNumber') || 'Plot No.'}</label>
                     <input type="text" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                       value={editListingData.areaNumber || ''} onChange={e => setEditListingData(prev => ({ ...prev, areaNumber: e.target.value }))} />
                   </div>
+                  )}
                 </div>
-                {editListingData.type !== 'Building' && (
+                {(typeAllows(editListingData.type, 'bedrooms') || typeAllows(editListingData.type, 'bathrooms') || typeAllows(editListingData.type, 'rooms')) && editListingData.type !== 'Building' && (
                   <div className="grid grid-cols-3 gap-3">
                     <div>
                       <label className="block text-sm font-medium text-text mb-1">{t('property.rooms') || 'Rooms'}</label>
@@ -1932,12 +1927,16 @@ export default function ProjectDetailPage() {
                     </div>
                   </div>
                 )}
+                {(typeAllows(editListingData.type, 'floors') || typeAllows(editListingData.type, 'facing')) && (
                 <div className="grid grid-cols-2 gap-3">
+                  {typeAllows(editListingData.type, 'floors') && (
                   <div>
                     <label className="block text-sm font-medium text-text mb-1">{t('property.floors') || 'Floors'}</label>
                     <input type="number" min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                       value={editListingData.floors || ''} onChange={e => setEditListingData(prev => ({ ...prev, floors: e.target.value }))} />
                   </div>
+                  )}
+                  {typeAllows(editListingData.type, 'facing') && (
                   <div>
                     <label className="block text-sm font-medium text-text mb-1">{t('property.facing') || 'Facing'}</label>
                     <select className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
@@ -1945,7 +1944,9 @@ export default function ProjectDetailPage() {
                       {['North', 'South', 'East', 'West', 'NE', 'NW', 'SE', 'SW'].map(dir => <option key={dir} value={dir}>{dir}</option>)}
                     </select>
                   </div>
+                  )}
                 </div>
+                )}
                 <div>
                   <label className="block text-sm font-medium text-text mb-1">{t('property.owner') || 'Owner Profile'}</label>
                   {selectedEditListingOwner ? (
@@ -2017,6 +2018,169 @@ export default function ProjectDetailPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Edit Apartment Modal — rendered via portal to escape any stacking context */}
+      {showEditApartmentModal && editApartmentData && createPortal(
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[9999999] p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col">
+            <div className="p-5 border-b border-gray-100 flex items-center justify-between flex-shrink-0">
+              <h2 className="text-lg font-bold text-text">{t('actions.edit') || 'Edit'} {t('property.unitNumber') || 'Unit'}{editApartmentData.unitNumber ? ` #${editApartmentData.unitNumber}` : ''}</h2>
+              <button onClick={() => { setShowEditApartmentModal(false); setEditApartmentData(null) }} className="p-2 hover:bg-gray-100 rounded-xl"><X size={20} /></button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5">
+              <form id="edit-apartment-form" onSubmit={handleEditApartmentSave} className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-1">{t('property.title') || 'Title'}</label>
+                    <input type="text" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                      value={editApartmentData.title || ''} onChange={e => setEditApartmentData(prev => ({ ...prev, title: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-1">{t('property.unitNumber') || 'Unit #'}</label>
+                    <input type="text" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                      value={editApartmentData.unitNumber || ''} onChange={e => setEditApartmentData(prev => ({ ...prev, unitNumber: e.target.value }))} />
+                  </div>
+                </div>
+                {typeAllows(editApartmentData.type, 'price') && editApartmentData.type?.toLowerCase() !== 'building' && (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-sm font-medium text-text mb-1">{t('property.status') || 'Status'}</label>
+                      <select className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                        value={editApartmentData.status || 'Sale'} onChange={e => setEditApartmentData(prev => ({ ...prev, status: e.target.value }))}>
+                        <option value="Sale">{t('property.forSale')}</option>
+                        <option value="Rent">{t('property.forRent')}</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-text mb-1">{t('property.price') || 'Price'} *</label>
+                      <input type="number" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                        value={editApartmentData.price || ''} onChange={e => setEditApartmentData(prev => ({ ...prev, price: e.target.value }))} />
+                    </div>
+                  </div>
+                )}
+                <div>
+                  <label className="block text-sm font-medium text-text mb-1">{t('property.area') || 'Area'} (m²) *</label>
+                  <input type="number" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                    value={editApartmentData.area || ''} onChange={e => setEditApartmentData(prev => ({ ...prev, area: e.target.value }))} />
+                </div>
+                {(typeAllows(editApartmentData.type, 'bedrooms') || typeAllows(editApartmentData.type, 'bathrooms') || typeAllows(editApartmentData.type, 'rooms')) && (
+                  <div className="grid grid-cols-3 gap-3">
+                    {typeAllows(editApartmentData.type, 'rooms') && (
+                    <div>
+                      <label className="block text-sm font-medium text-text mb-1">{t('property.rooms') || 'Rooms'}</label>
+                      <input type="number" min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                        value={editApartmentData.rooms || ''} onChange={e => setEditApartmentData(prev => ({ ...prev, rooms: e.target.value }))} />
+                    </div>
+                    )}
+                    {typeAllows(editApartmentData.type, 'bedrooms') && (
+                    <div>
+                      <label className="block text-sm font-medium text-text mb-1">{t('property.bedrooms') || 'Beds'}</label>
+                      <input type="number" min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                        value={editApartmentData.bedrooms || ''} onChange={e => setEditApartmentData(prev => ({ ...prev, bedrooms: e.target.value }))} />
+                    </div>
+                    )}
+                    {typeAllows(editApartmentData.type, 'bathrooms') && (
+                    <div>
+                      <label className="block text-sm font-medium text-text mb-1">{t('property.bathrooms') || 'Baths'}</label>
+                      <input type="number" min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                        value={editApartmentData.bathrooms || ''} onChange={e => setEditApartmentData(prev => ({ ...prev, bathrooms: e.target.value }))} />
+                    </div>
+                    )}
+                  </div>
+                )}
+                {(typeAllows(editApartmentData.type, 'floors') || typeAllows(editApartmentData.type, 'facing')) && (
+                <div className="grid grid-cols-2 gap-3">
+                  {typeAllows(editApartmentData.type, 'floors') && (
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-1">{t('property.floors') || 'Floors'}</label>
+                    <input type="number" min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                      value={editApartmentData.floors || ''} onChange={e => setEditApartmentData(prev => ({ ...prev, floors: e.target.value }))} />
+                  </div>
+                  )}
+                  {typeAllows(editApartmentData.type, 'facing') && (
+                  <div>
+                    <label className="block text-sm font-medium text-text mb-1">{t('property.facing') || 'Facing'}</label>
+                    <select className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                      value={editApartmentData.facing || 'North'} onChange={e => setEditApartmentData(prev => ({ ...prev, facing: e.target.value }))}>
+                      {['North', 'South', 'East', 'West', 'NE', 'NW', 'SE', 'SW'].map(dir => <option key={dir} value={dir}>{dir}</option>)}
+                    </select>
+                  </div>
+                  )}
+                </div>
+                )}
+                <div>
+                  <label className="block text-sm font-medium text-text mb-1">{t('property.owner') || 'Owner Profile'}</label>
+                  {selectedEditApartmentOwner ? (
+                    <div className="flex items-center gap-3 p-3 bg-gradient-to-r from-primary/5 to-primary/10 rounded-xl border border-primary/20">
+                      <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
+                        <User size={18} className="text-primary" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-bold text-gray-900 truncate">{selectedEditApartmentOwner.name}</p>
+                        <p className="text-xs text-gray-500">{selectedEditApartmentOwner.phone}</p>
+                      </div>
+                      <button type="button" onClick={() => setShowOwnerModalEditApartment(true)}
+                        className="px-3 py-1.5 text-xs font-semibold text-primary border border-primary/30 rounded-lg hover:bg-primary/10 transition-colors">
+                        {t('actions.change') || 'Change'}
+                      </button>
+                    </div>
+                  ) : (
+                    <button type="button" onClick={() => setShowOwnerModalEditApartment(true)}
+                      className="w-full py-3 border-2 border-dashed border-gray-300 rounded-xl text-sm text-gray-500 hover:border-primary hover:text-primary hover:bg-primary/5 transition-colors flex items-center justify-center gap-2">
+                      <User size={16} /> {t('property.chooseOwner') || 'Choose Owner Profile'}
+                    </button>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-text mb-2">{t('property.images') || 'Images'}</label>
+                  <input type="file" accept="image/*" multiple id="edit-apartment-img" className="hidden"
+                    onChange={e => {
+                      Array.from(e.target.files).forEach(file => {
+                        const reader = new FileReader()
+                        reader.onload = ev => setEditApartmentImages(prev => [...prev, { url: ev.target.result, file }])
+                        reader.readAsDataURL(file)
+                      })
+                    }} />
+                  <label htmlFor="edit-apartment-img" className="flex items-center justify-center gap-2 py-2.5 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:border-primary hover:bg-primary/5 transition-colors">
+                    <Upload size={15} className="text-gray-400" />
+                    <span className="text-sm text-gray-500">{t('forms.addImages') || 'Add Images'}</span>
+                  </label>
+                  {editApartmentImages.length > 0 && (
+                    <div className="mt-2 grid grid-cols-5 gap-2">
+                      {editApartmentImages.map((img, idx) => (
+                        <div key={idx} className="relative aspect-square rounded-lg overflow-hidden bg-gray-100 group">
+                          <img src={img.url} alt="" className="w-full h-full object-cover" />
+                          <button type="button" onClick={() => setEditApartmentImages(prev => prev.filter((_, i) => i !== idx))}
+                            className="absolute top-1 right-1 p-0.5 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+                            <X size={10} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-text mb-1">{t('property.description') || 'Description'}</label>
+                  <textarea rows={2} className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none resize-none"
+                    value={editApartmentData.description || ''} onChange={e => setEditApartmentData(prev => ({ ...prev, description: e.target.value }))} />
+                </div>
+              </form>
+            </div>
+            <div className="p-5 border-t border-gray-100 flex gap-3 flex-shrink-0">
+              <button type="button" onClick={() => { setShowEditApartmentModal(false); setEditApartmentData(null) }}
+                className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors">
+                {t('actions.cancel') || 'Cancel'}
+              </button>
+              <button type="submit" form="edit-apartment-form" disabled={editApartmentSaving}
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-white rounded-xl hover:bg-primary-700 transition-colors disabled:opacity-60">
+                {editApartmentSaving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+                {t('actions.save') || 'Save'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
 
       {/* Delete Listing Confirmation */}
@@ -2646,7 +2810,7 @@ export default function ProjectDetailPage() {
                             )}
                             {canEdit && !detailIsArchived && (
                               <div className="flex items-center gap-2 pt-1">
-                                <button onClick={() => { setDetailAptId(null); handleEditApartment(detailApt) }} className="w-9 h-9 flex items-center justify-center text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-xl transition-all" title={t('actions.edit') || 'Edit'}><Edit size={15} /></button>
+                                <button onClick={(e) => { e.stopPropagation(); setDetailAptId(null); handleEditApartment(detailApt) }} className="w-9 h-9 flex items-center justify-center text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-xl transition-all" title={t('actions.edit') || 'Edit'}><Edit size={15} /></button>
                                 <button onClick={() => { setDetailAptId(null); handleDeleteApartment(detailApt.id) }} className="w-9 h-9 flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all" title={t('actions.delete') || 'Delete'}><Trash2 size={15} /></button>
                                 <button onClick={() => { setDetailAptId(null); handleContractClick(detailApt) }}
                                   className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-white text-sm font-semibold transition-colors ${detailApt.status === 'Rent' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-emerald-500 hover:bg-emerald-600'}`}>
@@ -2712,7 +2876,7 @@ export default function ProjectDetailPage() {
                               </button>
                               {canEdit && !isArchived && (
                                 <>
-                                  <button onClick={() => handleEditApartment(apt)} className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all" title={t('actions.edit') || 'Edit'}><Edit size={13} /></button>
+                                  <button onClick={(e) => { e.stopPropagation(); handleEditApartment(apt) }} className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all" title={t('actions.edit') || 'Edit'}><Edit size={13} /></button>
                                   <button onClick={() => handleDeleteApartment(apt.id)} className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all" title={t('actions.delete') || 'Delete'}><Trash2 size={13} /></button>
                                 </>
                               )}
@@ -3109,6 +3273,18 @@ export default function ProjectDetailPage() {
         }}
         t={t}
         preSelected={selectedApartmentOwner}
+        projectId={project?.id}
+        projectName={project?.name}
+      />
+      <OwnerSelectionModal
+        open={showOwnerModalEditApartment}
+        onClose={() => setShowOwnerModalEditApartment(false)}
+        onSelect={(owner) => {
+          setSelectedEditApartmentOwner(owner)
+          setShowOwnerModalEditApartment(false)
+        }}
+        t={t}
+        preSelected={selectedEditApartmentOwner}
         projectId={project?.id}
         projectName={project?.name}
       />

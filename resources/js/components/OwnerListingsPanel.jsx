@@ -849,6 +849,7 @@ export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, use
                   </div>
                 )}
 
+                {typeAllows(editProperty.type, 'facing') && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.facing')}</label>
                   <select className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white" value={editProperty.facing || 'North'} onChange={(e) => setEditProperty({ ...editProperty, facing: e.target.value })}>
@@ -862,11 +863,14 @@ export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, use
                     <option value="Southwest">{t('property.southwest')}</option>
                   </select>
                 </div>
+                )}
 
+                {typeAllows(editProperty.type, 'area_number') && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.areaNumber')}</label>
                   <input type="text" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.areaNumber || ''} onChange={(e) => setEditProperty({ ...editProperty, areaNumber: e.target.value })} />
                 </div>
+                )}
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Latitude</label>
