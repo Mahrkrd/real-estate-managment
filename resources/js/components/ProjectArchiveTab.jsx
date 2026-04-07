@@ -263,14 +263,7 @@ export default function ProjectArchiveTab({
   const indexOfFirst = indexOfLast - itemsPerPage
   const paginatedItems = groupedData.slice(indexOfFirst, indexOfLast)
 
-  const handleOpenImageGallery = (id, index) => {
-    const item = filteredArchived.find(i => i.propertyId === id)
-    if (!item) return
-    const imgs = item.propertyData.images || (item.propertyData.image ? [item.propertyData.image] : [])
-    if (imgs.length > 0) setGalleryView({ images: imgs, index, id })
-  }
-
-  // ─── Inner: PropertyCard (matches ArchivePage) ────────────────────────────
+  const handleOpenImageGallery = (id, index) => {  // ─── Inner: PropertyCard (matches ArchivePage) ────────────────────────────
   const PropertyCard = ({ item }) => {
     const propData = item.propertyData
     let images = []
@@ -579,6 +572,11 @@ export default function ProjectArchiveTab({
           </div>
         </div>
       </div>
+= 'super_admin' : false}
+        onBuilding={() => { setSelectedBuilding({ id: group.id, title: group.title, type: 'Building', items: group.items }); setShowApartmentsModal(true) }}
+        buildingCount={group.archivedApartmentCount || (group.items && group.items.length)}
+        user={user} can={can} t={t}
+      />
     )
   }
 

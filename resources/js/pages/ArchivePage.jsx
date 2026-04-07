@@ -80,6 +80,7 @@ export default function SalesArchivePage() {
 
   const [showMapModal, setShowMapModal] = useState(false)
   const [selectedPropertyForMap, setSelectedPropertyForMap] = useState(null)
+  const [detailPropertyId, setDetailPropertyId] = useState(null)
 
   const handleViewOnMap = (property) => {
     setSelectedPropertyForMap(property)
@@ -662,7 +663,6 @@ export default function SalesArchivePage() {
 
   // Property Card Component (Matched to Listings PropertyCard)
   const PropertyCard = ({ item }) => {
-    const [expanded, setExpanded] = useState(false)
     const propData = item.propertyData
 
     // Robust image handling
@@ -816,82 +816,17 @@ export default function SalesArchivePage() {
             </div>
           )}
 
-          {/* Expandable detail section */}
-          {expanded && (
-            <div className="border-t border-gray-100 pt-2 mb-2 space-y-1.5">
-              {/* Stats */}
-              <div className="flex items-center gap-2 flex-wrap text-[11px] text-gray-600">
-                {propData.type !== 'Building' && propData.bedrooms > 0 && (
-                  <span className="flex items-center gap-1"><Bed size={12} className="text-gray-400" /> {propData.bedrooms} {t('property.beds')}</span>
-                )}
-                {propData.type !== 'Building' && propData.bathrooms > 0 && (
-                  <span className="flex items-center gap-1"><Bath size={12} className="text-gray-400" /> {propData.bathrooms} {t('property.baths')}</span>
-                )}
-                {propData.area > 0 && (
-                  <span className="flex items-center gap-1"><Square size={12} className="text-gray-400" /> {propData.area}m²</span>
-                )}
-              </div>
 
-              {/* Location */}
-              <div className="flex items-center gap-1 text-[11px] text-gray-500">
-                <MapPin size={11} className="text-gray-300 flex-shrink-0" />
-                <span className="truncate">{propData.city || t('property.locationNA')}</span>
-              </div>
-
-              {/* Owner phone */}
-              {latestSale?.ownerPhone && (
-                <div className="flex items-center gap-1 text-[11px]">
-                  <Phone size={10} className="text-gray-400" />
-                  <span className="font-medium text-primary">{latestSale.ownerPhone}</span>
-                </div>
-              )}
-
-              {/* Sale History */}
-              {latestSale && (
-                <div
-                  onClick={() => setExpandedProperty(propData.id)}
-                  className={`rounded-lg border overflow-hidden cursor-pointer transition-shadow hover:shadow-md ${isRent ? 'border-blue-200' : 'border-rose-200'}`}
-                >
-                  <div className={`px-2 py-1 flex items-center justify-between ${isRent ? 'bg-blue-600' : 'bg-rose-600'}`}>
-                    <span className="text-[9px] font-bold text-white uppercase tracking-wider flex items-center gap-1">
-                      <FileText size={9} /> {isRent ? t('archive.rentalRecord') : t('archive.saleRecord')}
-                    </span>
-                    <span className="text-[9px] text-white/80 font-medium flex items-center gap-1">
-                      {formatDate(latestSale.soldDate)}
-                      {ownerHistory.length > 1 && (
-                        <span className="bg-white/20 px-1 py-0.5 rounded text-[8px]">{ownerHistory.length}</span>
-                      )}
-                    </span>
-                  </div>
-                  <div className={`p-2 space-y-1.5 ${isRent ? 'bg-blue-50/50' : 'bg-rose-50/50'}`}>
-                    <div className="flex items-center justify-between">
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[10px] text-gray-500 font-medium">{isRent ? t('archive.tenant') : t('archive.buyer')}</p>
-                        <p className="text-[12px] font-bold text-gray-900 truncate">{latestSale.ownerName}</p>
-                      </div>
-                      <div className="text-right flex-shrink-0 ml-2">
-                        <p className="text-[10px] text-gray-500 font-medium">{t('property.price')}</p>
-                        <p className={`text-[12px] font-bold ${isRent ? 'text-blue-700' : 'text-rose-700'}`}>${parseFloat(latestSale.soldPrice || 0).toLocaleString()}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-end">
-                      <span className={`text-[9px] font-semibold ${isRent ? 'text-blue-500' : 'text-rose-500'}`}>{t('actions.viewDetails')} →</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
 
           {/* Actions */}
           <div className="flex items-center justify-end gap-1 mt-auto">
-            {/* Eye → expand details */}
+            {/* Eye → View Details Modal */}
             <button
-              onClick={(e) => { e.stopPropagation(); setExpanded(v => !v); }}
-              className={`w-7 h-7 flex items-center justify-center rounded-lg transition-all ${expanded ? 'text-primary bg-primary/10' : 'text-gray-400 hover:text-primary hover:bg-gray-100'}`}
+              onClick={(e) => { e.stopPropagation(); setDetailPropertyId(propData.id); }}
+              className="w-7 h-7 flex items-center justify-center rounded-lg transition-all text-gray-400 hover:text-primary hover:bg-gray-100"
               title={t('actions.viewDetails') || 'View details'}
             >
-              {expanded ? <ChevronDown size={14} /> : <Eye size={13} />}
+              <Eye size={13} />
             </button>
 
             {/* Dashboard button if it's a building OR if it's an apartment */}
@@ -933,7 +868,6 @@ export default function SalesArchivePage() {
 
   // Building Archive Group Card Component
   const BuildingArchiveGroupCard = ({ group }) => {
-    const [expanded, setExpanded] = useState(false)
     const images = group.images || []
     const currentIndex = getCardImageIndex(group.id)
     const currentImage = (images && images.length > 0) ? images[currentIndex] : '/placeholder-building.jpg'
@@ -1037,73 +971,17 @@ export default function SalesArchivePage() {
             </div>
           )}
 
-          {/* Expandable detail section */}
-          {expanded && (
-            <div className="border-t border-gray-100 pt-2 mb-2 space-y-1.5">
-              {/* Area */}
-              {group.area > 0 && (
-                <div className="flex items-center gap-1 text-[11px] text-gray-600">
-                  <Square size={12} className="text-gray-400" /> {group.area}m²
-                </div>
-              )}
-              {/* Location */}
-              <div className="flex items-center gap-1 text-[11px] text-gray-500">
-                <MapPin size={11} className="text-gray-300 flex-shrink-0" />
-                <span className="truncate">{group.address || group.city}</span>
-              </div>
-              {/* Owner phone */}
-              {group.ownerPhone && (
-                <div className="flex items-center gap-1 text-[11px]">
-                  <Phone size={10} className="text-gray-400" />
-                  <span className="font-medium text-primary">{group.ownerPhone}</span>
-                </div>
-              )}
-              {/* Sale History */}
-              {latestSale && (
-                <div
-                  onClick={() => setExpandedProperty(group.id)}
-                  className="rounded-lg border border-rose-200 overflow-hidden cursor-pointer transition-shadow hover:shadow-md"
-                >
-                  <div className="px-2 py-1 flex items-center justify-between bg-rose-600">
-                    <span className="text-[9px] font-bold text-white uppercase tracking-wider flex items-center gap-1">
-                      <FileText size={9} /> {t('archive.saleRecord')}
-                    </span>
-                    <span className="text-[9px] text-white/80 font-medium">
-                      {formatDate(latestSale.soldDate)}
-                      {ownerHistory.length > 1 && (
-                        <span className="bg-white/20 px-1 py-0.5 rounded text-[8px] ms-1">{ownerHistory.length}</span>
-                      )}
-                    </span>
-                  </div>
-                  <div className="p-2 space-y-1.5 bg-rose-50/50">
-                    <div className="flex items-center justify-between">
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[10px] text-gray-500 font-medium">{t('archive.buyer')}</p>
-                        <p className="text-[12px] font-bold text-gray-900 truncate">{latestSale.ownerName}</p>
-                      </div>
-                      <div className="text-right flex-shrink-0 ml-2">
-                        <p className="text-[10px] text-gray-500 font-medium">{t('property.price')}</p>
-                        <p className="text-[12px] font-bold text-rose-700">${parseFloat(latestSale.soldPrice || 0).toLocaleString()}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center justify-end">
-                      <span className="text-[9px] font-semibold text-rose-500">{t('actions.viewDetails')} →</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+
 
           {/* Actions */}
           <div className="flex items-center justify-end gap-1 mt-auto">
-            {/* Eye → expand details */}
+            {/* Eye → View Details Modal */}
             <button
-              onClick={(e) => { e.stopPropagation(); setExpanded(v => !v); }}
-              className={`w-7 h-7 flex items-center justify-center rounded-lg transition-all ${expanded ? 'text-primary bg-primary/10' : 'text-gray-400 hover:text-primary hover:bg-gray-100'}`}
+              onClick={(e) => { e.stopPropagation(); setDetailPropertyId(group.id); }}
+              className="w-7 h-7 flex items-center justify-center rounded-lg transition-all text-gray-400 hover:text-primary hover:bg-gray-100"
               title={t('actions.viewDetails') || 'View details'}
             >
-              {expanded ? <ChevronDown size={14} /> : <Eye size={13} />}
+              <Eye size={13} />
             </button>
             {/* Show Apartments Button */}
             <button
@@ -1129,7 +1007,6 @@ export default function SalesArchivePage() {
 
   // List View Component
   const PropertyListItem = ({ item }) => {
-    const [expanded, setExpanded] = useState(false)
     // Check if it's a group or a property
     if (item.isGroup) {
       return (
@@ -1235,38 +1112,17 @@ export default function SalesArchivePage() {
             )}
           </div>
 
-          {/* Expandable details */}
-          {expanded && (
-            <div className="border-t border-gray-100 pt-1.5 mb-1.5 space-y-1">
-              <div className="flex items-center gap-1 text-[11px] text-gray-500">
-                <MapPin size={11} className="text-gray-300" /> {propData.city}
-              </div>
-              {latestSale && (
-                <div className="flex items-center gap-4 text-[11px]">
-                  <span className="flex items-center gap-1 text-gray-600"><Phone size={10} className="text-gray-400" /> {latestSale.ownerPhone}</span>
-                  <span className="text-gray-400">{formatDate(latestSale.soldDate)}</span>
-                  {hasMutipleSales && (
-                    <button
-                      onClick={() => setExpandedProperty(propData.id)}
-                      className="text-[10px] px-1.5 py-0.5 bg-emerald-100 text-emerald-700 rounded hover:bg-emerald-200 transition-colors font-medium"
-                    >
-                      {ownerHistory.length} Sales
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
+
 
           {/* Actions row */}
           <div className="flex items-center justify-end gap-1 mt-auto">
-            {/* Eye → expand details */}
+            {/* Eye → View Details Modal */}
             <button
-              onClick={(e) => { e.stopPropagation(); setExpanded(v => !v); }}
-              className={`w-7 h-7 flex items-center justify-center rounded-lg transition-all ${expanded ? 'text-primary bg-primary/10' : 'text-gray-400 hover:text-primary hover:bg-gray-100'}`}
+              onClick={(e) => { e.stopPropagation(); setDetailPropertyId(propData.id); }}
+              className="w-7 h-7 flex items-center justify-center rounded-lg transition-all text-gray-400 hover:text-primary hover:bg-gray-100"
               title={t('actions.viewDetails') || 'View details'}
             >
-              {expanded ? <ChevronDown size={14} /> : <Eye size={13} />}
+              <Eye size={13} />
             </button>
             {propData.addedBy === user?.id && user?.role !== 'super_admin' && can('restore_listings') && (
               <button
@@ -1817,6 +1673,8 @@ export default function SalesArchivePage() {
           </div>
         </div>
       )}
+
     </div>
   )
 }
+
