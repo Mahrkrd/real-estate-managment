@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import OwnerSearchSelect from './OwnerSearchSelect'
+import { getTypeColor, hexToRgba } from '../utils/listingTypeColors'
 import Pagination from './Pagination'
 import {
   Archive,
@@ -294,6 +295,7 @@ export default function ProjectArchiveTab({
 
     const isRent = (propData.listingStatus || propData.listing_status) === 'rented'
     const pid = propData.id || item.propertyId
+    const typeColor = getTypeColor(propData.type)
 
     return (
       <div className={`rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 group flex flex-col h-full border-2 ${isRent ? 'bg-blue-50/30 border-blue-300/60' : 'bg-rose-50/30 border-rose-300/60'}`}>
@@ -351,7 +353,7 @@ export default function ProjectArchiveTab({
             <span className="text-[15px] 2xl:text-lg font-bold text-gray-900 leading-tight">
               ${(latestSale ? parseFloat(latestSale.soldPrice || 0) : (propData.price || 0)).toLocaleString()}
             </span>
-            <span className="text-[8px] 2xl:text-[10px] font-semibold text-gray-400 bg-gray-50 px-1 py-0.5 rounded border border-gray-100 uppercase tracking-tight">
+            <span className="text-[8px] 2xl:text-[10px] font-semibold px-1 py-0.5 rounded border uppercase tracking-tight whitespace-nowrap" style={{ color: typeColor, backgroundColor: hexToRgba(typeColor, 0.08), borderColor: hexToRgba(typeColor, 0.25) }}>
               {t(`property.${propData.type?.toLowerCase()}`) || propData.type}
             </span>
           </div>
@@ -512,8 +514,7 @@ export default function ProjectArchiveTab({
         </div>
         <div className="p-2 sm:p-3 flex flex-col flex-1 bg-white">
           <div className="flex items-baseline justify-between mb-1.5 flex-wrap gap-1">
-            <span className="text-base sm:text-[17px] 2xl:text-xl font-bold text-gray-900 leading-tight">${(group.price || 0).toLocaleString()}</span>
-            <span className="text-[9px] 2xl:text-[11px] font-semibold text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded border border-gray-100 uppercase tracking-tight">{t('property.building') || 'BUILDING'}</span>
+            <span className="text-[9px] 2xl:text-[11px] font-semibold px-1.5 py-0.5 rounded border uppercase tracking-tight whitespace-nowrap" style={{ color: getTypeColor('Building'), backgroundColor: hexToRgba(getTypeColor('Building'), 0.08), borderColor: hexToRgba(getTypeColor('Building'), 0.25) }}>{t('property.building') || 'BUILDING'}</span>
           </div>
           <h3 className="text-[13px] 2xl:text-base font-bold text-gray-900 mb-1 line-clamp-1 leading-tight">{group.title}</h3>
           <div className="flex items-center text-[11px] 2xl:text-[13px] text-gray-500 mb-2 truncate">

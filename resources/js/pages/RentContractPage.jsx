@@ -4,6 +4,7 @@ import { useAuthStore } from '../lib/auth'
 import { usePropertyStore, useContractStore, useLanguageStore, useListingTypeStore, useOwnerStore } from '../lib/data'
 import { apiClient } from '../lib/api'
 import TypeSelect from '../components/TypeSelect'
+import { getTypeColor, hexToRgba } from '../utils/listingTypeColors'
 import {
   ArrowLeft,
   Printer,
@@ -488,7 +489,7 @@ export default function RentContractPage() {
                 </h1>
                 <div className="flex items-center gap-2 mt-1">
                   <p className="text-blue-100 text-sm">
-                    {property.title} &bull; ${property.price?.toLocaleString()}/mo
+                    {property.title}{property.type !== 'Building' && <> &bull; ${property.price?.toLocaleString()}/mo</>}
                   </p>
                   <div className="h-3 w-[1px] bg-white/20 mx-1"></div>
                   {/* Language Selector */}
@@ -565,7 +566,10 @@ export default function RentContractPage() {
                   <img src={property.images[0]} alt={property.title} className="w-20 h-20 rounded-lg object-cover" />
                 )}
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-medium text-gray-900 truncate">{property.title}</h3>
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="font-medium text-gray-900 truncate flex-1 min-w-0">{property.title}</h3>
+                    <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-md border uppercase tracking-tight flex-shrink-0 whitespace-nowrap" style={{ color: getTypeColor(property?.type), backgroundColor: hexToRgba(getTypeColor(property?.type), 0.08), borderColor: hexToRgba(getTypeColor(property?.type), 0.25) }}>{t(`property.${property?.type?.toLowerCase()}`) || property?.type}</span>
+                  </div>
                   <div className="flex items-center gap-1 text-sm text-gray-500 mt-1">
                     <MapPin size={12} />
                     <span>{property.city}</span>

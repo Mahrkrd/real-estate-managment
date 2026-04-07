@@ -37,6 +37,7 @@ import {
   Users
 } from 'lucide-react'
 import OwnerSearchSelect from './OwnerSearchSelect'
+import { getTypeColor, hexToRgba } from '../utils/listingTypeColors'
 
 /**
  * Embeddable panel showing archived (sold/rented) listings for a specific owner.
@@ -668,6 +669,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
       } : null)
 
     const isRent = propData.listingStatus === 'rented'
+    const typeColor = getTypeColor(propData.type)
 
     // ── Perspective logic ─────────────────────────────────────────────────────────
     // Determine if the viewer (ownerId) is the PRIMARY owner (buyer/tenant: owner_id)
@@ -781,7 +783,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
                 ${(latestSale ? parseFloat(latestSale.soldPrice) : (propData.price || 0)).toLocaleString()}
               </span>
             </div>
-            <span className="text-[8px] 2xl:text-[10px] font-semibold text-gray-400 bg-gray-50 px-1 py-0.5 rounded border border-gray-100 uppercase tracking-tight">
+            <span className="text-[8px] 2xl:text-[10px] font-semibold px-1 py-0.5 rounded border uppercase tracking-tight whitespace-nowrap" style={{ color: typeColor, backgroundColor: hexToRgba(typeColor, 0.08), borderColor: hexToRgba(typeColor, 0.25) }}>
               {t(`property.${propData.type?.toLowerCase()}`)}
             </span>
           </div>
@@ -996,10 +998,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
 
         <div className="p-2 sm:p-3 flex flex-col flex-1 bg-white">
           <div className="flex items-baseline justify-between mb-1.5 flex-wrap gap-1">
-            <div className="flex items-baseline gap-1">
-              <span className="text-base sm:text-[17px] 2xl:text-xl font-bold text-gray-900 leading-tight">${(group.price || 0).toLocaleString()}</span>
-            </div>
-            <span className="text-[9px] 2xl:text-[11px] font-semibold text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded border border-gray-100 uppercase tracking-tight">{t('property.building') || 'BUILDING'}</span>
+            <span className="text-[9px] 2xl:text-[11px] font-semibold px-1.5 py-0.5 rounded border uppercase tracking-tight whitespace-nowrap" style={{ color: getTypeColor('Building'), backgroundColor: hexToRgba(getTypeColor('Building'), 0.08), borderColor: hexToRgba(getTypeColor('Building'), 0.25) }}>{t('property.building') || 'BUILDING'}</span>
           </div>
 
           <h3 className="text-[13px] 2xl:text-base font-bold text-gray-900 mb-1 line-clamp-1 leading-tight">{group.title}</h3>
@@ -1144,6 +1143,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
         soldDate: propData.updatedAt || propData.dateAdded
       } : null)
     const hasMutipleSales = ownerHistory.length > 1
+    const typeColor = getTypeColor(propData.type)
 
     return (
       <div className="bg-white rounded-xl shadow-sm hover:shadow-md transition-all p-4 flex gap-4">
@@ -1170,7 +1170,10 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between">
             <div className="min-w-0 flex-1">
-              <h3 className="font-semibold text-gray-900 truncate">{propData.title}</h3>
+              <div className="flex items-start gap-2 mb-0.5">
+                <h3 className="font-semibold text-gray-900 truncate flex-1 min-w-0">{propData.title}</h3>
+                <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-md border uppercase tracking-tight flex-shrink-0 whitespace-nowrap" style={{ color: typeColor, backgroundColor: hexToRgba(typeColor, 0.08), borderColor: hexToRgba(typeColor, 0.25) }}>{t(`property.${propData.type?.toLowerCase()}`)}</span>
+              </div>
               <p className="text-sm text-gray-500 flex items-center gap-1 mt-0.5">
                 <MapPin size={12} /> {propData.city}
                 {user?.role === 'super_admin' && (

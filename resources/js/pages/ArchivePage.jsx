@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../lib/auth'
 import { usePropertyStore, useLanguageStore } from '../lib/data'
+import { getTypeColor, hexToRgba } from '../utils/listingTypeColors'
 import { apiClient } from '../lib/api'
 import Pagination from '../components/Pagination'
 import {
@@ -695,6 +696,7 @@ export default function SalesArchivePage() {
 
     const isRent = propData.listingStatus === 'rented'
     const hasMutipleSales = ownerHistory.length > 1
+    const typeColor = getTypeColor(propData.type)
 
     return (
       <div className={`rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 group flex flex-col h-full border-2 ${isRent ? 'bg-blue-50/30 border-blue-300/60' : 'bg-rose-50/30 border-rose-300/60'}`}>
@@ -770,7 +772,7 @@ export default function SalesArchivePage() {
           {/* Title + Type */}
           <div className="flex items-start justify-between gap-2 mb-1.5">
             <h3 className="text-sm font-semibold text-gray-900 line-clamp-1 leading-snug flex-1 min-w-0">{propData.title}</h3>
-            <span className="text-[9px] font-semibold text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded-md border border-gray-100 uppercase tracking-tight flex-shrink-0">
+            <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-md border uppercase tracking-tight flex-shrink-0 whitespace-nowrap" style={{ color: typeColor, backgroundColor: hexToRgba(typeColor, 0.08), borderColor: hexToRgba(typeColor, 0.25) }}>
               {t(`property.${propData.type?.toLowerCase()}`)}
             </span>
           </div>
@@ -1013,12 +1015,7 @@ export default function SalesArchivePage() {
           {/* Title + Type */}
           <div className="flex items-start justify-between gap-2 mb-1.5">
             <h3 className="text-sm font-semibold text-gray-900 line-clamp-1 leading-snug flex-1 min-w-0">{group.title}</h3>
-            <span className="text-[9px] font-semibold text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded-md border border-gray-100 uppercase tracking-tight flex-shrink-0">{t(`property.building`) || 'BUILDING'}</span>
-          </div>
-
-          {/* Price */}
-          <div className="flex items-baseline gap-1 mb-2">
-            <span className="text-base font-bold text-gray-900 leading-none">${(group.price || 0).toLocaleString()}</span>
+            <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-md border uppercase tracking-tight flex-shrink-0 whitespace-nowrap" style={{ color: getTypeColor('Building'), backgroundColor: hexToRgba(getTypeColor('Building'), 0.08), borderColor: hexToRgba(getTypeColor('Building'), 0.25) }}>{t('property.building') || 'BUILDING'}</span>
           </div>
 
           {/* Key info chips */}

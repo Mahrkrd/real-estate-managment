@@ -152,7 +152,7 @@ function AptCard({
             className="text-[9px] font-semibold px-1.5 py-0.5 rounded-md border uppercase tracking-tight flex-shrink-0 whitespace-nowrap"
             style={{ color: typeColor, backgroundColor: hexToRgba(typeColor, 0.08), borderColor: hexToRgba(typeColor, 0.25) }}
           >
-            {apt.type}
+            {t(`property.${apt.type?.toLowerCase()}`) || apt.type}
           </span>
         </div>
         {/* Unit # */}

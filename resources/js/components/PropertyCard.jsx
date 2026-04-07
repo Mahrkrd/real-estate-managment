@@ -123,13 +123,15 @@ export default function PropertyCard({
             </div>
           )}
 
-          {/* Price */}
-          <div className="flex items-baseline gap-1">
-            <span className="text-xl font-bold text-gray-900">${property.price?.toLocaleString()}</span>
-            {property.type !== 'Building' && property.status === 'Rent' && (
-              <span className="text-xs text-gray-400">/{t('listings.monthAbbr')}</span>
-            )}
-          </div>
+          {/* Price — buildings have no price */}
+          {property.type !== 'Building' && (
+            <div className="flex items-baseline gap-1">
+              <span className="text-xl font-bold text-gray-900">${property.price?.toLocaleString()}</span>
+              {property.status === 'Rent' && (
+                <span className="text-xs text-gray-400">/{t('listings.monthAbbr')}</span>
+              )}
+            </div>
+          )}
 
           {/* Stats grid */}
           <div className="grid grid-cols-3 gap-2">
@@ -326,13 +328,15 @@ export default function PropertyCard({
             </div>
           )}
 
-          {/* Row 2: Price */}
-          <div className="flex items-baseline gap-1 mb-2">
-            <span className="text-base font-bold text-gray-900 leading-none">${property.price?.toLocaleString()}</span>
-            {property.type !== 'Building' && property.status === 'Rent' && (
-              <span className="text-[10px] text-gray-400">/{t('listings.monthAbbr')}</span>
-            )}
-          </div>
+          {/* Row 2: Price — buildings have no price */}
+          {property.type !== 'Building' && (
+            <div className="flex items-baseline gap-1 mb-2">
+              <span className="text-base font-bold text-gray-900 leading-none">${property.price?.toLocaleString()}</span>
+              {property.status === 'Rent' && (
+                <span className="text-[10px] text-gray-400">/{t('listings.monthAbbr')}</span>
+              )}
+            </div>
+          )}
 
           {/* Row 3: Key info chips */}
           <div className="flex items-center gap-1.5 flex-wrap mb-2">

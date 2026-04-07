@@ -13,6 +13,7 @@ import PropertyListItem from '../components/PropertyListItem'
 import Pagination from '../components/Pagination'
 import ProjectFavoritesTab from '../components/ProjectFavoritesTab'
 import ProjectArchiveTab from '../components/ProjectArchiveTab'
+import { getTypeColor, hexToRgba } from '../utils/listingTypeColors'
 import ProjectContractsTab from '../components/ProjectContractsTab'
 import {
   Building2,
@@ -276,7 +277,7 @@ export default function ProjectDetailPage() {
         lng: data.lng || '',
         status: data.status || 'active',
       })
-      setEditImages((data.images || []).map(url => ({ url, file: null })))
+      setEditImages((data.images || []).slice(0, 1).map(url => ({ url, file: null })))
     } catch (err) {
       console.error('Failed to load project', err)
     } finally {
@@ -1206,13 +1207,6 @@ export default function ProjectDetailPage() {
                   pageTab === tab.id ? 'border-primary text-primary' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-200'
                 }`}>
                 {tab.icon} {tab.label}
-                {(tab.count > 0 || tab.id === 'listings') && (
-                  <span className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${
-                    pageTab === tab.id ? 'bg-primary/10 text-primary' : 'bg-gray-100 text-gray-500'
-                  }`}>
-                    {tab.count}
-                  </span>
-                )}
               </button>
             ))}
           </div>
@@ -1323,11 +1317,6 @@ export default function ProjectDetailPage() {
                         : 'bg-white text-gray-600 hover:bg-gray-50 border border-gray-200'
                     }`}>
                     {tab.label}
-                    <span className={`text-xs font-black px-1.5 py-0.5 rounded-full ${
-                      activeTab === tab.id ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-500'
-                    }`}>
-                      {tabCounts[tab.id]}
-                    </span>
                   </button>
                 ))}
               </div>
@@ -1432,6 +1421,7 @@ export default function ProjectDetailPage() {
                                 <div className="flex gap-1.5 items-center justify-end">
                                   <button onClick={() => {
                                     setEditBuildingData(building)
+                                    setEditBuildingImages((building.images || []).slice(0, 1).map(url => ({ url, file: null })))
                                     if (building.owner) {
                                       setSelectedEditBuildingOwner(building.owner)
                                     } else if (building.ownerName || building.owner_name) {
@@ -1826,33 +1816,36 @@ export default function ProjectDetailPage() {
                   <textarea rows={3} className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none resize-none"
                     value={editForm.description} onChange={e => setEditForm({ ...editForm, description: e.target.value })} />
                 </div>
-                {/* Images */}
+                {/* Project Hero Image — single image only */}
                 <div>
-                  <label className="block text-sm font-medium text-text mb-2">{t('property.images') || 'Images'}</label>
-                  <input type="file" accept="image/*" multiple className="hidden" id="edit-project-img"
+                  <label className="block text-sm font-medium text-text mb-2">{t('property.heroImage') || 'Project Image'}</label>
+                  <input type="file" accept="image/*" className="hidden" id="edit-project-img"
                     onChange={e => {
-                      Array.from(e.target.files).forEach(file => {
-                        const reader = new FileReader()
-                        reader.onload = ev => setEditImages(prev => [...prev, { url: ev.target.result, file }])
-                        reader.readAsDataURL(file)
-                      })
+                      const file = e.target.files?.[0]
+                      if (!file) return
+                      const reader = new FileReader()
+                      reader.onload = ev => setEditImages([{ url: ev.target.result, file }])
+                      reader.readAsDataURL(file)
+                      e.target.value = ''
                     }} />
-                  <label htmlFor="edit-project-img" className="flex items-center justify-center gap-2 py-3 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:border-primary hover:bg-primary/5 transition-colors">
-                    <Upload size={16} className="text-gray-400" />
-                    <span className="text-sm text-gray-500">{t('forms.addImages') || 'Add Images'}</span>
-                  </label>
-                  {editImages.length > 0 && (
-                    <div className="mt-2 grid grid-cols-4 gap-2">
-                      {editImages.map((img, idx) => (
-                        <div key={idx} className="relative aspect-square rounded-lg overflow-hidden bg-gray-100 group">
-                          <img src={img.url} alt="" className="w-full h-full object-cover" />
-                          <button type="button" onClick={() => setEditImages(prev => prev.filter((_, i) => i !== idx))}
-                            className="absolute top-1 right-1 p-0.5 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
-                            <X size={10} />
-                          </button>
-                        </div>
-                      ))}
+                  {editImages.length > 0 ? (
+                    <div className="relative rounded-xl overflow-hidden bg-gray-100 aspect-[16/9] group">
+                      <img src={editImages[0].url} alt="" className="w-full h-full object-cover" />
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                        <label htmlFor="edit-project-img" className="cursor-pointer flex items-center gap-1.5 px-3 py-1.5 bg-white text-gray-700 rounded-lg text-xs font-semibold hover:bg-gray-100 transition-colors">
+                          <Upload size={12} /> {t('actions.replace') || 'Replace'}
+                        </label>
+                        <button type="button" onClick={() => setEditImages([])}
+                          className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500 text-white rounded-lg text-xs font-semibold hover:bg-red-600 transition-colors">
+                          <X size={12} /> {t('actions.remove') || 'Remove'}
+                        </button>
+                      </div>
                     </div>
+                  ) : (
+                    <label htmlFor="edit-project-img" className="flex flex-col items-center justify-center gap-2 py-8 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:border-primary hover:bg-primary/5 transition-colors">
+                      <Upload size={24} className="text-gray-300" />
+                      <span className="text-sm text-gray-400">{t('forms.clickToUpload') || 'Click to upload image'}</span>
+                    </label>
                   )}
                 </div>
                 <div className="flex gap-3 pt-2">
@@ -2339,28 +2332,36 @@ export default function ProjectDetailPage() {
                   <textarea value={editBuildingData.description || ''} onChange={e => setEditBuildingData(p => ({ ...p, description: e.target.value }))}
                     className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 resize-none" rows={2} />
                 </div>
+                {/* Building image — single image only */}
                 <div>
-                  <label className="text-xs font-semibold text-gray-600">{t('property.images') || 'Images'}</label>
-                  <input type="file" multiple accept="image/*" id="edit-building-img" className="hidden"
-                    onChange={e => Array.from(e.target.files).forEach(file => {
+                  <label className="text-xs font-semibold text-gray-600">{t('property.image') || 'Building Image'}</label>
+                  <input type="file" accept="image/*" id="edit-building-img" className="hidden"
+                    onChange={e => {
+                      const file = e.target.files?.[0]
+                      if (!file) return
                       const reader = new FileReader()
-                      reader.onload = ev => setEditBuildingImages(prev => [...prev, { url: ev.target.result, file }])
+                      reader.onload = ev => setEditBuildingImages([{ url: ev.target.result, file }])
                       reader.readAsDataURL(file)
-                    })} />
-                  <label htmlFor="edit-building-img" className="mt-1 flex items-center justify-center gap-2 py-2.5 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/30 transition-colors">
-                    <Upload size={14} className="text-gray-400" />
-                    <span className="text-sm text-gray-500">{t('forms.selectImages') || 'Select Images'}</span>
-                  </label>
-                  {editBuildingImages.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {editBuildingImages.map((img, idx) => (
-                        <div key={idx} className="relative">
-                          <img src={img.url} alt="" className="w-14 h-14 rounded-lg object-cover" />
-                          <button type="button" onClick={() => setEditBuildingImages(prev => prev.filter((_, i) => i !== idx))}
-                            className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-[10px]">×</button>
-                        </div>
-                      ))}
+                      e.target.value = ''
+                    }} />
+                  {editBuildingImages.length > 0 ? (
+                    <div className="relative mt-1 rounded-lg overflow-hidden bg-gray-100 aspect-[16/9] group">
+                      <img src={editBuildingImages[0].url} alt="" className="w-full h-full object-cover" />
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                        <label htmlFor="edit-building-img" className="cursor-pointer flex items-center gap-1 px-2.5 py-1 bg-white text-gray-700 rounded-lg text-xs font-semibold hover:bg-gray-100 transition-colors">
+                          <Upload size={11} /> {t('actions.replace') || 'Replace'}
+                        </label>
+                        <button type="button" onClick={() => setEditBuildingImages([])}
+                          className="flex items-center gap-1 px-2.5 py-1 bg-red-500 text-white rounded-lg text-xs font-semibold hover:bg-red-600 transition-colors">
+                          <X size={11} /> {t('actions.remove') || 'Remove'}
+                        </button>
+                      </div>
                     </div>
+                  ) : (
+                    <label htmlFor="edit-building-img" className="mt-1 flex items-center justify-center gap-2 py-3 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/30 transition-colors">
+                      <Upload size={14} className="text-gray-400" />
+                      <span className="text-xs text-gray-400">{t('forms.clickToUpload') || 'Click to add building image'}</span>
+                    </label>
                   )}
                 </div>
               </form>
@@ -2481,28 +2482,36 @@ export default function ProjectDetailPage() {
                   <textarea value={buildingForm.description} onChange={e => setBuildingForm(p => ({ ...p, description: e.target.value }))}
                     className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 resize-none" rows={2} />
                 </div>
+                {/* Building image — single image only */}
                 <div>
-                  <label className="text-xs font-semibold text-gray-600">{t('property.images') || 'Images'}</label>
-                  <input type="file" multiple accept="image/*" id="add-building-img" className="hidden"
-                    onChange={e => Array.from(e.target.files).forEach(file => {
+                  <label className="text-xs font-semibold text-gray-600">{t('property.image') || 'Building Image'}</label>
+                  <input type="file" accept="image/*" id="add-building-img" className="hidden"
+                    onChange={e => {
+                      const file = e.target.files?.[0]
+                      if (!file) return
                       const reader = new FileReader()
-                      reader.onload = ev => setBuildingImages(prev => [...prev, { url: ev.target.result, file }])
+                      reader.onload = ev => setBuildingImages([{ url: ev.target.result, file }])
                       reader.readAsDataURL(file)
-                    })} />
-                  <label htmlFor="add-building-img" className="mt-1 flex items-center justify-center gap-2 py-2.5 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/30 transition-colors">
-                    <Upload size={14} className="text-gray-400" />
-                    <span className="text-sm text-gray-500">{t('forms.selectImages') || 'Select Images'}</span>
-                  </label>
-                  {buildingImages.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {buildingImages.map((img, idx) => (
-                        <div key={idx} className="relative">
-                          <img src={img.url} alt="" className="w-14 h-14 rounded-lg object-cover" />
-                          <button type="button" onClick={() => setBuildingImages(prev => prev.filter((_, i) => i !== idx))}
-                            className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-[10px]">×</button>
-                        </div>
-                      ))}
+                      e.target.value = ''
+                    }} />
+                  {buildingImages.length > 0 ? (
+                    <div className="relative mt-1 rounded-lg overflow-hidden bg-gray-100 aspect-[16/9] group">
+                      <img src={buildingImages[0].url} alt="" className="w-full h-full object-cover" />
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                        <label htmlFor="add-building-img" className="cursor-pointer flex items-center gap-1 px-2.5 py-1 bg-white text-gray-700 rounded-lg text-xs font-semibold hover:bg-gray-100 transition-colors">
+                          <Upload size={11} /> {t('actions.replace') || 'Replace'}
+                        </label>
+                        <button type="button" onClick={() => setBuildingImages([])}
+                          className="flex items-center gap-1 px-2.5 py-1 bg-red-500 text-white rounded-lg text-xs font-semibold hover:bg-red-600 transition-colors">
+                          <X size={11} /> {t('actions.remove') || 'Remove'}
+                        </button>
+                      </div>
                     </div>
+                  ) : (
+                    <label htmlFor="add-building-img" className="mt-1 flex items-center justify-center gap-2 py-3 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/30 transition-colors">
+                      <Upload size={14} className="text-gray-400" />
+                      <span className="text-xs text-gray-400">{t('forms.clickToUpload') || 'Click to add building image'}</span>
+                    </label>
                   )}
                 </div>
               </form>
@@ -2595,7 +2604,10 @@ export default function ProjectDetailPage() {
                             </button>
                           </div>
                           <div className="p-4 space-y-3">
-                            <h3 className="text-base font-bold text-gray-900">{detailApt.title}</h3>
+                            <div className="flex items-start justify-between gap-2">
+                              <h3 className="text-base font-bold text-gray-900 flex-1 min-w-0">{detailApt.title}</h3>
+                              <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-md border uppercase tracking-tight flex-shrink-0 whitespace-nowrap" style={{ color: getTypeColor(detailApt.type), backgroundColor: hexToRgba(getTypeColor(detailApt.type), 0.08), borderColor: hexToRgba(getTypeColor(detailApt.type), 0.25) }}>{t(`property.${detailApt.type?.toLowerCase()}`) || detailApt.type}</span>
+                            </div>
                             <div className="flex items-baseline gap-1">
                               <span className="text-xl font-bold text-gray-900">${detailApt.price?.toLocaleString()}</span>
                               {detailApt.status === 'Rent' && <span className="text-xs text-gray-400">/mo</span>}
@@ -2680,7 +2692,10 @@ export default function ProjectDetailPage() {
                             )}
                           </div>
                           <div className="px-3 pt-2.5 pb-3 flex flex-col flex-1">
-                            <h3 className="text-sm font-semibold text-gray-900 line-clamp-1 mb-1">{apt.title}</h3>
+                            <div className="flex items-start justify-between gap-2 mb-1">
+                              <h3 className="text-sm font-semibold text-gray-900 line-clamp-1 flex-1 min-w-0">{apt.title}</h3>
+                              <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-md border uppercase tracking-tight flex-shrink-0 whitespace-nowrap" style={{ color: getTypeColor(apt.type), backgroundColor: hexToRgba(getTypeColor(apt.type), 0.08), borderColor: hexToRgba(getTypeColor(apt.type), 0.25) }}>{t(`property.${apt.type?.toLowerCase()}`) || apt.type}</span>
+                            </div>
                             <div className="flex items-baseline gap-1 mb-2">
                               <span className="text-base font-bold text-gray-900">${apt.price?.toLocaleString()}</span>
                               {apt.status === 'Rent' && <span className="text-[10px] text-gray-400">/mo</span>}

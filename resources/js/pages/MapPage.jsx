@@ -2449,9 +2449,11 @@ export default function MapPage() {
                       </div>
                       <p className="text-sm font-semibold text-text truncate">{property.title}</p>
                       <div className="mt-1 space-y-1">
-                        <p className="text-xs text-gray-600">
-                           ${property.price.toLocaleString()}
-                        </p>
+                        {property.type !== 'Building' && (
+                          <p className="text-xs text-gray-600">
+                             ${property.price.toLocaleString()}
+                          </p>
+                        )}
                         {adminMap[property.addedBy] && (
                           <p className="text-xs text-blue-600 font-medium">
                              {adminMap[property.addedBy]}

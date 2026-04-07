@@ -10,6 +10,7 @@ import OwnerSelectionModal from '../components/OwnerSelectionModal'
 import PropertyCard from '../components/PropertyCard'
 import PropertyListItem from '../components/PropertyListItem'
 import TypeSelect from '../components/TypeSelect'
+import { getTypeColor, hexToRgba } from '../utils/listingTypeColors'
 import {
   Building,
   MapPin,
@@ -244,7 +245,10 @@ export default function ListingsPage() {
                 </button>
               </div>
               <div className="p-4 space-y-3">
-                <h3 className="text-base font-bold text-gray-900">{detailApt.title}</h3>
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="text-base font-bold text-gray-900 flex-1 min-w-0">{detailApt.title}</h3>
+                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-md border uppercase tracking-tight flex-shrink-0 whitespace-nowrap" style={{ color: getTypeColor(detailApt.type), backgroundColor: hexToRgba(getTypeColor(detailApt.type), 0.08), borderColor: hexToRgba(getTypeColor(detailApt.type), 0.25) }}>{t(`property.${detailApt.type?.toLowerCase()}`) || detailApt.type}</span>
+                </div>
                 <div className="flex items-baseline gap-1">
                   <span className="text-xl font-bold text-gray-900">${detailApt.price?.toLocaleString()}</span>
                   {detailApt.status === 'Rent' && <span className="text-xs text-gray-400">/mo</span>}
@@ -330,7 +334,10 @@ export default function ListingsPage() {
                   )}
                 </div>
                 <div className="px-3 pt-2.5 pb-3 flex flex-col flex-1">
-                  <h3 className="text-sm font-semibold text-gray-900 line-clamp-1 mb-1">{apt.title}</h3>
+                  <div className="flex items-start justify-between gap-2 mb-1">
+                    <h3 className="text-sm font-semibold text-gray-900 line-clamp-1 flex-1 min-w-0">{apt.title}</h3>
+                    <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-md border uppercase tracking-tight flex-shrink-0 whitespace-nowrap" style={{ color: getTypeColor(apt.type), backgroundColor: hexToRgba(getTypeColor(apt.type), 0.08), borderColor: hexToRgba(getTypeColor(apt.type), 0.25) }}>{t(`property.${apt.type?.toLowerCase()}`) || apt.type}</span>
+                  </div>
                   <div className="flex items-baseline gap-1 mb-2">
                     <span className="text-base font-bold text-gray-900">${apt.price?.toLocaleString()}</span>
                     {apt.status === 'Rent' && <span className="text-[10px] text-gray-400">/mo</span>}

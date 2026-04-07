@@ -370,21 +370,6 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
                   <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-primary via-primary/70 to-primary/30" />
                 )}
 
-                {/* Remove button (top-right, hover-reveal) */}
-                <button
-                  onClick={e => { e.stopPropagation(); handleDetach(owner.id) }}
-                  disabled={isDetaching}
-                  title={t('owners.removeFromProject') || 'Remove from project'}
-                  className="absolute top-3 right-3 w-7 h-7 rounded-xl flex items-center justify-center z-10 bg-white border border-gray-150 text-gray-400 shadow-sm
-                    opacity-0 group-hover:opacity-100 transition-all
-                    hover:bg-red-50 hover:text-red-500 hover:border-red-200"
-                >
-                  {isDetaching
-                    ? <Loader2 size={11} className="animate-spin" />
-                    : <X size={11} />
-                  }
-                </button>
-
                 {/* ── Card body ── */}
                 <div className="p-5 pb-4">
 
@@ -627,15 +612,6 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
                           <Edit3 size={12} />
                           {t('actions.edit') || 'Edit'}
                         </button>
-                        {user?.role !== 'super_admin' && (
-                        <button
-                          onClick={handleProfileDelete}
-                          className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/15 hover:bg-red-500/25 text-red-300 rounded-xl text-xs font-semibold border border-red-400/15 transition-all hover:border-red-400/30"
-                        >
-                          <Trash2 size={12} />
-                          {t('actions.delete') || 'Delete'}
-                        </button>
-                        )}
                         <button
                           onClick={() => setSelectedOwner(null)}
                           title="Close profile"

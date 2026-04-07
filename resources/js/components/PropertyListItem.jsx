@@ -121,12 +121,15 @@ export default function PropertyListItem({
             </div>
           )}
 
-          <div className="flex items-baseline gap-1">
-            <span className="text-xl font-bold text-gray-900">${property.price?.toLocaleString()}</span>
-            {property.type !== 'Building' && property.status === 'Rent' && (
-              <span className="text-xs text-gray-400">/{t('listings.monthAbbr')}</span>
-            )}
-          </div>
+          {/* Price — buildings have no price */}
+          {property.type !== 'Building' && (
+            <div className="flex items-baseline gap-1">
+              <span className="text-xl font-bold text-gray-900">${property.price?.toLocaleString()}</span>
+              {property.status === 'Rent' && (
+                <span className="text-xs text-gray-400">/{t('listings.monthAbbr')}</span>
+              )}
+            </div>
+          )}
 
           <div className="grid grid-cols-3 gap-2">
             {property.type !== 'Building' && property.bedrooms > 0 && (
@@ -315,13 +318,15 @@ export default function PropertyListItem({
               </div>
             )}
 
-            {/* Price */}
-            <div className="flex items-baseline gap-1 mb-1.5">
-              <span className="text-base font-bold text-gray-900 leading-none">${property.price?.toLocaleString()}</span>
-              {property.type !== 'Building' && property.status === 'Rent' && (
-                <span className="text-[10px] text-gray-400">/{t('listings.monthAbbr')}</span>
-              )}
-            </div>
+            {/* Price — buildings have no price */}
+            {property.type !== 'Building' && (
+              <div className="flex items-baseline gap-1 mb-1.5">
+                <span className="text-base font-bold text-gray-900 leading-none">${property.price?.toLocaleString()}</span>
+                {property.status === 'Rent' && (
+                  <span className="text-[10px] text-gray-400">/{t('listings.monthAbbr')}</span>
+                )}
+              </div>
+            )}
 
             {/* Info chips row */}
             <div className="flex items-center gap-1.5 flex-wrap mb-1.5">
