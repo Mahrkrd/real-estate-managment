@@ -223,24 +223,63 @@ export default function SingleAdminDashboardPage() {
               </div>
             </div>
 
-            {/* Tab Switcher */}
-            <div className="flex items-center gap-1 bg-white/10 rounded-xl p-1 backdrop-blur-sm">
-              <button
-                onClick={() => setTab('profile')}
-                className={`px-5 py-2 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
-                  tab === 'profile' ? 'bg-white text-gray-900 shadow-lg' : 'text-white/70 hover:text-white hover:bg-white/10'
-                }`}
-              >
-                {t('admin.profileSettings')}
-              </button>
-              <button
-                onClick={() => setTab('dashboard')}
-                className={`px-5 py-2 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
-                  tab === 'dashboard' ? 'bg-white text-gray-900 shadow-lg' : 'text-white/70 hover:text-white hover:bg-white/10'
-                }`}
-              >
-                {t('navigation.dashboard')}
-              </button>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+              {/* Edit / Save / Cancel — only on profile tab */}
+              {tab === 'profile' && (
+                <div className="flex items-center gap-2">
+                  {isEditing ? (
+                    <>
+                      <button
+                        onClick={() => { setIsEditing(false); initEditForm(admin) }}
+                        className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 text-[11px] font-black uppercase tracking-wider transition-all backdrop-blur-sm border border-white/10"
+                      >
+                        <X size={15} />
+                        {t('actions.cancel')}
+                      </button>
+                      <button
+                        onClick={handleSave}
+                        disabled={saving}
+                        className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-[11px] font-black uppercase tracking-wider transition-all shadow-lg shadow-emerald-500/30 disabled:opacity-50"
+                      >
+                        {saving ? (
+                          <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                        ) : (
+                          <Save size={15} />
+                        )}
+                        {t('actions.save')}
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      onClick={() => setIsEditing(true)}
+                      className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[11px] font-black uppercase tracking-wider transition-all backdrop-blur-sm border border-white/10"
+                    >
+                      <Edit3 size={15} />
+                      {t('actions.edit')}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Tab Switcher */}
+              <div className="flex items-center gap-1 bg-white/10 rounded-xl p-1 backdrop-blur-sm">
+                <button
+                  onClick={() => setTab('profile')}
+                  className={`px-5 py-2 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
+                    tab === 'profile' ? 'bg-white text-gray-900 shadow-lg' : 'text-white/70 hover:text-white hover:bg-white/10'
+                  }`}
+                >
+                  {t('admin.profileSettings')}
+                </button>
+                <button
+                  onClick={() => setTab('dashboard')}
+                  className={`px-5 py-2 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
+                    tab === 'dashboard' ? 'bg-white text-gray-900 shadow-lg' : 'text-white/70 hover:text-white hover:bg-white/10'
+                  }`}
+                >
+                  {t('navigation.dashboard')}
+                </button>
+              </div>
             </div>
           </div>
         </div>

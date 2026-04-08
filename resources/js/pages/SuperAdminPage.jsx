@@ -350,10 +350,11 @@ export default function SuperAdminAdminsPage() {
 
                       <div className="mt-auto">
                         <button
-                          disabled
-                          className="w-full flex items-center justify-center px-6 py-4 bg-white/10 text-white/40 rounded-2xl font-black text-xs uppercase tracking-[0.2em] cursor-not-allowed border border-white/5"
+                          onClick={() => navigate(`/super-admin/admins/${admin.id}`)}
+                          className="w-full flex items-center justify-between px-6 py-4 bg-blue-600 hover:bg-blue-500 text-white rounded-2xl font-black text-xs uppercase tracking-[0.1em] transition-all shadow-xl shadow-blue-500/20 group-hover:translate-y-[-2px]"
                         >
-                          {t('admin.systemProtected')}
+                          <span>{t('admin.editProfile')}</span>
+                          <ArrowRight size={18} className="group-hover:translate-x-2 transition-transform" />
                         </button>
                       </div>
                     </div>
