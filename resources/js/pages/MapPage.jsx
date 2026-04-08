@@ -1,4 +1,5 @@
 ﻿import { useEffect, useState, useRef, useCallback, useMemo } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet'
 import MarkerClusterGroup from 'react-leaflet-cluster'
@@ -49,8 +50,8 @@ import {
   LayoutList,
   Edit3
 } from 'lucide-react'
-import { FileText, Archive, Eye } from 'lucide-react'
-import { LISTING_TYPE_CONFIG, TYPE_CONFIG_FALLBACK, getTypeConfig } from '../utils/listingTypeColors'
+import { FileText, Archive, Eye, Bed, Bath, Square, Edit } from 'lucide-react'
+import { LISTING_TYPE_CONFIG, TYPE_CONFIG_FALLBACK, getTypeConfig, getTypeColor, hexToRgba } from '../utils/listingTypeColors'
 
 // Map Controls Component
 function MapControls({ onZoomIn, onZoomOut, onLocate, onAddMarker, isAddMode, canAdd, isRtl }) {
@@ -484,11 +485,7 @@ function BuildingListingsFullPanel({ building, onClose, onAddListing, user, can,
   const { fetchApartmentsPaginated } = usePropertyStore()
   const [allListings, setAllListings] = useState([])
   const [loading, setLoading] = useState(true)
-  const [viewMode, setViewMode] = useState('grid')
-  const [search, setSearch] = useState('')
-  const [currentPage, setCurrentPage] = useState(1)
-  const [cardImageIndices, setCardImageIndices] = useState({})
-  const ITEMS_PER_PAGE = 12
+  const [detailAptId, setDetailAptId] = useState(null)
 
   useEffect(() => {
     let isMounted = true
@@ -507,191 +504,227 @@ function BuildingListingsFullPanel({ building, onClose, onAddListing, user, can,
     return () => { isMounted = false }
   }, [building.id, fetchApartmentsPaginated, refreshListings])
 
-  const filtered = useMemo(() => {
-    if (!search.trim()) return allListings
-    const q = search.toLowerCase()
-    return allListings.filter(l =>
-      (l.title || '').toLowerCase().includes(q) ||
-      (l.unit_number || '').toLowerCase().includes(q) ||
-      (l.ownerName || l.owner_name || '').toLowerCase().includes(q)
-    )
-  }, [allListings, search])
+  const detailApt = allListings.find(a => a.id === detailAptId)
+  const detailIsArchived = detailApt && (detailApt.listingStatus === 'archived' || detailApt.listingStatus === 'rented')
 
-  useEffect(() => { setCurrentPage(1) }, [search])
-
-  const totalFiltered = filtered.length
-  const paginated = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
-
-  const getCardImageIndex = (id) => cardImageIndices[id] || 0
-  const nextCardImage = (id, total) => setCardImageIndices(prev => ({ ...prev, [id]: ((prev[id] || 0) + 1) % total }))
-  const prevCardImage = (id, total) => setCardImageIndices(prev => ({ ...prev, [id]: ((prev[id] || 0) - 1 + total) % total }))
-
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[99999] p-2 sm:p-4"
+      className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[99999] p-4"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-3xl shadow-2xl w-full max-w-5xl max-h-[95vh] flex flex-col"
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[85vh] flex flex-col overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-gray-100 flex-shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-orange-100 rounded-xl">
-              <Building size={20} className="text-orange-600" />
-            </div>
-            <div>
-              <h2 className="text-xl font-black text-text leading-tight">{building.name}</h2>
-              <p className="text-xs text-gray-500 mt-0.5">
-                {building.city}{building.district ? `, ${building.district}` : ''}
-                {totalFiltered > 0 && <span className="ml-1.5 font-semibold text-primary">{totalFiltered} {t('property.listings')}</span>}
-              </p>
-            </div>
-          </div>
+        <div className="sticky top-0 bg-white border-b px-5 py-3 flex items-center justify-between z-10 shrink-0">
+          <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
+            <Building size={20} className="text-blue-600" />
+            {building.name}
+            {!loading && (
+              <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-lg">
+                {allListings.length} units
+              </span>
+            )}
+          </h2>
           <div className="flex items-center gap-2">
             {(user?.role === 'admin' || can?.('create_listings')) && (
               <button
                 onClick={() => onAddListing(building.id)}
-                className="flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl transition-colors shadow-sm"
-                title={t('actions.addListing')}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-colors"
               >
-                <Plus size={14} />
-                <span className="hidden sm:inline">{t('actions.addListing')}</span>
+                <Plus size={13} />
+                <span>{t('actions.addListing')}</span>
               </button>
             )}
-            <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-xl transition-colors">
-              <X size={20} />
-            </button>
-          </div>
-        </div>
-
-        {/* Toolbar */}
-        <div className="flex items-center gap-3 px-5 py-3 border-b border-gray-50 flex-shrink-0">
-          <div className="flex-1 relative">
-            <Search size={14} className={`absolute ${isRtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none`} />
-            <input
-              type="text"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder={t('listings.searchPlaceholder')}
-              className={`w-full ${isRtl ? 'pr-9 pl-8' : 'pl-9 pr-8'} py-2 text-sm border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none`}
-            />
-            {search && (
-              <button onClick={() => setSearch('')} className={`absolute ${isRtl ? 'left-2.5' : 'right-2.5'} top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600`}>
-                <X size={13} />
-              </button>
-            )}
-          </div>
-          <div className="flex items-center bg-gray-100 rounded-xl p-1 flex-shrink-0">
-            <button
-              onClick={() => setViewMode('grid')}
-              className={`p-1.5 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-white shadow text-primary' : 'text-gray-400 hover:text-gray-600'}`}
-              title={t('listings.grid')}
-            >
-              <LayoutGrid size={16} />
-            </button>
-            <button
-              onClick={() => setViewMode('list')}
-              className={`p-1.5 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white shadow text-primary' : 'text-gray-400 hover:text-gray-600'}`}
-              title={t('listings.list')}
-            >
-              <ListIcon size={16} />
+            <button onClick={onClose} className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors">
+              <X size={18} />
             </button>
           </div>
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="p-4 overflow-y-auto">
           {loading ? (
-            <div className="flex items-center justify-center py-16">
+            <div className="flex justify-center py-20">
               <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin"></div>
             </div>
-          ) : paginated.length === 0 ? (
+          ) : allListings.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-center">
-              <div className="p-4 bg-gray-100 rounded-2xl mb-4">
-                <Building size={32} className="text-gray-400" />
-              </div>
-              <p className="text-gray-600 font-semibold mb-1">
-                {search ? t('actions.noResults') : t('map.noListingsInBuilding')}
-              </p>
-              {!search && (user?.role === 'admin' || can?.('create_listings')) && (
-                <button
-                  onClick={() => onAddListing(building.id)}
-                  className="mt-4 flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl transition-colors"
-                >
-                  <Plus size={14} />
-                  {t('actions.addListing')}
+              <div className="p-4 bg-gray-100 rounded-2xl mb-4"><Building size={32} className="text-gray-400" /></div>
+              <p className="text-gray-600 font-semibold">{t('map.noListingsInBuilding')}</p>
+              {(user?.role === 'admin' || can?.('create_listings')) && (
+                <button onClick={() => onAddListing(building.id)} className="mt-4 flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-xl transition-colors">
+                  <Plus size={14} />{t('actions.addListing')}
                 </button>
               )}
             </div>
-          ) : viewMode === 'grid' ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-              {paginated.map(listing => (
-                <PropertyCard
-                  key={listing.id}
-                  property={listing}
-                  user={user}
-                  isFavorite={isFavorite}
-                  onToggleFavorite={(id) => toggleFavorite(id, user?.id)}
-                  onOpenGallery={null}
-                  onViewOnMap={null}
-                  onEdit={null}
-                  onDelete={null}
-                  onContract={listing.addedBy === user?.id ? (prop) => handleArchiveClick(prop.id, prop.status) : null}
-                  onArchive={null}
-                  onShowApartments={null}
-                  getCardImageIndex={getCardImageIndex}
-                  nextCardImage={nextCardImage}
-                  prevCardImage={prevCardImage}
-                  adminMap={adminMap}
-                  t={t}
-                  can={can}
-                  isRtl={isRtl}
-                />
-              ))}
-            </div>
           ) : (
-            <div className="space-y-3">
-              {paginated.map(listing => (
-                <PropertyListItem
-                  key={listing.id}
-                  property={listing}
-                  user={user}
-                  isFavorite={isFavorite}
-                  onToggleFavorite={(id) => toggleFavorite(id, user?.id)}
-                  onOpenGallery={null}
-                  onViewOnMap={null}
-                  onEdit={null}
-                  onDelete={null}
-                  onContract={listing.addedBy === user?.id ? (prop) => handleArchiveClick(prop.id, prop.status) : null}
-                  onArchive={null}
-                  getCardImageIndex={getCardImageIndex}
-                  nextCardImage={nextCardImage}
-                  prevCardImage={prevCardImage}
-                  adminMap={adminMap}
-                  t={t}
-                  can={can}
-                  isRtl={isRtl}
-                />
-              ))}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+              {allListings.map((apt) => {
+                const isArchived = apt.listingStatus === 'archived' || apt.listingStatus === 'rented'
+                return (
+                  <div key={apt.id} className={`bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md border transition-all duration-200 flex flex-col ${isArchived ? 'border-red-100' : 'border-gray-100/80'}`}>
+                    <div className="relative aspect-[16/10] overflow-hidden bg-gray-100">
+                      {apt.images?.[0] ? (
+                        <img src={apt.images[0]} alt={apt.title} className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center"><Building size={24} className="text-gray-200" /></div>
+                      )}
+                      <div className="absolute top-2 start-2 flex flex-col gap-1">
+                        {!isArchived && (
+                          <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full shadow-sm ${apt.status === 'Sale' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white'}`}>
+                            {apt.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
+                          </span>
+                        )}
+                        {isArchived && (
+                          <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${apt.listingStatus === 'rented' ? 'bg-blue-700 text-white' : 'bg-red-600 text-white'}`}>
+                            {apt.listingStatus === 'rented' ? t('status.rented') : t('status.sold')}
+                          </span>
+                        )}
+                      </div>
+                      {user?.role !== 'super_admin' && (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); toggleFavorite(apt.id, user?.id) }}
+                          className={`absolute top-2 end-2 w-7 h-7 flex items-center justify-center rounded-full transition-all ${isFavorite(apt.id, user?.id) ? 'bg-red-500 text-white' : 'bg-white/90 text-gray-500 hover:bg-white hover:text-red-500'}`}
+                        >
+                          <Heart size={13} className={isFavorite(apt.id, user?.id) ? 'fill-current' : ''} />
+                        </button>
+                      )}
+                    </div>
+                    <div className="px-3 pt-2.5 pb-3 flex flex-col flex-1">
+                      <div className="flex items-start justify-between gap-2 mb-1">
+                        <h3 className="text-sm font-semibold text-gray-900 line-clamp-1 flex-1 min-w-0">{apt.title}</h3>
+                        <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-md border uppercase tracking-tight flex-shrink-0 whitespace-nowrap" style={{ color: getTypeColor(apt.type), backgroundColor: hexToRgba(getTypeColor(apt.type), 0.08), borderColor: hexToRgba(getTypeColor(apt.type), 0.25) }}>
+                          {t(`property.${apt.type?.toLowerCase()}`) || apt.type}
+                        </span>
+                      </div>
+                      <div className="flex items-baseline gap-1 mb-2">
+                        <span className="text-base font-bold text-gray-900">${apt.price?.toLocaleString()}</span>
+                        {apt.status === 'Rent' && <span className="text-[10px] text-gray-400">/mo</span>}
+                      </div>
+                      {(apt.ownerName || apt.owner_name) && (
+                        <div className="flex items-center gap-1 text-[10px] text-gray-600 bg-gray-50 border border-gray-100 rounded-md px-1.5 py-0.5 mb-2 w-fit max-w-full">
+                          <Users size={10} className="text-gray-400 flex-shrink-0" />
+                          <span className="truncate font-medium">{apt.ownerName || apt.owner_name}</span>
+                        </div>
+                      )}
+                      <div className="mt-auto flex items-center justify-end gap-1">
+                        <button
+                          onClick={() => setDetailAptId(apt.id)}
+                          className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-primary hover:bg-gray-100 rounded-lg transition-all"
+                          title={t('actions.viewDetails')}
+                        >
+                          <Eye size={13} />
+                        </button>
+                        {apt.addedBy === user?.id && !isArchived && can?.('create_contracts') && (
+                          <button
+                            onClick={() => { onClose(); handleArchiveClick(apt.id, apt.status) }}
+                            className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-white text-[10px] font-bold transition-colors ${
+                              apt.status === 'Rent' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-emerald-500 hover:bg-emerald-600'
+                            }`}
+                          >
+                            <FileText size={11} />
+                            {apt.status === 'Rent' ? t('property.rentContract') : t('property.saleContract')}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
             </div>
           )}
         </div>
-
-        {/* Footer: Pagination */}
-        {totalFiltered > ITEMS_PER_PAGE && (
-          <div className="px-5 py-3 border-t border-gray-100 flex-shrink-0">
-            <Pagination
-              currentPage={currentPage}
-              totalItems={totalFiltered}
-              itemsPerPage={ITEMS_PER_PAGE}
-              onPageChange={setCurrentPage}
-            />
-          </div>
-        )}
       </div>
-    </div>
+
+      {/* Apartment detail portal */}
+      {detailApt && createPortal(
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[100000] p-4" onClick={() => setDetailAptId(null)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden" onClick={e => e.stopPropagation()}>
+            <div className="relative aspect-[16/9] overflow-hidden bg-gray-100">
+              {detailApt.images?.[0] ? (
+                <img src={detailApt.images[0]} alt={detailApt.title} className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center"><Building size={32} className="text-gray-200" /></div>
+              )}
+              <div className="absolute top-2.5 start-2.5 flex flex-col gap-1">
+                <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full shadow-sm ${detailApt.status === 'Sale' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white'}`}>
+                  {detailApt.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
+                </span>
+                {detailIsArchived && (
+                  <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${detailApt.listingStatus === 'rented' ? 'bg-blue-700 text-white' : 'bg-red-600 text-white'}`}>
+                    {detailApt.listingStatus === 'rented' ? t('status.rented') : t('status.sold')}
+                  </span>
+                )}
+              </div>
+              <button onClick={() => setDetailAptId(null)} className="absolute top-2 end-2 w-7 h-7 flex items-center justify-center bg-black/40 hover:bg-black/60 text-white rounded-full transition-colors">
+                <X size={14} />
+              </button>
+            </div>
+            <div className="p-4 space-y-3">
+              <div className="flex items-start justify-between gap-2">
+                <h3 className="text-base font-bold text-gray-900 flex-1 min-w-0">{detailApt.title}</h3>
+                <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-md border uppercase tracking-tight flex-shrink-0 whitespace-nowrap" style={{ color: getTypeColor(detailApt.type), backgroundColor: hexToRgba(getTypeColor(detailApt.type), 0.08), borderColor: hexToRgba(getTypeColor(detailApt.type), 0.25) }}>
+                  {t(`property.${detailApt.type?.toLowerCase()}`) || detailApt.type}
+                </span>
+              </div>
+              <div className="flex items-baseline gap-1">
+                <span className="text-xl font-bold text-gray-900">${detailApt.price?.toLocaleString()}</span>
+                {detailApt.status === 'Rent' && <span className="text-xs text-gray-400">/mo</span>}
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {detailApt.bedrooms > 0 && (
+                  <div className="flex flex-col items-center bg-gray-50 rounded-xl py-2 border border-gray-100">
+                    <Bed size={16} className="text-gray-400 mb-1" /><span className="text-sm font-bold">{detailApt.bedrooms}</span><span className="text-[10px] text-gray-500">{t('property.beds')}</span>
+                  </div>
+                )}
+                {detailApt.bathrooms > 0 && (
+                  <div className="flex flex-col items-center bg-gray-50 rounded-xl py-2 border border-gray-100">
+                    <Bath size={16} className="text-gray-400 mb-1" /><span className="text-sm font-bold">{detailApt.bathrooms}</span><span className="text-[10px] text-gray-500">{t('property.baths')}</span>
+                  </div>
+                )}
+                {detailApt.area > 0 && (
+                  <div className="flex flex-col items-center bg-gray-50 rounded-xl py-2 border border-gray-100">
+                    <Square size={16} className="text-gray-400 mb-1" /><span className="text-sm font-bold">{detailApt.area}</span><span className="text-[10px] text-gray-500">m²</span>
+                  </div>
+                )}
+              </div>
+              {(detailApt.ownerName || detailApt.owner_name) && (
+                <div className="bg-gradient-to-r from-slate-50 to-blue-50/40 rounded-xl border border-gray-100 p-3 flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <Users size={16} className="text-primary" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold text-gray-900 truncate">{detailApt.ownerName || detailApt.owner_name}</p>
+                    {(detailApt.ownerPhone || detailApt.owner_phone) && (
+                      <a href={`tel:${detailApt.ownerPhone || detailApt.owner_phone}`} className="text-xs text-primary font-medium flex items-center gap-1 mt-0.5 hover:underline">
+                        <Phone size={11} /> {detailApt.ownerPhone || detailApt.owner_phone}
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+              {!detailIsArchived && detailApt.addedBy === user?.id && (
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    onClick={() => { setDetailAptId(null); onClose(); handleArchiveClick(detailApt.id, detailApt.status) }}
+                    className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-white text-sm font-semibold transition-colors ${
+                      detailApt.status === 'Rent' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-emerald-500 hover:bg-emerald-600'
+                    }`}
+                  >
+                    <FileText size={14} />
+                    {detailApt.status === 'Rent' ? t('property.rentContract') : t('property.saleContract')}
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+    </div>,
+    document.body
   )
 }
 
