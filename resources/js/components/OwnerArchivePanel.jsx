@@ -577,7 +577,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
                   </div>
                 </div>
 
-                <div className="overflow-y-auto flex-1 p-4 space-y-3">
+                <div className="overflow-y-auto max-h-[280px] p-4 space-y-3">
                   {history.slice().reverse().map((record, idx) => {
                     const isCurrent = idx === 0
                     const isRecordRent = record.transactionType === 'rent'
@@ -753,19 +753,6 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
               </span>
             )}
           </div>
-
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              if (user?.role !== 'super_admin') toggleFavorite(propData.id, user?.id)
-            }}
-            className={`absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-full transition-all ${favorited
-              ? 'bg-amber-500 text-white'
-              : 'bg-white/90 text-gray-600 hover:bg-white hover:text-amber-500'
-              }`}
-          >
-            <Heart size={16} className={favorited ? 'fill-current' : ''} />
-          </button>
 
           <button
             onClick={() => handleOpenImageGallery(propData.id, currentIndex)}
@@ -974,18 +961,6 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
                 🏷️ {t('archive.archived')}
               </span>
             </div>
-            <button
-              onClick={(e) => {
-                e.stopPropagation()
-                if (user?.role !== 'super_admin') toggleFavorite(group.id, user?.id)
-              }}
-              className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${favorited
-                ? 'bg-amber-500 text-white'
-                : 'bg-white/90 text-gray-600 hover:bg-white hover:text-amber-500'
-                }`}
-            >
-              <Heart size={16} className={favorited ? 'fill-current' : ''} />
-            </button>
           </div>
 
           <button
@@ -1379,7 +1354,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
                   </div>
                 </div>
 
-                <div className="overflow-y-auto flex-1 p-4 space-y-3">
+                <div className="overflow-y-auto max-h-[280px] p-4 space-y-3">
                   {ownerHistory.map((owner, idx) => {
                     const isCurrent = idx === 0
                     return (
@@ -1451,7 +1426,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
                 </div>
               </div>
 
-              <div className="overflow-y-auto flex-1 p-4 space-y-3">
+              <div className="overflow-y-auto max-h-[280px] p-4 space-y-3">
                 {/* Counter-party info banner — show counter-party to the secondary participant */}
                 {(() => {
                   // Determine who the viewer is in this transaction

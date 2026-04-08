@@ -263,7 +263,20 @@ export default function ProjectArchiveTab({
   const indexOfFirst = indexOfLast - itemsPerPage
   const paginatedItems = groupedData.slice(indexOfFirst, indexOfLast)
 
-  const handleOpenImageGallery = (id, index) => {  // ─── Inner: PropertyCard (matches ArchivePage) ────────────────────────────
+  const handleOpenImageGallery = (id, index) => {
+    const found = filteredArchived.find(i => (i.propertyId || i.propertyData?.id) === id)
+    if (!found) return
+    const rawImages = found.propertyData?.images || found.propertyData?.image_urls || []
+    let images = []
+    if (Array.isArray(rawImages)) images = rawImages
+    else if (typeof rawImages === 'string') { try { images = JSON.parse(rawImages) } catch { images = [] } }
+    if (images.length === 0 && (found.propertyData?.image || found.propertyData?.main_image)) {
+      images = [found.propertyData.image || found.propertyData.main_image]
+    }
+    setGalleryView({ images, index: index || 0, id })
+  }
+
+  // ─── Inner: PropertyCard (matches ArchivePage) ────────────────────────────
   const PropertyCard = ({ item }) => {
     const propData = item.propertyData
     let images = []
@@ -324,13 +337,6 @@ export default function ProjectArchiveTab({
               {isRent ? (t('status.rented') || 'RENTED').toUpperCase() : (t('status.sold') || 'SOLD').toUpperCase()}
             </span>
           </div>
-          {/* Favorite */}
-          {toggleFavorite && (
-            <button onClick={e => { e.stopPropagation(); if (user?.role !== 'super_admin') toggleFavorite(pid, user?.id) }}
-              className={`absolute top-3 end-3 w-8 h-8 flex items-center justify-center rounded-full transition-all ${favorited ? 'bg-amber-500 text-white' : 'bg-white/90 text-gray-600 hover:bg-white hover:text-amber-500'}`}>
-              <Heart size={16} className={favorited ? 'fill-current' : ''} />
-            </button>
-          )}
           {/* Expand */}
           {images.length > 0 && (
             <button onClick={() => handleOpenImageGallery(pid, currentIndex)}
@@ -491,12 +497,6 @@ export default function ProjectArchiveTab({
             <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-red-600 text-white flex items-center gap-1 shadow">
               🏷️ {t('archive.archived') || 'Archived'}
             </span>
-            {toggleFavorite && (
-              <button onClick={e => { e.stopPropagation(); if (user?.role !== 'super_admin') toggleFavorite(group.id, user?.id) }}
-                className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${favorited ? 'bg-amber-500 text-white' : 'bg-white/90 text-gray-600 hover:bg-white hover:text-amber-500'}`}>
-                <Heart size={16} className={favorited ? 'fill-current' : ''} />
-              </button>
-            )}
           </div>
           {images.length > 0 && (
             <button onClick={() => setGalleryView({ images, index: currentIndex, id: group.id })}
@@ -572,11 +572,6 @@ export default function ProjectArchiveTab({
           </div>
         </div>
       </div>
-= 'super_admin' : false}
-        onBuilding={() => { setSelectedBuilding({ id: group.id, title: group.title, type: 'Building', items: group.items }); setShowApartmentsModal(true) }}
-        buildingCount={group.archivedApartmentCount || (group.items && group.items.length)}
-        user={user} can={can} t={t}
-      />
     )
   }
 
@@ -718,7 +713,7 @@ export default function ProjectArchiveTab({
               </button>
             </div>
           </div>
-          <div className="overflow-y-auto flex-1 p-4 space-y-3">
+          <div className="overflow-y-auto max-h-[280px] p-4 space-y-3">
             {history.map((record, idx) => {
               const isCurrent = idx === 0
               const isRecordRent = record.transactionType === 'rent'

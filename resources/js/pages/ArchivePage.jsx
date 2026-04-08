@@ -597,7 +597,7 @@ export default function SalesArchivePage() {
                 </div>
 
                 {/* Records List */}
-                <div className="overflow-y-auto flex-1 p-4 space-y-3">
+                <div className="overflow-y-auto max-h-[280px] p-4 space-y-3">
                   {history.slice().reverse().map((record, idx) => {
                     const isCurrent = idx === 0
                     const isRecordRent = record.transactionType === 'rent'
@@ -699,9 +699,9 @@ export default function SalesArchivePage() {
     const typeColor = getTypeColor(propData.type)
 
     return (
-      <div className={`rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 group flex flex-col h-full border-2 ${isRent ? 'bg-blue-50/30 border-blue-300/60' : 'bg-rose-50/30 border-rose-300/60'}`}>
+      <div className={`rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 group flex flex-col h-full border-2 ${isRent ? 'bg-blue-50/30 border-blue-300/60' : 'bg-rose-50/30 border-rose-300/60'}`}>
         {/* Image Section */}
-        <div className="relative aspect-[16/10] overflow-hidden bg-gray-100">
+        <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
           <img
             src={currentImage}
             alt={propData.title}
@@ -745,19 +745,6 @@ export default function SalesArchivePage() {
             )}
           </div>
 
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              if (user?.role !== 'super_admin') toggleFavorite(propData.id, user?.id)
-            }}
-            className={`absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-full transition-all ${favorited
-              ? 'bg-amber-500 text-white'
-              : 'bg-white/90 text-gray-600 hover:bg-white hover:text-amber-500'
-              }`}
-          >
-            <Heart size={16} className={favorited ? 'fill-current' : ''} />
-          </button>
-
           {/* Expand Button */}
           <button
             onClick={() => handleOpenImageGallery(propData.id, currentIndex)}
@@ -768,68 +755,113 @@ export default function SalesArchivePage() {
         </div>
 
         {/* Content Section */}
-        <div className={`px-3 pt-2.5 pb-3 flex flex-col flex-1 ${isRent ? 'bg-blue-50/20' : 'bg-rose-50/20'}`}>
-          {/* Title + Type */}
-          <div className="flex items-start justify-between gap-2 mb-1.5">
-            <h3 className="text-sm font-semibold text-gray-900 line-clamp-1 leading-snug flex-1 min-w-0">{propData.title}</h3>
-            <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-md border uppercase tracking-tight flex-shrink-0 whitespace-nowrap" style={{ color: typeColor, backgroundColor: hexToRgba(typeColor, 0.08), borderColor: hexToRgba(typeColor, 0.25) }}>
+        <div className={`p-2 flex flex-col flex-1 ${isRent ? 'bg-blue-50/20' : 'bg-rose-50/20'}`}>
+          {/* Price + Type Badge */}
+          <div className="flex items-baseline justify-between mb-0.5 flex-wrap gap-1">
+            <div className="flex items-baseline gap-1">
+              <span className="text-[15px] 2xl:text-lg font-bold text-gray-900 leading-tight">
+                ${(latestSale ? parseFloat(latestSale.soldPrice) : (propData.price || 0)).toLocaleString()}
+              </span>
+            </div>
+            <span className="text-[8px] 2xl:text-[10px] font-semibold px-1 py-0.5 rounded border uppercase tracking-tight whitespace-nowrap" style={{ color: typeColor, backgroundColor: hexToRgba(typeColor, 0.08), borderColor: hexToRgba(typeColor, 0.25) }}>
               {t(`property.${propData.type?.toLowerCase()}`)}
             </span>
           </div>
 
+          <h3 className="text-[12px] 2xl:text-sm font-bold text-gray-900 mb-0.5 line-clamp-1 leading-tight">{propData.title}</h3>
+
           {/* Parent Building badge */}
           {propData.parentListing && (
-            <div className="mb-1.5 px-1.5 py-0.5 bg-blue-50/50 border border-blue-100 rounded-md text-[10px] text-blue-600 flex items-center gap-1 w-fit">
+            <div className="mb-1 px-1.5 py-0.5 bg-blue-50/50 border border-blue-100 rounded text-[9px] text-blue-600 flex items-center gap-1">
               <Building size={9} />
-              <span className="font-medium truncate">{propData.parentListing.title}</span>
+              <span>{t('property.building')}: {propData.parentListing.title}</span>
             </div>
           )}
 
-          {/* Price */}
-          <div className="flex items-baseline gap-1 mb-2">
-            <span className="text-base font-bold text-gray-900 leading-none">
-              ${(latestSale ? parseFloat(latestSale.soldPrice) : (propData.price || 0)).toLocaleString()}
-            </span>
-          </div>
-
-          {/* Key info chips — always visible */}
-          <div className="flex items-center gap-1.5 flex-wrap mb-2">
-            {/* Owner chip */}
-            <span className="inline-flex items-center gap-1 text-[10px] text-gray-600 bg-gray-50 border border-gray-100 rounded-md px-1.5 py-0.5 max-w-[140px]">
-              <Users size={10} className="text-gray-400 flex-shrink-0" />
-              <span className="truncate font-medium">{latestSale?.ownerName || propData.ownerName || propData.owner_name || '—'}</span>
-            </span>
-            {/* Facing chip */}
-            {propData.facing && (
-              <span className="inline-flex items-center gap-1 text-[10px] text-gray-600 bg-gray-50 border border-gray-100 rounded-md px-1.5 py-0.5">
-                <Compass size={10} className="text-gray-400" />
-                <span className="font-medium">{propData.facing}</span>
-              </span>
-            )}
+          {/* Location */}
+          <div className="flex items-center text-[10px] 2xl:text-[12px] text-gray-500 mb-1 truncate">
+            <MapPin className="mr-0.5 flex-shrink-0 text-gray-400 w-2.5 h-2.5 2xl:w-3.5 2xl:h-3.5" />
+            <span className="truncate">{propData.city || t('property.locationNA')}</span>
           </div>
 
           {/* Managed By (Super Admin ONLY) */}
           {user?.role === 'super_admin' && (
-            <div className="flex items-center gap-1 text-[10px] text-blue-600 bg-blue-50/60 border border-blue-100/60 rounded-md px-1.5 py-0.5 mb-2">
-              <Users size={10} className="text-blue-400 flex-shrink-0" />
-              <span className="font-medium truncate">{propData.added_by_name || 'SYSTEM'}</span>
+            <div className="mb-2 px-1.5 py-1 bg-blue-50/50 rounded-lg border border-blue-100/50 flex items-center gap-1.5">
+              <Users size={12} className="text-blue-500" />
+              <span className="text-[10px] 2xl:text-xs font-black text-blue-700 uppercase tracking-tight truncate">
+                {propData.added_by_name || 'SYSTEM'}
+              </span>
             </div>
           )}
 
+          {/* Beds / Baths / Area */}
+          <div className="flex items-center gap-1.5 text-[10px] 2xl:text-[12px] text-gray-600 mb-1 pb-1 border-b border-gray-50">
+            {propData.type !== 'Building' && propData.bedrooms > 0 && (
+              <div className="flex items-center gap-0.5">
+                <Bed className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
+                <span>{propData.bedrooms}</span>
+              </div>
+            )}
+            {propData.type !== 'Building' && propData.bathrooms > 0 && (
+              <div className="flex items-center gap-0.5 ps-1 border-s border-gray-100">
+                <Bath className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
+                <span>{propData.bathrooms}</span>
+              </div>
+            )}
+            {propData.area > 0 && (
+              <div className="flex items-center gap-0.5 pl-1 border-l border-gray-100 ml-1">
+                <Square className="text-gray-400 w-3 h-3 2xl:w-4 2xl:h-4" />
+                <span>{propData.area}m²</span>
+              </div>
+            )}
+          </div>
 
+          {/* Inline Sale History */}
+          {latestSale && (
+            <div
+              onClick={() => setExpandedProperty(propData.id)}
+              className={`mb-2 rounded-lg border overflow-hidden cursor-pointer transition-shadow hover:shadow-md ${isRent ? 'border-blue-200' : 'border-rose-200'}`}
+            >
+              <div className={`px-2 py-1 flex items-center justify-between ${isRent ? 'bg-blue-600' : 'bg-rose-600'}`}>
+                <span className="text-[9px] font-bold text-white uppercase tracking-wider flex items-center gap-1">
+                  <FileText size={9} /> {isRent ? t('archive.rentalRecord') : t('archive.saleRecord')}
+                </span>
+                <span className="text-[9px] text-white/80 font-medium flex items-center gap-1">
+                  {formatDate(latestSale.soldDate)}
+                  {ownerHistory.length > 1 && (
+                    <span className="bg-white/20 px-1 py-0.5 rounded text-[8px]">{ownerHistory.length}</span>
+                  )}
+                </span>
+              </div>
+              <div className={`p-2 space-y-1.5 ${isRent ? 'bg-blue-50/50' : 'bg-rose-50/50'}`}>
+                <div className="flex items-center justify-between">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] text-gray-500 font-medium">{isRent ? t('archive.tenant') : t('archive.buyer')}</p>
+                    <p className="text-[12px] 2xl:text-[13px] font-bold text-gray-900 truncate">{latestSale.ownerName}</p>
+                  </div>
+                  <div className="text-right flex-shrink-0 ml-2">
+                    <p className="text-[10px] text-gray-500 font-medium">{t('property.price')}</p>
+                    <p className={`text-[12px] 2xl:text-[13px] font-bold ${isRent ? 'text-blue-700' : 'text-rose-700'}`}>${parseFloat(latestSale.soldPrice || 0).toLocaleString()}</p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1 text-[11px] text-gray-600">
+                    <Phone size={10} className="text-gray-400" />
+                    <span className="font-medium">{latestSale.ownerPhone}</span>
+                  </div>
+                  {latestSale.contractNumber && (
+                    <span className={`text-[9px] font-bold ${isRent ? 'text-blue-600' : 'text-rose-600'} bg-white px-1.5 py-0.5 rounded border ${isRent ? 'border-blue-200' : 'border-rose-200'}`}>#{latestSale.contractNumber}</span>
+                  )}
+                </div>
+                <div className="flex items-center justify-end">
+                  <span className={`text-[9px] font-semibold ${isRent ? 'text-blue-500' : 'text-rose-500'}`}>{t('actions.viewDetails')} →</span>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Actions */}
           <div className="flex items-center justify-end gap-1 mt-auto">
-            {/* Eye → View Details Modal */}
-            <button
-              onClick={(e) => { e.stopPropagation(); setDetailPropertyId(propData.id); }}
-              className="w-7 h-7 flex items-center justify-center rounded-lg transition-all text-gray-400 hover:text-primary hover:bg-gray-100"
-              title={t('actions.viewDetails') || 'View details'}
-            >
-              <Eye size={13} />
-            </button>
-
-            {/* Dashboard button if it's a building OR if it's an apartment */}
             {(propData.type === 'Building' || propData.parentListing) && (
               <button
                 onClick={() => {
@@ -878,9 +910,9 @@ export default function SalesArchivePage() {
     const latestSale = ownerHistory.length > 0 ? ownerHistory[0] : null
 
     return (
-      <div className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 group flex flex-col h-full border border-gray-100/80">
+      <div className="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 group flex flex-col h-full border border-gray-100/80">
         {/* Image Section */}
-        <div className="relative aspect-[16/10] overflow-hidden bg-gray-100">
+        <div className="relative aspect-[4/3] overflow-hidden bg-gray-100">
           <img
             src={currentImage}
             alt={group.title}
@@ -921,18 +953,6 @@ export default function SalesArchivePage() {
               </span>
             </div>
 
-            <button
-              onClick={(e) => {
-                e.stopPropagation()
-                if (user?.role !== 'super_admin') toggleFavorite(group.id, user?.id)
-              }}
-              className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${favorited
-                ? 'bg-amber-500 text-white'
-                : 'bg-white/90 text-gray-600 hover:bg-white hover:text-amber-500'
-                }`}
-            >
-              <Heart size={16} className={favorited ? 'fill-current' : ''} />
-            </button>
           </div>
 
           {/* Expand Button */}
@@ -1292,7 +1312,7 @@ export default function SalesArchivePage() {
                 </div>
 
                 {/* Records List */}
-                <div className="overflow-y-auto flex-1 p-4 space-y-3">
+                <div className="overflow-y-auto max-h-[280px] p-4 space-y-3">
                   {ownerHistory.map((owner, idx) => {
                     const isCurrent = idx === 0
                     return (
@@ -1370,7 +1390,7 @@ export default function SalesArchivePage() {
               </div>
 
               {/* Records List */}
-              <div className="overflow-y-auto flex-1 p-4 space-y-3">
+              <div className="overflow-y-auto max-h-[280px] p-4 space-y-3">
                 {ownerHistory.slice().reverse().map((owner, idx) => {
                   const isCurrent = idx === 0
                   const isOwnerRent = owner.transactionType === 'rent'

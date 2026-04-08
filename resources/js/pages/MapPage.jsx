@@ -480,7 +480,7 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
 }
 
 // ─── Full-Screen Building Listings Panel ────────────────────────────────────
-function BuildingListingsFullPanel({ building, onClose, onAddListing, user, can, t, isFavorite, toggleFavorite, adminMap, handleArchiveClick, refreshListings, isPhysicalBuilding = true }) {
+function BuildingListingsFullPanel({ building, onClose, onAddListing, user, can, t, isFavorite, toggleFavorite, adminMap, handleArchiveClick, refreshListings, isPhysicalBuilding = true, isRtl = false }) {
   const { fetchApartmentsPaginated } = usePropertyStore()
   const [allListings, setAllListings] = useState([])
   const [loading, setLoading] = useState(true)
@@ -1859,7 +1859,7 @@ export default function MapPage() {
             <button
               type="button"
               onClick={() => setShowLegend(v => !v)}
-              className="group flex items-center gap-2 px-3.5 py-2 rounded-2xl shadow-xl border border-gray-100/80 text-xs font-semibold text-gray-700 hover:text-primary transition-all duration-200 mb-2"
+              className="group flex items-center gap-2 px-3.5 py-2 rounded-2xl shadow-xl border border-gray-100/80 text-xs font-semibold text-gray-700 hover:text-primary transition-all duration-200 mb-3"
               style={{ background: 'rgba(255,255,255,0.97)', backdropFilter: 'blur(20px)' }}
             >
               <div className={`p-1 rounded-lg transition-all duration-200 ${showLegend ? 'bg-primary/10 text-primary' : 'bg-gray-100 text-gray-500 group-hover:bg-primary/10 group-hover:text-primary'}`}>
@@ -1984,11 +1984,10 @@ export default function MapPage() {
               isAddMode={isAddMode}
               onMapClick={handleMapClick}
               mapRef={mapRef}
-            />
-            <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
+            /> 
+          <TileLayer
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
 
             {/* Property Markers Only - Clean Map */}
             <MarkerClusterGroup
@@ -2449,11 +2448,9 @@ export default function MapPage() {
                       </div>
                       <p className="text-sm font-semibold text-text truncate">{property.title}</p>
                       <div className="mt-1 space-y-1">
-                        {property.type !== 'Building' && (
-                          <p className="text-xs text-gray-600">
-                             ${property.price.toLocaleString()}
-                          </p>
-                        )}
+                        <p className="text-xs text-gray-600">
+                           ${property.price.toLocaleString()}
+                        </p>
                         {adminMap[property.addedBy] && (
                           <p className="text-xs text-blue-600 font-medium">
                              {adminMap[property.addedBy]}
@@ -3938,7 +3935,7 @@ export default function MapPage() {
                   <input type="text" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.title} onChange={(e) => setEditProperty({ ...editProperty, title: e.target.value })} />
                 </div>
 
-                {typeAllows(editProperty.type, 'price') && editProperty.type?.toLowerCase() !== 'building' && (
+                {editProperty.type?.toLowerCase() !== 'building' && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       {t('property.price')} {editProperty.type?.toLowerCase() !== 'land' ? '($) *' : '*'}
@@ -3988,7 +3985,7 @@ export default function MapPage() {
                   )}
                 </div>
 
-                {(typeAllows(editProperty.type, 'bedrooms') || typeAllows(editProperty.type, 'bathrooms') || typeAllows(editProperty.type, 'rooms')) && editProperty.type !== 'Building' && editProperty.type !== 'Land' && (
+                {editProperty.type !== 'Building' && editProperty.type !== 'Land' && (
                   <>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.bedrooms')}</label>
@@ -4007,21 +4004,20 @@ export default function MapPage() {
                   </>
                 )}
 
-                {typeAllows(editProperty.type, 'floors') && editProperty.type !== 'Land' && (
+                {editProperty.type !== 'Land' && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.floors')}</label>
                     <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.floors || 0} onChange={(e) => setEditProperty({ ...editProperty, floors: e.target.value })} />
                   </div>
                 )}
 
-                {typeAllows(editProperty.type, 'year_built') && editProperty.type !== 'Land' && (
+                {editProperty.type !== 'Land' && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.yearBuilt')}</label>
                     <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.yearBuilt || ''} onChange={(e) => setEditProperty({ ...editProperty, yearBuilt: e.target.value })} />
                   </div>
                 )}
 
-                {typeAllows(editProperty.type, 'facing') && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.facing')}</label>
                   <select className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white" value={editProperty.facing || 'North'} onChange={(e) => setEditProperty({ ...editProperty, facing: e.target.value })}>
@@ -4035,14 +4031,11 @@ export default function MapPage() {
                     <option value="Southwest">{t('property.southwest')}</option>
                   </select>
                 </div>
-                )}
 
-                {typeAllows(editProperty.type, 'area_number') && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.areaNumber')}</label>
                   <input type="text" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.areaNumber || ''} onChange={(e) => setEditProperty({ ...editProperty, areaNumber: e.target.value })} />
                 </div>
-                )}
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('map.latitude')}</label>
@@ -4113,6 +4106,7 @@ export default function MapPage() {
           adminMap={adminMap}
           handleArchiveClick={handleArchiveClick}
           refreshListings={refreshListings}
+          isRtl={isRtl}
         />
       )}
 
@@ -4128,6 +4122,7 @@ export default function MapPage() {
             images: selectedStandaloneProperty.images || [],
           }}
           isPhysicalBuilding={false}
+          isRtl={isRtl}
           onClose={() => { setShowStandaloneListingsPanel(false); setSelectedStandaloneProperty(null) }}
           onAddListing={(listingId) => {
             setShowStandaloneListingsPanel(false)

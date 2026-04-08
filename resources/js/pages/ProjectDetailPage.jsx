@@ -86,6 +86,8 @@ export default function ProjectDetailPage() {
   const { updateContract } = useContractStore()
   const { fetchProject, updateProject, removeListing, addProjectBuilding, attachOwner, detachOwner } = useProjectStore()
   const { addProperty, addApartment, updateProperty, deleteProperty, fetchApartmentsPaginated, toggleFavorite, isFavorite, archiveProperty, restoreProperty, isBuildingFavorite, toggleBuildingFavorite, syncProjectFavorites } = usePropertyStore()
+  // Subscribe to favorites so the building apartments modal re-renders immediately when a heart is toggled
+  usePropertyStore(s => s.favorites)
   const { addListingToBuilding } = useBuildingStore()
   const { fetchTypes: fetchListingTypes, typeAllows, types: listingTypes, getSubunitTypes } = useListingTypeStore()
 
@@ -483,18 +485,15 @@ export default function ProjectDetailPage() {
     return all
   }
 
-  // Favorites = active listings that are favorited (including building favorites)
+  // Favorites = active listings that are favorited (only individual listings, not buildings)
   const favoriteListings = () => {
     if (!project) return []
     // Direct favorited standalone listings
     const directFav = (project.listings || []).filter(l => isFavorite(l.id, user?.id))
-    // Buildings that are fully favorited (building-level)
-    const favBuildings = (project.buildings || []).filter(b => isBuildingFavorite(b.id, user?.id))
-    // Buildings NOT fully favorited but with individually favorited apartments
+    // Buildings with individually favorited apartments
     const buildingsWithFavApts = (project.buildings || [])
-      .filter(b => !isBuildingFavorite(b.id, user?.id))
       .filter(b => (b.listings || []).some(a => isFavorite(a.id, user?.id)))
-    return [...directFav, ...favBuildings, ...buildingsWithFavApts]
+    return [...directFav, ...buildingsWithFavApts]
   }
 
   // Archived / rented listings (including building apartments)
@@ -1334,7 +1333,6 @@ export default function ProjectDetailPage() {
                 {(activeTab === 'all' || activeTab === 'buildings') && listingViewMode === 'grid' && (project?.buildings || []).sort((a, b) => a.priority - b.priority).map(building => {
                       const bImgs = building.images && building.images.length > 0 ? building.images : []
                       const bIdx = buildingCardImageIndices[building.id] || 0
-                      const favorited = isBuildingFavorite(building.id, user?.id)
                       return (
                         <div key={building.id} className="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300 group flex flex-col h-full">
                           {/* Image Section */}
@@ -1377,10 +1375,6 @@ export default function ProjectDetailPage() {
                                   {t('property.building') || 'Building'}
                                 </span>
                               </div>
-                              <button onClick={() => toggleBuildingFavorite(building.id, user?.id)}
-                                className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${favorited ? 'bg-red-500 text-white' : 'bg-white/90 text-gray-600 hover:bg-white hover:text-red-500'}`}>
-                                <Heart size={16} className={favorited ? 'fill-current' : ''} />
-                              </button>
                             </div>
                             <button onClick={() => openBuildingApartments(building)}
                               className="absolute bottom-3 end-3 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
@@ -1526,8 +1520,6 @@ export default function ProjectDetailPage() {
             canEdit={canEdit}
             isFavorite={isFavorite}
             toggleFavorite={toggleFavorite}
-            isBuildingFavorite={isBuildingFavorite}
-            toggleBuildingFavorite={toggleBuildingFavorite}
             onEditListing={handleEditListing}
             onDeleteListing={handleDeleteListing}
             onContractClick={handleContractClick}
