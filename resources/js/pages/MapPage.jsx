@@ -1311,9 +1311,12 @@ export default function MapPage() {
   // Archive handlers
   const handleArchiveClick = (propertyId, status) => {
     if (can('create_contracts')) {
-      // Route to the correct contract page based on property status
-      const route = status === 'Rent' ? 'rent' : 'sale'
-      navigate(`/listings/${route}/${propertyId}`)
+      // Show owner selection modal FIRST, then navigate to contract page
+      const contractUrl = status === 'Rent'
+        ? `/listings/rent/${propertyId}`
+        : `/listings/sale/${propertyId}`
+      setPendingContractUrl(contractUrl)
+      setShowContractOwnerModal(true)
     } else {
       // No contract access â€” open archive modal directly
       setArchivePropertyId(propertyId)

@@ -366,7 +366,7 @@ export default function SoldPage() {
                 className="w-full px-4 py-2 bg-purple-600 text-white rounded-xl hover:bg-purple-700 transition-colors flex items-center justify-center space-x-2 touch-manipulation"
               >
                 <FileText size={14} />
-                <span>هەڤبەستا فروتنێ</span>
+                <span>{t('property.saleContract') || 'Sale Contract'}</span>
               </button>
             )}
 
@@ -474,8 +474,8 @@ export default function SoldPage() {
                 onClick={() => handleArchiveClick(property.id)}
                 className="mt-3 w-full px-4 py-2 bg-purple-600 text-white rounded-xl hover:bg-purple-700 transition-colors flex items-center justify-center space-x-2 touch-manipulation"
               >
-                <Building size={14} />
-                <span>هەڤبەستا فروتنێ</span>
+                <FileText size={14} />
+                <span>{t('property.saleContract') || 'Sale Contract'}</span>
               </button>
             )}
 
