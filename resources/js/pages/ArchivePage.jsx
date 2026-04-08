@@ -995,14 +995,6 @@ export default function SalesArchivePage() {
 
           {/* Actions */}
           <div className="flex items-center justify-end gap-1 mt-auto">
-            {/* Eye → View Details Modal */}
-            <button
-              onClick={(e) => { e.stopPropagation(); setDetailPropertyId(group.id); }}
-              className="w-7 h-7 flex items-center justify-center rounded-lg transition-all text-gray-400 hover:text-primary hover:bg-gray-100"
-              title={t('actions.viewDetails') || 'View details'}
-            >
-              <Eye size={13} />
-            </button>
             {/* Show Apartments Button */}
             <button
               onClick={(e) => {
@@ -1136,14 +1128,6 @@ export default function SalesArchivePage() {
 
           {/* Actions row */}
           <div className="flex items-center justify-end gap-1 mt-auto">
-            {/* Eye → View Details Modal */}
-            <button
-              onClick={(e) => { e.stopPropagation(); setDetailPropertyId(propData.id); }}
-              className="w-7 h-7 flex items-center justify-center rounded-lg transition-all text-gray-400 hover:text-primary hover:bg-gray-100"
-              title={t('actions.viewDetails') || 'View details'}
-            >
-              <Eye size={13} />
-            </button>
             {propData.addedBy === user?.id && user?.role !== 'super_admin' && can('restore_listings') && (
               <button
                 onClick={() => handleRestoreClick(propData.id)}

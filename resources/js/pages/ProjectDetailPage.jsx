@@ -1528,7 +1528,9 @@ export default function ProjectDetailPage() {
               // Use the pre-filtered apartmentListings from the favorites card
               // (only the favorited apartments, not all) instead of reloading from API.
               setSelectedBuilding(building)
-              setSelectedBuildingIsListing(false)
+              // _isListingBuilding = true when the building is a Building-type listing
+              // (vs a physical building from the buildings table)
+              setSelectedBuildingIsListing(building._isListingBuilding || false)
               setBuildingApartments(building.apartmentListings || [])
               setShowApartmentsModal(true)
             }}

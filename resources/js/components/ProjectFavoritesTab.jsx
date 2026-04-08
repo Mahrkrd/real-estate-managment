@@ -75,22 +75,63 @@ export default function ProjectFavoritesTab({
     }
   }
 
-  // Compute favorites — two cases:
-  // 1) Standalone listings directly favorited
-  // 2) Buildings containing individually favorited apartments → show only those
+  // Compute favorites — three cases:
+  // 1) Standalone listings directly favorited (not a Building-type, not a sub-apartment)
+  // 2) Building-TYPE listings (in project.listings) with favorited sub-apartments
+  // 3) Physical buildings (in project.buildings) with favorited apartments
   const allFavorites = useMemo(() => {
     if (!project) return []
 
-    // 1) Direct favorited standalone listings (project.listings — not inside a building)
-    const directFavListings = (project.listings || [])
-      .filter(l => userFavs.includes(l.id))
-      .filter(l => {
-        const ls = l.listingStatus || l.listing_status || 'available'
-        return ls !== 'archived' && ls !== 'rented'
-      })
+    const allProjectListings = project.listings || []
 
-    // 2) Buildings containing individually favorited listings
-    //    → building card shows ONLY the favorited active apartments
+    // 1) Direct favorited standalone listings
+    //    Exclude Building-type listings and sub-apartments (parentListingId set) — those are grouped below
+    const directFavListings = allProjectListings.filter(l => {
+      if (!userFavs.includes(l.id)) return false
+      if (l.type === 'Building') return false         // grouped as buildingTypeCards
+      if (l.parentListingId) return false             // sub-apartment → grouped under its parent building
+      const ls = l.listingStatus || l.listing_status || 'available'
+      return ls !== 'archived' && ls !== 'rented'
+    })
+
+    // 2) Building-TYPE LISTINGS (project.listings where type === 'Building')
+    //    containing individually favorited sub-apartments
+    const buildingTypeCards = allProjectListings
+      .filter(l => l.type === 'Building')
+      .map(b => {
+        const allSubApts = allProjectListings.filter(l => l.parentListingId === b.id)
+        const favActive = allSubApts.filter(l => {
+          if (!userFavs.includes(l.id)) return false
+          const ls = l.listingStatus || l.listing_status || 'available'
+          return ls !== 'archived' && ls !== 'rented'
+        })
+        if (favActive.length === 0) return null
+        const totalActive = allSubApts.filter(l => {
+          const ls = l.listingStatus || l.listing_status || 'available'
+          return ls !== 'archived' && ls !== 'rented'
+        }).length
+        const hasRent = favActive.some(a => a.status === 'Rent')
+        const hasSale = favActive.some(a => a.status === 'Sale')
+        return {
+          ...b,
+          type: 'Building',
+          status: hasSale ? 'Sale' : hasRent ? 'Rent' : 'Sale',
+          price: 0,
+          apartmentListings: favActive,
+          apartment_listings_count: favActive.length,
+          activeApartmentCount: favActive.length,
+          archivedApartmentCount: allSubApts.filter(l => {
+            const ls = l.listingStatus || l.listing_status || 'available'
+            return ls === 'archived' || ls === 'rented'
+          }).length,
+          listingStatus: 'available',
+          _favoriteMode: 'partial',
+          _totalActiveListings: totalActive,
+          _isListingBuilding: true,
+        }
+      }).filter(Boolean)
+
+    // 3) Physical buildings (project.buildings) containing individually favorited apartments
     const buildingsWithFavListings = (project.buildings || [])
       .map(b => {
         const favActive = (b.listings || []).filter(l => {
@@ -103,7 +144,7 @@ export default function ProjectFavoritesTab({
       })
       .filter(Boolean)
 
-    return [...directFavListings, ...buildingsWithFavListings]
+    return [...directFavListings, ...buildingTypeCards, ...buildingsWithFavListings]
       .sort((a, b) => new Date(b.createdAt || b.created_at || 0) - new Date(a.createdAt || a.created_at || 0))
   }, [project, user, userFavs])
 

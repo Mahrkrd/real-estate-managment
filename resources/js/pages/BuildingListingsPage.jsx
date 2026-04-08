@@ -34,6 +34,7 @@ import {
   Compass,
 } from 'lucide-react'
 import Pagination from '../components/Pagination'
+import OwnerSelectionModal from '../components/OwnerSelectionModal'
 
 // ── Normalize a raw listing API response into a consistent shape ─────────────
 function normalizeApt(l) {
@@ -698,6 +699,11 @@ export default function BuildingListingsPage() {
   // Per-card image indices
   const [imgIndices, setImgIndices] = useState({})
 
+  // Contract owner selection
+  const [pendingContractUrl, setPendingContractUrl] = useState('')
+  const [showContractOwnerModal, setShowContractOwnerModal] = useState(false)
+  const [selectedContractOwner, setSelectedContractOwner] = useState(null)
+
   // Pagination
   const [currentPage, setCurrentPage] = useState(1)
   const itemsPerPage = viewMode === 'grid' ? 24 : 20
@@ -780,7 +786,16 @@ export default function BuildingListingsPage() {
   }
 
   const handleContract = (apt) => {
-    navigate(apt.status === 'Rent' ? `/listings/rent/${apt.id}` : `/listings/sale/${apt.id}`)
+    const url = apt.status === 'Rent' ? `/listings/rent/${apt.id}` : `/listings/sale/${apt.id}`
+    setPendingContractUrl(url)
+    setShowContractOwnerModal(true)
+  }
+
+  const goToContractWithOwner = (ownerId) => {
+    if (!ownerId || !pendingContractUrl) return
+    const separator = pendingContractUrl.includes('?') ? '&' : '?'
+    navigate(`${pendingContractUrl}${separator}owner_id=${ownerId}`)
+    setPendingContractUrl('')
   }
 
   const handleEditSave = async (form) => {
@@ -1035,6 +1050,18 @@ export default function BuildingListingsPage() {
           isRtl={isRtl}
         />
       )}
+
+      <OwnerSelectionModal
+        open={showContractOwnerModal}
+        onClose={() => setShowContractOwnerModal(false)}
+        onSelect={(owner) => {
+          setSelectedContractOwner(owner)
+          setShowContractOwnerModal(false)
+          goToContractWithOwner(owner?.id)
+        }}
+        t={t}
+        preSelected={selectedContractOwner}
+      />
     </div>
   )
 }
