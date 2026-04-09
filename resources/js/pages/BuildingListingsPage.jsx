@@ -32,6 +32,7 @@ import {
   List,
   Maximize2,
   Compass,
+  Upload,
 } from 'lucide-react'
 import Pagination from '../components/Pagination'
 import OwnerSelectionModal from '../components/OwnerSelectionModal'
@@ -524,6 +525,7 @@ function EditModal({ apt, onClose, onSave, saving, t }) {
   const { typeAllows } = useListingTypeStore()
   const [form, setForm] = useState({ ...apt })
   const set = (field) => (e) => setForm(p => ({ ...p, [field]: e.target.value }))
+  const [editImages, setEditImages] = useState((apt.images || []).map(url => ({ url, file: null })))
 
   return createPortal(
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[99999] p-4" onClick={onClose}>
@@ -642,13 +644,41 @@ function EditModal({ apt, onClose, onSave, saving, t }) {
               className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none resize-none transition-all"
             />
           </div>
+          <div>
+            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">{t('property.images') || 'Images'}</label>
+            <input type="file" accept="image/*" multiple id="edit-listing-building-img" className="hidden"
+              onChange={e => {
+                Array.from(e.target.files).forEach(file => {
+                  const reader = new FileReader()
+                  reader.onload = ev => setEditImages(prev => [...prev, { url: ev.target.result, file }])
+                  reader.readAsDataURL(file)
+                })
+              }} />
+            <label htmlFor="edit-listing-building-img" className="flex items-center justify-center gap-2 py-2.5 border-2 border-dashed border-gray-200 rounded-xl cursor-pointer hover:border-primary hover:bg-primary/5 transition-colors">
+              <Upload size={15} className="text-gray-400" />
+              <span className="text-sm text-gray-500">{t('forms.addImages') || 'Add Images'}</span>
+            </label>
+            {editImages.length > 0 && (
+              <div className="mt-2 grid grid-cols-5 gap-2">
+                {editImages.map((img, idx) => (
+                  <div key={idx} className="relative aspect-square rounded-lg overflow-hidden bg-gray-100 group">
+                    <img src={img.url} alt="" className="w-full h-full object-cover" />
+                    <button type="button" onClick={() => setEditImages(prev => prev.filter((_, i) => i !== idx))}
+                      className="absolute top-1 right-1 p-0.5 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity">
+                      <X size={10} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
           <div className="flex items-center gap-3 pt-1">
             <button
               onClick={onClose}
               className="flex-1 px-4 py-2.5 bg-gray-100 text-gray-700 rounded-xl text-sm font-semibold hover:bg-gray-200 transition-colors"
             >{t('actions.cancel') || 'Cancel'}</button>
             <button
-              onClick={() => onSave(form)}
+              onClick={() => onSave(form, editImages)}
               disabled={saving}
               className="flex-1 px-4 py-2.5 text-white rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
               style={{ backgroundColor: typeColor }}
@@ -798,9 +828,12 @@ export default function BuildingListingsPage() {
     setPendingContractUrl('')
   }
 
-  const handleEditSave = async (form) => {
+  const handleEditSave = async (form, editImages) => {
     setEditSaving(true)
     try {
+      const imageUrls = editImages
+        ? await Promise.all(editImages.map(img => img.file ? apiClient.uploadImage(img.file) : Promise.resolve(img.url)))
+        : (form.images || [])
       const updatedProp = await updateProperty(form.id, {
         title: form.title,
         unitNumber: form.unitNumber,
@@ -814,6 +847,7 @@ export default function BuildingListingsPage() {
         floors: parseInt(form.floors) || 0,
         facing: form.facing || '',
         description: form.description || '',
+        images: imageUrls,
       })
       setApartments(prev => prev.map(a => a.id === form.id ? { ...a, ...updatedProp } : a))
       setEditApt(null)
