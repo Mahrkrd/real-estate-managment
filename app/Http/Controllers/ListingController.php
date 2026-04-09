@@ -49,12 +49,14 @@ class ListingController extends Controller
 
         // CRITICAL: Exclude project listings from normal listings page
         // Project listings should ONLY appear within their respective project pages
-        // Exception: when explicitly fetching by project_id, include_all, building_id, or parent_listing_id
+        // Exception: when explicitly fetching by project_id, include_all, building_id, parent_listing_id, or owner_id
+        // When owner_id is provided (owner profile page), show ALL listings (main + project)
         // Building/parent-listing children can have a project_id set — don't filter them out
         if ($request->filled('project_id')) {
             $query->where('project_id', $request->get('project_id'));
         } elseif (!$request->has('include_all')
-            && !$request->filled('building_id') && !$request->filled('parent_listing_id')) {
+            && !$request->filled('building_id') && !$request->filled('parent_listing_id')
+            && !$request->filled('owner_id')) {
             $query->whereNull('project_id');
         }
 
@@ -82,11 +84,12 @@ class ListingController extends Controller
         $query->orderByDesc('id');
 
         // Regular admins only see their own listings
-        // Use a more robust check: skip admin_id filter if we are specifically looking for children
-        // of a building or parent listing, as we already have the specific IDs.
+        // Skip admin_id filter when:
+        //   - looking for children of a building/parent listing (specific IDs)
+        //   - filtering by owner_id (owner profile page shows ALL system data for that owner)
         if ($user && $user->role !== 'super_admin') {
-            // Regular admins only see their own listings, unless viewing children of a building
-            if (!$request->has('parent_listing_id') && !$request->has('building_id')) {
+            if (!$request->has('parent_listing_id') && !$request->has('building_id')
+                && !$request->filled('owner_id')) {
                 $query->where('admin_id', $user->id);
             }
         }

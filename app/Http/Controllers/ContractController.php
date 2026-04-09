@@ -30,8 +30,10 @@ class ContractController extends Controller
             $user  = $request->user();
             $query = Contract::with('admin', 'listing.project', 'landContract', 'financeContract', 'rentContract');
 
-            // Regular admins only see their own contracts, unless searching
-            if ($user && $user->role !== 'super_admin' && !$request->filled('search')) {
+            // Regular admins only see their own contracts, unless searching or filtering by owner_id
+            // When owner_id is provided (owner profile page), show ALL contracts for that owner
+            if ($user && $user->role !== 'super_admin' && !$request->filled('search')
+                && !$request->filled('owner_id')) {
                 $query->where('admin_id', $user->id);
             }
 
