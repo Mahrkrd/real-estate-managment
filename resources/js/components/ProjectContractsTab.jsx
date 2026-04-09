@@ -574,7 +574,7 @@ export default function ProjectContractsTab({
                 </table>
               </div>
               <div className="px-4 py-3 bg-gray-50 border-t border-gray-200 text-sm text-gray-600">
-                {t('actions.showing') || 'Showing'} {paginatedContracts.length} / {filteredContracts.length}
+                {t('actions.showing') || 'Showing'} {visibleContracts.length} / {filteredContracts.length}
               </div>
             </div>
           )}

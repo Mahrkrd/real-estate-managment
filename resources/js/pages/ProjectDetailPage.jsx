@@ -5,6 +5,8 @@ import { useAuthStore } from '../lib/auth'
 import { useProjectStore, usePropertyStore, useLanguageStore, useBuildingStore, useListingTypeStore, useContractStore } from '../lib/data'
 import { apiClient } from '../lib/api'
 import OwnerSelectionModal from '../components/OwnerSelectionModal'
+import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
+import useInfiniteScroll from '../hooks/useInfiniteScroll'
 import ProjectOwnersTab from '../components/ProjectOwnersTab'
 import FinancialReceiptA5 from '../components/FinancialReceiptA5'
 import TypeSelect from '../components/TypeSelect'
@@ -1006,6 +1008,16 @@ export default function ProjectDetailPage() {
     }
   }
 
+  // Infinite scroll — must be declared before any early returns (Rules of Hooks)
+  const displayedListings = listingsByTab()
+  const listingTotalItems = displayedListings.length
+  const paginatedListings = displayedListings.slice(0, listingVisibleCount)
+  const hasMoreListings = listingVisibleCount < displayedListings.length
+  const fetchMoreListings = useCallback(() => {
+    setListingVisibleCount(prev => Math.min(prev + listingItemsPerPage, displayedListings.length))
+  }, [displayedListings.length, listingItemsPerPage])
+  const { sentinelRef: listingSentinelRef } = useInfiniteScroll({ fetchMore: fetchMoreListings, hasMore: hasMoreListings, isLoading: false })
+
   if (loading) {
     return (
       <div className="h-full flex items-center justify-center">
@@ -1025,18 +1037,6 @@ export default function ProjectDetailPage() {
       </div>
     )
   }
-
-  const displayedListings = listingsByTab()
-
-  // Infinite scroll for listings
-  const listingTotalItems = displayedListings.length
-  const paginatedListings = displayedListings.slice(0, listingVisibleCount)
-
-  const hasMoreListings = listingVisibleCount < displayedListings.length
-  const fetchMoreListings = useCallback(() => {
-    setListingVisibleCount(prev => Math.min(prev + listingItemsPerPage, displayedListings.length))
-  }, [displayedListings.length, listingItemsPerPage])
-  const { sentinelRef: listingSentinelRef } = useInfiniteScroll({ fetchMore: fetchMoreListings, hasMore: hasMoreListings, isLoading: false })
 
   // Active filters count
   const listingActiveFiltersCount = [listingFilters.type, listingFilters.status, listingFilters.priceRange].filter(f => f !== 'all').length
