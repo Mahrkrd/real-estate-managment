@@ -65,13 +65,13 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
         const isRent = contract.type === 'rent' || contract.contract_type === 'rent'
         // Compare as strings to avoid int/string mismatch
         if (contract.buyer_owner_id && String(contract.buyer_owner_id) === id) {
-            return isRent ? 'Tenant' : 'Buyer'
+            return isRent ? t('archive.tenant') : t('archive.buyer')
         }
         if (contract.owner_id && String(contract.owner_id) === id) {
-            return isRent ? 'Landlord' : 'Seller'
+            return isRent ? t('archive.landlord') : t('archive.seller')
         }
         // Legacy: no FK IDs set — default to Seller (listing owner side)
-        return isRent ? 'Landlord' : 'Seller'
+        return isRent ? t('archive.landlord') : t('archive.seller')
     }, [ownerId])
 
     // ─── Fetch ALL contracts for this owner (backend returns both seller + buyer) ───
@@ -346,7 +346,7 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
             const { jsPDF } = await import('jspdf')
 
             const contractNum = contract.contractNumber || contract.id
-            const sellerName = contract.sellerName || 'seller'
+            const sellerName = contract.sellerName || t('contracts.seller')
             const dateStr = contract.contractDate || new Date().toISOString().split('T')[0]
             const filename = `Contract_${contractNum}_${sellerName}_${dateStr}.pdf`
 
@@ -411,7 +411,7 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
             const printWindow = window.open('', '_blank')
             if (!printWindow) { alert(t('errors.popupBlocked')); return }
 
-            printWindow.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Preparing...</title></head><body style="display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;font-size:18px;color:#666;">Preparing contract for print...</body></html>')
+            printWindow.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${t('actions.preparing')}</title></head><body style="display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;font-size:18px;color:#666;">${t('actions.preparingContract')}</body></html>`)
             printWindow.document.close()
 
             const html2canvas = (await import('html2canvas')).default
@@ -1421,10 +1421,10 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
                             <Trash2 className="w-6 h-6 text-red-600" />
                         </div>
                         <h3 className="text-lg font-bold text-gray-900 mb-2">
-                            ⚠️ Cancel Contract?
+                            {t('dialogs.cancelContractTitle')}
                         </h3>
                         <p className="text-sm text-gray-500 text-center mb-6 px-2">
-                            <span className="block font-bold text-red-600 mb-2">This will cancel the contract and move it to the Cancelled Archive.</span>
+                            <span className="block font-bold text-red-600 mb-2">{t('dialogs.cancelContractMessage')}</span>
                             The property will be marked as &apos;Available&apos; again.
                         </p>
                         <div className="flex gap-3">

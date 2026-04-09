@@ -275,7 +275,7 @@ export default function ListingsPage() {
                 </div>
                 <div className="flex items-baseline gap-1">
                   <span className="text-xl font-bold text-gray-900">${detailApt.price?.toLocaleString()}</span>
-                  {detailApt.status === 'Rent' && <span className="text-xs text-gray-400">/mo</span>}
+                  {detailApt.status === 'Rent' && <span className="text-xs text-gray-400">{t('property.perMonth')}</span>}
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   {detailApt.bedrooms > 0 && (
@@ -364,7 +364,7 @@ export default function ListingsPage() {
                   </div>
                   <div className="flex items-baseline gap-1 mb-2">
                     <span className="text-base font-bold text-gray-900">${apt.price?.toLocaleString()}</span>
-                    {apt.status === 'Rent' && <span className="text-[10px] text-gray-400">/mo</span>}
+                    {apt.status === 'Rent' && <span className="text-[10px] text-gray-400">{t('property.perMonth')}</span>}
                   </div>
                   {apt.ownerName && (
                     <div className="flex items-center gap-1 text-[10px] text-gray-600 bg-gray-50 border border-gray-100 rounded-md px-1.5 py-0.5 mb-2 w-fit max-w-full">
@@ -976,7 +976,7 @@ export default function ListingsPage() {
                 )}
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Latitude</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('map.latitude')}</label>
                   <input type="number" step="0.0001" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.lat || ''} onChange={(e) => setEditProperty({ ...editProperty, lat: parseFloat(e.target.value) })} />
                 </div>
 
@@ -986,7 +986,7 @@ export default function ListingsPage() {
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.description')}</label>
                   <textarea rows={3} className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none resize-none" value={editProperty.description || ''} onChange={(e) => setEditProperty({ ...editProperty, description: e.target.value })} />
                 </div>
 
@@ -995,9 +995,9 @@ export default function ListingsPage() {
                   <input ref={editFileInputRef} type="file" accept="image/*" multiple className="hidden" onChange={handleEditImageSelect} />
                   <div className="flex items-center gap-3">
                     <button type="button" onClick={() => editFileInputRef.current?.click()} className="px-4 py-2 border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
-                      {t('actions.add')} Images
+                      {t('actions.add')} {t('property.images')}
                     </button>
-                    <span className="text-sm text-gray-500">{editImages.length}/10 images</span>
+                    <span className="text-sm text-gray-500">{editImages.length}/10 {t('property.images')}</span>
                   </div>
                   {editImageError && <p className="text-red-500 text-sm mt-2">{editImageError}</p>}
                   {editImages.length > 0 && (
@@ -1214,7 +1214,7 @@ export default function ListingsPage() {
 
               <div className="flex space-x-3">
                 <button onClick={closeArchiveModal} className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors">
-                  Cancel
+                  {t('actions.cancel')}
                 </button>
                 <button
                   onClick={handleArchiveSubmit}
@@ -1222,7 +1222,7 @@ export default function ListingsPage() {
                   className="flex-1 px-4 py-3 bg-purple-600 text-white rounded-xl hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2"
                 >
                   <Archive size={16} />
-                  <span>Archive</span>
+                  <span>{t('actions.archiveProperty')}</span>
                 </button>
               </div>
             </div>

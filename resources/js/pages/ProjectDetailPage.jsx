@@ -568,7 +568,7 @@ export default function ProjectDetailPage() {
       setAddListingImages([])
       setProject(prev => ({ ...prev, listings: [newListing, ...prev.listings] }))
     } catch (err) {
-      setAddListingImageError(err.message || 'Failed to save listing')
+      setAddListingImageError(err.message || t('errors.failedSaveListing'))
     } finally {
       setAddListingSaving(false)
     }
@@ -722,7 +722,7 @@ export default function ProjectDetailPage() {
     } catch (err) {
       const msg = err?.response?.data?.errors
         ? Object.values(err.response.data.errors).flat().join(', ')
-        : (err.message || 'Failed to create building')
+        : (err.message || t('errors.failedCreateBuilding'))
       setAddBuildingError(msg)
     } finally {
       setAddBuildingSaving(false)
@@ -880,7 +880,7 @@ export default function ProjectDetailPage() {
         apartmentImages.map(img => img.file ? apiClient.uploadImage(img.file) : Promise.resolve(img.url))
       )
       const aptData = {
-        title: apartmentForm.title || `Unit ${apartmentForm.unitNumber}`,
+        title: apartmentForm.title || `${t('property.unit')} ${apartmentForm.unitNumber}`,
         unit_number: apartmentForm.unitNumber,
         type,
         status: apartmentForm.status,
@@ -924,7 +924,7 @@ export default function ProjectDetailPage() {
     } catch (err) {
       const msg = err?.response?.data?.errors
         ? Object.values(err.response.data.errors).flat().join(', ')
-        : (err.message || 'Failed to add apartment')
+        : (err.message || t('errors.failedAddApartment'))
       setAddApartmentError(msg)
     } finally {
       setAddApartmentSaving(false)
@@ -1002,7 +1002,7 @@ export default function ProjectDetailPage() {
       setSelectedEditBuildingOwner(null)
       await loadProject()
     } catch (err) {
-      alert(err.message || 'Failed to update building')
+      alert(err.message || t('errors.failedSave'))
     } finally {
       setEditBuildingSaving(false)
     }
@@ -1560,7 +1560,6 @@ export default function ProjectDetailPage() {
             contractsLoading={contractsLoading}
             projectId={projectId}
             user={user}
-            t={t}
             can={can}
             onContractDeleted={loadContracts}
             onContractUpdated={(updatedContract) => {
@@ -1724,7 +1723,7 @@ export default function ProjectDetailPage() {
                       <div>
                         <label className="text-xs font-semibold text-gray-600 block mb-1">{t('contracts.paymentPurpose') || 'Payment Purpose'}</label>
                         <input type="text" value={financialData.paymentPurpose || ''} onChange={e => handleFinancialInput('paymentPurpose', e.target.value)}
-                          placeholder="e.g., Property Purchase, Rent, etc." className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary outline-none" />
+                          placeholder={t('contracts.purpose')} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-primary outline-none" />
                       </div>
                       <div>
                         <label className="text-xs font-semibold text-gray-600 block mb-1">{t('contracts.reason') || 'Reason/Notes'}</label>
@@ -2580,7 +2579,7 @@ export default function ProjectDetailPage() {
                   <label className="text-xs font-semibold text-gray-600">{t('property.name') || 'Building Name'}</label>
                   <input type="text" required value={buildingForm.name} onChange={e => setBuildingForm(p => ({ ...p, name: e.target.value }))}
                     className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
-                    placeholder="e.g. Sunrise Tower" />
+                    placeholder={t('projects.name')} />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
@@ -2786,7 +2785,7 @@ export default function ProjectDetailPage() {
                             </div>
                             <div className="flex items-baseline gap-1">
                               <span className="text-xl font-bold text-gray-900">${detailApt.price?.toLocaleString()}</span>
-                              {detailApt.status === 'Rent' && <span className="text-xs text-gray-400">/mo</span>}
+                              {detailApt.status === 'Rent' && <span className="text-xs text-gray-400">{t('property.perMonth')}</span>}
                             </div>
                             <div className="grid grid-cols-3 gap-2">
                               {detailApt.bedrooms > 0 && (
@@ -2874,7 +2873,7 @@ export default function ProjectDetailPage() {
                             </div>
                             <div className="flex items-baseline gap-1 mb-2">
                               <span className="text-base font-bold text-gray-900">${apt.price?.toLocaleString()}</span>
-                              {apt.status === 'Rent' && <span className="text-[10px] text-gray-400">/mo</span>}
+                              {apt.status === 'Rent' && <span className="text-[10px] text-gray-400">{t('property.perMonth')}</span>}
                             </div>
                             {apt.ownerName && (
                               <div className="flex items-center gap-1 text-[10px] text-gray-600 bg-gray-50 border border-gray-100 rounded-md px-1.5 py-0.5 mb-2 w-fit max-w-full">
@@ -2960,7 +2959,7 @@ export default function ProjectDetailPage() {
                     <div className="flex items-center gap-2">
                       <User size={16} className="text-emerald-600" />
                       <div>
-                        <p className="text-xs font-semibold text-gray-600">Owner Profile</p>
+                        <p className="text-xs font-semibold text-gray-600">{t('property.owner')}</p>
                         {selectedApartmentOwner ? (
                           <div className="flex items-center gap-2 mt-1">
                             <span className="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 text-xs font-medium px-2 py-1 rounded-full">
@@ -3050,7 +3049,7 @@ export default function ProjectDetailPage() {
                       <input type="text" value={apartmentForm.title}
                         onChange={e => setApartmentForm(p => ({ ...p, title: e.target.value }))}
                         className="w-full mt-1 px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
-                        placeholder={apartmentForm.unitNumber ? `Unit ${apartmentForm.unitNumber}` : 'Auto-generated'} />
+                        placeholder={apartmentForm.unitNumber ? `${t('property.unit')} ${apartmentForm.unitNumber}` : t('property.autoGenerated')} />
                     </div>
                   </div>
 
@@ -3059,7 +3058,7 @@ export default function ProjectDetailPage() {
                     <div>
                       <label className="text-xs font-semibold text-gray-600">
                         {t('property.price') || 'Price'} <span className="text-red-500">*</span>
-                        {apartmentForm.status === 'Rent' && <span className={`${isRtl ? 'mr-1' : 'ml-1'} text-gray-400 font-normal`}>/mo</span>}
+                        {apartmentForm.status === 'Rent' && <span className={`${isRtl ? 'mr-1' : 'ml-1'} text-gray-400 font-normal`}>{t('property.perMonth')}</span>}
                       </label>
                       <div className="relative mt-1">
                         <span className={`absolute ${isRtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-gray-400 text-sm`}>$</span>
@@ -3129,7 +3128,7 @@ export default function ProjectDetailPage() {
                         <select value={apartmentForm.facing}
                           onChange={e => setApartmentForm(p => ({ ...p, facing: e.target.value }))}
                           className="w-full mt-1 px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500">
-                          {['North','South','East','West','NE','NW','SE','SW'].map(d => <option key={d} value={d}>{d}</option>)}
+                          {[{v:'North',k:'north'},{v:'South',k:'south'},{v:'East',k:'east'},{v:'West',k:'west'},{v:'NE',k:'northeast'},{v:'NW',k:'northwest'},{v:'SE',k:'southeast'},{v:'SW',k:'southwest'}].map(d => <option key={d.v} value={d.v}>{t(`property.${d.k}`) || d.v}</option>)}
                         </select>
                       </div>
                     </div>

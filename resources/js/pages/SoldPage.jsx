@@ -180,7 +180,7 @@ export default function SoldPage() {
       setRestorePropertyId(null)
       setRestoreData({ price: '', selectedOwner: null })
     } catch (e) {
-      alert('Failed to restore property')
+      alert(t('errors.failedRestoreProperty') || 'Failed to restore property')
     } finally {
       setIsRestoring(false)
     }
@@ -265,7 +265,7 @@ export default function SoldPage() {
           {/* Status Badges */}
           <div className="absolute bottom-2 left-2 flex space-x-2">
             <span className="px-3 py-1 rounded-full text-xs font-bold text-white bg-green-600">
-              SOLD
+              {t('status.sold')}
             </span>
             <span className="px-3 py-1 rounded-full text-xs font-bold bg-primary text-white">
               {property.type}
@@ -289,19 +289,19 @@ export default function SoldPage() {
             {/* Location */}
             <div className="flex items-center text-gray-600 text-sm">
               <MapPin size={16} className="mr-2 flex-shrink-0" />
-              <span>{property.city || 'Property Location'}</span>
+              <span>{property.city || t('property.locationNA')}</span>
             </div>
 
             {/* Price Information */}
             {property.type !== 'Building' && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-500">Original Price:</span>
+                  <span className="text-sm text-gray-500">{t('sold.originalPrice')}:</span>
                   <span className="text-sm text-gray-500 line-through">${property.price.toLocaleString()}</span>
                 </div>
                 {soldData && (
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-gray-700">Sold Price:</span>
+                    <span className="text-sm font-semibold text-gray-700">{t('sold.finalPrice')}:</span>
                     <div className="flex items-center space-x-1">
                       <DollarSign size={16} className="text-green-600" />
                       <span className="font-bold text-lg text-green-600">
@@ -321,7 +321,7 @@ export default function SoldPage() {
               </div>
               <div className="flex items-center text-gray-600">
                 <Calendar size={14} className="mr-2" />
-                <span>{property.yearBuilt || 'N/A'}</span>
+                <span>{property.yearBuilt || '-'}</span>
               </div>
             </div>
 
@@ -331,7 +331,7 @@ export default function SoldPage() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5">
                   <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700">
-                    {property.listing_status === 'rented' ? 'Landlord' : 'Seller'}
+                    {property.listing_status === 'rented' ? t('archive.landlord') : t('archive.seller')}
                   </span>
                   <span className="font-medium text-sm text-text">{sellerOwner?.name || property.ownerName}</span>
                 </div>
@@ -347,7 +347,7 @@ export default function SoldPage() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
                     <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-700">
-                      {property.listing_status === 'rented' ? 'Tenant' : 'Buyer'}
+                      {property.listing_status === 'rented' ? t('archive.tenant') : t('archive.buyer')}
                     </span>
                     <span className="font-medium text-sm text-text">{buyerOwner?.name || lastContract?.buyer_name}</span>
                   </div>
@@ -363,7 +363,7 @@ export default function SoldPage() {
               {soldData && (
                 <div className="flex items-center space-x-1 text-xs text-gray-500">
                   <Calendar size={12} />
-                  <span>Sold: {new Date(soldData.soldDate).toLocaleDateString()}</span>
+                  <span>{t('sold.soldDate')}: {new Date(soldData.soldDate).toLocaleDateString()}</span>
                 </div>
               )}
             </div>
@@ -429,28 +429,28 @@ export default function SoldPage() {
                 <h3 className="text-lg font-bold text-text">{property.title}</h3>
                 <p className="text-sm text-gray-500 flex items-center">
                   <MapPin size={14} className="mr-1" />
-                  {property.city || 'Location'} • {property.area}m²
+                  {property.city || t('property.locationNA')} • {property.area}m²
                 </p>
               </div>
               <span className="px-3 py-1 rounded-full text-xs font-bold text-white bg-green-600">
-                SOLD
+                {t('status.sold')}
               </span>
             </div>
 
             {property.type !== 'Building' && (
               <div className="grid grid-cols-3 gap-4 mb-4 text-sm">
                 <div>
-                  <p className="text-gray-500">Original Price</p>
+                  <p className="text-gray-500">{t('sold.originalPrice')}</p>
                   <p className="font-bold text-text line-through text-sm">${property.price.toLocaleString()}</p>
                 </div>
                 <div>
-                  <p className="text-gray-500">Sold Price</p>
+                  <p className="text-gray-500">{t('sold.finalPrice')}</p>
                   {soldData && (
                     <p className="font-bold text-green-600 text-lg">${soldData.lastPrice.toLocaleString()}</p>
                   )}
                 </div>
                 <div>
-                  <p className="text-gray-500">{property.listing_status === 'rented' ? 'Landlord' : 'Seller'}</p>
+                  <p className="text-gray-500">{property.listing_status === 'rented' ? t('archive.landlord') : t('archive.seller')}</p>
                   <p className="font-bold text-text">{sellerOwner?.name || property.ownerName}</p>
                 </div>
               </div>
@@ -460,7 +460,7 @@ export default function SoldPage() {
             {(buyerOwner || lastContract?.buyer_name) && (
               <div className="flex items-center gap-2 mb-2 text-sm">
                 <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-700">
-                  {property.listing_status === 'rented' ? 'Tenant' : 'Buyer'}
+                  {property.listing_status === 'rented' ? t('archive.tenant') : t('archive.buyer')}
                 </span>
                 <span className="font-medium text-text">{buyerOwner?.name || lastContract?.buyer_name}</span>
                 {(buyerOwner?.default_phone || buyerOwner?.phone || lastContract?.buyer_phone) && (
@@ -473,7 +473,7 @@ export default function SoldPage() {
             {soldData && (
               <div className="text-xs text-gray-500 flex items-center">
                 <Calendar size={12} className="mr-1" />
-                Sold on {new Date(soldData.soldDate).toLocaleDateString()}
+                {t('sold.soldDate')} {new Date(soldData.soldDate).toLocaleDateString()}
               </div>
             )}
 
@@ -513,12 +513,12 @@ export default function SoldPage() {
             <CheckCircle className="h-8 w-8 text-green-600 fill-green-600" />
             <div>
               <h1 className="text-3xl font-bold text-text">{t('sold.title')}</h1>
-              <p className="text-gray-600">Properties that have been successfully sold</p>
+              <p className="text-gray-600">{t('sold.description') || 'Properties that have been successfully sold'}</p>
             </div>
           </div>
           <div className="text-right">
             <p className="text-2xl font-bold text-green-600">{soldProperties.length}</p>
-            <p className="text-sm text-gray-600">Total Sold</p>
+            <p className="text-sm text-gray-600">{t('sold.totalSold') || 'Total Sold'}</p>
           </div>
         </div>
 
@@ -566,15 +566,15 @@ export default function SoldPage() {
           <AlertCircle className="h-16 w-16 text-gray-300 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-text mb-2">{t('sold.noSold')}</h2>
           <p className="text-gray-600 mb-6">
-            Properties marked as sold will appear here with their final sale information.
+            {t('sold.emptyDescription') || 'Properties marked as sold will appear here with their final sale information.'}
           </p>
         </div>
       ) : filteredProperties.length === 0 ? (
         <div className="bg-white rounded-2xl shadow-lg p-12 text-center">
           <AlertCircle className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold text-text mb-2">No Results Found</h2>
+          <h2 className="text-2xl font-bold text-text mb-2">{t('actions.noResults')}</h2>
           <p className="text-gray-600">
-            No sold properties match your search. Try a different keyword.
+            {t('sold.noSearchResults') || 'No sold properties match your search. Try a different keyword.'}
           </p>
         </div>
       ) : (
@@ -620,7 +620,7 @@ export default function SoldPage() {
           <div className="bg-white rounded-2xl max-w-md w-full mx-4 overflow-hidden">
             <div className="p-6">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold text-text">هەڤبەستا فروتنێ</h2>
+                <h2 className="text-xl font-bold text-text">{t('contracts.title')}</h2>
                 <button
                   onClick={closeArchiveModal}
                   className="p-2 hover:bg-gray-100 rounded-xl transition-colors"
@@ -630,7 +630,7 @@ export default function SoldPage() {
               </div>
 
               <p className="text-gray-600 mb-4">
-                Enter the new owner information for this sold property:
+                {t('archive.archiveInstructions')}
               </p>
 
               <div className="space-y-4 mb-6">
@@ -680,7 +680,7 @@ export default function SoldPage() {
                   onClick={closeArchiveModal}
                   className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors touch-manipulation"
                 >
-                  Cancel
+                  {t('actions.cancel')}
                 </button>
                 <button
                   onClick={handleArchiveSubmit}
@@ -688,7 +688,7 @@ export default function SoldPage() {
                   className="flex-1 px-4 py-3 bg-purple-600 text-white rounded-xl hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2 touch-manipulation"
                 >
                   <Building size={16} />
-                  <span>هەڤبەستا فروتنێ</span>
+                  <span>{t('contracts.title')}</span>
                 </button>
               </div>
             </div>

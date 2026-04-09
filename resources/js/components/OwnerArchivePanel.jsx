@@ -181,8 +181,8 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
             address: parent.fullAddress || parent.city,
             images: parent.images || [],
             image: parent.image || null,
-            ownerName: parent.ownerName || 'Owner N/A',
-            ownerPhone: parent.ownerPhone || 'Phone N/A',
+            ownerName: parent.ownerName || t('property.ownerNA'),
+            ownerPhone: parent.ownerPhone || t('property.phoneNA'),
             salesHistory: parent.salesHistory || [],
             area: parent.area || 0,
             archivedApartmentCount: parent.archivedApartmentCount || 0,
@@ -343,7 +343,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
       usePropertyStore.getState().triggerListingsRefresh()
     } catch (e) {
       console.error('Restore failed:', e)
-      setRestoreError(e?.message || 'Failed to restore property. Please try again.')
+      setRestoreError(e?.message || t('errors.failedRestoreProperty') || 'Failed to restore property. Please try again.')
     } finally {
       setIsRestoring(false)
     }
@@ -440,7 +440,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
 
     if (apartments.length === 0) return (
       <div className="p-12 text-center text-gray-500">
-        No archived apartments found for this building.
+        {t('archive.noArchivedApartments')}
       </div>
     )
 
@@ -499,7 +499,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
                     </div>
                   )}
                   {apt.area > 0 && <p className="font-semibold text-gray-600">{apt.area}m²</p>}
-                  {apt.floors > 0 && <p className="font-semibold text-gray-600">Floor {apt.floors}</p>}
+                  {apt.floors > 0 && <p className="font-semibold text-gray-600">{t('property.floor')} {apt.floors}</p>}
                   <div className="col-span-2 pt-1 mt-0.5 border-t border-gray-100 flex items-center gap-2.5">
                     {apt.bedrooms > 0 && <span className="flex items-center gap-1 text-[11px] font-semibold text-gray-500"><Bed size={12} /> {apt.bedrooms}</span>}
                     {apt.bathrooms > 0 && <span className="flex items-center gap-1 text-[11px] font-semibold text-gray-500"><Bath size={12} /> {apt.bathrooms}</span>}
@@ -602,7 +602,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <span className="bg-white/20 text-white text-xs font-bold px-2.5 py-1 rounded-full">
-                      {history.length} {history.length === 1 ? 'Record' : 'Records'}
+                      {history.length} {t('archive.records')}
                     </span>
                     <button onClick={() => setExpandedApt(null)} className="p-1.5 hover:bg-white/20 rounded-lg transition-colors">
                       <X size={18} className="text-white" />
@@ -643,11 +643,11 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
                           {(record.contractNumber || record.transactionType) && (
                             <div className="flex items-center gap-2 mt-2 pt-2 border-t border-gray-100">
                               <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${isRecordRent ? 'bg-blue-100 text-blue-700' : 'bg-rose-100 text-rose-700'}`}>
-                                {isRecordRent ? 'Rent' : 'Sale'}
+                                {isRecordRent ? t('archive.filterRent') : t('archive.filterSold')}
                               </span>
                               {record.contractNumber && (
                                 <span className="text-[10px] font-bold text-gray-600 flex items-center gap-1">
-                                  <FileText size={10} className="text-gray-400" /> Contract #{record.contractNumber}
+                                  <FileText size={10} className="text-gray-400" /> {t('contracts.contract')} #{record.contractNumber}
                                 </span>
                               )}
                             </div>
@@ -1115,7 +1115,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between mb-1">
               <h3 className="font-bold text-gray-900 truncate">{item.title}</h3>
-              <span className="px-2 py-0.5 bg-red-50 text-red-600 text-[10px] font-bold rounded uppercase">BUILDING FOLDER</span>
+              <span className="px-2 py-0.5 bg-red-50 text-red-600 text-[10px] font-bold rounded uppercase">{t('archive.buildingFolder')}</span>
             </div>
             <p className="text-xs text-gray-500 flex items-center gap-1 mb-2">
               <MapPin size={12} /> {item.city}
@@ -1130,7 +1130,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
                 className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 text-blue-600 rounded-lg text-xs font-bold"
               >
                 <Layers size={14} />
-                {item.items.length} Archived Depts
+                {item.items.length} {t('archive.archivedApartments')}
               </button>
             </div>
           </div>
@@ -1378,7 +1378,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <span className="bg-white/20 text-white text-xs font-bold px-2.5 py-1 rounded-full">
-                      {ownerHistory.length} {ownerHistory.length === 1 ? 'Record' : 'Records'}
+                      {ownerHistory.length} {t('archive.records')}
                     </span>
                     <button onClick={() => setExpandedProperty(null)} className="p-1.5 hover:bg-white/20 rounded-lg transition-colors">
                       <X size={18} className="text-white" />
@@ -1450,7 +1450,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
                   <span className="bg-white/20 text-white text-xs font-bold px-2.5 py-1 rounded-full">
-                    {ownerHistory.length} {ownerHistory.length === 1 ? 'Record' : 'Records'}
+                    {ownerHistory.length} {t('archive.records')}
                   </span>
                   <button onClick={() => setExpandedProperty(null)} className="p-1.5 hover:bg-white/20 rounded-lg transition-colors">
                     <X size={18} className="text-white" />
@@ -1521,7 +1521,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
                             )}
                             {owner.contractNumber && (
                               <span className="text-[10px] font-bold text-gray-600 flex items-center gap-1">
-                                <FileText size={10} className="text-gray-400" /> Contract #{owner.contractNumber}
+                                <FileText size={10} className="text-gray-400" /> {t('contracts.contract')} #{owner.contractNumber}
                               </span>
                             )}
                           </div>

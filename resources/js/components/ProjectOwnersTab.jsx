@@ -183,7 +183,7 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
       })
       handleSelectOwner(owner)
     } catch (err) {
-      alert(err.message || 'Failed to add owner to project')
+      alert(err.message || t('errors.failedSave'))
     }
   }
 
@@ -198,7 +198,7 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
         owners: (prev.owners || []).filter(o => String(o.id) !== String(ownerId)),
       } : prev)
     } catch (err) {
-      alert(err.message || 'Failed to remove owner')
+      alert(err.message || t('errors.failedSave'))
     } finally {
       setDetachingId(null)
     }
@@ -220,7 +220,7 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
       } : prev)
       setProfileEditing(false)
     } catch (err) {
-      alert(err.message || 'Failed to update owner')
+      alert(err.message || t('errors.failedSave'))
     } finally {
       setProfileSaving(false)
     }
@@ -237,7 +237,7 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
       } : prev)
       setSelectedOwner(null)
     } catch (err) {
-      alert(err.message || 'Failed to delete owner')
+      alert(err.message || t('errors.failedSave'))
     }
   }
 
@@ -395,12 +395,12 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
                       </h4>
                       {owner.type === 'project' && (
                         <span className="inline-flex items-center text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-600 border border-blue-100 mt-0.5">
-                          <Building2 size={8} className="mr-0.5" />Project Owner
+                          <Building2 size={8} className="mr-0.5" />{t('owners.projectOwner')}
                         </span>
                       )}
                       {owner.type === 'main' && (
                         <span className="inline-flex items-center text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100 mt-0.5">
-                          <Users size={8} className="mr-0.5" />Main Owner
+                          <Users size={8} className="mr-0.5" />{t('owners.mainOwner')}
                         </span>
                       )}
                       {displayPhone && (
@@ -625,7 +625,7 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
                         </button>
                         <button
                           onClick={() => setSelectedOwner(null)}
-                          title="Close profile"
+                          title={t('actions.close')}
                           className="p-1.5 bg-white/8 hover:bg-white/15 rounded-xl text-white/50 hover:text-white/80 border border-white/10 transition-all"
                         >
                           <X size={14} />

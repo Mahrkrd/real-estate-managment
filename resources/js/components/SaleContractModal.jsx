@@ -105,7 +105,7 @@ export default function SaleContractModal({
       <html dir="${language === 'en' ? 'ltr' : 'rtl'}" lang="${language}">
         <head>
           <meta charset="UTF-8">
-          <title>هەڵبەستا فروشتن - Sale Contract</title>
+          <title>${t('contracts.title')}</title>
           <style>
             * { margin: 0; padding: 0; box-sizing: border-box; }
             @page { size: A4; margin: 1px; }
@@ -608,7 +608,7 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
             </div>
 
             {/* Title in Center */}
-            <div className="text-[18pt] font-black text-black">هەڤبەستا فروتنێ</div>
+            <div className="text-[18pt] font-black text-black">{t('contracts.title')}</div>
 
             {/* Units on the right */}
             <div className="flex gap-4 text-[9.5pt] font-bold">
@@ -779,21 +779,21 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
           {/* Signatures */}
           <div className="contract-signatures grid grid-cols-3 gap-6 pt-6 border-t-2 border-gray-300">
             <div className="text-center">
-              <p className="font-bold text-gray-700 mb-12">ناڤ و ئیمزا بکری</p>
+              <p className="font-bold text-gray-700 mb-12">{tForLang(language, 'contracts.buyerSignature')}</p>
               <div className="border-t border-gray-400 pt-2">
-                <p className="text-sm text-gray-600">Buyer Signature</p>
+                <p className="text-sm text-gray-600">{tForLang(language, 'contracts.buyerSignatureLabel')}</p>
               </div>
             </div>
             <div className="text-center">
-              <p className="font-bold text-gray-700 mb-12">دیدەڤان</p>
+              <p className="font-bold text-gray-700 mb-12">{tForLang(language, 'contracts.witness')}</p>
               <div className="border-t border-gray-400 pt-2">
-                <p className="text-sm text-gray-600">Witness</p>
+                <p className="text-sm text-gray-600">{tForLang(language, 'contracts.witnessLabel')}</p>
               </div>
             </div>
             <div className="text-center">
-              <p className="font-bold text-gray-700 mb-12">ناڤ و ئیمزا فروشیار</p>
+              <p className="font-bold text-gray-700 mb-12">{tForLang(language, 'contracts.sellerSignature')}</p>
               <div className="border-t border-gray-400 pt-2">
-                <p className="text-sm text-gray-600">Seller Signature</p>
+                <p className="text-sm text-gray-600">{tForLang(language, 'contracts.sellerSignatureLabel')}</p>
               </div>
             </div>
           </div>

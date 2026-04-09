@@ -130,7 +130,7 @@ const Sidebar = () => {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-[12px] font-black text-white truncate leading-none mb-1 tracking-tight">
-                  {user?.manager_name || user?.name || 'Office Manager'}
+                  {user?.manager_name || user?.name || t('admin.managerRepresentative')}
                 </p>
                 <div className="flex items-center gap-1.5">
                   <span className="relative flex h-1.5 w-1.5">

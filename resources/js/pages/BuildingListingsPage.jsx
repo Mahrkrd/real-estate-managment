@@ -632,8 +632,8 @@ function EditModal({ apt, onClose, onSave, saving, t }) {
               className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none bg-white transition-all"
             >
               <option value="">—</option>
-              {['North','South','East','West','North-East','North-West','South-East','South-West'].map(d => (
-                <option key={d} value={d}>{d}</option>
+              {[{v:'North',k:'north'},{v:'South',k:'south'},{v:'East',k:'east'},{v:'West',k:'west'},{v:'North-East',k:'northeast'},{v:'North-West',k:'northwest'},{v:'South-East',k:'southeast'},{v:'South-West',k:'southwest'}].map(d => (
+                <option key={d.v} value={d.v}>{t(`property.${d.k}`) || d.v}</option>
               ))}
             </select>
           </div>
@@ -770,7 +770,7 @@ export default function BuildingListingsPage() {
       }
     } catch (err) {
       console.error('BuildingListingsPage: load failed', err)
-      setError(err.message || 'Failed to load data')
+      setError(err.message || t('errors.failedLoadData'))
     } finally {
       setLoading(false)
     }
@@ -858,7 +858,7 @@ export default function BuildingListingsPage() {
       setApartments(prev => prev.map(a => a.id === form.id ? { ...a, ...updatedProp } : a))
       setEditApt(null)
     } catch (err) {
-      alert(err.message || 'Failed to save')
+      alert(err.message || t('errors.failedSave'))
     } finally {
       setEditSaving(false)
     }

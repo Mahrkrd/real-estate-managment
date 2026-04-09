@@ -144,7 +144,7 @@ export default function OwnerSelectionModal({
       onSelect(created)
       setShowCreate(false)
     } catch (err) {
-      setCreateError(err?.response?.data?.message || err.message || 'Failed to create owner')
+      setCreateError(err?.response?.data?.message || err.message || t('errors.failedSave'))
     } finally {
       setCreating(false)
     }
@@ -244,14 +244,14 @@ export default function OwnerSelectionModal({
                       <input type="tel" value={newOwner.phone}
                         onChange={(e) => setNewOwner(p => ({ ...p, phone: e.target.value }))}
                         className="w-full ps-8 pe-8 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none text-sm transition-shadow"
-                        placeholder="Phone 1" />
+                        placeholder={t('admin.phone1')} />
                       <button
                         type="button"
                         onClick={() => setNewOwner(p => ({ ...p, default_phone: 'phone' }))}
                         className={`absolute end-2 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full border-2 flex items-center justify-center transition-all ${
                           newOwner.default_phone === 'phone' ? 'border-primary bg-primary' : 'border-gray-300 hover:border-primary/50'
                         }`}
-                        title="Set as default"
+                        title={t('admin.default')}
                       >
                         {newOwner.default_phone === 'phone' && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                       </button>
@@ -268,7 +268,7 @@ export default function OwnerSelectionModal({
                         className={`absolute end-2 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full border-2 flex items-center justify-center transition-all ${
                           newOwner.default_phone === 'phone2' ? 'border-primary bg-primary' : 'border-gray-300 hover:border-primary/50'
                         }`}
-                        title="Set as default"
+                        title={t('admin.default')}
                       >
                         {newOwner.default_phone === 'phone2' && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                       </button>
@@ -277,7 +277,7 @@ export default function OwnerSelectionModal({
                   {(newOwner.phone || newOwner.phone2) && (
                     <p className="text-[10px] text-gray-400 mt-1 ps-1">
                       {newOwner.default_phone === 'phone' ? newOwner.phone : newOwner.phone2}
-                      {' '}<span className="text-primary font-semibold">* default</span>
+                      {' '}<span className="text-primary font-semibold">* {t('admin.default')}</span>
                     </p>
                   )}
                 </div>

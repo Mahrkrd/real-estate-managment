@@ -306,7 +306,7 @@ export default function ProjectsPage() {
                     type="text"
                     required
                     className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent outline-none"
-                    placeholder="e.g. France Village"
+                    placeholder={t('projects.name')}
                     value={formData.name}
                     onChange={e => setFormData({ ...formData, name: e.target.value })}
                   />
@@ -318,7 +318,7 @@ export default function ProjectsPage() {
                   <input
                     type="text"
                     className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
-                    placeholder="Duhok"
+                    placeholder={t('projects.city')}
                     value={formData.city}
                     onChange={e => setFormData({ ...formData, city: e.target.value })}
                   />

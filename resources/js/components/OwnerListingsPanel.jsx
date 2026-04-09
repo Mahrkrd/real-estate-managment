@@ -895,7 +895,7 @@ export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, use
                 )}
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Latitude</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('map.latitude')}</label>
                   <input type="number" step="0.0001" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.lat || ''} onChange={(e) => setEditProperty({ ...editProperty, lat: parseFloat(e.target.value) })} />
                 </div>
 
@@ -905,7 +905,7 @@ export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, use
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.description')}</label>
                   <textarea rows={3} className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none resize-none" value={editProperty.description || ''} onChange={(e) => setEditProperty({ ...editProperty, description: e.target.value })} />
                 </div>
 
@@ -914,9 +914,9 @@ export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, use
                   <input ref={editFileInputRef} type="file" accept="image/*" multiple className="hidden" onChange={handleEditImageSelect} />
                   <div className="flex items-center gap-3">
                     <button type="button" onClick={() => editFileInputRef.current?.click()} className="px-4 py-2 border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
-                      {t('actions.add')} Images
+                      {t('actions.add')} {t('property.images')}
                     </button>
-                    <span className="text-sm text-gray-500">{editImages.length}/10 images</span>
+                    <span className="text-sm text-gray-500">{editImages.length}/10 {t('property.images')}</span>
                   </div>
                   {editImageError && <p className="text-red-500 text-sm mt-2">{editImageError}</p>}
                   {editImages.length > 0 && (

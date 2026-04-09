@@ -591,7 +591,7 @@ function BuildingListingsFullPanel({ building, onClose, onAddListing, user, can,
                       </div>
                       <div className="flex items-baseline gap-1 mb-2">
                         <span className="text-base font-bold text-gray-900">${apt.price?.toLocaleString()}</span>
-                        {apt.status === 'Rent' && <span className="text-[10px] text-gray-400">/mo</span>}
+                        {apt.status === 'Rent' && <span className="text-[10px] text-gray-400">{t('property.perMonth')}</span>}
                       </div>
                       {(apt.ownerName || apt.owner_name) && (
                         <div className="flex items-center gap-1 text-[10px] text-gray-600 bg-gray-50 border border-gray-100 rounded-md px-1.5 py-0.5 mb-2 w-fit max-w-full">
@@ -661,7 +661,7 @@ function BuildingListingsFullPanel({ building, onClose, onAddListing, user, can,
               </div>
               <div className="flex items-baseline gap-1">
                 <span className="text-xl font-bold text-gray-900">${detailApt.price?.toLocaleString()}</span>
-                {detailApt.status === 'Rent' && <span className="text-xs text-gray-400">/mo</span>}
+                {detailApt.status === 'Rent' && <span className="text-xs text-gray-400">{t('property.perMonth')}</span>}
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {detailApt.bedrooms > 0 && (
@@ -1476,7 +1476,7 @@ export default function MapPage() {
       )
       await addApartment(apartmentBuildingId, {
         ...apartmentFormData,
-        name: apartmentFormData.name || `Unit ${apartmentFormData.unitNumber || '-'}`,
+        name: apartmentFormData.name || `${t('property.unit')} ${apartmentFormData.unitNumber || '-'}`,
         type: apartmentFormData.type || 'Apartment',
         price: parseFloat(apartmentFormData.price) || 0,
         area: parseFloat(apartmentFormData.area) || 0,

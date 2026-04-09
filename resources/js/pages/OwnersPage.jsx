@@ -382,7 +382,7 @@ export default function OwnersPage() {
                     <input type="radio" name="addDefaultPhone" checked={form.default_phone === 'phone' || form.default_phone === form.phone}
                       onChange={() => setForm(p => ({ ...p, default_phone: p.phone }))}
                       className="accent-primary" />
-                    <span className="text-xs text-primary">{(form.default_phone === form.phone || form.default_phone === 'phone') ? '★ default' : ''}</span>
+                    <span className="text-xs text-primary">{(form.default_phone === form.phone || form.default_phone === 'phone') ? `★ ${t('forms.default')}` : ''}</span>
                   </label>
                   <input type="tel" value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))}
                     className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm" placeholder={t('placeholders.phone') || '+964...'} />
@@ -393,7 +393,7 @@ export default function OwnersPage() {
                     <input type="radio" name="addDefaultPhone" checked={form.default_phone === form.phone2 && !!form.phone2}
                       onChange={() => setForm(p => ({ ...p, default_phone: p.phone2 }))}
                       className="accent-primary" />
-                    <span className="text-xs text-primary">{form.default_phone === form.phone2 && form.phone2 ? '★ default' : ''}</span>
+                    <span className="text-xs text-primary">{form.default_phone === form.phone2 && form.phone2 ? `★ ${t('forms.default')}` : ''}</span>
                   </label>
                   <input type="tel" value={form.phone2} onChange={e => setForm(p => ({ ...p, phone2: e.target.value }))}
                     className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm" placeholder={t('placeholders.phone2') || 'Optional'} />
@@ -402,7 +402,7 @@ export default function OwnersPage() {
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">{t('user.email') || 'Email'}</label>
                 <input type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))}
-                  className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm" placeholder="email@example.com" />
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm" placeholder={t('placeholders.email')} />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.address') || 'Address'}</label>
@@ -452,7 +452,7 @@ export default function OwnersPage() {
                     <input type="radio" name="editDefaultPhone" checked={form.default_phone === form.phone || !form.default_phone}
                       onChange={() => setForm(p => ({ ...p, default_phone: p.phone }))}
                       className="accent-primary" />
-                    <span className="text-xs text-primary">{(form.default_phone === form.phone || !form.default_phone) && form.phone ? '★ default' : ''}</span>
+                    <span className="text-xs text-primary">{(form.default_phone === form.phone || !form.default_phone) && form.phone ? `★ ${t('forms.default')}` : ''}</span>
                   </label>
                   <input type="tel" value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))}
                     className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm" />
@@ -463,7 +463,7 @@ export default function OwnersPage() {
                     <input type="radio" name="editDefaultPhone" checked={form.default_phone === form.phone2 && !!form.phone2}
                       onChange={() => setForm(p => ({ ...p, default_phone: p.phone2 }))}
                       className="accent-primary" />
-                    <span className="text-xs text-primary">{form.default_phone === form.phone2 && form.phone2 ? '★ default' : ''}</span>
+                    <span className="text-xs text-primary">{form.default_phone === form.phone2 && form.phone2 ? `★ ${t('forms.default')}` : ''}</span>
                   </label>
                   <input type="tel" value={form.phone2} onChange={e => setForm(p => ({ ...p, phone2: e.target.value }))}
                     className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm" placeholder={t('placeholders.phone2') || 'Optional'} />

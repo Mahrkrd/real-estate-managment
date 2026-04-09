@@ -261,7 +261,7 @@ export default function RentContractPage() {
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>Rent Contract - ${contractData.contractNumber || ''}</title>
+    <title>${rt('title', 'Rent Contract')} - ${contractData.contractNumber || ''}</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         @page { size: A4; margin: 0; }
@@ -489,7 +489,7 @@ export default function RentContractPage() {
                 </h1>
                 <div className="flex items-center gap-2 mt-1">
                   <p className="text-blue-100 text-sm">
-                    {property.title}{property.type !== 'Building' && <> &bull; ${property.price?.toLocaleString()}/mo</>}
+                    {property.title}{property.type !== 'Building' && <> &bull; ${property.price?.toLocaleString()}{t('property.perMonth')}</>}
                   </p>
                   <div className="h-3 w-[1px] bg-white/20 mx-1"></div>
                   {/* Language Selector */}
@@ -974,7 +974,7 @@ export default function RentContractPage() {
                           {/* Center - Logo Section */}
                           <div className="flex-shrink-0 px-2">
                             <div className="w-[26mm] h-[26mm] border border-gray-200 flex flex-col items-center justify-center bg-gray-50/50 rounded-sm shadow-inner overflow-hidden">
-                              <span className="text-[8pt] text-gray-400 font-bold uppercase tracking-widest">Logo</span>
+                              <span className="text-[8pt] text-gray-400 font-bold uppercase tracking-widest">{tForLang(contractLang, 'contracts.logo')}</span>
                             </div>
                           </div>
 

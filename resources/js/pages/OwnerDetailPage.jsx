@@ -76,7 +76,7 @@ export default function OwnerDetailPage() {
       setOwner(prev => ({ ...prev, ...(res?.data || res) }))
       setEditing(false)
     } catch (err) {
-      alert(err.message || 'Failed to update')
+      alert(err.message || t('errors.failedSave'))
     } finally {
       setSaving(false)
     }
@@ -156,7 +156,7 @@ export default function OwnerDetailPage() {
                             onChange={() => setForm(p => ({ ...p, default_phone: p.phone }))}
                             className="accent-yellow-400"
                           />
-                          <span className="text-yellow-300 text-xs">★ default</span>
+                          <span className="text-yellow-300 text-xs">★ {t('forms.default')}</span>
                         </label>
                       </div>
                       <input
@@ -176,7 +176,7 @@ export default function OwnerDetailPage() {
                             onChange={() => setForm(p => ({ ...p, default_phone: p.phone2 }))}
                             className="accent-yellow-400"
                           />
-                          <span className="text-yellow-300 text-xs">★ default</span>
+                          <span className="text-yellow-300 text-xs">★ {t('forms.default')}</span>
                         </label>
                       </div>
                       <input

@@ -370,9 +370,9 @@ export default function FavoritesPage() {
             {/* Filter */}
             <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl flex-shrink-0">
               {[
-                { value: 'all', label: 'هەمی', cls: 'bg-white text-gray-700' },
-                { value: 'sold', label: '🏷️ فروتن', cls: 'bg-emerald-500 text-white' },
-                { value: 'rent', label: '🏠 کرێ', cls: 'bg-blue-500 text-white' },
+                { value: 'all', label: t('archive.filterAll'), cls: 'bg-white text-gray-700' },
+                { value: 'sold', label: `🏷️ ${t('archive.filterSold')}`, cls: 'bg-emerald-500 text-white' },
+                { value: 'rent', label: `🏠 ${t('archive.filterRent')}`, cls: 'bg-blue-500 text-white' },
               ].map(opt => (
                 <button
                   key={opt.value}
@@ -458,7 +458,7 @@ export default function FavoritesPage() {
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-4">
             <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-gray-800">هەڤبەستا فروتنێ</h3>
+                <h3 className="text-lg font-semibold text-gray-800">{t('contracts.title')}</h3>
                 <button
                   onClick={closeArchiveModal}
                   className="p-1 hover:bg-gray-100 rounded-full transition-colors"
@@ -649,7 +649,7 @@ export default function FavoritesPage() {
                   <Building size={20} className="text-blue-600" />
                   {selectedBuilding.title}
                   <span className="text-xs font-medium text-gray-400 bg-gray-100 px-2 py-0.5 rounded-lg">
-                    {(selectedBuilding.apartmentListings || []).length} units
+                    {(selectedBuilding.apartmentListings || []).length} {t('map.unit')}
                   </span>
                 </h2>
                 <button onClick={() => setShowApartmentsModal(false)} className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors">
@@ -659,7 +659,7 @@ export default function FavoritesPage() {
 
               <div className="p-4 overflow-y-auto">
                 {(selectedBuilding.apartmentListings || []).length === 0 ? (
-                  <p className="text-center text-gray-400 py-8">No apartments added yet</p>
+                  <p className="text-center text-gray-400 py-8">{t('messages.noApartmentsAdded')}</p>
                 ) : (
                   <>
                     {detailAptId && (() => {
@@ -693,7 +693,7 @@ export default function FavoritesPage() {
                               <h3 className="text-base font-bold text-gray-900">{detailApt.title}</h3>
                               <div className="flex items-baseline gap-1">
                                 <span className="text-xl font-bold text-gray-900">${detailApt.price?.toLocaleString()}</span>
-                                {detailApt.status === 'Rent' && <span className="text-xs text-gray-400">/mo</span>}
+                                {detailApt.status === 'Rent' && <span className="text-xs text-gray-400">{t('property.perMonth')}</span>}
                               </div>
                               <div className="grid grid-cols-3 gap-2">
                                 {detailApt.bedrooms > 0 && (
@@ -781,7 +781,7 @@ export default function FavoritesPage() {
                               <h3 className="text-sm font-semibold text-gray-900 line-clamp-1 mb-1">{apt.title}</h3>
                               <div className="flex items-baseline gap-1 mb-2">
                                 <span className="text-base font-bold text-gray-900">${apt.price?.toLocaleString()}</span>
-                                {apt.status === 'Rent' && <span className="text-[10px] text-gray-400">/mo</span>}
+                                {apt.status === 'Rent' && <span className="text-[10px] text-gray-400">{t('property.perMonth')}</span>}
                               </div>
                               {apt.ownerName && (
                                 <div className="flex items-center gap-1 text-[10px] text-gray-600 bg-gray-50 border border-gray-100 rounded-md px-1.5 py-0.5 mb-2 w-fit max-w-full">

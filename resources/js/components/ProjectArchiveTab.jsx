@@ -294,7 +294,7 @@ export default function ProjectArchiveTab({
       setRestoreTarget(null)
       setRawArchived(prev => prev.filter(i => i.propertyId !== targetId))
     } catch (err) {
-      setRestoreError(err?.message || 'Failed to restore')
+      setRestoreError(err?.message || t('errors.failedRestoreProperty'))
     } finally {
       setIsRestoring(false)
     }
@@ -741,7 +741,7 @@ export default function ProjectArchiveTab({
             <div className="min-w-0">
               <h2 className="text-base font-bold text-white truncate">{d.title}</h2>
               <p className="text-[11px] text-white/70 mt-0.5">
-                {history.length} {history.length === 1 ? 'Record' : 'Records'}
+                {history.length} {t('archive.records')}
               </p>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
@@ -788,11 +788,11 @@ export default function ProjectArchiveTab({
                     {(record.contractNumber || record.transactionType) && (
                       <div className="flex items-center gap-2 mt-2 pt-2 border-t border-gray-100">
                         <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${isRecordRent ? 'bg-blue-100 text-blue-700' : 'bg-rose-100 text-rose-700'}`}>
-                          {isRecordRent ? 'Rent' : 'Sale'}
+                          {isRecordRent ? t('archive.filterRent') : t('archive.filterSold')}
                         </span>
                         {record.contractNumber && (
                           <span className="text-[10px] font-bold text-gray-600 flex items-center gap-1">
-                            <FileText size={10} className="text-gray-400" /> Contract #{record.contractNumber}
+                            <FileText size={10} className="text-gray-400" /> {t('contracts.contract')} #{record.contractNumber}
                           </span>
                         )}
                       </div>

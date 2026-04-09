@@ -112,7 +112,7 @@ export default function FinancialReceiptA5({ contract: rawContract, lang }) {
             }} dir="rtl">
                 {/* Date Side */}
                 <div style={{ flex: 1, fontSize: '13px', fontWeight: 'bold', textAlign: 'right', color: '#dc2626' }}>
-                    بەروار : <span style={{ fontWeight: '900' }}>{formatDate(contract.receiptDate || contract.contractDate)}</span>
+                    {tForLang(currentLang, 'contracts.receiptDate')} : <span style={{ fontWeight: '900' }}>{formatDate(contract.receiptDate || contract.contractDate)}</span>
                 </div>
 
                 {/* Centered Title */}

@@ -129,7 +129,7 @@ export default function AdminContractViewPage() {
       <html>
       <head>
         <meta charset="UTF-8">
-        <title>Contract #${contract.contractNumber || contract.id}</title>
+        <title>${t('contracts.contract')} #${contract.contractNumber || contract.id}</title>
         <style>
           @page { size: A4 portrait; margin: 0; }
           * { margin:0; padding:0; box-sizing: border-box; }
@@ -298,7 +298,7 @@ export default function AdminContractViewPage() {
                                                     </div>
 
                                                     <div className="text-center font-black text-2xl border-2 border-black px-8 py-2">
-                                                        هەڤبەستا فروتنێ
+                                                        {t('contracts.title')}
                                                     </div>
 
                                                     <div className="flex flex-col items-end gap-1">

@@ -154,7 +154,7 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
         <div className="bg-gradient-to-r from-orange-600 via-red-600 to-pink-600 text-white px-4 py-1.5 text-xs font-bold flex items-center justify-between shadow-xl z-40 flex-shrink-0">
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 rounded-full bg-white animate-pulse shadow-lg shadow-white/50" />
-            <span className="truncate uppercase tracking-wider">MONITORING: {targetAdmin.name}</span>
+            <span className="truncate uppercase tracking-wider">{t('admin.monitoring') || 'MONITORING'}: {targetAdmin.name}</span>
           </div>
           <button
             onClick={() => navigate('/super-admin/admins')}
@@ -227,7 +227,7 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
           <div className="w-7 h-7 rounded-full bg-red-500 flex items-center justify-center flex-shrink-0">
             <AlertTriangle size={14} className="text-white" />
           </div>
-          <p className="text-[11px] font-bold text-red-800">Subscription expires in <span className="text-red-600">{displayUser.days_remaining} days</span></p>
+          <p className="text-[11px] font-bold text-red-800">{t('admin.subscriptionExpires') || 'Subscription expires in'} <span className="text-red-600">{displayUser.days_remaining} {t('admin.days')}</span></p>
         </div>
       )}
 

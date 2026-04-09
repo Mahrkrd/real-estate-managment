@@ -49,7 +49,7 @@ export default function ClientContractDetail({ clientId, contractId }) {
             <FileText size={22} className="text-blue-600" />
           </div>
           <div>
-            <h1 className="text-lg font-bold text-gray-900">{contract.contract_number || `Contract #${contract.id}`}</h1>
+            <h1 className="text-lg font-bold text-gray-900">{contract.contract_number || `${t('contracts.contract')} #${contract.id}`}</h1>
             <p className="text-sm text-gray-500">{contract.contract_date || '—'}</p>
           </div>
         </div>

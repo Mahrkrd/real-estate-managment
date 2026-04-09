@@ -18,7 +18,6 @@ export default function ProjectContractsTab({
   contractsLoading,
   projectId,
   user,
-  t,
   can,
   onContractDeleted,
   onContractUpdated,
@@ -26,7 +25,7 @@ export default function ProjectContractsTab({
   const contractPreviewRef = useRef(null)
   const { deleteContract, updateContract, copyContractGroup } = useContractStore()
   const { canUseContractLanguage } = useAuthStore()
-  const { tForLang } = useLanguageStore()
+  const { t, tForLang } = useLanguageStore()
 
   // ── State ──────────────────────────────────────────────────────────────────
   const [searchQuery, setSearchQuery] = useState('')
@@ -248,7 +247,7 @@ export default function ProjectContractsTab({
     if (!element) return
     const printWindow = window.open('', '_blank')
     if (!printWindow) { alert(t('errors.popupBlocked') || 'Popup blocked'); return }
-    printWindow.document.write('<html><head><meta charset="UTF-8"><title>Preparing...</title></head><body style="display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;color:#666;">Preparing...</body></html>')
+    printWindow.document.write(`<html><head><meta charset="UTF-8"><title>${t('actions.preparing')}</title></head><body style="display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;color:#666;">${t('actions.preparing')}</body></html>`)
     printWindow.document.close()
     try {
       const html2canvas = (await import('html2canvas')).default

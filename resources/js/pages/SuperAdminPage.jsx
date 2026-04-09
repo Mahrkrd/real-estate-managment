@@ -650,7 +650,7 @@ export default function SuperAdminAdminsPage() {
                   <label className="text-sm font-semibold text-gray-700 ms-1">{t('admin.systemPassword')}</label>
                   <input
                     type="password"
-                    placeholder="Enter Password"
+                    placeholder={t('placeholders.enterPassword')}
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
@@ -661,7 +661,7 @@ export default function SuperAdminAdminsPage() {
                   <label className="text-sm font-semibold text-gray-700 ms-1">{t('admin.confirmPassword')}</label>
                   <input
                     type="password"
-                    placeholder="Confirm Password"
+                    placeholder={t('placeholders.enterPassword')}
                     value={form.confirm}
                     onChange={(e) => setForm({ ...form, confirm: e.target.value })}
                     className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"

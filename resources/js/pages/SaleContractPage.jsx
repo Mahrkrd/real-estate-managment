@@ -1427,7 +1427,7 @@ export default function SaleContractPage() {
                             {/* Center - Logo Section */}
                             <div className="flex-shrink-0 px-2">
                               <div className="w-[26mm] h-[26mm] border border-gray-200 flex flex-col items-center justify-center bg-gray-50/50 rounded-sm shadow-inner overflow-hidden">
-                                <span className="text-[8pt] text-gray-400 font-bold uppercase tracking-widest">Logo</span>
+                                <span className="text-[8pt] text-gray-400 font-bold uppercase tracking-widest">{tForLang(contractLang, 'contracts.logo')}</span>
                               </div>
                             </div>
 

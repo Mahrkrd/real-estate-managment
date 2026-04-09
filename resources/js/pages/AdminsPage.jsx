@@ -220,19 +220,19 @@ export default function AdminsPage() {
                 <thead className="bg-gray-50">
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Admin
+                      {t('user.admin')}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Role
+                      {t('admin.role')}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Listings
+                      {t('admin.listings')}
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Joined
+                      {t('admin.started')}
                     </th>
                     <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Actions
+                      {t('contracts.actions')}
                     </th>
                   </tr>
                 </thead>
@@ -264,7 +264,7 @@ export default function AdminsPage() {
                             ? 'bg-purple-100 text-purple-700'
                             : 'bg-blue-100 text-blue-700'
                             }`}>
-                            {admin.role === 'super_admin' ? 'Super Admin' : 'Admin'}
+                            {admin.role === 'super_admin' ? t('user.superAdmin') : t('user.admin')}
                           </span>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
@@ -326,7 +326,7 @@ export default function AdminsPage() {
               {/* Header */}
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-xl font-bold text-text">
-                  {editingAdmin ? 'Edit Admin' : 'Add New Admin'}
+                  {editingAdmin ? t('admin.editAdmin') : t('buttons.addNewAdmin')}
                 </h2>
                 <button
                   onClick={closeModal}
@@ -341,7 +341,7 @@ export default function AdminsPage() {
                 {/* Name */}
                 <div>
                   <label className="block text-sm font-medium text-text mb-1">
-                    Full Name *
+                    {t('admin.fullName')} *
                   </label>
                   <input
                     type="text"
@@ -349,14 +349,14 @@ export default function AdminsPage() {
                     className="w-full px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="John Doe"
+                    placeholder={t('placeholders.adminFullName')}
                   />
                 </div>
 
                 {/* Email */}
                 <div>
                   <label className="block text-sm font-medium text-text mb-1">
-                    Email Address *
+                    {t('admin.emailAddress')} *
                   </label>
                   <input
                     type="email"
@@ -364,13 +364,13 @@ export default function AdminsPage() {
                     className="w-full px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="john@example.com"
+                    placeholder={t('placeholders.email')}
                   />
                 </div>
 
                 {/* Role */}
                 <div>
-                  <label className="block text-sm font-medium text-text mb-1">Role</label>
+                  <label className="block text-sm font-medium text-text mb-1">{t('admin.role')}</label>
                   <select
                     className="w-full px-3 py-2 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary"
                     value={formData.role}
@@ -388,14 +388,14 @@ export default function AdminsPage() {
                     onClick={closeModal}
                     className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors"
                   >
-                    Cancel
+                    {t('actions.cancel')}
                   </button>
                   <button
                     type="submit"
                     className="flex-1 px-4 py-3 bg-primary text-white rounded-xl hover:bg-primary-700 transition-colors flex items-center justify-center space-x-2"
                   >
                     <Save size={16} />
-                    <span>{editingAdmin ? 'Update' : 'Create'} Admin</span>
+                    <span>{editingAdmin ? t('buttons.editAdmin') : t('buttons.addAdmin')}</span>
                   </button>
                 </div>
               </form>

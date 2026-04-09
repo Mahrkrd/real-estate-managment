@@ -482,7 +482,7 @@ export default function ContractsArchivePage() {
             }
 
             // Write a loading message while we prepare the image
-            printWindow.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Preparing...</title></head><body style="display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;font-size:18px;color:#666;">Preparing contract for print...</body></html>')
+            printWindow.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${t('actions.preparing')}</title></head><body style="display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;font-size:18px;color:#666;">${t('actions.preparingContract')}</body></html>`)
             printWindow.document.close()
 
             const html2canvas = (await import('html2canvas')).default
@@ -527,7 +527,7 @@ export default function ContractsArchivePage() {
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>Contract #${contract.contractNumber || contract.id}</title>
+    <title>${t('contracts.contract')} #${contract.contractNumber || contract.id}</title>
     <style>
         @page {
             size: A4 portrait;
