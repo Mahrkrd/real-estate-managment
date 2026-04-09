@@ -504,7 +504,7 @@ export default function ProjectDetailPage() {
       return ls === 'archived' || ls === 'rented'
     })
     const buildingArchived = (project.buildings || []).flatMap(b =>
-      (b.apartmentListings || b.apartment_listings || []).filter(a => {
+      (b.listings || []).filter(a => {
         const ls = a.listingStatus || a.listing_status
         return ls === 'archived' || ls === 'rented'
       })

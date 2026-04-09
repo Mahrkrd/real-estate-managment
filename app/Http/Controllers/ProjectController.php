@@ -102,9 +102,8 @@ class ProjectController extends Controller
             'buildings' => function ($q) {
                 $q->with([
                     'listings' => function ($lq) {
-                        // Only ACTIVE listings (not archived or rented)
-                        $lq->whereNotIn('listing_status', ['archived', 'rented'])
-                           ->with(['salesHistory' => function($sq) {
+                        // Load ALL listings (active + archived) so archive tab can group by building
+                        $lq->with(['salesHistory' => function($sq) {
                                $sq->orderBy('sold_date', 'desc');
                            }])->orderBy('created_at', 'asc');
                     },
