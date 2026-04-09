@@ -1,10 +1,11 @@
-import { useState, useMemo, useRef } from 'react'
+import { useState, useMemo, useRef, useCallback } from 'react'
 import { useContractStore, useLanguageStore } from '../lib/data'
 import { useAuthStore } from '../lib/auth'
 import SaleContractPaper from './SaleContractPaper'
 import RentContractPaper from './RentContractPaper'
 import FinancialReceiptA5 from './FinancialReceiptA5'
-import Pagination from './Pagination'
+import InfiniteScrollSentinel from './InfiniteScrollSentinel'
+import useInfiniteScroll from '../hooks/useInfiniteScroll'
 import {
   Search, FileText, Calendar, Phone, User, Building2, DollarSign,
   Eye, Plus, X, ChevronDown, ChevronUp, Clock, List, Grid3X3,
@@ -34,7 +35,7 @@ export default function ProjectContractsTab({
   const [viewMode, setViewMode] = useState('table')
   const [sortBy, setSortBy] = useState('date')
   const [sortOrder, setSortOrder] = useState('desc')
-  const [currentPage, setCurrentPage] = useState(1)
+  const [visibleCount, setVisibleCount] = useState(12)
   const itemsPerPage = 12
 
   // Quick details modal
@@ -120,8 +121,10 @@ export default function ProjectContractsTab({
     })
   }, [contracts, typeFilter, dateFilter, searchQuery, sortBy, sortOrder])
 
-  const indexOfLast = currentPage * itemsPerPage
-  const paginatedContracts = filteredContracts.slice(indexOfLast - itemsPerPage, indexOfLast)
+  const visibleContracts = filteredContracts.slice(0, visibleCount)
+  const hasMore = visibleCount < filteredContracts.length
+  const fetchMore = useCallback(() => setVisibleCount(prev => prev + itemsPerPage), [])
+  const { sentinelRef } = useInfiniteScroll({ fetchMore, hasMore, isLoading: false })
 
   // Max contract number per user (delete restriction — only latest contract can be deleted)
   const maxActiveNumsPerUser = useMemo(() => {
@@ -478,7 +481,7 @@ export default function ProjectContractsTab({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {paginatedContracts.map((contract, idx) => {
+                    {visibleContracts.map((contract, idx) => {
                       const isRent = contract.type === 'rent' || contract.contract_type === 'rent'
                       const isCompleted = !!(contract.financeContract || contract.finance_contract) || contract.status === 'finished'
                       const contractNum = contract.contractNumber || contract.contract_number
@@ -579,7 +582,7 @@ export default function ProjectContractsTab({
           {/* ── CARDS VIEW ─────────────────────────────────────────────── */}
           {viewMode === 'cards' && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {paginatedContracts.map(contract => {
+              {visibleContracts.map(contract => {
                 const isRent = contract.type === 'rent' || contract.contract_type === 'rent'
                 const isCompleted = !!(contract.financeContract || contract.finance_contract) || contract.status === 'finished'
                 const contractNum = contract.contractNumber || contract.contract_number
@@ -679,13 +682,13 @@ export default function ProjectContractsTab({
             </div>
           )}
 
-          {/* Pagination */}
-          {filteredContracts.length > itemsPerPage && (
-            <div className="mt-4">
-              <Pagination currentPage={currentPage} totalItems={filteredContracts.length}
-                itemsPerPage={itemsPerPage} onPageChange={setCurrentPage} />
-            </div>
-          )}
+          <InfiniteScrollSentinel
+            sentinelRef={sentinelRef}
+            isLoading={false}
+            hasMore={hasMore}
+            total={filteredContracts.length}
+            loadedCount={visibleContracts.length}
+          />
         </>
       )}
 

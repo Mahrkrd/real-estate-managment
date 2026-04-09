@@ -1,7 +1,9 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useOwnerStore, useLanguageStore } from '../lib/data'
 import { useAuthStore } from '../lib/auth'
+import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
+import useInfiniteScroll from '../hooks/useInfiniteScroll'
 import {
   Search, Plus, User, Phone, Mail, MapPin,
   Edit3, X, Save, Loader2, Building2, ChevronRight, CheckCircle2,
@@ -48,6 +50,8 @@ export default function OwnersPage() {
   const [form, setForm] = useState({ name: '', phone: '', phone2: '', default_phone: 'phone', email: '', address: '', notes: '' })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [visibleCount, setVisibleCount] = useState(12)
+  const itemsPerPage = 12
 
   // Load all owners on mount
   useEffect(() => {
@@ -64,6 +68,17 @@ export default function OwnersPage() {
       String(o.id) === q
     )
   }, [owners, query])
+
+  // Reset visible count when search changes
+  useEffect(() => { setVisibleCount(12) }, [query])
+
+  // Infinite scroll for owners
+  const visibleOwners = filtered.slice(0, visibleCount)
+  const hasMoreOwners = visibleCount < filtered.length
+  const fetchMoreOwners = useCallback(() => {
+    setVisibleCount(prev => Math.min(prev + itemsPerPage, filtered.length))
+  }, [filtered.length, itemsPerPage])
+  const { sentinelRef: ownerSentinelRef } = useInfiniteScroll({ fetchMore: fetchMoreOwners, hasMore: hasMoreOwners, isLoading: false })
 
   const handleAdd = async (e) => {
     e.preventDefault()
@@ -238,8 +253,9 @@ export default function OwnersPage() {
             )}
           </div>
         ) : (
+          <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {filtered.map(owner => {
+            {visibleOwners.map(owner => {
               const [bg, fg] = avatarColor(owner.name || '')
               const displayPhone = owner.default_phone || owner.phone
               const secondPhone = (owner.phone2 && owner.phone2 !== displayPhone) ? owner.phone2 : null
@@ -334,6 +350,14 @@ export default function OwnersPage() {
               )
             })}
           </div>
+          <InfiniteScrollSentinel
+            sentinelRef={ownerSentinelRef}
+            isLoading={false}
+            hasMore={hasMoreOwners}
+            total={filtered.length}
+            loadedCount={visibleOwners.length}
+          />
+          </>
         )}
       </div>
 

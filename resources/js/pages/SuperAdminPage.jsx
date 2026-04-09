@@ -11,7 +11,7 @@ const ALL_LANGUAGES = [
   { code: 'ar', name: 'Arabic' },
 ]
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../lib/auth'
 import { useAdminStore, usePropertyStore, useLanguageStore } from '../lib/data'
@@ -40,7 +40,8 @@ import {
   Calendar,
   FileText,
 } from 'lucide-react'
-import Pagination from '../components/Pagination'
+import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
+import useInfiniteScroll from '../hooks/useInfiniteScroll'
 
 export default function SuperAdminAdminsPage() {
   const navigate = useNavigate()
@@ -52,9 +53,9 @@ export default function SuperAdminAdminsPage() {
   const [adminStats, setAdminStats] = useState({})
   const [loading, setLoading] = useState(true)
 
-  // Pagination
-  const [currentPage, setCurrentPage] = useState(1)
-  const itemsPerPage = 9
+  // Infinite scroll state
+  const [visibleCount, setVisibleCount] = useState(12)
+  const itemsPerPage = 12
 
   // Form state for creating admin
   const [form, setForm] = useState({
@@ -152,10 +153,13 @@ export default function SuperAdminAdminsPage() {
     setLoading(false)
   }, [user, storeAdmins, storeProperties, getAdmins, getProperties, getArchivedProperties, navigate])
 
-  const paginatedAdmins = admins.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  )
+  const paginatedAdmins = admins.slice(0, visibleCount)
+
+  const hasMoreAdmins = visibleCount < admins.length
+  const fetchMoreAdmins = useCallback(() => {
+    setVisibleCount(prev => Math.min(prev + itemsPerPage, admins.length))
+  }, [admins.length, itemsPerPage])
+  const { sentinelRef: adminSentinelRef } = useInfiniteScroll({ fetchMore: fetchMoreAdmins, hasMore: hasMoreAdmins, isLoading: false })
 
   const handleCreateAdmin = async (e) => {
     e.preventDefault()
@@ -586,15 +590,14 @@ export default function SuperAdminAdminsPage() {
             })}
           </div>
 
-          {/* Pagination */}
-          <div className="sticky bottom-0 bg-white/90 backdrop-blur-sm border-t border-gray-100 mt-6 -mx-4 px-4 sm:-mx-6 sm:px-6">
-            <Pagination
-              currentPage={currentPage}
-              totalItems={admins.length}
-              itemsPerPage={itemsPerPage}
-              onPageChange={setCurrentPage}
-            />
-          </div>
+          {/* Infinite Scroll Sentinel */}
+          <InfiniteScrollSentinel
+            sentinelRef={adminSentinelRef}
+            isLoading={false}
+            hasMore={hasMoreAdmins}
+            total={admins.length}
+            loadedCount={Math.min(visibleCount, admins.length)}
+          />
         </>
       )}
 

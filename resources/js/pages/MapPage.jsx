@@ -7,7 +7,8 @@ import L from 'leaflet'
 import { useAuthStore } from '../lib/auth'
 import { usePropertyStore, useLanguageStore, useAdminStore, useBuildingStore, useProjectStore, useOwnerStore, useListingTypeStore, cities } from '../lib/data'
 import { apiClient } from '../lib/api'
-import Pagination from '../components/Pagination'
+import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
+import useInfiniteScroll from '../hooks/useInfiniteScroll'
 import OwnerSelectionModal from '../components/OwnerSelectionModal'
 import PropertyCard from '../components/PropertyCard'
 import PropertyListItem from '../components/PropertyListItem'
@@ -172,32 +173,35 @@ function ApartmentPaginationGrid({ buildingId, buildingTitle, initialCount, onSe
   const [apartments, setApartments] = useState([])
   const [loading, setLoading] = useState(true)
   const [currentPage, setCurrentPage] = useState(1)
-  const [perPage, setPerPage] = useState(16)
   const [total, setTotal] = useState(initialCount || 0)
+  const perPage = 16
+  const [hasMore, setHasMore] = useState(true)
+
+  const loadPage = useCallback(async (pageNum) => {
+    setLoading(true)
+    try {
+      const res = await fetchApartmentsPaginated(buildingId, pageNum, perPage, false, true)
+      setApartments(prev => pageNum === 1 ? res.data : [...prev, ...res.data])
+      setTotal(res.total)
+      setCurrentPage(pageNum)
+      setHasMore(pageNum < (res.lastPage || Math.ceil(res.total / perPage)) && res.data.length > 0)
+    } catch (err) {
+      console.error('Failed to load apartments:', err)
+    } finally {
+      setLoading(false)
+    }
+  }, [buildingId, fetchApartmentsPaginated])
 
   useEffect(() => {
-    let isMounted = true
-    const loadData = async () => {
-      setLoading(true)
-      try {
-        const res = await fetchApartmentsPaginated(buildingId, currentPage, perPage, false, true) // activeOnly=true
-        if (isMounted) {
-          setApartments(res.data)
-          setTotal(res.total)
-        }
-      } catch (err) {
-        console.error('Failed to load apartments:', err)
-      } finally {
-        if (isMounted) setLoading(false)
-      }
-    }
-    loadData()
-    return () => { isMounted = false }
-  }, [buildingId, currentPage, perPage, fetchApartmentsPaginated, refreshListings])
+    setApartments([])
+    setCurrentPage(1)
+    setHasMore(true)
+    loadPage(1)
+  }, [buildingId, refreshListings]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handlePageChange = (newPage) => {
-    setCurrentPage(newPage)
-  }
+  const fetchMore = useCallback(() => {
+    if (!loading && hasMore) loadPage(currentPage + 1)
+  }, [loading, hasMore, currentPage, loadPage])
 
   if (loading && apartments.length === 0) {
     return (
@@ -216,7 +220,7 @@ function ApartmentPaginationGrid({ buildingId, buildingTitle, initialCount, onSe
       <div className="flex flex-wrap gap-2">
         {apartments.map((apt, index) => {
           const isArchived = apt.listingStatus === 'archived'
-          const realIndex = perPage === 10000 ? index + 1 : (currentPage - 1) * perPage + index + 1
+          const realIndex = index + 1
           const statusColors = {
             'Sale': 'bg-orange-500 ring-orange-300',
             'Rent': 'bg-blue-500 ring-blue-300',
@@ -239,36 +243,21 @@ function ApartmentPaginationGrid({ buildingId, buildingTitle, initialCount, onSe
         })}
       </div>
 
-      {/* Pagination Controls */}
+      {/* Load More */}
       {total > 0 && (
         <div className="mt-4 pt-3 border-t border-gray-100">
-          <div className="flex items-center justify-between mb-2">
+          {hasMore && (
             <button
-              onClick={(e) => {
-                e.stopPropagation()
-                setPerPage(perPage === 10000 ? 16 : 10000)
-                setCurrentPage(1)
-              }}
-              className="text-[10px] font-bold text-primary hover:bg-primary/5 px-2 py-1 rounded transition-colors"
+              onClick={fetchMore}
+              disabled={loading}
+              className="w-full text-[10px] font-bold text-primary hover:bg-primary/5 px-2 py-1.5 rounded transition-colors disabled:opacity-50"
             >
-              {perPage === 10000 ? t('map.showPagination') : t('map.noLimit')}
+              {loading ? t('pagination.loading') || 'Loading...' : t('pagination.loadMore') || 'Load more'}
             </button>
+          )}
+          <div className="text-[10px] text-gray-400 text-center italic py-1">
+            {t('actions.showing')} {apartments.length} / {total}
           </div>
-
-          {perPage !== 10000 && (
-            <Pagination
-              currentPage={currentPage}
-              totalItems={total}
-              itemsPerPage={perPage}
-              onPageChange={handlePageChange}
-            />
-          )}
-
-          {perPage === 10000 && (
-            <div className="text-[10px] text-gray-400 text-center italic py-2">
-              {t('pagination.showingAll')} {total} {t('pagination.items')}
-            </div>
-          )}
         </div>
       )}
     </div>
@@ -282,32 +271,35 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
   const [listings, setListings] = useState([])
   const [loading, setLoading] = useState(true)
   const [currentPage, setCurrentPage] = useState(1)
-  const [perPage, setPerPage] = useState(16)
+  const perPage = 16
   const [total, setTotal] = useState(building.listings_count || 0)
+  const [hasMore, setHasMore] = useState(true)
+
+  const loadPage = useCallback(async (pageNum) => {
+    setLoading(true)
+    try {
+      const res = await fetchApartmentsPaginated(building.id, pageNum, perPage, true, true)
+      setListings(prev => pageNum === 1 ? res.data : [...prev, ...res.data])
+      setTotal(res.total)
+      setCurrentPage(pageNum)
+      setHasMore(pageNum < (res.lastPage || Math.ceil(res.total / perPage)) && res.data.length > 0)
+    } catch (err) {
+      console.error('Failed to load building listings:', err)
+    } finally {
+      setLoading(false)
+    }
+  }, [building.id, fetchApartmentsPaginated])
 
   useEffect(() => {
-    let isMounted = true
-    const loadData = async () => {
-      setLoading(true)
-      try {
-        const res = await fetchApartmentsPaginated(building.id, currentPage, perPage, true, true) // activeOnly=true
-        if (isMounted) {
-          setListings(res.data)
-          setTotal(res.total)
-        }
-      } catch (err) {
-        console.error('Failed to load building listings:', err)
-      } finally {
-        if (isMounted) setLoading(false)
-      }
-    }
-    loadData()
-    return () => { isMounted = false }
-  }, [building.id, currentPage, perPage, fetchApartmentsPaginated, refreshListings])
+    setListings([])
+    setCurrentPage(1)
+    setHasMore(true)
+    loadPage(1)
+  }, [building.id, refreshListings]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handlePageChange = (newPage) => {
-    setCurrentPage(newPage)
-  }
+  const fetchMore = useCallback(() => {
+    if (!loading && hasMore) loadPage(currentPage + 1)
+  }, [loading, hasMore, currentPage, loadPage])
 
   if (loading && listings.length === 0) {
     return (
@@ -460,20 +452,18 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
 
       {total > 16 && (
         <div className="mt-2 pt-2 border-t border-gray-100">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] text-gray-500 font-medium italic">
-              {perPage === 10000 ? `${t('pagination.showingAll')} ${total}` : `${Math.min(total, (currentPage - 1) * perPage + 1)}-${Math.min(total, currentPage * perPage)} / ${total}`}
-            </span>
-          </div>
-
-          {perPage !== 10000 && (
-            <Pagination
-              currentPage={currentPage}
-              totalItems={total}
-              itemsPerPage={perPage}
-              onPageChange={handlePageChange}
-            />
+          {hasMore && (
+            <button
+              onClick={fetchMore}
+              disabled={loading}
+              className="w-full text-[10px] font-bold text-primary hover:bg-primary/5 px-2 py-1.5 rounded transition-colors disabled:opacity-50"
+            >
+              {loading ? t('pagination.loading') || 'Loading...' : t('pagination.loadMore') || 'Load more'}
+            </button>
           )}
+          <span className="text-[10px] text-gray-500 font-medium italic block text-center py-1">
+            {t('actions.showing')} {listings.length} / {total}
+          </span>
         </div>
       )}
     </div>

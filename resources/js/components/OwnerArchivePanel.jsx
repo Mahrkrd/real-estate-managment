@@ -1,9 +1,10 @@
-import { useEffect, useState, useMemo, useCallback } from 'react'
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { apiClient } from '../lib/api'
 import { usePropertyStore, normalizeProperty } from '../lib/data'
 import { useAuthStore } from '../lib/auth'
-import Pagination from './Pagination'
+import InfiniteScrollSentinel from './InfiniteScrollSentinel'
+import useInfiniteScroll from '../hooks/useInfiniteScroll'
 import {
   Building,
   MapPin,
@@ -66,8 +67,11 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
   const [viewMode, setViewMode] = useState('grid')
   const [searchTerm, setSearchTerm] = useState('')
   const [typeFilter, setTypeFilter] = useState('all')
-  const [currentPage, setCurrentPage] = useState(1)
+  const [infinitePage, setInfinitePage] = useState(1)
+  const [hasMore, setHasMore] = useState(true)
+  const [isFetching, setIsFetching] = useState(false)
   const itemsPerPage = 12
+  const filtersRef = useRef({ searchTerm: '', typeFilter: 'all' })
 
   const [galleryView, setGalleryView] = useState(null)
   const [cardImageIndices, setCardImageIndices] = useState({})
@@ -84,9 +88,10 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
   const [apartmentCount, setApartmentCount] = useState(null)
 
   // ─── Data fetching ────────────────────────────────────────
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (pageNum = 1) => {
     if (!user || !ownerId) return
-    setIsLoading(true)
+    if (pageNum === 1) setIsLoading(true)
+    else setIsFetching(true)
     try {
       const listingStatus = typeFilter === 'all'
         ? 'archived,rented'
@@ -97,7 +102,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
           owner_id: ownerId,
           listing_status: listingStatus,
           ...(projectId ? { project_id: projectId } : {}),
-          page: currentPage,
+          page: pageNum,
           per_page: itemsPerPage,
           search: searchTerm,
           sort_by: 'created_at',
@@ -122,19 +127,40 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
         restored: false
       }))
 
-      setArchivedProperties(mapped)
-      setFilteredProperties(mapped)
+      if (pageNum === 1) {
+        setArchivedProperties(mapped)
+        setFilteredProperties(mapped)
+      } else {
+        setArchivedProperties(prev => [...prev, ...mapped])
+        setFilteredProperties(prev => [...prev, ...mapped])
+      }
       setTotalArchived(total)
+      setHasMore(pageNum * itemsPerPage < total)
     } catch (err) {
       console.error('Failed to fetch owner archived properties:', err)
     } finally {
       setIsLoading(false)
+      setIsFetching(false)
     }
-  }, [user, ownerId, currentPage, searchTerm, typeFilter])
+  }, [user, ownerId, searchTerm, typeFilter])
 
+  // Reset on filter changes
   useEffect(() => {
-    fetchData()
+    filtersRef.current = { searchTerm, typeFilter }
+    setInfinitePage(1)
+    setHasMore(true)
+    fetchData(1)
   }, [fetchData, refreshListings])
+
+  const fetchMore = useCallback(() => {
+    setInfinitePage(prev => {
+      const next = prev + 1
+      fetchData(next)
+      return next
+    })
+  }, [fetchData])
+
+  const { sentinelRef } = useInfiniteScroll({ fetchMore, hasMore, isLoading: isFetching })
 
   // ─── Grouping logic ───────────────────────────────────────
   const groupedData = useMemo(() => {
@@ -1262,7 +1288,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
                 type="text"
                 placeholder={t('archive.searchPlaceholder')}
                 value={searchTerm}
-                onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1) }}
+                onChange={(e) => { setSearchTerm(e.target.value) }}
                 className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-colors"
               />
             </div>
@@ -1274,7 +1300,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
               ].map(opt => (
                 <button
                   key={opt.value}
-                  onClick={() => { setTypeFilter(opt.value); setCurrentPage(1) }}
+                  onClick={() => { setTypeFilter(opt.value) }}
                   className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${typeFilter === opt.value ? opt.cls + ' shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
                 >
                   {opt.label}
@@ -1317,14 +1343,13 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
               })}
             </div>
             {totalArchived > 0 && (
-              <div className="sticky bottom-0 bg-white/90 backdrop-blur-sm border-t border-gray-100 mt-6 -mx-4 px-4 sm:-mx-6 sm:px-6">
-                <Pagination
-                  currentPage={currentPage}
-                  totalItems={totalArchived}
-                  itemsPerPage={itemsPerPage}
-                  onPageChange={setCurrentPage}
-                />
-              </div>
+              <InfiniteScrollSentinel
+                sentinelRef={sentinelRef}
+                isLoading={isFetching}
+                hasMore={hasMore}
+                total={totalArchived}
+                loadedCount={filteredProperties.length}
+              />
             )}
           </div>
         )}

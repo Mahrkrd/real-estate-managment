@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuthStore } from '../lib/auth'
@@ -10,7 +10,6 @@ import FinancialReceiptA5 from '../components/FinancialReceiptA5'
 import TypeSelect from '../components/TypeSelect'
 import PropertyCard from '../components/PropertyCard'
 import PropertyListItem from '../components/PropertyListItem'
-import Pagination from '../components/Pagination'
 import ProjectFavoritesTab from '../components/ProjectFavoritesTab'
 import ProjectArchiveTab from '../components/ProjectArchiveTab'
 import { getTypeColor, hexToRgba } from '../utils/listingTypeColors'
@@ -202,8 +201,8 @@ export default function ProjectDetailPage() {
   const [listingViewMode, setListingViewMode] = useState('grid')
   const [listingFilters, setListingFilters] = useState({ type: 'all', status: 'all', priceRange: 'all' })
   const [showListingFilters, setShowListingFilters] = useState(false)
-  const [listingCurrentPage, setListingCurrentPage] = useState(1)
-  const listingItemsPerPage = 24
+  const [listingVisibleCount, setListingVisibleCount] = useState(24)
+  const listingItemsPerPage = 12
 
   // Image gallery modal
   const [showImageGallery, setShowImageGallery] = useState(false)
@@ -419,7 +418,7 @@ export default function ProjectDetailPage() {
     try {
       if (restoreExtra) {
         if (restoreExtra.isRentalRestore) {
-          // Rental: just restore status and price — landlord (original owner) stays the same
+          // Rental: just restore status and price â€” landlord (original owner) stays the same
           await apiClient.put(`/listings/${listing.id}`, {
             listing_status: 'available',
             price: parseFloat(restoreExtra.price)
@@ -443,7 +442,7 @@ export default function ProjectDetailPage() {
     return project.listings.filter(l => {
       const ls = l.listingStatus || l.listing_status || 'active'
       if (ls === 'archived' || ls === 'rented') return false
-      // Exclude listings that belong to a building — those are scoped to their parent building, not the top-level grid
+      // Exclude listings that belong to a building â€” those are scoped to their parent building, not the top-level grid
       if (l.parentListingId || l.parent_listing_id || l.parentListing?.id) return false
       return true
     })
@@ -1029,12 +1028,15 @@ export default function ProjectDetailPage() {
 
   const displayedListings = listingsByTab()
 
-  // Pagination for listings
+  // Infinite scroll for listings
   const listingTotalItems = displayedListings.length
-  const paginatedListings = displayedListings.slice(
-    (listingCurrentPage - 1) * listingItemsPerPage,
-    listingCurrentPage * listingItemsPerPage
-  )
+  const paginatedListings = displayedListings.slice(0, listingVisibleCount)
+
+  const hasMoreListings = listingVisibleCount < displayedListings.length
+  const fetchMoreListings = useCallback(() => {
+    setListingVisibleCount(prev => Math.min(prev + listingItemsPerPage, displayedListings.length))
+  }, [displayedListings.length, listingItemsPerPage])
+  const { sentinelRef: listingSentinelRef } = useInfiniteScroll({ fetchMore: fetchMoreListings, hasMore: hasMoreListings, isLoading: false })
 
   // Active filters count
   const listingActiveFiltersCount = [listingFilters.type, listingFilters.status, listingFilters.priceRange].filter(f => f !== 'all').length
@@ -1096,13 +1098,13 @@ export default function ProjectDetailPage() {
           </>
         )}
 
-        {/* Back button — top left */}
+        {/* Back button â€” top left */}
         <button onClick={() => navigate('/projects')}
           className="absolute top-4 start-4 flex items-center gap-1.5 bg-black/40 hover:bg-black/60 backdrop-blur-sm text-white px-3 py-1.5 rounded-xl text-sm transition-all border border-white/10">
           <ChevronLeft size={16} /> {t('actions.back') || 'Back'}
         </button>
 
-        {/* Status + Edit — top right */}
+        {/* Status + Edit â€” top right */}
         <div className="absolute top-4 end-4 flex items-center gap-2">
           <span className={`px-2.5 py-1 rounded-full text-xs font-bold backdrop-blur-sm ${
             project.status === 'completed' ? 'bg-green-500/90 text-white' : 'bg-blue-500/90 text-white'
@@ -1221,11 +1223,11 @@ export default function ProjectDetailPage() {
             <div className="flex flex-col md:flex-row gap-3 mb-4">
               <div className="relative flex-1 group">
                 <Search size={17} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-primary transition-colors" />
-                <input type="text" value={listingSearch} onChange={e => { setListingSearch(e.target.value); setListingCurrentPage(1) }}
+                <input type="text" value={listingSearch} onChange={e => { setListingSearch(e.target.value); setListingVisibleCount(24) }}
                   placeholder={t('listings.searchPlaceholder') || 'Search listings\u2026'}
                   className="w-full ps-10 pe-4 py-2.5 bg-white border border-gray-200 rounded-2xl focus:ring-4 focus:ring-primary/5 focus:border-primary outline-none text-sm font-medium placeholder:text-gray-400 shadow-sm" />
                 {listingSearch && (
-                  <button onClick={() => { setListingSearch(''); setListingCurrentPage(1) }}
+                  <button onClick={() => { setListingSearch(''); setListingVisibleCount(24) }}
                     className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                     <X size={15} />
                   </button>
@@ -1274,7 +1276,7 @@ export default function ProjectDetailPage() {
                 <div className="space-y-1.5">
                   <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ps-1">{t('listings.typeFilter') || 'Type'}</label>
                   <TypeSelect value={listingFilters.type === 'all' ? '' : listingFilters.type}
-                    onChange={(name) => { setListingFilters(f => ({ ...f, type: name || 'all' })); setListingCurrentPage(1) }}
+                    onChange={(name) => { setListingFilters(f => ({ ...f, type: name || 'all' })); setListingVisibleCount(24) }}
                     showAll allLabel={t('listings.allTypes') || 'All Types'}
                     excludeSubunits
                     className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-primary/5 focus:border-primary outline-none text-sm font-bold shadow-sm" />
@@ -1282,7 +1284,7 @@ export default function ProjectDetailPage() {
                 <div className="space-y-1.5">
                   <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ps-1">{t('listings.statusFilter') || 'Status'}</label>
                   <select value={listingFilters.status}
-                    onChange={(e) => { setListingFilters(f => ({ ...f, status: e.target.value })); setListingCurrentPage(1) }}
+                    onChange={(e) => { setListingFilters(f => ({ ...f, status: e.target.value })); setListingVisibleCount(24) }}
                     className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-primary/5 focus:border-primary outline-none text-sm font-bold shadow-sm">
                     <option value="all">{t('listings.allStatus') || 'All Status'}</option>
                     <option value="Sale">{t('property.forSale') || 'For Sale'}</option>
@@ -1292,7 +1294,7 @@ export default function ProjectDetailPage() {
                 <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
                   <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ps-1">{t('listings.priceFilter') || 'Price Range'}</label>
                   <select value={listingFilters.priceRange}
-                    onChange={(e) => { setListingFilters(f => ({ ...f, priceRange: e.target.value })); setListingCurrentPage(1) }}
+                    onChange={(e) => { setListingFilters(f => ({ ...f, priceRange: e.target.value })); setListingVisibleCount(24) }}
                     className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-primary/5 focus:border-primary outline-none text-sm font-bold shadow-sm">
                     <option value="all">{t('listings.allPrices') || 'All Prices'}</option>
                     <option value="under-100k">{t('listings.under100k') || 'Under $100K'}</option>
@@ -1308,7 +1310,7 @@ export default function ProjectDetailPage() {
             {(tabCounts.villa > 0 || tabCounts.buildings > 0) && (
               <div className="flex items-center gap-2 mb-5 pb-4 border-b border-gray-100 overflow-x-auto">
                 {tabs.filter(tab => tab.id === 'all' || tabCounts[tab.id] > 0).map(tab => (
-                  <button key={tab.id} onClick={() => { setActiveTab(tab.id); setListingCurrentPage(1) }}
+                  <button key={tab.id} onClick={() => { setActiveTab(tab.id); setListingVisibleCount(24) }}
                     className={`flex items-center gap-1.5 px-4 py-2 rounded-2xl text-sm font-semibold whitespace-nowrap transition-all ${
                       activeTab === tab.id
                         ? 'bg-primary text-white shadow-sm shadow-primary/20'
@@ -1440,7 +1442,7 @@ export default function ProjectDetailPage() {
                         </div>
                       )
                 })}
-                {/* Listing cards — using shared PropertyCard / PropertyListItem */}
+                {/* Listing cards â€” using shared PropertyCard / PropertyListItem */}
                 {activeTab !== 'buildings' && paginatedListings.map(listing => (
                   listingViewMode === 'grid' ? (
                     <div key={listing.id} className="animate-in fade-in slide-in-from-bottom-3 duration-500 h-full">
@@ -1455,16 +1457,15 @@ export default function ProjectDetailPage() {
               </div>
             )}
 
-            {/* Pagination */}
-            {activeTab !== 'buildings' && listingTotalItems > listingItemsPerPage && (
-              <div className="mt-6">
-                <Pagination
-                  currentPage={listingCurrentPage}
-                  totalItems={listingTotalItems}
-                  itemsPerPage={listingItemsPerPage}
-                  onPageChange={setListingCurrentPage}
-                />
-              </div>
+            {/* Infinite Scroll Sentinel */}
+            {activeTab !== 'buildings' && (
+              <InfiniteScrollSentinel
+                sentinelRef={listingSentinelRef}
+                isLoading={false}
+                hasMore={hasMoreListings}
+                total={listingTotalItems}
+                loadedCount={paginatedListings.length}
+              />
             )}
 
             {/* Empty state */}
@@ -1501,7 +1502,7 @@ export default function ProjectDetailPage() {
                     : (t('pagination.noFilterResults') || 'No listings match the selected filters')
                   }
                 </p>
-                <button onClick={() => { setListingSearch(''); setListingFilters({ type: 'all', status: 'all', priceRange: 'all' }); setListingCurrentPage(1); }} className="mt-3 text-primary text-sm hover:underline">{t('actions.clearAll') || 'Clear all filters'}</button>
+                <button onClick={() => { setListingSearch(''); setListingFilters({ type: 'all', status: 'all', priceRange: 'all' }); setListingVisibleCount(24); }} className="mt-3 text-primary text-sm hover:underline">{t('actions.clearAll') || 'Clear all filters'}</button>
               </div>
             )}
 
@@ -1616,7 +1617,7 @@ export default function ProjectDetailPage() {
               </div>
             </div>
 
-            {/* Content — Form + Preview */}
+            {/* Content â€” Form + Preview */}
             <div className="flex-1 overflow-y-auto flex flex-col lg:flex-row">
               {/* Left: Finance Form */}
               <div className="flex-1 p-5 border-b lg:border-b-0 lg:border-r border-gray-100 overflow-y-auto">
@@ -1809,7 +1810,7 @@ export default function ProjectDetailPage() {
                   <textarea rows={3} className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none resize-none"
                     value={editForm.description} onChange={e => setEditForm({ ...editForm, description: e.target.value })} />
                 </div>
-                {/* Project Hero Image — single image only */}
+                {/* Project Hero Image â€” single image only */}
                 <div>
                   <label className="block text-sm font-medium text-text mb-2">{t('property.heroImage') || 'Project Image'}</label>
                   <input type="file" accept="image/*" className="hidden" id="edit-project-img"
@@ -1894,7 +1895,7 @@ export default function ProjectDetailPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium text-text mb-1">{t('property.area') || 'Area'} (m²) *</label>
+                    <label className="block text-sm font-medium text-text mb-1">{t('property.area') || 'Area'} (mÂ²) *</label>
                     <input type="number" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                       value={editListingData.area || ''} onChange={e => setEditListingData(prev => ({ ...prev, area: e.target.value }))} />
                   </div>
@@ -2031,7 +2032,7 @@ export default function ProjectDetailPage() {
         </div>
       )}
 
-      {/* Edit Apartment Modal — rendered via portal to escape any stacking context */}
+      {/* Edit Apartment Modal â€” rendered via portal to escape any stacking context */}
       {showEditApartmentModal && editApartmentData && createPortal(
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[9999999] p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col">
@@ -2071,7 +2072,7 @@ export default function ProjectDetailPage() {
                   </div>
                 )}
                 <div>
-                  <label className="block text-sm font-medium text-text mb-1">{t('property.area') || 'Area'} (m²) *</label>
+                  <label className="block text-sm font-medium text-text mb-1">{t('property.area') || 'Area'} (mÂ²) *</label>
                   <input type="number" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                     value={editApartmentData.area || ''} onChange={e => setEditApartmentData(prev => ({ ...prev, area: e.target.value }))} />
                 </div>
@@ -2316,7 +2317,7 @@ export default function ProjectDetailPage() {
                 {/* Area - Always required */}
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-sm font-medium text-text mb-1">{t('property.area') || 'Area'} (m²) *</label>
+                    <label className="block text-sm font-medium text-text mb-1">{t('property.area') || 'Area'} (mÂ²) *</label>
                     <input type="number" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                       value={addListingForm.area} onChange={e => setAddListingForm(prev => ({ ...prev, area: e.target.value }))} />
                   </div>
@@ -2507,7 +2508,7 @@ export default function ProjectDetailPage() {
                   <textarea value={editBuildingData.description || ''} onChange={e => setEditBuildingData(p => ({ ...p, description: e.target.value }))}
                     className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 resize-none" rows={2} />
                 </div>
-                {/* Building image — single image only */}
+                {/* Building image â€” single image only */}
                 <div>
                   <label className="text-xs font-semibold text-gray-600">{t('property.image') || 'Building Image'}</label>
                   <input type="file" accept="image/*" id="edit-building-img" className="hidden"
@@ -2657,7 +2658,7 @@ export default function ProjectDetailPage() {
                   <textarea value={buildingForm.description} onChange={e => setBuildingForm(p => ({ ...p, description: e.target.value }))}
                     className="w-full mt-1 px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 resize-none" rows={2} />
                 </div>
-                {/* Building image — single image only */}
+                {/* Building image â€” single image only */}
                 <div>
                   <label className="text-xs font-semibold text-gray-600">{t('property.image') || 'Building Image'}</label>
                   <input type="file" accept="image/*" id="add-building-img" className="hidden"
@@ -2718,9 +2719,9 @@ export default function ProjectDetailPage() {
                   {selectedBuilding.name}
                 </h2>
                 <p className="text-xs text-gray-400 mt-0.5">
-                  {selectedBuilding.totalFloors > 0 && `${selectedBuilding.totalFloors} ${t('property.floors') || 'Floors'} — `}
+                  {selectedBuilding.totalFloors > 0 && `${selectedBuilding.totalFloors} ${t('property.floors') || 'Floors'} â€” `}
                   {buildingApartments.length} {t('nav.listings') || 'Units'}
-                  {selectedBuilding.city && ` — ${selectedBuilding.city}`}
+                  {selectedBuilding.city && ` â€” ${selectedBuilding.city}`}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -2800,7 +2801,7 @@ export default function ProjectDetailPage() {
                               )}
                               {detailApt.area > 0 && (
                                 <div className="flex flex-col items-center bg-gray-50 rounded-xl py-2 border border-gray-100">
-                                  <Square size={16} className="text-gray-400 mb-1" /><span className="text-sm font-bold">{detailApt.area}</span><span className="text-[10px] text-gray-500">m²</span>
+                                  <Square size={16} className="text-gray-400 mb-1" /><span className="text-sm font-bold">{detailApt.area}</span><span className="text-[10px] text-gray-500">mÂ²</span>
                                 </div>
                               )}
                             </div>
@@ -2963,14 +2964,14 @@ export default function ProjectDetailPage() {
                         {selectedApartmentOwner ? (
                           <div className="flex items-center gap-2 mt-1">
                             <span className="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 text-xs font-medium px-2 py-1 rounded-full">
-                              ✓ {selectedApartmentOwner.name}
+                              âœ“ {selectedApartmentOwner.name}
                             </span>
                             {selectedApartmentOwner.phone && (
                               <span className="text-xs text-emerald-700">{selectedApartmentOwner.phone}</span>
                             )}
                           </div>
                         ) : (
-                          <p className="text-xs text-red-600 font-semibold mt-1">⚠ No owner selected</p>
+                          <p className="text-xs text-red-600 font-semibold mt-1">âš  No owner selected</p>
                         )}
                       </div>
                     </div>
@@ -2989,7 +2990,7 @@ export default function ProjectDetailPage() {
 
                 <form id="add-apartment-form" onSubmit={handleAddApartmentSubmit} className="space-y-4">
 
-                  {/* Step 1: Type + Status — most important, shown first */}
+                  {/* Step 1: Type + Status â€” most important, shown first */}
                   <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2.5">{t('projects.unitTypeListing') || 'Unit Type & Listing'}</p>
                     {(() => {
@@ -3068,14 +3069,14 @@ export default function ProjectDetailPage() {
                       </div>
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-gray-600">{t('property.area') || 'Area'} (m²) <span className="text-red-500">*</span></label>
+                      <label className="text-xs font-semibold text-gray-600">{t('property.area') || 'Area'} (mÂ²) <span className="text-red-500">*</span></label>
                       <input type="number" required min="0" value={apartmentForm.area}
                         onChange={e => setApartmentForm(p => ({ ...p, area: e.target.value }))}
                         className="w-full mt-1 px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent" />
                     </div>
                   </div>
 
-                  {/* Step 4: Living spaces — only for Apartment / Penthouse */}
+                  {/* Step 4: Living spaces â€” only for Apartment / Penthouse */}
                   {showLiving && (
                     <div>
                       <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">{t('property.rooms') || 'Rooms & Spaces'}</p>
@@ -3102,7 +3103,7 @@ export default function ProjectDetailPage() {
                     </div>
                   )}
 
-                  {/* Bathroom only — Studio */}
+                  {/* Bathroom only â€” Studio */}
                   {showStudioBath && (
                     <div className="grid grid-cols-2 gap-3">
                       <div>
@@ -3114,7 +3115,7 @@ export default function ProjectDetailPage() {
                     </div>
                   )}
 
-                  {/* Floor + Facing — hide only for Shop */}
+                  {/* Floor + Facing â€” hide only for Shop */}
                   {showFloorFacing && (
                     <div className="grid grid-cols-2 gap-3">
                       <div>
@@ -3186,7 +3187,7 @@ export default function ProjectDetailPage() {
                           <div key={idx} className="relative">
                             <img src={img.url} alt="" className="w-14 h-14 rounded-lg object-cover" />
                             <button type="button" onClick={() => setApartmentImages(prev => prev.filter((_, i) => i !== idx))}
-                              className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-[10px]">×</button>
+                              className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-[10px]">Ã—</button>
                           </div>
                         ))}
                       </div>

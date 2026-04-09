@@ -4,7 +4,8 @@ import { useAuthStore } from '../lib/auth'
 import FinancialReceiptA5 from './FinancialReceiptA5'
 import RentContractPaper from './RentContractPaper'
 import SaleContractPaper from './SaleContractPaper'
-import Pagination from './Pagination'
+import InfiniteScrollSentinel from './InfiniteScrollSentinel'
+import useInfiniteScroll from '../hooks/useInfiniteScroll'
 import {
     Search, FileText, Calendar, Phone, User, Building2, DollarSign,
     Filter, Download, Eye, Plus, X, ChevronDown, ChevronUp, Clock,
@@ -41,7 +42,9 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
     const [viewMode, setViewMode] = useState('table')
     const [sortBy, setSortBy] = useState('date')
     const [sortOrder, setSortOrder] = useState('desc')
-    const [currentPage, setCurrentPage] = useState(1)
+    const [infinitePage, setInfinitePage] = useState(1)
+    const [hasMore, setHasMore] = useState(true)
+    const [isFetchingMore, setIsFetchingMore] = useState(false)
     const [highlightedContractId, setHighlightedContractId] = useState(null)
     const [showPermanentDeleteConfirm, setShowPermanentDeleteConfirm] = useState(null)
     const [selectedContract, setSelectedContract] = useState(null)
@@ -72,15 +75,16 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
     }, [ownerId])
 
     // ─── Fetch ALL contracts for this owner (backend returns both seller + buyer) ───
-    const fetchContractData = useCallback(async () => {
+    const fetchContractData = useCallback(async (pageNum = 1) => {
         if (!user || !ownerId) return
-        setIsLoading(true)
+        if (pageNum === 1) setIsLoading(true)
+        else setIsFetchingMore(true)
         try {
             // Single call — the backend already filters owner_id OR buyer_owner_id in one query
             const allContracts = await fetchContracts({
                 owner_id: ownerId,
                 ...(projectId ? { project_id: projectId } : {}),
-                page: currentPage,
+                page: pageNum,
                 per_page: itemsPerPage,
                 search: searchQuery || undefined,
                 date: dateFilter || undefined,
@@ -95,22 +99,36 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
                 ownerRole: getOwnerRole(c),
             }))
 
-            setContracts(tagged)
-            setTotalItems(useContractStore.getState().totalItems ?? tagged.length)
+            if (pageNum === 1) {
+                setContracts(tagged)
+            } else {
+                setContracts(prev => [...prev, ...tagged])
+            }
+            const total = useContractStore.getState().totalItems ?? tagged.length
+            setTotalItems(total)
+            setHasMore(pageNum * itemsPerPage < total)
         } catch (e) {
             console.error('OwnerContractsPanel fetch failed', e)
-            setContracts([])
-            setTotalItems(0)
+            if (pageNum === 1) {
+                setContracts([])
+                setTotalItems(0)
+            }
         } finally {
             setIsLoading(false)
+            setIsFetchingMore(false)
         }
-    }, [fetchContracts, getOwnerRole, user, ownerId, currentPage, searchQuery, dateFilter, typeFilter, sortBy, sortOrder])
+    }, [fetchContracts, getOwnerRole, user, ownerId, searchQuery, dateFilter, typeFilter, sortBy, sortOrder])
 
-    useEffect(() => { fetchContractData() }, [fetchContractData])
+    // Reset + fetch on filter changes
+    useEffect(() => {
+        setInfinitePage(1)
+        setHasMore(true)
+        fetchContractData(1)
+    }, [fetchContractData])
 
     // Refresh on external delete event
     useEffect(() => {
-        const handler = () => fetchContractData()
+        const handler = () => { setInfinitePage(1); setHasMore(true); fetchContractData(1) }
         window.addEventListener('contract-deleted', handler)
         return () => window.removeEventListener('contract-deleted', handler)
     }, [fetchContractData])
@@ -124,8 +142,15 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
         }
     }, [language, showContractPreview])
 
-    // Reset page on filter change
-    useEffect(() => { setCurrentPage(1) }, [searchQuery, dateFilter, typeFilter, sortBy, sortOrder])
+    const fetchMoreContracts = useCallback(() => {
+        setInfinitePage(prev => {
+            const next = prev + 1
+            fetchContractData(next)
+            return next
+        })
+    }, [fetchContractData])
+
+    const { sentinelRef } = useInfiniteScroll({ fetchMore: fetchMoreContracts, hasMore, isLoading: isFetchingMore })
 
     const paginatedContracts = contracts || []
     const stats = { total: totalItems || 0 }
@@ -911,16 +936,15 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
                     </div>
                 )}
 
-                {/* Pagination */}
+                {/* Infinite Scroll */}
                 {totalItems > 0 && (
-                    <div className="sticky bottom-0 bg-white/90 backdrop-blur-sm border-t border-gray-100 mt-6 -mx-4 px-4 sm:-mx-6 sm:px-6">
-                        <Pagination
-                            currentPage={currentPage}
-                            totalItems={totalItems}
-                            itemsPerPage={itemsPerPage}
-                            onPageChange={setCurrentPage}
-                        />
-                    </div>
+                    <InfiniteScrollSentinel
+                        sentinelRef={sentinelRef}
+                        isLoading={isFetchingMore}
+                        hasMore={hasMore}
+                        total={totalItems}
+                        loadedCount={contracts.length}
+                    />
                 )}
             </div>
 

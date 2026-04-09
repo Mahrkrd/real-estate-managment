@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../lib/auth'
 import { usePropertyStore, useLanguageStore } from '../lib/data'
-import Pagination from '../components/Pagination'
+import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
+import useInfiniteScroll from '../hooks/useInfiniteScroll'
 import OwnerSearchSelect from '../components/OwnerSearchSelect'
 import OwnerSelectionModal from '../components/OwnerSelectionModal'
 import {
@@ -40,6 +41,7 @@ export default function SoldPage() {
   const [showArchiveModal, setShowArchiveModal] = useState(false)
   const [archivePropertyId, setArchivePropertyId] = useState(null)
   const [currentPage, setCurrentPage] = useState(1)
+  const [visibleCount, setVisibleCount] = useState(12)
   const itemsPerPage = 12
   const [archiveData, setArchiveData] = useState({
     ownerName: '',
@@ -55,6 +57,13 @@ export default function SoldPage() {
   const [restorePropertyId, setRestorePropertyId] = useState(null)
   const [restoreData, setRestoreData] = useState({ price: '', selectedOwner: null })
   const [isRestoring, setIsRestoring] = useState(false)
+
+  // Infinite scroll
+  const hasMoreSold = visibleCount < filteredProperties.length
+  const fetchMoreSold = useCallback(() => {
+    setVisibleCount(prev => Math.min(prev + itemsPerPage, filteredProperties.length))
+  }, [filteredProperties.length, itemsPerPage])
+  const { sentinelRef: soldSentinelRef } = useInfiniteScroll({ fetchMore: fetchMoreSold, hasMore: hasMoreSold, isLoading: false })
 
   useEffect(() => {
     if (user) {
@@ -574,42 +583,34 @@ export default function SoldPage() {
           {/* Grid View */}
           {viewMode === 'grid' && (
             <div className="grid grid-cols-2 md:grid-cols-6 gap-3 sm:gap-4 lg:gap-6">
-              {(() => {
-                const indexOfLastItem = currentPage * itemsPerPage
-                const indexOfFirstItem = indexOfLastItem - itemsPerPage
-                const paginatedProperties = filteredProperties.slice(indexOfFirstItem, indexOfLastItem)
-                return paginatedProperties.map(property => (
+              {filteredProperties.slice(0, visibleCount).map(property => (
                   <PropertyCard key={property.id} property={property} />
-                ))
-              })()}
+              ))}
             </div>
           )}
 
           {/* List View */}
           {viewMode === 'list' && (
             <div className="space-y-4">
-              {(() => {
-                const indexOfLastItem = currentPage * itemsPerPage
-                const indexOfFirstItem = indexOfLastItem - itemsPerPage
-                const paginatedProperties = filteredProperties.slice(indexOfFirstItem, indexOfLastItem)
-                return paginatedProperties.map(property => (
+              {filteredProperties.slice(0, visibleCount).map(property => (
                   <PropertyListItem key={property.id} property={property} />
-                ))
-              })()}
+              ))}
             </div>
           )}
 
-          {/* Pagination */}
-          {filteredProperties.length > 0 && (
-            <div className="sticky bottom-0 bg-white/90 backdrop-blur-sm border-t border-gray-100 mt-6 -mx-4 px-4 sm:-mx-6 sm:px-6">
-              <Pagination
-                currentPage={currentPage}
-                totalItems={filteredProperties.length}
-                itemsPerPage={itemsPerPage}
-                onPageChange={setCurrentPage}
+          {/* Infinite Scroll Sentinel */}
+          {(() => {
+            const hasMore = visibleCount < filteredProperties.length
+            return (
+              <InfiniteScrollSentinel
+                sentinelRef={soldSentinelRef}
+                isLoading={false}
+                hasMore={hasMore}
+                total={filteredProperties.length}
+                loadedCount={Math.min(visibleCount, filteredProperties.length)}
               />
-            </div>
-          )}
+            )
+          })()}
         </>
       )}
 

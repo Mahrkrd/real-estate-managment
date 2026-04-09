@@ -1,9 +1,10 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { usePropertyStore } from '../lib/data'
 import PropertyCard from './PropertyCard'
 import PropertyListItem from './PropertyListItem'
-import Pagination from './Pagination'
+import InfiniteScrollSentinel from './InfiniteScrollSentinel'
+import useInfiniteScroll from '../hooks/useInfiniteScroll'
 import {
   Heart,
   Search,
@@ -29,7 +30,7 @@ export default function ProjectFavoritesTab({
   const [searchTerm, setSearchTerm] = useState('')
   const [typeFilter, setTypeFilter] = useState('all')
   const [viewMode, setViewMode] = useState('grid')
-  const [currentPage, setCurrentPage] = useState(1)
+  const [visibleCount, setVisibleCount] = useState(12)
   const [cardImageIndices, setCardImageIndices] = useState({})
   const itemsPerPage = 12
 
@@ -177,7 +178,12 @@ export default function ProjectFavoritesTab({
     return filtered
   }, [allFavorites, typeFilter, searchTerm])
 
-  useEffect(() => { setCurrentPage(1) }, [searchTerm, typeFilter])
+  useEffect(() => { setVisibleCount(12) }, [searchTerm, typeFilter])
+
+  const visibleItems = filteredFavorites.slice(0, visibleCount)
+  const hasMore = visibleCount < filteredFavorites.length
+  const fetchMore = useCallback(() => setVisibleCount(prev => prev + itemsPerPage), [])
+  const { sentinelRef } = useInfiniteScroll({ fetchMore, hasMore, isLoading: false })
 
   const getCardImageIndex = (id) => cardImageIndices[id] || 0
   const nextCardImage = (id, total) => setCardImageIndices(prev => ({ ...prev, [id]: ((prev[id] || 0) + 1) % total }))
@@ -206,11 +212,6 @@ export default function ProjectFavoritesTab({
     t,
     can,
   }
-
-  // Pagination
-  const indexOfLast = currentPage * itemsPerPage
-  const indexOfFirst = indexOfLast - itemsPerPage
-  const paginatedItems = filteredFavorites.slice(indexOfFirst, indexOfLast)
 
   return (
     <>
@@ -293,7 +294,7 @@ export default function ProjectFavoritesTab({
           {/* Grid */}
           {viewMode === 'grid' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-4">
-              {paginatedItems.map(property => (
+              {visibleItems.map(property => (
                 <div key={property.id} className="relative animate-in fade-in slide-in-from-bottom-3 duration-500 h-full">
                   {property._favoriteMode && (
                     <div className="absolute top-2 start-2 z-10 flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold shadow pointer-events-none bg-amber-500 text-white">
@@ -310,7 +311,7 @@ export default function ProjectFavoritesTab({
           {/* List */}
           {viewMode === 'list' && (
             <div className="space-y-4">
-              {paginatedItems.map(property => (
+              {visibleItems.map(property => (
                 <div key={property.id} className="relative animate-in fade-in slide-in-from-bottom-2 duration-500">
                   {property._favoriteMode && (
                     <div className="absolute top-3 start-3 z-10 flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold shadow pointer-events-none bg-amber-500 text-white">
@@ -324,15 +325,13 @@ export default function ProjectFavoritesTab({
             </div>
           )}
 
-          {/* Pagination */}
-          {filteredFavorites.length > itemsPerPage && (
-            <Pagination
-              currentPage={currentPage}
-              totalItems={filteredFavorites.length}
-              itemsPerPage={itemsPerPage}
-              onPageChange={setCurrentPage}
-            />
-          )}
+          <InfiniteScrollSentinel
+            sentinelRef={sentinelRef}
+            isLoading={false}
+            hasMore={hasMore}
+            total={filteredFavorites.length}
+            loadedCount={visibleItems.length}
+          />
         </div>
       )}
     </>

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../lib/auth'
 import { useContractStore, useLanguageStore, usePropertyStore } from '../lib/data'
@@ -35,7 +35,8 @@ import { useSearchParams } from 'react-router-dom'
 import FinancialReceiptA5 from '../components/FinancialReceiptA5'
 import RentContractPaper from '../components/RentContractPaper'
 import SaleContractPaper from '../components/SaleContractPaper'
-import Pagination from '../components/Pagination'
+import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
+import useInfiniteScroll from '../hooks/useInfiniteScroll'
 
 export default function ContractsArchivePage() {
     const navigate = useNavigate()
@@ -53,6 +54,10 @@ export default function ContractsArchivePage() {
     const [sortBy, setSortBy] = useState('date') // 'date', 'seller', 'price'
     const [sortOrder, setSortOrder] = useState('desc')
     const [currentPage, setCurrentPage] = useState(1)
+    const [hasMore, setHasMore] = useState(true)
+    const [isFetching, setIsFetching] = useState(false)
+    const [allContracts, setAllContracts] = useState([])
+    const [totalCount, setTotalCount] = useState(0)
     const [highlightedContractId, setHighlightedContractId] = useState(null)
     const highlightedCardRef = useRef(null)
     const contractPreviewRef = useRef(null)
@@ -70,29 +75,53 @@ export default function ContractsArchivePage() {
         copyContractGroup
     } = useContractStore()
 
-    const fetchContractData = async () => {
-        if (!user) return
-        await fetchContracts({
-            page: currentPage,
-            per_page: itemsPerPage2,
-            search: searchQuery,
-            date: dateFilter,
-            type: typeFilter,
-            sort_by: sortBy,
-            sort_order: sortOrder
-        })
-    }
+    const fetchContractData = useCallback(async (pageNum = 1) => {
+        if (!user || isFetching) return
+        setIsFetching(true)
+        try {
+            await fetchContracts({
+                page: pageNum,
+                per_page: itemsPerPage,
+                search: searchQuery,
+                date: dateFilter,
+                type: typeFilter,
+                sort_by: sortBy,
+                sort_order: sortOrder
+            })
+        } finally {
+            setIsFetching(false)
+        }
+    }, [user, searchQuery, dateFilter, typeFilter, sortBy, sortOrder, isFetching])
+
+    // Accumulate contracts from store into allContracts
+    useEffect(() => {
+        if (contracts && contracts.length > 0) {
+            setAllContracts(prev => currentPage === 1 ? contracts : [...prev, ...contracts])
+            setTotalCount(totalItems || 0)
+            const lastPage = Math.ceil((totalItems || 0) / itemsPerPage)
+            setHasMore(currentPage < lastPage && contracts.length > 0)
+        } else if (currentPage === 1) {
+            setAllContracts([])
+            setTotalCount(totalItems || 0)
+            setHasMore(false)
+        }
+    }, [contracts, totalItems, currentPage])
 
     useEffect(() => {
-        fetchContractData()
-    }, [user, currentPage, searchQuery, dateFilter, typeFilter, sortBy, sortOrder])
+        fetchContractData(1)
+    }, [user, searchQuery, dateFilter, typeFilter, sortBy, sortOrder]) // eslint-disable-line react-hooks/exhaustive-deps
 
     // When a contract is deleted, refresh
     useEffect(() => {
-        const handler = () => fetchContractData()
+        const handler = () => {
+            setAllContracts([])
+            setCurrentPage(1)
+            setHasMore(true)
+            fetchContractData(1)
+        }
         window.addEventListener('contract-deleted', handler)
         return () => window.removeEventListener('contract-deleted', handler)
-    }, [user, currentPage, searchQuery, dateFilter, typeFilter, sortBy, sortOrder])
+    }, [user, searchQuery, dateFilter, typeFilter, sortBy, sortOrder]) // eslint-disable-line react-hooks/exhaustive-deps
 
     // Sync contract paper language when a contract is opened (independent of system language)
     useEffect(() => {
@@ -263,16 +292,29 @@ export default function ContractsArchivePage() {
         }
     }, [contracts, qsParams])
 
-    // Paging handled server-side now
-    const paginatedContracts = contracts || []
+    // Paging handled via infinite scroll now
+    const paginatedContracts = allContracts || []
 
-    // Reset to page 1 when filters change
+    // Reset and reload when filters change
     useEffect(() => {
+        setAllContracts([])
         setCurrentPage(1)
+        setHasMore(true)
+        setTotalCount(0)
     }, [searchQuery, dateFilter, typeFilter, sortBy, sortOrder])
 
+    const fetchMoreContracts = useCallback(() => {
+        if (!isFetching && hasMore) {
+            const nextPage = currentPage + 1
+            setCurrentPage(nextPage)
+            fetchContractData(nextPage)
+        }
+    }, [isFetching, hasMore, currentPage, fetchContractData])
+
+    const { sentinelRef: contractSentinelRef } = useInfiniteScroll({ fetchMore: fetchMoreContracts, hasMore, isLoading: isFetching })
+
     // Stats are now total from server
-    const stats = { total: totalItems || 0 }
+    const stats = { total: totalCount || 0 }
 
     // Detect text direction based on content
     const detectTextDirection = (text) => {
@@ -894,7 +936,7 @@ export default function ContractsArchivePage() {
 
                         {/* Table Footer */}
                         <div className="px-4 py-3 bg-gray-50 border-t border-gray-200 text-sm text-gray-600">
-                            {t('actions.showing')} {paginatedContracts.length} / {totalItems}
+                            {t('actions.showing')} {paginatedContracts.length} / {totalCount}
                         </div>
                     </div>
                 ) : (
@@ -1025,17 +1067,14 @@ export default function ContractsArchivePage() {
                     </div>
                 )}
 
-                {/* Pagination */}
-                {totalItems > 0 && (
-                    <div className="sticky bottom-0 bg-white/90 backdrop-blur-sm border-t border-gray-100 mt-6 -mx-4 px-4 sm:-mx-6 sm:px-6">
-                        <Pagination
-                            currentPage={currentPage}
-                            totalItems={totalItems}
-                            itemsPerPage={itemsPerPage}
-                            onPageChange={setCurrentPage}
-                        />
-                    </div>
-                )}
+                {/* Infinite Scroll Sentinel */}
+                <InfiniteScrollSentinel
+                    sentinelRef={contractSentinelRef}
+                    isLoading={isFetching}
+                    hasMore={hasMore}
+                    total={totalCount}
+                    loadedCount={allContracts.length}
+                />
             </div>
 
             {/* Contract Details Modal */}

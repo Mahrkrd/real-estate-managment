@@ -2,7 +2,8 @@ import { useState, useEffect, useMemo, useCallback } from 'react'
 import { usePropertyStore } from '../lib/data'
 import OwnerSearchSelect from './OwnerSearchSelect'
 import { getTypeColor, hexToRgba } from '../utils/listingTypeColors'
-import Pagination from './Pagination'
+import InfiniteScrollSentinel from './InfiniteScrollSentinel'
+import useInfiniteScroll from '../hooks/useInfiniteScroll'
 import {
   Archive,
   Search,
@@ -47,7 +48,7 @@ export default function ProjectArchiveTab({
   const [searchTerm, setSearchTerm] = useState('')
   const [typeFilter, setTypeFilter] = useState('all')
   const [viewMode, setViewMode] = useState('grid')
-  const [currentPage, setCurrentPage] = useState(1)
+  const [visibleCount, setVisibleCount] = useState(12)
   const [cardImageIndices, setCardImageIndices] = useState({})
   const [galleryView, setGalleryView] = useState(null)
   const [expandedProperty, setExpandedProperty] = useState(null)
@@ -131,7 +132,7 @@ export default function ProjectArchiveTab({
     return filtered
   }, [allArchived, typeFilter, searchTerm])
 
-  useEffect(() => { setCurrentPage(1) }, [searchTerm, typeFilter])
+  useEffect(() => { setVisibleCount(12) }, [searchTerm, typeFilter])
 
   const stats = useMemo(() => {
     const soldCount = allArchived.filter(i => (i.propertyData.listingStatus || i.propertyData.listing_status) === 'archived').length
@@ -299,9 +300,10 @@ export default function ProjectArchiveTab({
     }
   }
 
-  const indexOfLast = currentPage * itemsPerPage
-  const indexOfFirst = indexOfLast - itemsPerPage
-  const paginatedItems = groupedData.slice(indexOfFirst, indexOfLast)
+  const visibleItems = groupedData.slice(0, visibleCount)
+  const hasMore = visibleCount < groupedData.length
+  const fetchMoreItems = useCallback(() => setVisibleCount(prev => prev + itemsPerPage), [])
+  const { sentinelRef } = useInfiniteScroll({ fetchMore: fetchMoreItems, hasMore, isLoading: false })
 
   const handleOpenImageGallery = (id, index) => {
     const found = filteredArchived.find(i => (i.propertyId || i.propertyData?.id) === id)
@@ -881,20 +883,23 @@ export default function ProjectArchiveTab({
         <div className="space-y-6">
           {viewMode === 'grid' ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-6 sm:gap-8">
-              {paginatedItems.map(item => {
+              {visibleItems.map(item => {
                 if (item.isGroup) return <BuildingArchiveGroupCard key={item.id} group={item} />
                 return <PropertyCard key={item.propertyId || item.id} item={item} />
               })}
             </div>
           ) : (
             <div className="space-y-4">
-              {paginatedItems.map(item => <PropertyListItem key={item.isGroup ? item.id : (item.propertyId || item.id)} item={item} />)}
+              {visibleItems.map(item => <PropertyListItem key={item.isGroup ? item.id : (item.propertyId || item.id)} item={item} />)}
             </div>
           )}
-          {groupedData.length > itemsPerPage && (
-            <Pagination currentPage={currentPage} totalItems={groupedData.length}
-              itemsPerPage={itemsPerPage} onPageChange={setCurrentPage} />
-          )}
+          <InfiniteScrollSentinel
+            sentinelRef={sentinelRef}
+            isLoading={false}
+            hasMore={hasMore}
+            total={groupedData.length}
+            loadedCount={visibleItems.length}
+          />
         </div>
       )}
 

@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../lib/auth'
 import { usePropertyStore, useListingTypeStore } from '../lib/data'
 import { apiClient } from '../lib/api'
-import Pagination from './Pagination'
+import InfiniteScrollSentinel from './InfiniteScrollSentinel'
+import useInfiniteScroll from '../hooks/useInfiniteScroll'
 import OwnerSearchSelect from './OwnerSearchSelect'
 import OwnerSelectionModal from './OwnerSelectionModal'
 import PropertyCard from './PropertyCard'
@@ -70,8 +71,10 @@ export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, use
   const [editImages, setEditImages] = useState([])
   const [editImageError, setEditImageError] = useState('')
   const editFileInputRef = useRef(null)
-  const [currentPage, setCurrentPage] = useState(1)
-  const [itemsPerPage] = useState(12)
+  const [infinitePage, setInfinitePage] = useState(1)
+  const [hasMore, setHasMore] = useState(true)
+  const [isFetchingMore, setIsFetchingMore] = useState(false)
+  const itemsPerPage = 12
   const [totalItems, setTotalItems] = useState(0)
   const [showApartmentsModal, setShowApartmentsModal] = useState(false)
   const [selectedBuilding, setSelectedBuilding] = useState(null)
@@ -89,15 +92,12 @@ export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, use
   const [selectedContractOwner, setSelectedContractOwner] = useState(null)
   const [internalRefresh, setInternalRefresh] = useState(0)
 
-  useEffect(() => {
-    setCurrentPage(1)
-  }, [searchTerm, filters])
-
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (pageNum = 1) => {
     if (!user || !ownerId) return
+    if (pageNum > 1) setIsFetchingMore(true)
 
     const params = {
-      page: currentPage,
+      page: pageNum,
       per_page: itemsPerPage,
       search: searchTerm,
       type: filters.type === 'all' ? undefined : filters.type,
@@ -132,17 +132,38 @@ export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, use
       const visibleItems = searchTerm
         ? (result.data || [])
         : (result.data || []).filter(p => !p.parent_listing_id && !p.parentListing)
-      setFilteredProperties(visibleItems)
+
+      if (pageNum === 1) {
+        setFilteredProperties(visibleItems)
+      } else {
+        setFilteredProperties(prev => [...prev, ...visibleItems])
+      }
+      setHasMore(pageNum * itemsPerPage < result.total)
     } catch (error) {
       console.error('Failed to fetch owner listings:', error)
+    } finally {
+      setIsFetchingMore(false)
     }
-  }, [user, ownerId, currentPage, searchTerm, filters, itemsPerPage])
+  }, [user, ownerId, searchTerm, filters, itemsPerPage])
 
   const refreshListings = usePropertyStore(state => state.refreshListings)
 
+  // Reset + fetch on filter/search changes
   useEffect(() => {
-    fetchData()
+    setInfinitePage(1)
+    setHasMore(true)
+    fetchData(1)
   }, [fetchData, refreshListings, internalRefresh])
+
+  const fetchMoreListings = useCallback(() => {
+    setInfinitePage(prev => {
+      const next = prev + 1
+      fetchData(next)
+      return next
+    })
+  }, [fetchData])
+
+  const { sentinelRef } = useInfiniteScroll({ fetchMore: fetchMoreListings, hasMore, isLoading: isFetchingMore })
 
   // ── Apartments Modal Content ──
   const ApartmentsModalContent = ({ building, onCountUpdate }) => {
@@ -727,16 +748,15 @@ export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, use
           </div>
         )}
 
-        {/* Pagination */}
+        {/* Infinite Scroll */}
         {totalItems > 0 && (
-          <div className="bg-white/90 backdrop-blur-sm border-t border-gray-100 mt-6">
-            <Pagination
-              currentPage={currentPage}
-              totalItems={totalItems}
-              itemsPerPage={itemsPerPage}
-              onPageChange={setCurrentPage}
-            />
-          </div>
+          <InfiniteScrollSentinel
+            sentinelRef={sentinelRef}
+            isLoading={isFetchingMore}
+            hasMore={hasMore}
+            total={totalItems}
+            loadedCount={filteredProperties.length}
+          />
         )}
       </div>
 

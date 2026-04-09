@@ -1,11 +1,12 @@
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../lib/auth'
 import { usePropertyStore, useLanguageStore } from '../lib/data'
 import { getTypeColor, hexToRgba } from '../utils/listingTypeColors'
 import { apiClient } from '../lib/api'
-import Pagination from '../components/Pagination'
+import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
+import useInfiniteScroll from '../hooks/useInfiniteScroll'
 import {
   Building,
   MapPin,
@@ -64,7 +65,10 @@ export default function SalesArchivePage() {
     isRentalRestore: false
   })
   const [currentPage, setCurrentPage] = useState(1)
+  const [hasMore, setHasMore] = useState(true)
+  const [isFetching, setIsFetching] = useState(false)
   const [typeFilter, setTypeFilter] = useState('all') // 'all', 'sold', 'rent'
+  const [totalItems, setTotalItems] = useState(0)
   const itemsPerPage = 12
 
   // Stats
@@ -90,51 +94,71 @@ export default function SalesArchivePage() {
 
   const { fetchArchivedProperties: fetchArchivedPropertiesFromStore, isLoading, totalArchived } = usePropertyStore()
 
-  const fetchData = async () => {
-    if (!user) return
-    await fetchArchivedPropertiesFromStore({
-      page: currentPage,
-      per_page: itemsPerPage,
-      search: searchTerm,
-      listing_status: typeFilter === 'all' ? 'archived,rented' : (typeFilter === 'sold' ? 'archived' : 'rented'),
-      sort_by: 'created_at',
-      sort_order: 'desc'
-    })
-  }
-
+  // Reset when filters/search change
   useEffect(() => {
-    fetchData()
-  }, [user, currentPage, searchTerm, typeFilter])
+    setFilteredProperties([])
+    setCurrentPage(1)
+    setHasMore(true)
+    setTotalItems(0)
+  }, [searchTerm, typeFilter])
 
-  // Get data from store
-  const archivedPropertiesFromStore = usePropertyStore(s => s.archivedProperties)
+  const fetchData = useCallback(async (pageNum = 1) => {
+    if (!user || isFetching) return
+    setIsFetching(true)
+    try {
+      const result = await fetchArchivedPropertiesFromStore({
+        page: pageNum,
+        per_page: itemsPerPage,
+        search: searchTerm,
+        listing_status: typeFilter === 'all' ? 'archived,rented' : (typeFilter === 'sold' ? 'archived' : 'rented'),
+        sort_by: 'created_at',
+        sort_order: 'desc'
+      })
+      const newData = (result.data || []).map(p => ({
+        propertyId: p.id,
+        propertyData: p,
+        ownerHistory: (p.salesHistory || []).map(sale => ({
+          ownerName: sale.owner_name || sale.ownerName,
+          ownerPhone: sale.owner_phone || sale.ownerPhone,
+          soldPrice: sale.sold_price || sale.soldPrice,
+          soldDate: sale.sold_date || sale.soldDate,
+          contractNumber: sale.contract_number || sale.contractNumber || null,
+          transactionType: sale.transaction_type || sale.transactionType || 'sale',
+        })),
+        restored: false
+      }))
+      setFilteredProperties(prev => pageNum === 1 ? newData : [...prev, ...newData])
+      setTotalItems(result.total || 0)
+      setCurrentPage(pageNum)
+      const lastPage = Math.ceil((result.total || 0) / itemsPerPage)
+      setHasMore(pageNum < lastPage && newData.length > 0)
+    } catch (error) {
+      console.error('Failed to fetch archived properties:', error)
+    } finally {
+      setIsFetching(false)
+    }
+  }, [user, searchTerm, typeFilter, isFetching, fetchArchivedPropertiesFromStore])
 
+  const fetchMore = useCallback(() => {
+    if (!isFetching && hasMore) {
+      fetchData(currentPage + 1)
+    }
+  }, [isFetching, hasMore, currentPage, fetchData])
+
+  const { sentinelRef } = useInfiniteScroll({ fetchMore, hasMore, isLoading: isFetching })
+
+  // Initial load
   useEffect(() => {
-    const archived = (archivedPropertiesFromStore || []).map(p => ({
-      propertyId: p.id,
-      propertyData: p,
-      ownerHistory: (p.salesHistory || []).map(sale => ({
-        ownerName: sale.owner_name || sale.ownerName,
-        ownerPhone: sale.owner_phone || sale.ownerPhone,
-        soldPrice: sale.sold_price || sale.soldPrice,
-        soldDate: sale.sold_date || sale.soldDate,
-        contractNumber: sale.contract_number || sale.contractNumber || null,
-        transactionType: sale.transaction_type || sale.transactionType || 'sale',
-      })),
-      restored: false
-    }))
-    setFilteredProperties(archived)
-  }, [archivedPropertiesFromStore])
+    fetchData(1)
+  }, [user, searchTerm, typeFilter]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Calculate stats based on total from server where possible, or current set
   useEffect(() => {
-    // Note: totalRevenue and avgSalePrice would ideally come from a specialized stats endpoint
-    // For now we keep current set calculation or just show totalArchived
     setStats(prev => ({
       ...prev,
-      totalSales: totalArchived
+      totalSales: totalItems || totalArchived
     }))
-  }, [totalArchived])
+  }, [totalItems, totalArchived])
 
   // Search and filters handled server-side now
 
@@ -1231,16 +1255,13 @@ export default function SalesArchivePage() {
                 })
               })()}
             </div>
-            {totalArchived > 0 && (
-              <div className="sticky bottom-0 bg-white/90 backdrop-blur-sm border-t border-gray-100 mt-6 -mx-4 px-4 sm:-mx-6 sm:px-6">
-                <Pagination
-                  currentPage={currentPage}
-                  totalItems={totalArchived}
-                  itemsPerPage={itemsPerPage}
-                  onPageChange={setCurrentPage}
-                />
-              </div>
-            )}
+            <InfiniteScrollSentinel
+              sentinelRef={sentinelRef}
+              isLoading={isFetching}
+              hasMore={hasMore}
+              total={totalItems}
+              loadedCount={filteredProperties.length}
+            />
           </div>
         )}
       </div>

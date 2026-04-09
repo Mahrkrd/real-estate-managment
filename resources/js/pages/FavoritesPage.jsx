@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../lib/auth'
 import { usePropertyStore, useLanguageStore } from '../lib/data'
-import Pagination from '../components/Pagination'
+import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
+import useInfiniteScroll from '../hooks/useInfiniteScroll'
 import OwnerSelectionModal from '../components/OwnerSelectionModal'
 import PropertyCard from '../components/PropertyCard'
 import PropertyListItem from '../components/PropertyListItem'
@@ -60,6 +61,7 @@ export default function FavoritesPage() {
   const [archivePropertyId, setArchivePropertyId] = useState(null)
   const [archiveData, setArchiveData] = useState({ ownerName: '', ownerPhone: '', soldPrice: '' })
   const [currentPage, setCurrentPage] = useState(1)
+  const [visibleCount, setVisibleCount] = useState(12)
   const [showContractOwnerModal, setShowContractOwnerModal] = useState(false)
   const [pendingContractUrl, setPendingContractUrl] = useState('')
   const [selectedContractOwner, setSelectedContractOwner] = useState(null)
@@ -142,7 +144,7 @@ export default function FavoritesPage() {
     }
 
     setFilteredProperties(filtered)
-    setCurrentPage(1) // Reset pagination on filter
+    setVisibleCount(12) // Reset visible count on filter change
   }, [searchTerm, typeFilter, favoriteProperties])
 
   const handleViewProperty = (property) => {
@@ -281,6 +283,14 @@ export default function FavoritesPage() {
 
   // Shared prop bundle for PropertyCard/PropertyListItem
   const isSuperAdmin = user?.role === 'super_admin'
+
+  // Infinite scroll for client-side data
+  const visibleItems = filteredProperties.slice(0, visibleCount)
+  const hasMore = visibleCount < filteredProperties.length
+  const fetchMore = useCallback(() => {
+    setVisibleCount(prev => Math.min(prev + itemsPerPage, filteredProperties.length))
+  }, [filteredProperties.length, itemsPerPage])
+  const { sentinelRef } = useInfiniteScroll({ fetchMore, hasMore, isLoading: false })
   const cardProps = {
     user,
     isFavorite,
@@ -401,11 +411,7 @@ export default function FavoritesPage() {
             {/* Grid View */}
             {viewMode === 'grid' && (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-4">
-                {(() => {
-                  const indexOfLastItem = currentPage * itemsPerPage
-                  const indexOfFirstItem = indexOfLastItem - itemsPerPage
-                  const paginatedProperties = filteredProperties.slice(indexOfFirstItem, indexOfLastItem)
-                  return paginatedProperties.map(property => (
+                {visibleItems.map(property => (
                     <div key={property.id} className="relative animate-in fade-in slide-in-from-bottom-3 duration-500 h-full">
                       {property._favoriteMode && (
                         <div className="absolute top-2 start-2 z-10 flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold shadow pointer-events-none bg-amber-500 text-white">
@@ -415,19 +421,14 @@ export default function FavoritesPage() {
                       )}
                       <PropertyCard property={property} {...cardProps} />
                     </div>
-                  ))
-                })()}
+                ))}
               </div>
             )}
 
             {/* List View */}
             {viewMode === 'list' && (
               <div className="space-y-4">
-                {(() => {
-                  const indexOfLastItem = currentPage * itemsPerPage
-                  const indexOfFirstItem = indexOfLastItem - itemsPerPage
-                  const paginatedProperties = filteredProperties.slice(indexOfFirstItem, indexOfLastItem)
-                  return paginatedProperties.map(property => (
+                {visibleItems.map(property => (
                     <div key={property.id} className="relative animate-in fade-in slide-in-from-bottom-2 duration-500">
                       {property._favoriteMode && (
                         <div className="absolute top-3 start-3 z-10 flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold shadow pointer-events-none bg-amber-500 text-white">
@@ -437,22 +438,18 @@ export default function FavoritesPage() {
                       )}
                       <PropertyListItem property={property} {...cardProps} />
                     </div>
-                  ))
-                })()}
+                ))}
               </div>
             )}
 
-            {/* Pagination */}
-            {filteredProperties.length > 0 && (
-              <div className="sticky bottom-0 bg-white/90 backdrop-blur-sm border-t border-gray-100 mt-6 -mx-4 px-4 sm:-mx-6 sm:px-6">
-                <Pagination
-                  currentPage={currentPage}
-                  totalItems={filteredProperties.length}
-                  itemsPerPage={itemsPerPage}
-                  onPageChange={setCurrentPage}
-                />
-              </div>
-            )}
+            {/* Infinite Scroll Sentinel */}
+            <InfiniteScrollSentinel
+              sentinelRef={sentinelRef}
+              isLoading={false}
+              hasMore={hasMore}
+              total={filteredProperties.length}
+              loadedCount={visibleItems.length}
+            />
           </div>
         )}
 

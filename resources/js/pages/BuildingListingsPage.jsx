@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState, useMemo, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuthStore } from '../lib/auth'
@@ -34,7 +34,8 @@ import {
   Compass,
   Upload,
 } from 'lucide-react'
-import Pagination from '../components/Pagination'
+import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
+import useInfiniteScroll from '../hooks/useInfiniteScroll'
 import OwnerSelectionModal from '../components/OwnerSelectionModal'
 
 // ── Normalize a raw listing API response into a consistent shape ─────────────
@@ -734,9 +735,9 @@ export default function BuildingListingsPage() {
   const [showContractOwnerModal, setShowContractOwnerModal] = useState(false)
   const [selectedContractOwner, setSelectedContractOwner] = useState(null)
 
-  // Pagination
-  const [currentPage, setCurrentPage] = useState(1)
-  const itemsPerPage = viewMode === 'grid' ? 24 : 20
+  // Infinite scroll
+  const [visibleCount, setVisibleCount] = useState(24)
+  const itemsPerPage = 12
 
   // ── Load data ──────────────────────────────────────────────
   useEffect(() => { loadData() }, [buildingId, isListingType])
@@ -790,9 +791,14 @@ export default function BuildingListingsPage() {
 
   const totalItems = filtered.length
   const paginated = useMemo(() => {
-    const start = (currentPage - 1) * itemsPerPage
-    return filtered.slice(start, start + itemsPerPage)
-  }, [filtered, currentPage, itemsPerPage])
+    return filtered.slice(0, visibleCount)
+  }, [filtered, visibleCount])
+
+  const hasMoreItems = visibleCount < filtered.length
+  const fetchMoreItems = useCallback(() => {
+    setVisibleCount(prev => Math.min(prev + itemsPerPage, filtered.length))
+  }, [filtered.length, itemsPerPage])
+  const { sentinelRef: bldgSentinelRef } = useInfiniteScroll({ fetchMore: fetchMoreItems, hasMore: hasMoreItems, isLoading: false })
 
   // ── Image index helpers ────────────────────────────────────
   const getImgIdx = (id) => imgIndices[id] || 0
@@ -943,11 +949,11 @@ export default function BuildingListingsPage() {
             {/* View Toggle */}
             <div className="flex items-center bg-gray-100 rounded-lg p-1 flex-shrink-0">
               <button
-                onClick={() => { setViewMode('grid'); setCurrentPage(1) }}
+                onClick={() => { setViewMode('grid'); setVisibleCount(24) }}
                 className={`p-2 rounded-md transition-all ${viewMode === 'grid' ? 'bg-white text-primary shadow-sm ring-1 ring-gray-200' : 'text-gray-400 hover:text-gray-600'}`}
               ><LayoutGrid size={17} /></button>
               <button
-                onClick={() => { setViewMode('list'); setCurrentPage(1) }}
+                onClick={() => { setViewMode('list'); setVisibleCount(24) }}
                 className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white text-primary shadow-sm ring-1 ring-gray-200' : 'text-gray-400 hover:text-gray-600'}`}
               ><List size={17} /></button>
             </div>
@@ -960,7 +966,7 @@ export default function BuildingListingsPage() {
               <input
                 type="text"
                 value={search}
-                onChange={e => { setSearch(e.target.value); setCurrentPage(1) }}
+                onChange={e => { setSearch(e.target.value); setVisibleCount(24) }}
                 placeholder={t('listings.searchPlaceholder') || 'Search by name, owner, price, type…'}
                 className="w-full ps-11 pe-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-primary/5 focus:border-primary outline-none transition-all font-medium text-sm placeholder:text-gray-400"
               />
@@ -1027,17 +1033,14 @@ export default function BuildingListingsPage() {
               </div>
             )}
 
-            {/* Pagination */}
-            {totalItems > itemsPerPage && (
-              <div className="sticky bottom-0 bg-white/90 backdrop-blur-sm border-t border-gray-100 mt-6 -mx-4 px-4 sm:-mx-6 sm:px-6">
-                <Pagination
-                  currentPage={currentPage}
-                  totalItems={totalItems}
-                  itemsPerPage={itemsPerPage}
-                  onPageChange={(p) => { setCurrentPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
-                />
-              </div>
-            )}
+            {/* Infinite Scroll Sentinel */}
+            <InfiniteScrollSentinel
+              sentinelRef={bldgSentinelRef}
+              isLoading={false}
+              hasMore={hasMoreItems}
+              total={totalItems}
+              loadedCount={paginated.length}
+            />
           </>
         )}
       </div>

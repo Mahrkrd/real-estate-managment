@@ -1,10 +1,11 @@
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuthStore } from '../lib/auth'
 import { usePropertyStore, useLanguageStore, useAdminStore, useListingTypeStore } from '../lib/data'
 import { apiClient } from '../lib/api'
-import Pagination from '../components/Pagination'
+import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
+import useInfiniteScroll from '../hooks/useInfiniteScroll'
 import OwnerSearchSelect from '../components/OwnerSearchSelect'
 import OwnerSelectionModal from '../components/OwnerSelectionModal'
 import PropertyCard from '../components/PropertyCard'
@@ -68,9 +69,12 @@ export default function ListingsPage() {
   const [editImages, setEditImages] = useState([])
   const [editImageError, setEditImageError] = useState('')
   const editFileInputRef = useRef(null)
-  const [currentPage, setCurrentPage] = useState(1)
-  const [itemsPerPage, setItemsPerPage] = useState(12)
+  const [allItems, setAllItems] = useState([])
+  const [infinitePage, setInfinitePage] = useState(1)
+  const [hasMore, setHasMore] = useState(true)
+  const [isFetching, setIsFetching] = useState(false)
   const [totalItems, setTotalItems] = useState(0)
+  const itemsPerPage = 12
   const [showApartmentsModal, setShowApartmentsModal] = useState(false)
   const [selectedBuilding, setSelectedBuilding] = useState(null)
   const [apartmentCount, setApartmentCount] = useState(null)
@@ -96,15 +100,20 @@ export default function ListingsPage() {
     }
   }, [searchParams, storeProperties, user])
 
+  // Reset infinite scroll when filters/search change
   useEffect(() => {
-    setCurrentPage(1)
+    setAllItems([])
+    setInfinitePage(1)
+    setHasMore(true)
+    setTotalItems(0)
   }, [searchTerm, filters])
 
-  const fetchData = async () => {
-    if (!user) return
+  const fetchData = useCallback(async (pageNum = 1) => {
+    if (!user || isFetching) return
+    setIsFetching(true)
 
     const params = {
-      page: currentPage,
+      page: pageNum,
       per_page: itemsPerPage,
       search: searchTerm,
       type: filters.type === 'all' ? undefined : filters.type,
@@ -140,17 +149,32 @@ export default function ListingsPage() {
       const visibleItems = searchTerm
         ? (result.data || [])
         : (result.data || []).filter(p => !p.parent_listing_id && !p.parentListing)
-      setFilteredProperties(visibleItems)
+
+      setAllItems(prev => pageNum === 1 ? visibleItems : [...prev, ...visibleItems])
+      setFilteredProperties(prev => pageNum === 1 ? visibleItems : [...prev, ...visibleItems])
+      setInfinitePage(pageNum)
+      setHasMore(pageNum < (result.lastPage || 1) && visibleItems.length > 0)
     } catch (error) {
       console.error('Failed to fetch properties:', error)
+    } finally {
+      setIsFetching(false)
     }
-  }
+  }, [user, searchTerm, filters, itemsPerPage, isFetching])
+
+  const fetchMore = useCallback(() => {
+    if (!isFetching && hasMore) {
+      fetchData(infinitePage + 1)
+    }
+  }, [isFetching, hasMore, infinitePage, fetchData])
+
+  const { sentinelRef } = useInfiniteScroll({ fetchMore, hasMore, isLoading: isFetching })
 
   const refreshListings = usePropertyStore(state => state.refreshListings)
 
+  // Initial load & reload on filter/search change
   useEffect(() => {
-    fetchData()
-  }, [user, currentPage, searchTerm, filters, itemsPerPage, refreshListings])
+    fetchData(1)
+  }, [user, searchTerm, filters, refreshListings]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (user?.role === 'super_admin') {
@@ -367,7 +391,7 @@ export default function ListingsPage() {
       </>
     )
   }
-  const paginatedProperties = filteredProperties // Content is already paginated from backend
+  const paginatedProperties = allItems // Content accumulated via infinite scroll
 
   const handleViewOnMap = (property) => {
     navigate(`/map?propertyId=${property.id}&adminId=${property.addedBy}`)
@@ -807,17 +831,14 @@ export default function ListingsPage() {
           </div>
         )}
 
-        {/* Pagination */}
-        {totalItems > 0 && (
-          <div className="sticky bottom-0 bg-white/90 backdrop-blur-sm border-t border-gray-100 mt-6 -mx-4 px-4 sm:-mx-6 sm:px-6">
-            <Pagination
-              currentPage={currentPage}
-              totalItems={totalItems}
-              itemsPerPage={itemsPerPage}
-              onPageChange={setCurrentPage}
-            />
-          </div>
-        )}
+        {/* Infinite Scroll Sentinel */}
+        <InfiniteScrollSentinel
+          sentinelRef={sentinelRef}
+          isLoading={isFetching}
+          hasMore={hasMore}
+          total={totalItems}
+          loadedCount={allItems.length}
+        />
       </div>
 
       {/* Edit Modal */}

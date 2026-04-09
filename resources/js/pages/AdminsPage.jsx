@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { useAuthStore } from '../lib/auth'
 import { useAdminStore } from '../lib/data'
 import { useLanguageStore } from '../lib/data'
-import Pagination from '../components/Pagination'
+import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
+import useInfiniteScroll from '../hooks/useInfiniteScroll'
 import {
   Users,
   Plus,
@@ -28,7 +29,8 @@ export default function AdminsPage() {
   const [showAddModal, setShowAddModal] = useState(false)
   const [editingAdmin, setEditingAdmin] = useState(null)
   const [currentPage, setCurrentPage] = useState(1)
-  const itemsPerPage = 10
+  const [visibleCount, setVisibleCount] = useState(12)
+  const itemsPerPage = 12
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -52,6 +54,16 @@ export default function AdminsPage() {
     admin.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     admin.email.toLowerCase().includes(searchTerm.toLowerCase())
   )
+
+  // Infinite scroll for client-side admins list
+  const hasMoreAdmins = visibleCount < filteredAdmins.length
+  const fetchMoreAdmins = useCallback(() => {
+    setVisibleCount(prev => Math.min(prev + itemsPerPage, filteredAdmins.length))
+  }, [filteredAdmins.length, itemsPerPage])
+  const { sentinelRef: adminSentinelRef } = useInfiniteScroll({ fetchMore: fetchMoreAdmins, hasMore: hasMoreAdmins, isLoading: false })
+
+  // Reset visible count when search changes
+  useEffect(() => { setVisibleCount(12) }, [searchTerm])
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -226,9 +238,7 @@ export default function AdminsPage() {
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
                   {(() => {
-                    const indexOfLastItem = currentPage * itemsPerPage
-                    const indexOfFirstItem = indexOfLastItem - itemsPerPage
-                    const paginatedAdmins = filteredAdmins.slice(indexOfFirstItem, indexOfLastItem)
+                    const paginatedAdmins = filteredAdmins.slice(0, visibleCount)
                     return paginatedAdmins.map((admin) => (
                       <tr key={admin.id} className="hover:bg-gray-50 transition-colors">
                         <td className="px-6 py-4 whitespace-nowrap">
@@ -296,17 +306,14 @@ export default function AdminsPage() {
               </table>
             </div>
 
-            {/* Pagination */}
-            {filteredAdmins.length > 0 && (
-              <div className="sticky bottom-0 bg-white/90 backdrop-blur-sm border-t border-gray-100 mt-6 -mx-4 px-4 sm:-mx-6 sm:px-6">
-                <Pagination
-                  currentPage={currentPage}
-                  totalItems={filteredAdmins.length}
-                  itemsPerPage={itemsPerPage}
-                  onPageChange={setCurrentPage}
-                />
-              </div>
-            )}
+            {/* Infinite Scroll Sentinel */}
+            <InfiniteScrollSentinel
+              sentinelRef={adminSentinelRef}
+              isLoading={false}
+              hasMore={hasMoreAdmins}
+              total={filteredAdmins.length}
+              loadedCount={Math.min(visibleCount, filteredAdmins.length)}
+            />
           </>
         )}
       </div>
