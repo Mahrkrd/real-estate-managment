@@ -15,7 +15,7 @@ export default function ClientContractsList({ clientId }) {
     if (!clientId) return
     setLoading(true)
     try {
-      const res = await apiClient.get('/contracts', { params: { client_id: clientId, per_page: 500 } })
+      const res = await apiClient.get('/contracts', { params: { client_id: clientId, per_page: 500, sort_by: 'id', sort_order: 'desc' } })
       const items = Array.isArray(res) ? res : (res?.data || [])
       setContracts(items)
     } catch { /* silent */ }

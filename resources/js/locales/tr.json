@@ -561,6 +561,7 @@
         "step2Label": "Adım 2: Finansal Makbuz",
         "financialReceiptDetails": "Finansal Makbuz Detayları",
         "sortBy": {
+            "newest": "En Yeniler Önce",
             "date": "Tarihe Göre Sırala",
             "seller": "Satıcıya Göre Sırala",
             "price": "Fiyata Göre Sırala"

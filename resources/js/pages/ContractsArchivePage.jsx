@@ -51,7 +51,7 @@ export default function ContractsArchivePage() {
     const [typeFilter, setTypeFilter] = useState('all') // 'all', 'sold', 'rent'
     const [showFilters, setShowFilters] = useState(false)
     const [viewMode, setViewMode] = useState('table') // 'table' or 'cards'
-    const [sortBy, setSortBy] = useState('date') // 'date', 'seller', 'price'
+    const [sortBy, setSortBy] = useState('id') // 'id', 'date', 'seller'
     const [sortOrder, setSortOrder] = useState('desc')
     const [currentPage, setCurrentPage] = useState(1)
     const [hasMore, setHasMore] = useState(true)
@@ -640,6 +640,7 @@ export default function ContractsArchivePage() {
                             <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}
                                 className="ps-3 pe-8 py-1.5 border border-gray-200 rounded-lg focus:ring-1 focus:ring-blue-500/20 focus:border-blue-500 outline-none text-[11px] font-bold bg-white text-gray-700"
                             >
+                                <option value="id">{t('clients.sortBy.newest') || 'Newest'}</option>
                                 <option value="date">{t('clients.sortBy.date')}</option>
                                 <option value="seller">{t('clients.sortBy.seller')}</option>
                             </select>
@@ -839,6 +840,10 @@ export default function ContractsArchivePage() {
                                                                 {t('listings.hidden') || 'Hidden'}
                                                             </span>
                                                         )}
+                                                        {/* Project badge */}
+                                                        {contract.projectId && (
+                                                            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 bg-violet-500 text-white rounded-md text-[10px] font-bold uppercase tracking-wide">🏗️ {t('navigation.projects') || 'Project'}</span>
+                                                        )}
                                                     </div>
                                                 </td>
                                                 <td className="px-4 py-4">
@@ -974,6 +979,10 @@ export default function ContractsArchivePage() {
                                                 <span className="text-[10px] bg-white/25 px-2 py-0.5 rounded-full font-bold uppercase tracking-wide">
                                                     {t('listings.hidden') || 'Hidden'}
                                                 </span>
+                                            )}
+                                            {/* Project badge */}
+                                            {contract.projectId && (
+                                                <span className="text-[10px] bg-white/25 px-2 py-0.5 rounded-full font-bold uppercase tracking-wide">🏗️ {t('navigation.projects') || 'Project'}</span>
                                             )}
                                         </div>
                                         <span className="text-xs bg-white/20 px-2 py-1 rounded-full">

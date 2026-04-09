@@ -293,7 +293,7 @@ export default function ProjectDetailPage() {
   const loadContracts = async () => {
     setContractsLoading(true)
     try {
-      const response = await apiClient.get('/contracts', { params: { project_id: projectId, per_page: 500 } })
+      const response = await apiClient.get('/contracts', { params: { project_id: projectId, per_page: 500, sort_by: 'id', sort_order: 'desc' } })
       const items = Array.isArray(response) ? response : (response.data || [])
       // Use the store's normalizer to ensure all fields (including contract_data spreads) are correct
       const { _normalizeContract } = useContractStore.getState()

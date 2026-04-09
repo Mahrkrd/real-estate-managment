@@ -775,6 +775,7 @@
     "step2Label": "Step 2: Finance Receipt",
     "financialReceiptDetails": "Financial Receipt Details",
     "sortBy": {
+      "newest": "Newest First",
       "date": "Sort by Date",
       "seller": "Sort by Seller",
       "price": "Sort by Price"

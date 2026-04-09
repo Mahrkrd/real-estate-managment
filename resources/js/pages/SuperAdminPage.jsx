@@ -105,11 +105,11 @@ export default function SuperAdminAdminsPage() {
     const allAdmins = getAdmins()
     console.log('[SuperAdminAdminsPage] Processed allAdmins:', allAdmins.length)
 
-    // Sort: super_admin first, then regular admins
+    // Sort: super_admin first, then regular admins, newest first within each role
     const sortedAdmins = allAdmins.sort((a, b) => {
       if (a.role === 'super_admin' && b.role !== 'super_admin') return -1
       if (a.role !== 'super_admin' && b.role === 'super_admin') return 1
-      return 0
+      return (b.id || 0) - (a.id || 0)
     })
     setAdmins(sortedAdmins)
 

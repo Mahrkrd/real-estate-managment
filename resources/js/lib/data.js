@@ -942,6 +942,8 @@ export const useContractStore = create((set, get) => ({
     type: c.contract_type || c.type,
     propertyTitle: c.listing?.title || c.propertyTitle || c.property_title || '',
     propertyType: c.listing?.type || c.propertyType || c.property_type || '',
+    projectId: c.listing?.project_id || c.projectId || null,
+    projectName: c.listing?.project?.name || c.projectName || null,
     isHidden: Boolean(c.is_hidden || c.isHidden),
     dateAdded: c.contract_date ? c.contract_date.split('T')[0] : null,
     financeContract: c.finance_contract || c.financeContract ? {

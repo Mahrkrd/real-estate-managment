@@ -10,7 +10,7 @@ class LandContractController extends Controller
 
     public function index()
     {
-        return LandContract::with('contract')->get();
+        return LandContract::with('contract')->orderByDesc('id')->get();
     }
 
     public function store(Request $request)

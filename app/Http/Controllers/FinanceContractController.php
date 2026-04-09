@@ -10,7 +10,7 @@ class FinanceContractController extends Controller
 
     public function index()
     {
-        return FinanceContract::with('contract')->get();
+        return FinanceContract::with('contract')->orderByDesc('id')->get();
     }
 
     public function store(Request $request)

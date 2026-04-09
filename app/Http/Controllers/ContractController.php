@@ -28,7 +28,7 @@ class ContractController extends Controller
             }
 
             $user  = $request->user();
-            $query = Contract::with('admin', 'listing', 'landContract', 'financeContract', 'rentContract');
+            $query = Contract::with('admin', 'listing.project', 'landContract', 'financeContract', 'rentContract');
 
             // Regular admins only see their own contracts, unless searching
             if ($user && $user->role !== 'super_admin' && !$request->filled('search')) {
@@ -114,17 +114,10 @@ class ContractController extends Controller
             }
 
             // If filtering by project_id: show only contracts whose listing belongs to that project
+            // Otherwise show ALL contracts (main + project) so the main page is the single source of truth
             if ($request->filled('project_id')) {
                 $query->whereHas('listing', function($q) use ($request) {
                     $q->where('project_id', $request->get('project_id'));
-                });
-            } else {
-                // By default, exclude contracts that belong to project listings
-                $query->where(function($q) {
-                    $q->whereDoesntHave('listing')
-                      ->orWhereHas('listing', function($lq) {
-                          $lq->whereNull('project_id');
-                      });
                 });
             }
 
