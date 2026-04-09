@@ -621,6 +621,7 @@ export default function ProjectDetailPage() {
         floors: parseInt(editListingData.floors) || 0,
         facing: editListingData.facing || '',
         areaNumber: editListingData.areaNumber || '',
+        yearBuilt: editListingData.yearBuilt ? parseInt(editListingData.yearBuilt) : null,
         description: editListingData.description || '',
         images: imageUrls,
       })
@@ -1867,6 +1868,11 @@ export default function ProjectDetailPage() {
             </div>
             <div className="flex-1 overflow-y-auto p-5">
               <form id="edit-listing-form" onSubmit={handleEditListingSave} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-text mb-1">{t('property.title') || 'Title'} *</label>
+                  <input type="text" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                    value={editListingData.title || ''} onChange={e => setEditListingData(prev => ({ ...prev, title: e.target.value }))} />
+                </div>
                 <div className="grid grid-cols-2 gap-3">
                   {editListingData.type?.toLowerCase() !== 'building' && (
                     <div>
@@ -1900,23 +1906,29 @@ export default function ProjectDetailPage() {
                   </div>
                   )}
                 </div>
-                {(typeAllows(editListingData.type, 'bedrooms') || typeAllows(editListingData.type, 'bathrooms') || typeAllows(editListingData.type, 'rooms')) && editListingData.type !== 'Building' && (
+                {(typeAllows(editListingData.type, 'bedrooms') || typeAllows(editListingData.type, 'bathrooms') || typeAllows(editListingData.type, 'rooms')) && (
                   <div className="grid grid-cols-3 gap-3">
+                    {typeAllows(editListingData.type, 'rooms') && (
                     <div>
                       <label className="block text-sm font-medium text-text mb-1">{t('property.rooms') || 'Rooms'}</label>
                       <input type="number" min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                         value={editListingData.rooms || ''} onChange={e => setEditListingData(prev => ({ ...prev, rooms: e.target.value }))} />
                     </div>
+                    )}
+                    {typeAllows(editListingData.type, 'bedrooms') && (
                     <div>
                       <label className="block text-sm font-medium text-text mb-1">{t('property.bedrooms') || 'Beds'}</label>
                       <input type="number" min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                         value={editListingData.bedrooms || ''} onChange={e => setEditListingData(prev => ({ ...prev, bedrooms: e.target.value }))} />
                     </div>
+                    )}
+                    {typeAllows(editListingData.type, 'bathrooms') && (
                     <div>
                       <label className="block text-sm font-medium text-text mb-1">{t('property.bathrooms') || 'Baths'}</label>
                       <input type="number" min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                         value={editListingData.bathrooms || ''} onChange={e => setEditListingData(prev => ({ ...prev, bathrooms: e.target.value }))} />
                     </div>
+                    )}
                   </div>
                 )}
                 {(typeAllows(editListingData.type, 'floors') || typeAllows(editListingData.type, 'facing')) && (
@@ -1937,6 +1949,13 @@ export default function ProjectDetailPage() {
                     </select>
                   </div>
                   )}
+                </div>
+                )}
+                {typeAllows(editListingData.type, 'year_built') && (
+                <div>
+                  <label className="block text-sm font-medium text-text mb-1">{t('property.yearBuilt') || 'Year Built'}</label>
+                  <input type="number" min="1900" max="2100" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                    value={editListingData.yearBuilt || ''} onChange={e => setEditListingData(prev => ({ ...prev, yearBuilt: e.target.value }))} />
                 </div>
                 )}
                 <div>
