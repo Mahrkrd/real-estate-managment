@@ -122,16 +122,25 @@ export default function OwnerSelectionModal({
   const handleCreate = async (e) => {
     e.preventDefault()
     if (!newOwner.name.trim()) return
+    const phoneVal = newOwner.phone.trim()
+    const phone2Val = newOwner.phone2.trim()
+    if (!phoneVal && !phone2Val) {
+      setCreateError(t('errors.phoneRequired') || 'At least one phone number is required')
+      return
+    }
     setCreating(true)
     setCreateError('')
     try {
-      const defaultPhone = newOwner.default_phone === 'phone2'
-        ? (newOwner.phone2.trim() || newOwner.phone.trim())
-        : (newOwner.phone.trim() || newOwner.phone2.trim())
+      // Auto-set default: if only one phone exists use it; otherwise respect user's selection
+      const defaultPhone = (!phoneVal && phone2Val)
+        ? phone2Val
+        : (!phone2Val && phoneVal)
+          ? phoneVal
+          : (newOwner.default_phone === 'phone2' ? phone2Val : phoneVal)
       const payload = {
         name: newOwner.name.trim(),
-        phone: newOwner.phone.trim() || null,
-        phone2: newOwner.phone2.trim() || null,
+        phone: phoneVal || null,
+        phone2: phone2Val || null,
         default_phone: defaultPhone || null,
         email: newOwner.email.trim() || null,
         address: newOwner.address.trim() || null,
@@ -322,7 +331,7 @@ export default function OwnerSelectionModal({
               <button
                 type="submit"
                 form="create-owner-form"
-                disabled={creating || !newOwner.name.trim()}
+                disabled={creating || !newOwner.name.trim() || (!newOwner.phone.trim() && !newOwner.phone2.trim())}
                 className="flex-1 py-2.5 bg-primary text-white rounded-xl hover:bg-blue-700 text-sm font-semibold transition-colors disabled:opacity-40 flex items-center justify-center gap-2 shadow-sm"
               >
                 {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}

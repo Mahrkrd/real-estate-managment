@@ -118,10 +118,11 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
 
   const fetchStats = async (ownerId) => {
     try {
+      const pid = project?.id
       const [l, c, a] = await Promise.all([
-        apiClient.get('/listings', { params: { owner_id: ownerId, listing_status: 'available', per_page: 1 } }),
-        apiClient.get('/contracts', { params: { owner_id: ownerId, per_page: 1 } }),
-        apiClient.get('/listings', { params: { owner_id: ownerId, listing_status: 'archived,rented', per_page: 1 } }),
+        apiClient.get('/listings', { params: { owner_id: ownerId, listing_status: 'available', ...(pid ? { project_id: pid } : {}), per_page: 1 } }),
+        apiClient.get('/contracts', { params: { owner_id: ownerId, ...(pid ? { project_id: pid } : {}), per_page: 1 } }),
+        apiClient.get('/listings', { params: { owner_id: ownerId, listing_status: 'archived,rented', ...(pid ? { project_id: pid } : {}), per_page: 1 } }),
       ])
       setProfileStats({
         listings: l?.total ?? l?.data?.length ?? 0,
@@ -721,6 +722,7 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
                 ownerPhone={selectedOwner.default_phone || selectedOwner.phone}
                 user={user}
                 t={t}
+                projectId={project?.id}
                 onStatsChange={() => {
                   fetchStats(selectedOwner.id)
                   // Re-sync the project owners list so the buyer/tenant linked during
@@ -736,6 +738,7 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
                 user={user}
                 t={t}
                 language={language}
+                projectId={project?.id}
               />
             )}
             {profileTab === 'archived' && (
@@ -744,6 +747,7 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
                 ownerName={selectedOwner.name}
                 user={user}
                 t={t}
+                projectId={project?.id}
               />
             )}
           </div>

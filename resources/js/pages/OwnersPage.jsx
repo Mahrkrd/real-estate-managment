@@ -86,14 +86,24 @@ export default function OwnersPage() {
     setSaving(true)
     setError('')
     try {
-      // Resolve default_phone from radio label to actual phone value
-      const defaultPhone = form.default_phone === 'phone2'
-        ? (form.phone2.trim() || form.phone.trim())
-        : (form.phone.trim() || form.phone2.trim())
+      const phoneVal = form.phone.trim()
+      const phone2Val = form.phone2.trim()
+      // At least one phone number is required
+      if (!phoneVal && !phone2Val) {
+        setError(t('errors.phoneRequired') || 'At least one phone number is required')
+        setSaving(false)
+        return
+      }
+      // Auto-set default: if only one phone exists use it; otherwise use user's radio selection
+      const defaultPhone = (!phoneVal && phone2Val)
+        ? phone2Val
+        : (!phone2Val && phoneVal)
+          ? phoneVal
+          : (form.default_phone === 'phone2' ? phone2Val : phoneVal)
       const newOwner = await addOwner({
         name: form.name.trim(),
-        phone: form.phone.trim() || null,
-        phone2: form.phone2.trim() || null,
+        phone: phoneVal || null,
+        phone2: phone2Val || null,
         default_phone: defaultPhone || null,
         email: form.email.trim() || null,
         address: form.address.trim() || null,
@@ -122,16 +132,24 @@ export default function OwnersPage() {
     setSaving(true)
     setError('')
     try {
-      // Resolve default_phone from radio state to actual phone value
-      const defaultPhone = form.default_phone === 'phone2'
-        ? (form.phone2.trim() || form.phone.trim())
-        : form.default_phone === 'phone'
-          ? (form.phone.trim() || form.phone2.trim())
-          : form.default_phone // already a real value from DB
+      const phoneVal = form.phone.trim()
+      const phone2Val = form.phone2.trim()
+      // At least one phone number is required
+      if (!phoneVal && !phone2Val) {
+        setError(t('errors.phoneRequired') || 'At least one phone number is required')
+        setSaving(false)
+        return
+      }
+      // Auto-set default: if only one phone exists use it; otherwise use user's radio selection
+      const defaultPhone = (!phoneVal && phone2Val)
+        ? phone2Val
+        : (!phone2Val && phoneVal)
+          ? phoneVal
+          : (form.default_phone === 'phone2' ? phone2Val : phoneVal)
       await updateOwner(editOwner.id, {
         name: form.name.trim(),
-        phone: form.phone.trim() || null,
-        phone2: form.phone2.trim() || null,
+        phone: phoneVal || null,
+        phone2: phone2Val || null,
         default_phone: defaultPhone || null,
         email: form.email.trim() || null,
         address: form.address.trim() || null,
@@ -153,7 +171,9 @@ export default function OwnersPage() {
 
   const openEdit = (owner) => {
     setEditOwner(owner)
-    setForm({ name: owner.name || '', phone: owner.phone || '', phone2: owner.phone2 || '', default_phone: owner.default_phone || owner.phone || '', email: owner.email || '', address: owner.address || '', notes: owner.notes || '' })
+    // Normalize default_phone to 'phone' or 'phone2' identifier
+    const defaultPhoneKey = (owner.phone2 && owner.default_phone === owner.phone2) ? 'phone2' : 'phone'
+    setForm({ name: owner.name || '', phone: owner.phone || '', phone2: owner.phone2 || '', default_phone: defaultPhoneKey, email: owner.email || '', address: owner.address || '', notes: owner.notes || '' })
     setError('')
     setShowEditModal(true)
   }
@@ -379,10 +399,10 @@ export default function OwnersPage() {
                 <div>
                   <label className="flex items-center gap-2">
                     {t('contracts.phone') || 'Phone'} 1
-                    <input type="radio" name="addDefaultPhone" checked={form.default_phone === 'phone' || form.default_phone === form.phone}
-                      onChange={() => setForm(p => ({ ...p, default_phone: p.phone }))}
+                    <input type="radio" name="addDefaultPhone" checked={form.default_phone !== 'phone2'}
+                      onChange={() => setForm(p => ({ ...p, default_phone: 'phone' }))}
                       className="accent-primary" />
-                    <span className="text-xs text-primary">{(form.default_phone === form.phone || form.default_phone === 'phone') ? `★ ${t('forms.default')}` : ''}</span>
+                    <span className="text-xs text-primary">{form.default_phone !== 'phone2' ? `★ ${t('forms.default')}` : ''}</span>
                   </label>
                   <input type="tel" value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))}
                     className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm" placeholder={t('placeholders.phone') || '+964...'} />
@@ -390,10 +410,10 @@ export default function OwnersPage() {
                 <div>
                   <label className="flex items-center gap-2">
                     {t('contracts.phone') || 'Phone'} 2
-                    <input type="radio" name="addDefaultPhone" checked={form.default_phone === form.phone2 && !!form.phone2}
-                      onChange={() => setForm(p => ({ ...p, default_phone: p.phone2 }))}
+                    <input type="radio" name="addDefaultPhone" checked={form.default_phone === 'phone2'}
+                      onChange={() => setForm(p => ({ ...p, default_phone: 'phone2' }))}
                       className="accent-primary" />
-                    <span className="text-xs text-primary">{form.default_phone === form.phone2 && form.phone2 ? `★ ${t('forms.default')}` : ''}</span>
+                    <span className="text-xs text-primary">{form.default_phone === 'phone2' ? `★ ${t('forms.default')}` : ''}</span>
                   </label>
                   <input type="tel" value={form.phone2} onChange={e => setForm(p => ({ ...p, phone2: e.target.value }))}
                     className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm" placeholder={t('placeholders.phone2') || 'Optional'} />
@@ -449,10 +469,10 @@ export default function OwnersPage() {
                 <div>
                   <label className="flex items-center gap-2">
                     {t('contracts.phone') || 'Phone'} 1
-                    <input type="radio" name="editDefaultPhone" checked={form.default_phone === form.phone || !form.default_phone}
-                      onChange={() => setForm(p => ({ ...p, default_phone: p.phone }))}
+                    <input type="radio" name="editDefaultPhone" checked={form.default_phone !== 'phone2'}
+                      onChange={() => setForm(p => ({ ...p, default_phone: 'phone' }))}
                       className="accent-primary" />
-                    <span className="text-xs text-primary">{(form.default_phone === form.phone || !form.default_phone) && form.phone ? `★ ${t('forms.default')}` : ''}</span>
+                    <span className="text-xs text-primary">{form.default_phone !== 'phone2' ? `★ ${t('forms.default')}` : ''}</span>
                   </label>
                   <input type="tel" value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))}
                     className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm" />
@@ -460,10 +480,10 @@ export default function OwnersPage() {
                 <div>
                   <label className="flex items-center gap-2">
                     {t('contracts.phone') || 'Phone'} 2
-                    <input type="radio" name="editDefaultPhone" checked={form.default_phone === form.phone2 && !!form.phone2}
-                      onChange={() => setForm(p => ({ ...p, default_phone: p.phone2 }))}
+                    <input type="radio" name="editDefaultPhone" checked={form.default_phone === 'phone2'}
+                      onChange={() => setForm(p => ({ ...p, default_phone: 'phone2' }))}
                       className="accent-primary" />
-                    <span className="text-xs text-primary">{form.default_phone === form.phone2 && form.phone2 ? `★ ${t('forms.default')}` : ''}</span>
+                    <span className="text-xs text-primary">{form.default_phone === 'phone2' ? `★ ${t('forms.default')}` : ''}</span>
                   </label>
                   <input type="tel" value={form.phone2} onChange={e => setForm(p => ({ ...p, phone2: e.target.value }))}
                     className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none text-sm" placeholder={t('placeholders.phone2') || 'Optional'} />

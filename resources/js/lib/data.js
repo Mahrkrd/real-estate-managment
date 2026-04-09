@@ -456,6 +456,7 @@ export const usePropertyStore = create((set, get) => ({
         properties: [newProp, ...state.properties],
         isLoading: false
       }));
+      get().triggerListingsRefresh();
       return newProp;
     } catch (error) {
       set({ error: error.message, isLoading: false });
@@ -472,6 +473,7 @@ export const usePropertyStore = create((set, get) => ({
         properties: state.properties.map(p => p.id === id ? updatedProp : p),
         isLoading: false
       }));
+      get().triggerListingsRefresh();
       return updatedProp;
     } catch (error) {
       set({ error: error.message, isLoading: false });
@@ -487,6 +489,7 @@ export const usePropertyStore = create((set, get) => ({
         properties: state.properties.filter(p => p.id !== id),
         isLoading: false
       }));
+      get().triggerListingsRefresh();
     } catch (error) {
       set({ error: error.message, isLoading: false });
       throw error;
@@ -786,6 +789,7 @@ export const usePropertyStore = create((set, get) => ({
       if (buyerOwnerId) body.owner_id = buyerOwnerId;
       await apiClient.put(`/listings/${propertyId}`, body);
       await get().fetchProperties();
+      get().triggerListingsRefresh();
     } catch (e) {
       console.error('Failed to archive property:', e);
     }
@@ -803,6 +807,7 @@ export const usePropertyStore = create((set, get) => ({
       if (tenantOwnerId) body.seller_owner_id = tenantOwnerId;
       await apiClient.put(`/listings/${propertyId}`, body);
       await get().fetchProperties();
+      get().triggerListingsRefresh();
     } catch (e) {
       console.error('Failed to mark property as rented:', e);
     }
@@ -818,6 +823,7 @@ export const usePropertyStore = create((set, get) => ({
     if (newOwnerId) body.owner_id = newOwnerId;
     await apiClient.put(`/listings/${propertyId}`, body);
     await get().fetchProperties();
+    get().triggerListingsRefresh();
   },
 
   getArchivedProperties: (user, targetAdminId = null) => {
@@ -1372,6 +1378,7 @@ export const useBuildingStore = create((set, get) => ({
         buildings: state.buildings.map(b => b.id === buildingId ? normalized : b),
         isLoading: false,
       }))
+      get().triggerListingsRefresh()
       return normalized
     } catch (error) {
       set({ error: error.message, isLoading: false })

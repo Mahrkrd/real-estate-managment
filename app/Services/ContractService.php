@@ -43,21 +43,46 @@ class ContractService
             if ($contract->listing_id) {
                 $listing = \App\Models\Listing::find($contract->listing_id);
                 if ($listing) {
-                    if ($contract->contract_type === 'rent') {
-                        $listing->update(['listing_status' => 'rented']);
+                    $hasSellerIdCol = \Illuminate\Support\Facades\Schema::hasColumn('listings', 'seller_owner_id');
 
-                        // Record rental history
+                    if ($contract->contract_type === 'rent') {
+                        // RENT: owner_id stays as landlord, seller_owner_id = tenant (buyer)
+                        $updateData = ['listing_status' => 'rented'];
+                        if ($hasSellerIdCol && $contract->buyer_owner_id) {
+                            $updateData['seller_owner_id'] = $contract->buyer_owner_id;
+                        }
+                        $listing->update($updateData);
+
+                        // Record rental history (tenant info)
+                        $tenantOwner = $contract->buyer_owner_id
+                            ? \App\Models\Owner::find($contract->buyer_owner_id)
+                            : null;
                         \App\Models\ListingSalesHistory::create([
                             'listing_id' => $listing->id,
-                            'owner_name' => $contract->buyer_name ?? $listing->owner_name,
-                            'owner_phone' => $contract->buyer_phone ?? $listing->owner_phone,
+                            'owner_name' => ($tenantOwner ? $tenantOwner->name : null) ?? $contract->buyer_name ?? $listing->owner_name,
+                            'owner_phone' => ($tenantOwner ? $tenantOwner->phone : null) ?? $contract->buyer_phone ?? $listing->owner_phone,
                             'sold_price' => $contract->sale_price ?? $listing->price,
                             'sold_date' => now()->toDateString(),
+                            'transaction_type' => 'rent',
                         ]);
                     } else {
-                        $listing->update(['listing_status' => 'archived']);
+                        // SALE: seller_owner_id = original owner (seller), owner_id = buyer (new owner)
+                        $updateData = ['listing_status' => 'archived'];
+                        if ($hasSellerIdCol && $listing->owner_id) {
+                            $updateData['seller_owner_id'] = $listing->owner_id;
+                        }
+                        // Transfer ownership to buyer
+                        if ($contract->buyer_owner_id) {
+                            $buyerOwner = \App\Models\Owner::find($contract->buyer_owner_id);
+                            if ($buyerOwner) {
+                                $updateData['owner_id'] = $buyerOwner->id;
+                                $updateData['owner_name'] = $buyerOwner->name;
+                                $updateData['owner_phone'] = $buyerOwner->phone ?? $buyerOwner->default_phone ?? '';
+                            }
+                        }
+                        $listing->update($updateData);
 
-                        // Record sales history
+                        // Record sales history (buyer info)
                         $ownerName = $contract->buyer_name ?? $listing->owner_name;
                         $ownerPhone = $contract->buyer_phone ?? $listing->owner_phone;
                         $soldPrice = $contract->sale_price ?? $listing->price;
@@ -69,7 +94,30 @@ class ContractService
                                 'owner_phone' => $ownerPhone,
                                 'sold_price' => $soldPrice,
                                 'sold_date' => now()->toDateString(),
+                                'transaction_type' => 'sale',
                             ]);
+                        }
+                    }
+
+                    // ──────────────────────────────────────────────
+                    // OWNER → PROJECT SYNC ON CONTRACT ARCHIVE
+                    // ──────────────────────────────────────────────
+                    // Both parties (seller+buyer / landlord+tenant) must be linked
+                    // to the listing's project so they see the archived listing in
+                    // their project owner profile's archive tab.
+                    if ($listing->project_id) {
+                        $projectId = $listing->project_id;
+                        if ($listing->owner_id) {
+                            $primaryOwner = \App\Models\Owner::find($listing->owner_id);
+                            if ($primaryOwner) {
+                                $primaryOwner->projects()->syncWithoutDetaching([$projectId]);
+                            }
+                        }
+                        if ($listing->seller_owner_id) {
+                            $secondaryOwner = \App\Models\Owner::find($listing->seller_owner_id);
+                            if ($secondaryOwner) {
+                                $secondaryOwner->projects()->syncWithoutDetaching([$projectId]);
+                            }
                         }
                     }
 

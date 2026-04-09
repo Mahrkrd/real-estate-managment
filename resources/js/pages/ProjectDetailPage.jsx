@@ -567,6 +567,7 @@ export default function ProjectDetailPage() {
       })
       setAddListingImages([])
       setProject(prev => ({ ...prev, listings: [newListing, ...prev.listings] }))
+      await loadProject()
     } catch (err) {
       setAddListingImageError(err.message || t('errors.failedSaveListing'))
     } finally {
@@ -630,6 +631,7 @@ export default function ProjectDetailPage() {
       setEditListingData(null)
       setSelectedEditListingOwner(null)
       setProject(prev => ({ ...prev, listings: prev.listings.map(l => l.id === updatedListing.id ? updatedListing : l) }))
+      await loadProject()
     } catch (err) {
       alert(err.message)
     } finally {
@@ -687,6 +689,7 @@ export default function ProjectDetailPage() {
       setShowArchiveModal(false)
       setArchiveListingId(null)
       setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
+      await loadProject()
     }
   }
 
@@ -719,6 +722,7 @@ export default function ProjectDetailPage() {
       setSelectedBuildingOwner(null)
       resetBuildingForm()
       setProject(prev => ({ ...prev, buildings: [...prev.buildings, newBuilding] }))
+      await loadProject()
     } catch (err) {
       const msg = err?.response?.data?.errors
         ? Object.values(err.response.data.errors).flat().join(', ')

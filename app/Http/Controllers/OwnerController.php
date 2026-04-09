@@ -138,9 +138,21 @@ class OwnerController extends Controller
             }
             $data['admin_id'] = $user->id;
 
-            // If no default_phone set, use phone1 as default
-            if (empty($data['default_phone'])) {
-                $data['default_phone'] = $data['phone'] ?? null;
+            // Validate: at least one phone number required
+            if (empty($data['phone']) && empty($data['phone2'])) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation failed',
+                    'errors'  => ['phone' => ['At least one phone number is required.']],
+                ], 422);
+            }
+
+            // Resolve default_phone: auto-set if empty or doesn't match either phone
+            $p1 = $data['phone'] ?? null;
+            $p2 = $data['phone2'] ?? null;
+            $dp = $data['default_phone'] ?? null;
+            if (empty($dp) || ($dp !== $p1 && $dp !== $p2)) {
+                $data['default_phone'] = !empty($p1) ? $p1 : ($p2 ?: null);
             }
 
             // If project_id is provided, mark as project owner type
@@ -241,6 +253,24 @@ class OwnerController extends Controller
                         'message' => 'An owner with this phone number already exists',
                         'errors'  => ['phone' => ['This phone number is already registered to: ' . $existing->name]],
                     ], 422);
+                }
+            }
+
+            // Validate: at least one phone required when phones are being updated
+            if (array_key_exists('phone', $data) || array_key_exists('phone2', $data)) {
+                $p1 = array_key_exists('phone', $data) ? ($data['phone'] ?? null) : $owner->phone;
+                $p2 = array_key_exists('phone2', $data) ? ($data['phone2'] ?? null) : $owner->phone2;
+                if (empty($p1) && empty($p2)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Validation failed',
+                        'errors'  => ['phone' => ['At least one phone number is required.']],
+                    ], 422);
+                }
+                // Resolve default_phone for update
+                $dp = $data['default_phone'] ?? $owner->default_phone;
+                if (empty($dp) || ($dp !== $p1 && $dp !== $p2)) {
+                    $data['default_phone'] = !empty($p1) ? $p1 : ($p2 ?: null);
                 }
             }
 
