@@ -54,6 +54,9 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
   const { can } = useAuthStore()
   const { restoreProperty, fetchApartmentsPaginated, toggleFavorite, isFavorite } = usePropertyStore()
 
+  // Re-fetch when any listing is archived or restored anywhere in the app.
+  const refreshListings = usePropertyStore(state => state.refreshListings)
+
   // ─── Local state ──────────────────────────────────────────
   const [archivedProperties, setArchivedProperties] = useState([])
   const [filteredProperties, setFilteredProperties] = useState([])
@@ -131,7 +134,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
 
   useEffect(() => {
     fetchData()
-  }, [fetchData])
+  }, [fetchData, refreshListings])
 
   // ─── Grouping logic ───────────────────────────────────────
   const groupedData = useMemo(() => {

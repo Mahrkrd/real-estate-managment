@@ -1,6 +1,6 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useProjectStore } from '../lib/data'
+import { useProjectStore, useOwnerStore } from '../lib/data'
 import { apiClient } from '../lib/api'
 import OwnerSelectionModal from './OwnerSelectionModal'
 import OwnerListingsPanel from './OwnerListingsPanel'
@@ -59,6 +59,7 @@ function OwnerCardSkeleton() {
 export default function ProjectOwnersTab({ project, user, t, language, onProjectChange }) {
   const navigate = useNavigate()
   const { attachOwner, detachOwner } = useProjectStore()
+  const { fetchProjectOwners } = useOwnerStore()
 
   // ── State ──
   const [search, setSearch] = useState('')
@@ -129,6 +130,16 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
       })
     } catch { /* silent */ }
   }
+
+  // Re-fetch the project's owners list so newly-synced owners (e.g. a buyer linked when
+  // a listing is archived) appear immediately in this tab without a page reload.
+  const refreshProjectOwners = useCallback(async () => {
+    if (!project?.id) return
+    try {
+      const freshOwners = await fetchProjectOwners(project.id)
+      onProjectChange(prev => prev ? { ...prev, owners: freshOwners } : prev)
+    } catch { /* silent */ }
+  }, [project?.id, fetchProjectOwners, onProjectChange])
 
   const handleSelectOwner = async (owner) => {
     // Toggle off if same owner clicked again
@@ -710,7 +721,12 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
                 ownerPhone={selectedOwner.default_phone || selectedOwner.phone}
                 user={user}
                 t={t}
-                onStatsChange={() => fetchStats(selectedOwner.id)}
+                onStatsChange={() => {
+                  fetchStats(selectedOwner.id)
+                  // Re-sync the project owners list so the buyer/tenant linked during
+                  // archiving immediately appears in this panel.
+                  refreshProjectOwners()
+                }}
               />
             )}
             {profileTab === 'contracts' && (

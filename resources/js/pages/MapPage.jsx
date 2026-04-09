@@ -2407,7 +2407,6 @@ export default function MapPage() {
                     <rect x="27" y="20" width="1.5" height="1.5" fill="white" rx="0.2"/>
                     <rect x="29" y="20" width="1.5" height="1.5" fill="white" rx="0.2"/>
                   </svg>
-                  <div style="position:absolute;top:-6px;right:-6px;background:#4F46E5;color:white;border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:bold;border:2px solid white;">${(project.listingsCount || 0)}</div>
                 </div>`
 
                 const projectIcon = L?.divIcon({

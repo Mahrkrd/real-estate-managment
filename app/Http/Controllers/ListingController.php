@@ -558,6 +558,36 @@ class ListingController extends Controller
         $listing->load('owner', 'salesHistory', 'sellerOwner', 'parentListing', 'contracts');
 
         // ──────────────────────────────────────────────
+        // OWNER → PROJECT SYNC ON ARCHIVE / RENT
+        // ──────────────────────────────────────────────
+        // Mirrors ContractController: when a listing is archived (sold) or rented,
+        // BOTH parties must be linked to the listing's project so they immediately
+        // appear in the project owners panel and see the listing in their archive tabs.
+        //   • Primary owner  (owner_id)        = buyer in a sale / landlord in a rental
+        //   • Secondary owner (seller_owner_id) = original seller / tenant
+        if (
+            isset($validatedData['listing_status']) &&
+            in_array($validatedData['listing_status'], ['archived', 'rented']) &&
+            $listing->project_id
+        ) {
+            $projectId = $listing->project_id;
+
+            if ($listing->owner_id) {
+                $primaryOwner = \App\Models\Owner::find($listing->owner_id);
+                if ($primaryOwner) {
+                    $primaryOwner->projects()->syncWithoutDetaching([$projectId]);
+                }
+            }
+
+            if ($listing->seller_owner_id) {
+                $secondaryOwner = \App\Models\Owner::find($listing->seller_owner_id);
+                if ($secondaryOwner) {
+                    $secondaryOwner->projects()->syncWithoutDetaching([$projectId]);
+                }
+            }
+        }
+
+        // ──────────────────────────────────────────────
         // BUILDING SYNC ON RESTORE
         // ──────────────────────────────────────────────
         // If an apartment is restored (set to 'available'), ensure its parent building
