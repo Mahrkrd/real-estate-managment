@@ -561,7 +561,7 @@ function EditModal({ apt, onClose, onSave, saving, t }) {
             <div>
               <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">{t('property.price') || 'Price'} ($)</label>
               <input
-                type="number" value={form.price} onChange={set('price')}
+                type="number" min="0" value={form.price} onChange={set('price')}
                 className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
               />
             </div>
@@ -569,7 +569,7 @@ function EditModal({ apt, onClose, onSave, saving, t }) {
             <div>
               <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">{t('property.area') || 'Area'} (m²)</label>
               <input
-                type="number" value={form.area} onChange={set('area')}
+                type="number" min="0" value={form.area} onChange={set('area')}
                 className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
               />
             </div>

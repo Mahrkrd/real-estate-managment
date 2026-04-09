@@ -864,13 +864,13 @@ export default function ListingsPage() {
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       {t('property.price')} {editProperty.type?.toLowerCase() !== 'land' ? '($) *' : '*'}
                     </label>
-                    <input type="number" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.price} onChange={(e) => setEditProperty({ ...editProperty, price: e.target.value })} />
+                    <input type="number" min="0" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.price} onChange={(e) => setEditProperty({ ...editProperty, price: e.target.value })} />
                   </div>
                 )}
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.area')} *</label>
-                  <input type="number" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.area} onChange={(e) => setEditProperty({ ...editProperty, area: e.target.value })} />
+                  <input type="number" min="0" required className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.area} onChange={(e) => setEditProperty({ ...editProperty, area: e.target.value })} />
                 </div>
 
                 <div>
@@ -918,21 +918,21 @@ export default function ListingsPage() {
                     {typeAllows(editProperty.type, 'bedrooms') && (
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.bedrooms')}</label>
-                      <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.bedrooms || 0} onChange={(e) => setEditProperty({ ...editProperty, bedrooms: e.target.value })} />
+                      <input type="number" min="0" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.bedrooms || 0} onChange={(e) => setEditProperty({ ...editProperty, bedrooms: e.target.value })} />
                     </div>
                     )}
 
                     {typeAllows(editProperty.type, 'bathrooms') && (
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.bathrooms')}</label>
-                      <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.bathrooms || 0} onChange={(e) => setEditProperty({ ...editProperty, bathrooms: e.target.value })} />
+                      <input type="number" min="0" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.bathrooms || 0} onChange={(e) => setEditProperty({ ...editProperty, bathrooms: e.target.value })} />
                     </div>
                     )}
 
                     {typeAllows(editProperty.type, 'rooms') && (
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.rooms')}</label>
-                      <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.rooms || 0} onChange={(e) => setEditProperty({ ...editProperty, rooms: e.target.value })} />
+                      <input type="number" min="0" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.rooms || 0} onChange={(e) => setEditProperty({ ...editProperty, rooms: e.target.value })} />
                     </div>
                     )}
                   </>
@@ -941,7 +941,7 @@ export default function ListingsPage() {
                 {typeAllows(editProperty.type, 'floors') && editProperty.type !== 'Land' && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.floors')}</label>
-                    <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.floors || 0} onChange={(e) => setEditProperty({ ...editProperty, floors: e.target.value })} />
+                    <input type="number" min="0" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.floors || 0} onChange={(e) => setEditProperty({ ...editProperty, floors: e.target.value })} />
                   </div>
                 )}
 

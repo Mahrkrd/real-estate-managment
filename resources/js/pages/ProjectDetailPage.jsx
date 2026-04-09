@@ -1887,7 +1887,7 @@ export default function ProjectDetailPage() {
                   {typeAllows(editListingData.type, 'price') && editListingData.type?.toLowerCase() !== 'building' && (
                     <div>
                       <label className="block text-sm font-medium text-text mb-1">{t('property.price')} *</label>
-                      <input type="number" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                      <input type="number" required min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                         value={editListingData.price || ''} onChange={e => setEditListingData(prev => ({ ...prev, price: e.target.value }))} />
                     </div>
                   )}
@@ -1895,7 +1895,7 @@ export default function ProjectDetailPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-sm font-medium text-text mb-1">{t('property.area') || 'Area'} (mÂ²) *</label>
-                    <input type="number" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                    <input type="number" required min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                       value={editListingData.area || ''} onChange={e => setEditListingData(prev => ({ ...prev, area: e.target.value }))} />
                   </div>
                   {typeAllows(editListingData.type, 'area_number') && (
@@ -2065,14 +2065,14 @@ export default function ProjectDetailPage() {
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-text mb-1">{t('property.price') || 'Price'} *</label>
-                      <input type="number" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                      <input type="number" required min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                         value={editApartmentData.price || ''} onChange={e => setEditApartmentData(prev => ({ ...prev, price: e.target.value }))} />
                     </div>
                   </div>
                 )}
                 <div>
                   <label className="block text-sm font-medium text-text mb-1">{t('property.area') || 'Area'} (mÂ²) *</label>
-                  <input type="number" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                  <input type="number" required min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                     value={editApartmentData.area || ''} onChange={e => setEditApartmentData(prev => ({ ...prev, area: e.target.value }))} />
                 </div>
                 {(typeAllows(editApartmentData.type, 'bedrooms') || typeAllows(editApartmentData.type, 'bathrooms') || typeAllows(editApartmentData.type, 'rooms')) && (
@@ -2277,7 +2277,7 @@ export default function ProjectDetailPage() {
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-text mb-1">{t('property.price')} ($)</label>
-                      <input type="number" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                      <input type="number" required min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                         value={addListingForm.price} onChange={e => setAddListingForm(prev => ({ ...prev, price: e.target.value }))} />
                     </div>
                   </div>
@@ -2317,7 +2317,7 @@ export default function ProjectDetailPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-sm font-medium text-text mb-1">{t('property.area') || 'Area'} (mÂ²) *</label>
-                    <input type="number" required className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
+                    <input type="number" required min="0" className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                       value={addListingForm.area} onChange={e => setAddListingForm(prev => ({ ...prev, area: e.target.value }))} />
                   </div>
                   {typeAllows(addListingForm.type, 'area_number') && (

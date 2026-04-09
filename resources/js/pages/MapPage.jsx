@@ -2729,6 +2729,7 @@ export default function MapPage() {
                         <input
                           type="number"
                           required
+                          min="0"
                           className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
                           value={formData.price}
                           onChange={(e) => setFormData({ ...formData, price: e.target.value })}
@@ -2743,6 +2744,7 @@ export default function MapPage() {
                       <input
                         type="number"
                         required
+                        min="0"
                         className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
                         value={formData.area}
                         onChange={(e) => setFormData({ ...formData, area: e.target.value })}
@@ -2770,6 +2772,7 @@ export default function MapPage() {
                         <label className="block text-sm font-medium text-text mb-1">{t('forms.totalRooms')}</label>
                         <input
                           type="number"
+                          min="0"
                           className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
                           value={formData.rooms}
                           onChange={(e) => setFormData({ ...formData, rooms: e.target.value })}
@@ -2784,6 +2787,7 @@ export default function MapPage() {
                         <label className="block text-sm font-medium text-text mb-1">{t('forms.bedrooms')}</label>
                         <input
                           type="number"
+                          min="0"
                           className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
                           value={formData.bedrooms}
                           onChange={(e) => setFormData({ ...formData, bedrooms: e.target.value })}
@@ -2798,6 +2802,7 @@ export default function MapPage() {
                         <label className="block text-sm font-medium text-text mb-1">{t('forms.bathrooms')}</label>
                         <input
                           type="number"
+                          min="0"
                           className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
                           value={formData.bathrooms}
                           onChange={(e) => setFormData({ ...formData, bathrooms: e.target.value })}
@@ -2812,6 +2817,7 @@ export default function MapPage() {
                         <label className="block text-sm font-medium text-text mb-1">{t('forms.floors')}</label>
                         <input
                           type="number"
+                          min="0"
                           className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary touch-manipulation"
                           value={formData.floors}
                           onChange={(e) => setFormData({ ...formData, floors: e.target.value })}
@@ -3341,7 +3347,7 @@ export default function MapPage() {
                         </div>
                         <div>
                           <label className="text-xs font-semibold text-gray-600 mb-1 block">{t('building.floorNumber')}</label>
-                          <input type="number" placeholder="1" value={apartmentFormData.floor}
+                          <input type="number" min="0" placeholder="1" value={apartmentFormData.floor}
                             onChange={(e) => setApartmentFormData(prev => ({ ...prev, floor: e.target.value }))}
                             className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
                         </div>
@@ -3361,6 +3367,7 @@ export default function MapPage() {
                             <span className={`absolute ${isRtl ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-gray-400 text-sm`}>$</span>
                             <input type="number" placeholder="0" required value={apartmentFormData.price}
                               onChange={(e) => setApartmentFormData(prev => ({ ...prev, price: e.target.value }))}
+                              min="0"
                               className={`w-full ${isRtl ? 'pr-7 pl-3' : 'pl-7 pr-3'} py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none`} />
                           </div>
                         </div>
@@ -3368,6 +3375,7 @@ export default function MapPage() {
                           <label className="text-xs font-semibold text-gray-600 mb-1 block">{t('forms.unitAreaLabel')} *</label>
                           <input type="number" placeholder="0" required value={apartmentFormData.area}
                             onChange={(e) => setApartmentFormData(prev => ({ ...prev, area: e.target.value }))}
+                            min="0"
                             className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
                         </div>
                       </div>
@@ -3417,19 +3425,19 @@ export default function MapPage() {
                         <div className="grid grid-cols-3 gap-3">
                           <div>
                             <label className="text-xs font-semibold text-gray-600 mb-1 block">{t('forms.totalRooms')}</label>
-                            <input type="number" placeholder="0" value={apartmentFormData.rooms}
+                            <input type="number" placeholder="0" min="0" value={apartmentFormData.rooms}
                               onChange={(e) => setApartmentFormData(prev => ({ ...prev, rooms: e.target.value }))}
                               className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
                           </div>
                           <div>
                             <label className="text-xs font-semibold text-gray-600 mb-1 block">{t('property.bedrooms')}</label>
-                            <input type="number" placeholder="0" value={apartmentFormData.bedrooms}
+                            <input type="number" placeholder="0" min="0" value={apartmentFormData.bedrooms}
                               onChange={(e) => setApartmentFormData(prev => ({ ...prev, bedrooms: e.target.value }))}
                               className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
                           </div>
                           <div>
                             <label className="text-xs font-semibold text-gray-600 mb-1 block">{t('property.bathrooms')}</label>
-                            <input type="number" placeholder="0" value={apartmentFormData.bathrooms}
+                            <input type="number" placeholder="0" min="0" value={apartmentFormData.bathrooms}
                               onChange={(e) => setApartmentFormData(prev => ({ ...prev, bathrooms: e.target.value }))}
                               className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none" />
                           </div>
@@ -3904,19 +3912,19 @@ export default function MapPage() {
                   <div className="grid grid-cols-4 gap-2">
                     <div>
                       <label className="text-xs font-semibold text-gray-600">{t('property.rooms')}</label>
-                      <input type="number" value={buildingListingFormData.rooms} onChange={e => setBuildingListingFormData(p => ({ ...p, rooms: e.target.value }))} className="w-full mt-1 px-2 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
+                      <input type="number" min="0" value={buildingListingFormData.rooms} onChange={e => setBuildingListingFormData(p => ({ ...p, rooms: e.target.value }))} className="w-full mt-1 px-2 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
                     </div>
                     <div>
                       <label className="text-xs font-semibold text-gray-600">{t('property.beds')}</label>
-                      <input type="number" value={buildingListingFormData.bedrooms} onChange={e => setBuildingListingFormData(p => ({ ...p, bedrooms: e.target.value }))} className="w-full mt-1 px-2 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
+                      <input type="number" min="0" value={buildingListingFormData.bedrooms} onChange={e => setBuildingListingFormData(p => ({ ...p, bedrooms: e.target.value }))} className="w-full mt-1 px-2 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
                     </div>
                     <div>
                       <label className="text-xs font-semibold text-gray-600">{t('property.baths')}</label>
-                      <input type="number" value={buildingListingFormData.bathrooms} onChange={e => setBuildingListingFormData(p => ({ ...p, bathrooms: e.target.value }))} className="w-full mt-1 px-2 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
+                      <input type="number" min="0" value={buildingListingFormData.bathrooms} onChange={e => setBuildingListingFormData(p => ({ ...p, bathrooms: e.target.value }))} className="w-full mt-1 px-2 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
                     </div>
                     <div>
                       <label className="text-xs font-semibold text-gray-600">{t('property.floor')}</label>
-                      <input type="number" value={buildingListingFormData.floors} onChange={e => setBuildingListingFormData(p => ({ ...p, floors: e.target.value }))} className="w-full mt-1 px-2 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
+                      <input type="number" min="0" value={buildingListingFormData.floors} onChange={e => setBuildingListingFormData(p => ({ ...p, floors: e.target.value }))} className="w-full mt-1 px-2 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-emerald-500" />
                     </div>
                   </div>
                   <div className="flex gap-6 py-2">
@@ -4046,17 +4054,17 @@ export default function MapPage() {
                   <>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.bedrooms')}</label>
-                      <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.bedrooms || 0} onChange={(e) => setEditProperty({ ...editProperty, bedrooms: e.target.value })} />
+                      <input type="number" min="0" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.bedrooms || 0} onChange={(e) => setEditProperty({ ...editProperty, bedrooms: e.target.value })} />
                     </div>
 
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.bathrooms')}</label>
-                      <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.bathrooms || 0} onChange={(e) => setEditProperty({ ...editProperty, bathrooms: e.target.value })} />
+                      <input type="number" min="0" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.bathrooms || 0} onChange={(e) => setEditProperty({ ...editProperty, bathrooms: e.target.value })} />
                     </div>
 
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.rooms')}</label>
-                      <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.rooms || 0} onChange={(e) => setEditProperty({ ...editProperty, rooms: e.target.value })} />
+                      <input type="number" min="0" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.rooms || 0} onChange={(e) => setEditProperty({ ...editProperty, rooms: e.target.value })} />
                     </div>
                   </>
                 )}
@@ -4064,7 +4072,7 @@ export default function MapPage() {
                 {editProperty.type !== 'Land' && (
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.floors')}</label>
-                    <input type="number" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.floors || 0} onChange={(e) => setEditProperty({ ...editProperty, floors: e.target.value })} />
+                    <input type="number" min="0" className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none" value={editProperty.floors || 0} onChange={(e) => setEditProperty({ ...editProperty, floors: e.target.value })} />
                   </div>
                 )}
 
