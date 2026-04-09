@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { apiClient } from '../lib/api'
 import { usePropertyStore, normalizeProperty } from '../lib/data'
 import { useAuthStore } from '../lib/auth'
@@ -49,6 +50,7 @@ import { getTypeColor, hexToRgba } from '../utils/listingTypeColors'
  *   t         – translation function
  */
 export default function OwnerArchivePanel({ ownerId, ownerName, user, t, projectId }) {
+  const navigate = useNavigate()
   const { can } = useAuthStore()
   const { restoreProperty, fetchApartmentsPaginated, toggleFavorite, isFavorite } = usePropertyStore()
 
@@ -77,9 +79,6 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
   const [showApartmentsModal, setShowApartmentsModal] = useState(false)
   const [selectedBuilding, setSelectedBuilding] = useState(null)
   const [apartmentCount, setApartmentCount] = useState(null)
-
-  const [showMapModal, setShowMapModal] = useState(false)
-  const [selectedPropertyForMap, setSelectedPropertyForMap] = useState(null)
 
   // ─── Data fetching ────────────────────────────────────────
   const fetchData = useCallback(async () => {
@@ -307,8 +306,10 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
         }
       }
 
-      // Re-fetch data
-      await fetchData()
+      // Optimistically remove restored item from the archive list
+      setArchivedProperties(prev => prev.filter(p => p.propertyId !== restorePropertyId))
+      setFilteredProperties(prev => prev.filter(p => p.propertyId !== restorePropertyId))
+      setTotalArchived(prev => Math.max(0, prev - 1))
 
       usePropertyStore.getState().triggerListingsRefresh()
     } catch (e) {
@@ -368,8 +369,11 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
 
   // ─── Map handler ──────────────────────────────────────────
   const handleViewOnMap = (property) => {
-    setSelectedPropertyForMap(property)
-    setShowMapModal(true)
+    const lat = property.lat
+    const lng = property.lng
+    if (lat && lng) {
+      navigate(`/map?lat=${lat}&lng=${lng}&zoom=16`)
+    }
   }
 
   // ─── Helpers ──────────────────────────────────────────────
@@ -1721,52 +1725,6 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
 
             <div className="p-4 overflow-y-auto scrollbar-hide">
               <ApartmentsModalContent building={selectedBuilding} onCountUpdate={setApartmentCount} />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Map Modal */}
-      {showMapModal && selectedPropertyForMap && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[99999] p-4" onClick={() => setShowMapModal(false)}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
-            <div className="p-6 border-b flex items-center justify-between">
-              <div>
-                <h2 className="text-xl font-bold text-gray-900">{selectedPropertyForMap.title}</h2>
-                <p className="text-sm text-gray-500 flex items-center gap-1">
-                  <MapPin size={14} /> {selectedPropertyForMap.city || selectedPropertyForMap.address}
-                </p>
-              </div>
-              <button onClick={() => setShowMapModal(false)} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
-                <X size={20} />
-              </button>
-            </div>
-            <div className="flex-1 bg-gray-100 min-h-[400px] relative">
-              <iframe
-                width="100%"
-                height="100%"
-                style={{ border: 0 }}
-                loading="lazy"
-                allowFullScreen
-                src={`https://www.google.com/maps/embed/v1/view?key=YOUR_API_KEY&center=${selectedPropertyForMap.lat || 36.8665},${selectedPropertyForMap.lng || 42.9880}&zoom=15`}
-              ></iframe>
-              {!selectedPropertyForMap.lat && (
-                <div className="absolute inset-0 flex items-center justify-center bg-gray-100/80">
-                  <div className="text-center p-6">
-                    <MapPin size={48} className="text-gray-300 mx-auto mb-4" />
-                    <p className="text-gray-500 font-medium">{t('listings.noLocation') || 'No exact coordinates available'}</p>
-                    <p className="text-sm text-gray-400 mt-1">{selectedPropertyForMap.city || selectedPropertyForMap.address}</p>
-                  </div>
-                </div>
-              )}
-            </div>
-            <div className="p-4 bg-gray-50 rounded-b-2xl border-t text-center">
-              <button
-                onClick={() => setShowMapModal(false)}
-                className="px-6 py-2 bg-white border border-gray-200 text-gray-700 rounded-xl hover:bg-gray-100 transition-colors font-medium"
-              >
-                {t('actions.close') || 'Close'}
-              </button>
             </div>
           </div>
         </div>

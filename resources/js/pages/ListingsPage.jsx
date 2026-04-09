@@ -45,7 +45,7 @@ export default function ListingsPage() {
   const { user, can } = useAuthStore()
   const { t, dir } = useLanguageStore()
   const isRtl = dir === 'rtl'
-  const { fetchProperties, isLoading, properties: storeProperties, getProperties, deleteProperty, toggleFavorite, isFavorite, archiveProperty, updateProperty } = usePropertyStore()
+  const { fetchProperties, isLoading, properties: storeProperties, deleteProperty, toggleFavorite, isFavorite, archiveProperty, updateProperty } = usePropertyStore()
   const { fetchAdmins, getAdminById } = useAdminStore()
   const { fetchTypes: fetchListingTypes, typeAllows } = useListingTypeStore()
 
@@ -576,13 +576,13 @@ export default function ListingsPage() {
     setShowArchiveModal(true)
   }
 
-  const handleArchiveSubmit = () => {
+  const handleArchiveSubmit = async () => {
     if (archivePropertyId && archiveData.ownerName && archiveData.ownerPhone && archiveData.soldPrice) {
-      archiveProperty(archivePropertyId, archiveData.ownerName, archiveData.ownerPhone, parseFloat(archiveData.soldPrice))
+      await archiveProperty(archivePropertyId, archiveData.ownerName, archiveData.ownerPhone, parseFloat(archiveData.soldPrice))
       setShowArchiveModal(false)
       setArchivePropertyId(null)
       setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
-      setProperties(getProperties(user))
+      usePropertyStore.getState().triggerListingsRefresh()
     }
   }
 

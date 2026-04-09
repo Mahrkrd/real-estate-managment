@@ -845,6 +845,7 @@ export default function MapPage() {
   const [selectedBuildingForListings, setSelectedBuildingForListings] = useState(null)
   const [showStandaloneListingsPanel, setShowStandaloneListingsPanel] = useState(false)
   const [selectedStandaloneProperty, setSelectedStandaloneProperty] = useState(null)
+  const [selectedMapDetail, setSelectedMapDetail] = useState(null) // lifted detail modal for map popup listings
   const [buildingFormData, setBuildingFormData] = useState({
     name: '', city: '', country: '', district: '', fullAddress: '', areaNumber: '',
     totalFloors: '', yearBuilt: '', ownerName: '', ownerPhone: '', description: ''
@@ -1039,6 +1040,32 @@ export default function MapPage() {
 
   // Get propertyId from URL for auto-focus
   const urlPropertyId = searchParams.get('propertyId')
+
+  // Handle lat/lng/zoom URL params (e.g. from "View on Map" on other pages)
+  useEffect(() => {
+    const lat = searchParams.get('lat')
+    const lng = searchParams.get('lng')
+    const zoom = searchParams.get('zoom')
+    if (!isClient || !lat || !lng) return
+
+    let retryCount = 0
+    const maxRetries = 15
+    let timeoutId = null
+
+    const attemptFly = () => {
+      if (!mapRef.current) {
+        if (retryCount < maxRetries) { retryCount++; timeoutId = setTimeout(attemptFly, 300) }
+        return
+      }
+      mapRef.current.flyTo([parseFloat(lat), parseFloat(lng)], parseInt(zoom) || 16, {
+        animate: true,
+        duration: 1.5
+      })
+    }
+
+    timeoutId = setTimeout(attemptFly, 500)
+    return () => { if (timeoutId) clearTimeout(timeoutId) }
+  }, [isClient, searchParams])
 
   // Auto-focus on property from URL parameter
   useEffect(() => {
@@ -1567,6 +1594,10 @@ export default function MapPage() {
   const handleViewBuildingListings = useCallback((building) => {
     setSelectedBuildingForListings(building)
     setShowBuildingListingsModal(true)
+  }, [])
+
+  const handleViewListingDetail = useCallback((property) => {
+    setSelectedMapDetail(property)
   }, [])
 
   const handleViewStandaloneListings = useCallback((property) => {
@@ -2123,6 +2154,7 @@ export default function MapPage() {
                         onShowApartments={null}
                         onCreateListing={property.type === 'Building' && (user?.role === 'admin' || can?.('create_listings')) ? handleCreateListingInStandalone : null}
                         onViewListings={property.type === 'Building' ? handleViewStandaloneListings : null}
+                        onViewDetails={property.type !== 'Building' ? handleViewListingDetail : null}
                         getCardImageIndex={getPopupImageIndex}
                         nextCardImage={nextPopupImage}
                         prevCardImage={prevPopupImage}
@@ -4181,6 +4213,165 @@ export default function MapPage() {
           handleArchiveClick={handleArchiveClick}
           refreshListings={refreshListings}
         />
+      )}
+
+      {/* ── Lifted Map Listing Detail Modal ─────────────────────────────────── */}
+      {selectedMapDetail && createPortal(
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[99999] p-4"
+          onClick={(e) => { e.stopPropagation(); setSelectedMapDetail(null) }}
+        >
+          <div
+            className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden"
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Image header */}
+            <div className="relative aspect-[16/9] overflow-hidden bg-gray-100">
+              {(() => {
+                const imgs = Array.isArray(selectedMapDetail.images) && selectedMapDetail.images.length > 0
+                  ? selectedMapDetail.images
+                  : selectedMapDetail.image ? [selectedMapDetail.image] : []
+                const img = imgs[0]
+                return img
+                  ? <img src={img} alt={selectedMapDetail.title} className="w-full h-full object-cover" />
+                  : <div className="w-full h-full flex items-center justify-center"><Building size={32} className="text-gray-200" /></div>
+              })()}
+              <div className="absolute top-2.5 start-2.5 flex flex-col gap-1">
+                {selectedMapDetail.type !== 'Building' && (
+                  <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full shadow-sm ${selectedMapDetail.status === 'Sale' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white'}`}>
+                    {selectedMapDetail.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
+                  </span>
+                )}
+                {selectedMapDetail.listingStatus === 'rented' && (
+                  <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-blue-700 text-white shadow-sm">🏠 {t('status.rented')}</span>
+                )}
+                {selectedMapDetail.listingStatus === 'archived' && (
+                  <span className="px-2 py-0.5 text-[10px] font-bold rounded-full bg-red-600 text-white shadow-sm">🏷️ {t('status.sold')}</span>
+                )}
+              </div>
+              <button
+                onClick={(e) => { e.stopPropagation(); setSelectedMapDetail(null) }}
+                className="absolute top-2.5 end-2.5 w-7 h-7 flex items-center justify-center bg-black/40 hover:bg-black/60 text-white rounded-full transition-colors"
+              >
+                <X size={14} />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="p-4 space-y-3">
+              {/* Title + type */}
+              <div className="flex items-start justify-between gap-2">
+                <h3 className="text-base font-bold text-gray-900 leading-snug flex-1">{selectedMapDetail.title}</h3>
+                <span
+                  className="text-[9px] font-semibold px-1.5 py-0.5 rounded-md border uppercase tracking-tight flex-shrink-0"
+                  style={{
+                    color: getTypeColor(selectedMapDetail.type),
+                    backgroundColor: hexToRgba(getTypeColor(selectedMapDetail.type), 0.08),
+                    borderColor: hexToRgba(getTypeColor(selectedMapDetail.type), 0.25)
+                  }}
+                >
+                  {t(`property.${selectedMapDetail.type?.toLowerCase()}`) || selectedMapDetail.type}
+                </span>
+              </div>
+
+              {/* Price */}
+              {selectedMapDetail.type !== 'Building' && (
+                <div className="flex items-baseline gap-1">
+                  <span className="text-xl font-bold text-gray-900">${selectedMapDetail.price?.toLocaleString()}</span>
+                  {selectedMapDetail.status === 'Rent' && (
+                    <span className="text-xs text-gray-400">/{t('listings.monthAbbr')}</span>
+                  )}
+                </div>
+              )}
+
+              {/* Stats grid */}
+              <div className="grid grid-cols-3 gap-2">
+                {selectedMapDetail.type !== 'Building' && selectedMapDetail.bedrooms > 0 && (
+                  <div className="flex flex-col items-center bg-gray-50 rounded-xl py-2 border border-gray-100">
+                    <Bed size={16} className="text-gray-400 mb-1" />
+                    <span className="text-sm font-bold text-gray-900">{selectedMapDetail.bedrooms}</span>
+                    <span className="text-[10px] text-gray-500">{t('property.beds')}</span>
+                  </div>
+                )}
+                {selectedMapDetail.type !== 'Building' && selectedMapDetail.bathrooms > 0 && (
+                  <div className="flex flex-col items-center bg-gray-50 rounded-xl py-2 border border-gray-100">
+                    <Bath size={16} className="text-gray-400 mb-1" />
+                    <span className="text-sm font-bold text-gray-900">{selectedMapDetail.bathrooms}</span>
+                    <span className="text-[10px] text-gray-500">{t('property.baths')}</span>
+                  </div>
+                )}
+                {selectedMapDetail.area > 0 && (
+                  <div className="flex flex-col items-center bg-gray-50 rounded-xl py-2 border border-gray-100">
+                    <Square size={16} className="text-gray-400 mb-1" />
+                    <span className="text-sm font-bold text-gray-900">{selectedMapDetail.area}</span>
+                    <span className="text-[10px] text-gray-500">m²</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Location */}
+              <div className="space-y-1.5">
+                {selectedMapDetail.facing && (
+                  <div className="flex items-center gap-2 text-sm text-gray-600">
+                    <Compass size={14} className="text-gray-400 flex-shrink-0" />
+                    <span>{selectedMapDetail.facing}</span>
+                  </div>
+                )}
+                <div className="flex items-center gap-2 text-sm text-gray-500">
+                  <MapPin size={14} className="text-gray-400 flex-shrink-0" />
+                  <span className="truncate">
+                    {selectedMapDetail.city || `${selectedMapDetail.lat?.toFixed(4)}, ${selectedMapDetail.lng?.toFixed(4)}`}
+                  </span>
+                </div>
+              </div>
+
+              {/* Owner */}
+              <div className="bg-gradient-to-r from-slate-50 to-blue-50/40 rounded-xl border border-gray-100 p-3 flex items-center gap-3">
+                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <Users size={16} className="text-primary" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold text-gray-900 truncate">{selectedMapDetail.ownerName || '—'}</p>
+                  {selectedMapDetail.ownerPhone && (
+                    <a
+                      href={`tel:${selectedMapDetail.ownerPhone}`}
+                      className="text-xs text-primary font-medium flex items-center gap-1 mt-0.5 hover:underline"
+                      onClick={e => e.stopPropagation()}
+                    >
+                      <Phone size={11} /> {selectedMapDetail.ownerPhone}
+                    </a>
+                  )}
+                </div>
+                {user?.role === 'super_admin' && adminMap?.[selectedMapDetail.addedBy] && (
+                  <div className="flex-shrink-0 text-right">
+                    <p className="text-[10px] text-gray-400">{t('property.managedBy') || 'Admin'}</p>
+                    <p className="text-[11px] font-bold text-blue-600 truncate max-w-[80px]">{adminMap[selectedMapDetail.addedBy]}</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Contract action */}
+              {user?.role !== 'super_admin' && selectedMapDetail.addedBy === user?.id && selectedMapDetail.type !== 'Building' && selectedMapDetail.listingStatus !== 'archived' && selectedMapDetail.listingStatus !== 'rented' && (
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      setSelectedMapDetail(null)
+                      handleArchiveClick(selectedMapDetail.id, selectedMapDetail.status)
+                    }}
+                    className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-white text-sm font-semibold transition-colors ${
+                      selectedMapDetail.status === 'Rent' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-emerald-500 hover:bg-emerald-600'
+                    }`}
+                  >
+                    {selectedMapDetail.status === 'Rent' ? <Home size={15} /> : <ShoppingBag size={15} />}
+                    {selectedMapDetail.status === 'Rent' ? t('property.rentContract') : t('property.saleContract')}
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
     </div >
   )

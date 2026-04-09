@@ -281,6 +281,7 @@ export default function ProjectArchiveTab({
     setRestoreError('')
     try {
       const owner = restoreData.selectedOwner
+      const targetId = restoreTarget.propertyData.id
       await onRestoreListing(restoreTarget.propertyData, {
         price: restoreData.price,
         ownerName: owner.name,
@@ -290,7 +291,7 @@ export default function ProjectArchiveTab({
       })
       setShowRestoreModal(false)
       setRestoreTarget(null)
-      await loadArchived() // re-fetch so restored item disappears from archive
+      setRawArchived(prev => prev.filter(i => i.propertyId !== targetId))
     } catch (err) {
       setRestoreError(err?.message || 'Failed to restore')
     } finally {
@@ -563,7 +564,7 @@ export default function ProjectArchiveTab({
         </div>
 
         {/* Content Section */}
-        <div className="px-3 pt-2.5 pb-3 flex flex-col flex-1 bg-white">
+        <div className="px-3 pt-2.5 pb-3 flex flex-col flex-1 bg-white min-h-[220px]">
           {/* Title + Type */}
           <div className="flex items-start justify-between gap-2 mb-1.5">
             <h3 className="text-sm font-semibold text-gray-900 line-clamp-1 leading-snug flex-1 min-w-0">{group.title}</h3>

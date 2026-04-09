@@ -801,7 +801,7 @@ export default function BuildingListingsPage() {
   const handleEditSave = async (form) => {
     setEditSaving(true)
     try {
-      await updateProperty(form.id, {
+      const updatedProp = await updateProperty(form.id, {
         title: form.title,
         unitNumber: form.unitNumber,
         type: form.type,
@@ -815,8 +815,8 @@ export default function BuildingListingsPage() {
         facing: form.facing || '',
         description: form.description || '',
       })
+      setApartments(prev => prev.map(a => a.id === form.id ? { ...a, ...updatedProp } : a))
       setEditApt(null)
-      await loadData()
     } catch (err) {
       alert(err.message || 'Failed to save')
     } finally {

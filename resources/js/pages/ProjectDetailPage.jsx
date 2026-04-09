@@ -545,7 +545,7 @@ export default function ProjectDetailPage() {
       const imageUrls = await Promise.all(
         addListingImages.map(img => img.file ? apiClient.uploadImage(img.file) : Promise.resolve(img.url))
       )
-      await addProperty({
+      const newListing = await addProperty({
         ...addListingForm,
         title: addListingForm.title || project.name,
         projectId: parseInt(projectId),
@@ -565,7 +565,7 @@ export default function ProjectDetailPage() {
         facing: 'North', description: '', yearBuilt: '',
       })
       setAddListingImages([])
-      await loadProject()
+      setProject(prev => ({ ...prev, listings: [newListing, ...prev.listings] }))
     } catch (err) {
       setAddListingImageError(err.message || 'Failed to save listing')
     } finally {
@@ -607,7 +607,7 @@ export default function ProjectDetailPage() {
       const imageUrls = await Promise.all(
         editListingImages.map(img => img.file ? apiClient.uploadImage(img.file) : Promise.resolve(img.url))
       )
-      await updateProperty(editListingData.id, {
+      const updatedListing = await updateProperty(editListingData.id, {
         title: editListingData.title,
         price: parseFloat(editListingData.price) || 0,
         area: parseFloat(editListingData.area) || 0,
@@ -627,7 +627,7 @@ export default function ProjectDetailPage() {
       setShowEditListingModal(false)
       setEditListingData(null)
       setSelectedEditListingOwner(null)
-      await loadProject()
+      setProject(prev => ({ ...prev, listings: prev.listings.map(l => l.id === updatedListing.id ? updatedListing : l) }))
     } catch (err) {
       alert(err.message)
     } finally {
@@ -642,12 +642,13 @@ export default function ProjectDetailPage() {
 
   const confirmDeleteListing = async () => {
     if (!deleteListingId) return
+    const idToDelete = deleteListingId
     setIsDeleting(true)
     try {
-      await deleteProperty(deleteListingId)
+      await deleteProperty(idToDelete)
       setShowDeleteModal(false)
       setDeleteListingId(null)
-      await loadProject()
+      setProject(prev => ({ ...prev, listings: prev.listings.filter(l => l.id !== idToDelete) }))
     } catch (err) {
       alert(err.message)
     } finally {
@@ -676,13 +677,14 @@ export default function ProjectDetailPage() {
     setShowArchiveModal(true)
   }
 
-  const handleArchiveSubmit = () => {
+  const handleArchiveSubmit = async () => {
     if (archiveListingId && archiveData.ownerName && archiveData.ownerPhone && archiveData.soldPrice) {
-      archiveProperty(archiveListingId, archiveData.ownerName, archiveData.ownerPhone, parseFloat(archiveData.soldPrice))
+      const capturedId = archiveListingId
+      await archiveProperty(capturedId, archiveData.ownerName, archiveData.ownerPhone, parseFloat(archiveData.soldPrice))
+      setProject(prev => ({ ...prev, listings: prev.listings.map(l => l.id === capturedId ? { ...l, listingStatus: 'archived' } : l) }))
       setShowArchiveModal(false)
       setArchiveListingId(null)
       setArchiveData({ ownerName: '', ownerPhone: '', soldPrice: '' })
-      loadProject()
     }
   }
 
@@ -701,7 +703,7 @@ export default function ProjectDetailPage() {
       const imageUrls = await Promise.all(
         buildingImages.map(img => img.file ? apiClient.uploadImage(img.file) : Promise.resolve(img.url))
       )
-      await addProjectBuilding(parseInt(projectId), {
+      const newBuilding = await addProjectBuilding(parseInt(projectId), {
         ...buildingForm,
         totalFloors: buildingForm.totalFloors ? parseInt(buildingForm.totalFloors) : undefined,
         yearBuilt: buildingForm.yearBuilt ? parseInt(buildingForm.yearBuilt) : undefined,
@@ -714,7 +716,7 @@ export default function ProjectDetailPage() {
       setShowAddBuildingModal(false)
       setSelectedBuildingOwner(null)
       resetBuildingForm()
-      await loadProject()
+      setProject(prev => ({ ...prev, buildings: [...prev.buildings, newBuilding] }))
     } catch (err) {
       const msg = err?.response?.data?.errors
         ? Object.values(err.response.data.errors).flat().join(', ')
@@ -838,11 +840,7 @@ export default function ProjectDetailPage() {
     if (!confirm(t('listings.confirmDelete') || 'Delete this unit?')) return
     try {
       await deleteProperty(aptId)
-      if (selectedBuildingIsListing) {
-        await loadListingBuildingApartments(selectedBuilding.id)
-      } else {
-        await loadBuildingApartments(selectedBuilding.id)
-      }
+      setBuildingApartments(prev => prev.filter(a => a.id !== aptId))
     } catch (err) {
       alert(err.message)
     }
@@ -1046,7 +1044,7 @@ export default function ProjectDetailPage() {
     isFavorite,
     onToggleFavorite: (propertyId) => toggleFavorite(propertyId, user?.id),
     onOpenGallery: handleOpenImageGallery,
-    onViewOnMap: null,
+    onViewOnMap: handleViewOnMap,
     onEdit: canEdit ? handleEditListing : null,
     onDelete: canEdit ? (propertyId) => handleDeleteListing(propertyId) : null,
     onContract: canEdit ? handleContractClick : null,

@@ -37,6 +37,7 @@ export default function PropertyCard({
   onShowApartments,
   onCreateListing,
   onViewListings,
+  onViewDetails,
   getCardImageIndex,
   nextCardImage,
   prevCardImage,
@@ -71,7 +72,7 @@ export default function PropertyCard({
   const DetailModal = () => createPortal(
     <div
       className="fixed inset-0 bg-black/60 flex items-center justify-center z-[99999] p-4"
-      onClick={() => setShowModal(false)}
+      onClick={(e) => { e.stopPropagation(); setShowModal(false) }}
     >
       <div
         className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden"
@@ -400,6 +401,8 @@ export default function PropertyCard({
                   e.stopPropagation()
                   if (property.type === 'Building' && onViewListings) {
                     onViewListings(property)
+                  } else if (onViewDetails) {
+                    onViewDetails(property)
                   } else {
                     setShowModal(true)
                   }

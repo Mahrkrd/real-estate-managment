@@ -332,10 +332,10 @@ export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, use
   // ── Handlers ──
 
   const handleViewOnMap = (property) => {
-    if (property.lat && property.lng) {
-      window.open(`https://www.google.com/maps?q=${property.lat},${property.lng}`, '_blank')
-    } else if (property.city) {
-      window.open(`https://www.google.com/maps/search/${encodeURIComponent(property.city + ' ' + (property.address || ''))}`, '_blank')
+    const lat = property.lat || property.parentListing?.lat
+    const lng = property.lng || property.parentListing?.lng
+    if (lat && lng) {
+      navigate(`/map?lat=${lat}&lng=${lng}&zoom=17`)
     }
   }
 
@@ -458,7 +458,6 @@ export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, use
 
       await updateProperty(editProperty.id, updates)
       usePropertyStore.getState().triggerListingsRefresh()
-      setInternalRefresh(prev => prev + 1)
       closeEditModal()
     } catch (error) {
       alert(t('errors.failedSaveListing') + ': ' + error.message)
@@ -476,7 +475,6 @@ export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, use
     try {
       await deleteProperty(deletePropertyId)
       usePropertyStore.getState().triggerListingsRefresh()
-      setInternalRefresh(prev => prev + 1)
       if (onStatsChange) onStatsChange()
     } catch (error) {
       alert(t('errors.failedDeleteListing') + ': ' + error.message)
@@ -542,7 +540,6 @@ export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, use
         seller_owner_id: party.id,
         price: parseFloat(archiveData.soldPrice)
       })
-      await usePropertyStore.getState().fetchProperties()
     } else {
       // Sale: buyer becomes new owner_id; backend auto-captures original as seller_owner_id
       await archiveProperty(archivePropertyId, parseFloat(archiveData.soldPrice), party.id)
@@ -551,7 +548,6 @@ export default function OwnerListingsPanel({ ownerId, ownerName, ownerPhone, use
     setArchivePropertyId(null)
     setArchiveData({ selectedSecondParty: null, soldPrice: '' })
     usePropertyStore.getState().triggerListingsRefresh()
-    setInternalRefresh(prev => prev + 1)
     if (onStatsChange) onStatsChange()
   }
 

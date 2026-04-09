@@ -272,7 +272,7 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
                 setShowContractPreview(normalized)
                 setPreviewTab('finance')
             }
-            fetchContractData()
+            setContracts(prev => prev.map(c => String(c.id) === String(normalized.id) ? { ...normalized, ownerRole: getOwnerRole(normalized) } : c))
         } catch (e) {
             console.error('Failed to save Step 2', e)
         } finally {
@@ -286,12 +286,11 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
         try {
             setShowPermanentDeleteConfirm(null)
             await deleteContract(contractId)
-            fetchContractData()
+            setContracts(prev => prev.filter(c => String(c.id) !== String(contractId)))
             alert(t('success.contractCancelled'))
         } catch (e) {
             console.error('Delete failed', e)
             alert(t('errors.failedCancelContract') + ': ' + e.message)
-            fetchContractData()
         }
     }
 
