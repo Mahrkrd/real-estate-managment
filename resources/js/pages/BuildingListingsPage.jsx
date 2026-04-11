@@ -98,13 +98,13 @@ function AptCard({
           <>
             <button
               onClick={e => { e.stopPropagation(); onPrevImg(apt.id, imgs.length) }}
-              className="absolute start-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+              className={`absolute ${isRtl ? 'right-2' : 'left-2'} top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity`}
             >
               <ChevronLeft size={15} className={`text-gray-700 ${isRtl ? 'rotate-180' : ''}`} />
             </button>
             <button
               onClick={e => { e.stopPropagation(); onNextImg(apt.id, imgs.length) }}
-              className="absolute end-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+              className={`absolute ${isRtl ? 'left-2' : 'right-2'} top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity`}
             >
               <ChevronRight size={15} className={`text-gray-700 ${isRtl ? 'rotate-180' : ''}`} />
             </button>
@@ -502,10 +502,10 @@ function GalleryModal({ apt, imgIdx, onClose, onPrev, onNext, isRtl }) {
         <img src={img} alt="" className="w-full max-h-[80vh] object-contain rounded-xl" />
         {imgs.length > 1 && (
           <>
-            <button onClick={onPrev} className="absolute start-2 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center bg-white/20 hover:bg-white/40 rounded-full text-white transition-colors">
+            <button onClick={onPrev} className={`absolute ${isRtl ? 'right-2' : 'left-2'} top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center bg-white/20 hover:bg-white/40 rounded-full text-white transition-colors`}>
               <ChevronLeft size={20} className={isRtl ? 'rotate-180' : ''} />
             </button>
-            <button onClick={onNext} className="absolute end-2 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center bg-white/20 hover:bg-white/40 rounded-full text-white transition-colors">
+            <button onClick={onNext} className={`absolute ${isRtl ? 'left-2' : 'right-2'} top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center bg-white/20 hover:bg-white/40 rounded-full text-white transition-colors`}>
               <ChevronRight size={20} className={isRtl ? 'rotate-180' : ''} />
             </button>
             <p className="text-center text-white/60 text-sm mt-3">{imgIdx + 1} / {imgs.length}</p>

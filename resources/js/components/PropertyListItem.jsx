@@ -243,13 +243,13 @@ export default function PropertyListItem({
               <>
                 <button
                   onClick={(e) => { e.stopPropagation(); prevCardImage(property.id, images.length) }}
-                  className="absolute start-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+                  className={`absolute ${isRtl ? 'right-1' : 'left-1'} top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity`}
                 >
                   <ChevronLeft size={13} className={`text-gray-700 ${isRtl ? 'rotate-180' : ''}`} />
                 </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); nextCardImage(property.id, images.length) }}
-                  className="absolute end-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+                  className={`absolute ${isRtl ? 'left-1' : 'right-1'} top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity`}
                 >
                   <ChevronRight size={13} className={`text-gray-700 ${isRtl ? 'rotate-180' : ''}`} />
                 </button>

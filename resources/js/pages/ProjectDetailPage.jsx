@@ -1355,12 +1355,12 @@ export default function ProjectDetailPage() {
                             {bImgs.length > 1 && (
                               <>
                                 <button onClick={(e) => { e.stopPropagation(); prevBuildingImage(building.id, bImgs.length) }}
-                                  className="absolute start-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
-                                  <ChevronLeft size={18} className="text-gray-700" />
+                                  className={`absolute ${isRtl ? 'right-2' : 'left-2'} top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity`}>
+                                  <ChevronLeft size={18} className={`text-gray-700 ${isRtl ? 'rotate-180' : ''}`} />
                                 </button>
                                 <button onClick={(e) => { e.stopPropagation(); nextBuildingImage(building.id, bImgs.length) }}
-                                  className="absolute end-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
-                                  <ChevronRight size={18} className="text-gray-700" />
+                                  className={`absolute ${isRtl ? 'left-2' : 'right-2'} top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity`}>
+                                  <ChevronRight size={18} className={`text-gray-700 ${isRtl ? 'rotate-180' : ''}`} />
                                 </button>
                                 <div className="absolute bottom-3 start-1/2 -translate-x-1/2 flex gap-1">
                                   {bImgs.slice(0, 5).map((_, idx) => (
