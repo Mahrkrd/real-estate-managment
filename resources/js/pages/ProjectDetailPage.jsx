@@ -1991,7 +1991,7 @@ export default function ProjectDetailPage() {
                     onChange={e => {
                       Array.from(e.target.files).forEach(file => {
                         const reader = new FileReader()
-                        reader.onload = ev => setEditListingImages(prev => [...prev, { url: ev.target.result, file }])
+                        reader.onload = ev => setEditListingImages(prev => prev.length < 25 ? [...prev, { url: ev.target.result, file }] : prev)
                         reader.readAsDataURL(file)
                       })
                     }} />
@@ -2153,7 +2153,7 @@ export default function ProjectDetailPage() {
                     onChange={e => {
                       Array.from(e.target.files).forEach(file => {
                         const reader = new FileReader()
-                        reader.onload = ev => setEditApartmentImages(prev => [...prev, { url: ev.target.result, file }])
+                        reader.onload = ev => setEditApartmentImages(prev => prev.length < 25 ? [...prev, { url: ev.target.result, file }] : prev)
                         reader.readAsDataURL(file)
                       })
                     }} />
@@ -2294,7 +2294,7 @@ export default function ProjectDetailPage() {
                     onChange={e => {
                       Array.from(e.target.files).forEach(file => {
                         const reader = new FileReader()
-                        reader.onload = ev => setAddListingImages(prev => [...prev, { url: ev.target.result, file }])
+                        reader.onload = ev => setAddListingImages(prev => prev.length < 25 ? [...prev, { url: ev.target.result, file }] : prev)
                         reader.readAsDataURL(file)
                       })
                     }} />
@@ -3177,7 +3177,7 @@ export default function ProjectDetailPage() {
                     <input type="file" multiple accept="image/*" id="add-apt-img" className="hidden"
                       onChange={e => Array.from(e.target.files).forEach(file => {
                         const reader = new FileReader()
-                        reader.onload = ev => setApartmentImages(prev => [...prev, { url: ev.target.result, file }])
+                        reader.onload = ev => setApartmentImages(prev => prev.length < 25 ? [...prev, { url: ev.target.result, file }] : prev)
                         reader.readAsDataURL(file)
                       })} />
                     <label htmlFor="add-apt-img" className="mt-1 flex items-center justify-center gap-2 py-2.5 border-2 border-dashed border-gray-200 rounded-lg cursor-pointer hover:border-emerald-400 hover:bg-emerald-50/30 transition-colors">

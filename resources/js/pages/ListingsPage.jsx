@@ -456,9 +456,11 @@ export default function ListingsPage() {
     const files = Array.from(e.target.files)
     if (files.length === 0) return
 
+    const isBuilding = editProperty?.type?.toLowerCase() === 'building'
+    const maxImages = isBuilding ? 1 : 25
     const totalImages = editImages.length + files.length
-    if (totalImages > 10) {
-      setEditImageError(t('errors.maxImagesExceeded'))
+    if (totalImages > maxImages) {
+      setEditImageError(isBuilding ? (t('errors.maxOneImageBuilding') || 'Building type allows only 1 image') : t('errors.maxImagesExceeded'))
       return
     }
 
@@ -997,7 +999,7 @@ export default function ListingsPage() {
                     <button type="button" onClick={() => editFileInputRef.current?.click()} className="px-4 py-2 border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
                       {t('actions.add')} {t('property.images')}
                     </button>
-                    <span className="text-sm text-gray-500">{editImages.length}/10 {t('property.images')}</span>
+                    <span className="text-sm text-gray-500">{editImages.length}/{editProperty?.type?.toLowerCase() === 'building' ? 1 : 25} {t('property.images')}</span>
                   </div>
                   {editImageError && <p className="text-red-500 text-sm mt-2">{editImageError}</p>}
                   {editImages.length > 0 && (

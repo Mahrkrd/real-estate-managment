@@ -1273,10 +1273,14 @@ export default function MapPage() {
     const files = Array.from(e.target.files)
     if (files.length === 0) return
 
+    const isBuilding = formData.type?.toLowerCase() === 'building'
+    const maxImages = isBuilding ? 1 : 25
     const totalImages = selectedImages.length + files.length
 
-    if (totalImages > 10) {
-      setImageError(t('map.maxImagesError').replace('{max}', '10').replace('{tried}', files.length).replace('{have}', selectedImages.length))
+    if (totalImages > maxImages) {
+      setImageError(isBuilding
+        ? (t('map.maxOneImageBuilding') || 'Building type allows only 1 image')
+        : t('map.maxImagesError').replace('{max}', '25').replace('{tried}', files.length).replace('{have}', selectedImages.length))
       return
     }
 
@@ -1377,9 +1381,13 @@ export default function MapPage() {
     const files = Array.from(e.target.files)
     if (files.length === 0) return
 
+    const isBuilding = editProperty?.type?.toLowerCase() === 'building'
+    const maxImages = isBuilding ? 1 : 25
     const totalImages = editImages.length + files.length
-    if (totalImages > 10) {
-      setEditImageError(`Maximum 10 images allowed. You tried to add ${files.length} but already have ${editImages.length}.`)
+    if (totalImages > maxImages) {
+      setEditImageError(isBuilding
+        ? (t('errors.maxOneImageBuilding') || 'Building type allows only 1 image')
+        : `Maximum 25 images allowed. You tried to add ${files.length} but already have ${editImages.length}.`)
       return
     }
 
@@ -1679,7 +1687,7 @@ export default function MapPage() {
     files.forEach(file => {
       const reader = new FileReader()
       reader.onload = (event) => {
-        setter(prev => [...prev, { id: Date.now() + Math.random(), url: event.target.result, name: file.name, file }])
+        setter(prev => prev.length < 25 ? [...prev, { id: Date.now() + Math.random(), url: event.target.result, name: file.name, file }] : prev)
       }
       reader.readAsDataURL(file)
     })
@@ -1696,8 +1704,11 @@ export default function MapPage() {
       return
     }
 
-    if (selectedImages.length > 10) {
-      setImageError(t('errors.maxTenImages'))
+    const isBuilding = formData.type?.toLowerCase() === 'building'
+    const maxImgs = isBuilding ? 1 : 25
+
+    if (selectedImages.length > maxImgs) {
+      setImageError(isBuilding ? (t('map.maxOneImageBuilding') || 'Building type allows only 1 image') : t('errors.maxTenImages'))
       return
     }
 
@@ -3510,11 +3521,10 @@ export default function MapPage() {
                           <input type="file" multiple accept="image/*" className="hidden"
                             onChange={(e) => {
                               const files = Array.from(e.target.files)
-                              const remaining = 999 - apartmentImages.length
-                              files.slice(0, remaining).forEach(file => {
+                              files.forEach(file => {
                                 const reader = new FileReader()
                                 reader.onload = (ev) => {
-                                  setApartmentImages(prev => [...prev, { id: Date.now() + Math.random(), url: ev.target.result, file }])
+                                  setApartmentImages(prev => prev.length < 25 ? [...prev, { id: Date.now() + Math.random(), url: ev.target.result, file }] : prev)
                                 }
                                 reader.readAsDataURL(file)
                               })
@@ -3774,7 +3784,14 @@ export default function MapPage() {
                   {/* Building Images */}
                   <div>
                     <label className="text-xs font-semibold text-gray-600">{t('property.images')}</label>
-                    <input type="file" multiple accept="image/*" onChange={e => handleBuildingImageSelect(e, setBuildingImages)} className="w-full mt-1 text-sm" />
+                    <input type="file" accept="image/*" className="w-full mt-1 text-sm" onChange={e => {
+                      const file = e.target.files?.[0]
+                      if (!file) return
+                      const reader = new FileReader()
+                      reader.onload = ev => setBuildingImages([{ id: Date.now(), url: ev.target.result, name: file.name, file }])
+                      reader.readAsDataURL(file)
+                      e.target.value = ''
+                    }} />
                     {imageError && <p className="text-xs text-red-500 mt-1">{imageError}</p>}
                     {buildingImages.length > 0 && (
                       <div className="flex flex-wrap gap-2 mt-2">
@@ -4124,7 +4141,7 @@ export default function MapPage() {
                     <button type="button" onClick={() => editFileInputRef.current?.click()} className="px-4 py-2 border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors">
                       {t('actions.add')} Images
                     </button>
-                    <span className="text-sm text-gray-500">{editImages.length}/10 images</span>
+                    <span className="text-sm text-gray-500">{editImages.length}/{editProperty?.type?.toLowerCase() === 'building' ? 1 : 25} images</span>
                   </div>
                   {editImageError && <p className="text-red-500 text-sm mt-2">{editImageError}</p>}
                   {editImages.length > 0 && (

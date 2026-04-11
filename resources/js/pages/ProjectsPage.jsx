@@ -65,13 +65,13 @@ export default function ProjectsPage() {
 
   const handleImageSelect = (e) => {
     const files = Array.from(e.target.files)
-    files.forEach(file => {
-      const reader = new FileReader()
-      reader.onload = (ev) => {
-        setSelectedImages(prev => [...prev, { id: Date.now() + Math.random(), url: ev.target.result, file }])
-      }
-      reader.readAsDataURL(file)
-    })
+    if (files.length === 0) return
+    const file = files[0]
+    const reader = new FileReader()
+    reader.onload = (ev) => {
+      setSelectedImages([{ id: Date.now(), url: ev.target.result, file }])
+    }
+    reader.readAsDataURL(file)
   }
 
   const handleCreate = async (e) => {
@@ -359,8 +359,8 @@ export default function ProjectsPage() {
 
                 {/* Images */}
                 <div>
-                  <label className="block text-sm font-medium text-text mb-2">{t('property.images') || 'Images'}</label>
-                  <input type="file" accept="image/*" multiple className="hidden" id="project-img-upload"
+                  <label className="block text-sm font-medium text-text mb-2">{t('property.image') || 'Profile Image'} <span className="text-xs text-gray-400">(max 1)</span></label>
+                  <input type="file" accept="image/*" className="hidden" id="project-img-upload"
                     onChange={handleImageSelect} />
                   <label htmlFor="project-img-upload" className="flex items-center justify-center gap-2 py-3 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:border-primary hover:bg-primary/5 transition-colors">
                     <Upload size={18} className="text-gray-400" />

@@ -651,7 +651,7 @@ function EditModal({ apt, onClose, onSave, saving, t }) {
               onChange={e => {
                 Array.from(e.target.files).forEach(file => {
                   const reader = new FileReader()
-                  reader.onload = ev => setEditImages(prev => [...prev, { url: ev.target.result, file }])
+                  reader.onload = ev => setEditImages(prev => prev.length < 25 ? [...prev, { url: ev.target.result, file }] : prev)
                   reader.readAsDataURL(file)
                 })
               }} />
