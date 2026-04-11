@@ -1,6 +1,8 @@
 // Same-origin API calls — Laravel serves both the SPA and the API
 const API_URL = '/api';
 
+import { compressImage } from '../utils/compressImage';
+
 export const apiClient = {
     async request(endpoint, options = {}) {
         const token = localStorage.getItem('auth-token');
@@ -117,9 +119,12 @@ export const apiClient = {
      * Returns the public URL string.
      */
     async uploadImage(file) {
+        // Compress and strip ALL metadata (GPS, date, camera info) before upload
+        const compressed = await compressImage(file, { maxWidth: 1920, maxHeight: 1920, quality: 0.82 });
+
         const token = localStorage.getItem('auth-token');
         const formData = new FormData();
-        formData.append('image', file);
+        formData.append('image', compressed);
 
         const url = `${API_URL}/upload`;
         const headers = { 'Accept': 'application/json' };

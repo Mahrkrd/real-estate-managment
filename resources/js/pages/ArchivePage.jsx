@@ -784,11 +784,11 @@ export default function SalesArchivePage() {
           <div className="absolute top-3 left-3">
             {isRent ? (
               <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-blue-600 text-white shadow-md">
-                RENTED
+                {t('status.rented').toUpperCase()}
               </span>
             ) : (
               <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-rose-600 text-white shadow-md">
-                SOLD
+                {t('status.sold').toUpperCase()}
               </span>
             )}
           </div>
