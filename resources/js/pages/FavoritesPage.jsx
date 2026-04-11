@@ -51,7 +51,7 @@ export default function FavoritesPage() {
   const [viewMode, setViewMode] = useState('grid')
   const [typeFilter, setTypeFilter] = useState('all') // 'all', 'sold', 'rent'
   const [searchTerm, setSearchTerm] = useState('')
-  const [galleryView, setGalleryView] = useState(null) // {propertyId, imageIndex}
+  const [galleryView, setGalleryView] = useState(null) // {propertyId, imageIndex} or {images, imageIndex}
   const [cardImageIndices, setCardImageIndices] = useState({})
   const [showArchiveModal, setShowArchiveModal] = useState(false)
   const [showApartmentsModal, setShowApartmentsModal] = useState(false)
@@ -317,18 +317,28 @@ export default function FavoritesPage() {
 
   const handlePreviousImage = () => {
     if (!galleryView) return
-    const property = properties.find(p => p.id === galleryView.propertyId)
-    if (!property) return
-    const images = property.images || [property.image]
+    let images
+    if (galleryView.images) {
+      images = galleryView.images
+    } else {
+      const property = properties.find(p => p.id === galleryView.propertyId)
+      if (!property) return
+      images = property.images || [property.image]
+    }
     const newIndex = (galleryView.imageIndex - 1 + images.length) % images.length
     setGalleryView({ ...galleryView, imageIndex: newIndex })
   }
 
   const handleNextImage = () => {
     if (!galleryView) return
-    const property = properties.find(p => p.id === galleryView.propertyId)
-    if (!property) return
-    const images = property.images || [property.image]
+    let images
+    if (galleryView.images) {
+      images = galleryView.images
+    } else {
+      const property = properties.find(p => p.id === galleryView.propertyId)
+      if (!property) return
+      images = property.images || [property.image]
+    }
     const newIndex = (galleryView.imageIndex + 1) % images.length
     setGalleryView({ ...galleryView, imageIndex: newIndex })
   }
@@ -696,14 +706,20 @@ export default function FavoritesPage() {
 
         {/* Image Gallery Modal */}
         {galleryView && (() => {
-          const property = properties.find(p => p.id === galleryView.propertyId)
-          if (!property) return null
-          const images = property.images || [property.image]
-          const currentImage = images[galleryView.imageIndex]
+          let images, currentImage
+          if (galleryView.images) {
+            images = galleryView.images
+            currentImage = images[galleryView.imageIndex]
+          } else {
+            const property = properties.find(p => p.id === galleryView.propertyId)
+            if (!property) return null
+            images = property.images || [property.image]
+            currentImage = images[galleryView.imageIndex]
+          }
 
           return (
             <div
-              className="fixed inset-0 bg-black/95 flex items-center justify-center z-[99999] p-4"
+              className="fixed inset-0 bg-black/95 flex items-center justify-center z-[9999999] p-4"
               onClick={closeGallery}
             >
               {/* Close Button */}
@@ -793,7 +809,7 @@ export default function FavoritesPage() {
                       return createPortal(
                         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[999999] p-4" onClick={() => setDetailAptId(null)}>
                           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden" onClick={e => e.stopPropagation()}>
-                            <div className="relative aspect-[16/9] overflow-hidden bg-gray-100">
+                            <div className="relative aspect-[16/9] overflow-hidden bg-gray-100 cursor-pointer" onClick={() => { if (detailApt.images?.length > 0) { setDetailAptId(null); setShowApartmentsModal(false); setGalleryView({ images: detailApt.images, imageIndex: 0 }) } }}>
                               {detailApt.images?.[0] ? (
                                 <img src={detailApt.images[0]} alt={detailApt.title} className="w-full h-full object-cover" />
                               ) : (
@@ -878,7 +894,7 @@ export default function FavoritesPage() {
                         const isArchived = apt.listingStatus === 'archived' || apt.listingStatus === 'rented'
                         return (
                           <div key={apt.id} className={`bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md border transition-all duration-200 flex flex-col ${isArchived ? 'border-red-100' : 'border-gray-100/80'}`}>
-                            <div className="relative aspect-[16/10] overflow-hidden bg-gray-100">
+                            <div className="relative aspect-[16/10] overflow-hidden bg-gray-100 cursor-pointer" onClick={() => { if (apt.images?.length > 0) { setShowApartmentsModal(false); setGalleryView({ images: apt.images, imageIndex: 0 }) } }}>
                               {apt.images?.[0] ? (
                                 <img src={apt.images[0]} alt={apt.title} className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" />
                               ) : (

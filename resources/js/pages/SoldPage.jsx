@@ -785,7 +785,7 @@ export default function SoldPage() {
 
         return (
           <div
-            className="fixed inset-0 bg-black/95 flex items-center justify-center z-[99999] p-4"
+            className="fixed inset-0 bg-black/95 flex items-center justify-center z-[9999999] p-4"
             onClick={closeGallery}
           >
             {/* Close Button */}

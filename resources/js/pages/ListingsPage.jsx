@@ -252,7 +252,7 @@ export default function ListingsPage() {
         {detailApt && createPortal(
           <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[99999] p-4" onClick={() => setDetailAptId(null)}>
             <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden" onClick={e => e.stopPropagation()}>
-              <div className="relative aspect-[16/9] overflow-hidden bg-gray-100">
+              <div className="relative aspect-[16/9] overflow-hidden bg-gray-100 cursor-pointer" onClick={() => { if (detailApt.images?.length > 0) { setDetailAptId(null); setGalleryView({ images: detailApt.images, imageIndex: 0 }) } }}>
                 <img src={detailApt.images?.[0]} alt={detailApt.title} className="w-full h-full object-cover" />
                 <div className="absolute top-2.5 start-2.5 flex flex-col gap-1">
                   <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full shadow-sm ${detailApt.status === 'Sale' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white'}`}>
@@ -1039,7 +1039,7 @@ export default function ListingsPage() {
         const currentImage = images[galleryView.imageIndex]
 
         return (
-          <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-[99999] p-4 animate-in fade-in" onClick={closeGallery}>
+          <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-[9999999] p-4 animate-in fade-in" onClick={closeGallery}>
             <button
               onClick={closeGallery}
               className="absolute top-6 right-6 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50"

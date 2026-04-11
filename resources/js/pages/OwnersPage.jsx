@@ -215,16 +215,16 @@ export default function OwnersPage() {
 
           {/* Search */}
           <div className="mt-4 relative max-w-lg">
-            <Search size={16} className={`absolute ${isRtl ? 'right-3.5' : 'left-3.5'} top-1/2 -translate-y-1/2 text-white/50`} />
+            <Search size={16} className={`absolute ${isRtl ? 'right-3.5' : 'left-3.5'} top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none`} />
             <input
               type="text"
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder={t('owners.searchByNamePhoneId') || 'Search by name, phone, or ID...'}
-              className={`w-full ${isRtl ? 'pr-10 pl-9' : 'pl-10 pr-9'} py-2.5 bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl text-white placeholder-white/40 outline-none focus:bg-white focus:text-gray-900 focus:placeholder-gray-400 focus:border-transparent transition-all text-sm`}
+              className={`w-full ${isRtl ? 'pr-10 pl-9' : 'pl-10 pr-9'} py-2.5 bg-white shadow-sm border-2 border-gray-200 rounded-xl text-gray-900 placeholder-gray-500 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 hover:border-gray-300 transition-all text-sm font-medium`}
             />
             {query && (
-              <button onClick={() => setQuery('')} className={`absolute ${isRtl ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 text-white/60 hover:text-white transition-colors`}>
+              <button onClick={() => setQuery('')} className={`absolute ${isRtl ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors`}>
                 <X size={14} />
               </button>
             )}

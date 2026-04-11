@@ -1691,7 +1691,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
         const currentImage = images[galleryView.imageIndex]
 
         return (
-          <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-[99999] p-4 animate-in fade-in" onClick={closeGallery}>
+          <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-[9999999] p-4 animate-in fade-in" onClick={closeGallery}>
             <button
               onClick={closeGallery}
               className="absolute top-6 right-6 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50"

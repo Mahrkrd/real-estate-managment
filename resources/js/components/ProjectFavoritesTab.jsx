@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { usePropertyStore } from '../lib/data'
 import PropertyCard from './PropertyCard'
@@ -10,6 +11,9 @@ import {
   Search,
   LayoutGrid,
   List,
+  X,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react'
 
 export default function ProjectFavoritesTab({
@@ -32,6 +36,7 @@ export default function ProjectFavoritesTab({
   const [viewMode, setViewMode] = useState('grid')
   const [visibleCount, setVisibleCount] = useState(12)
   const [cardImageIndices, setCardImageIndices] = useState({})
+  const [galleryView, setGalleryView] = useState(null) // { images: [], imageIndex: 0 }
   const itemsPerPage = 12
 
   // Subscribe directly to the store's reactive favorites state.
@@ -195,11 +200,20 @@ export default function ProjectFavoritesTab({
     toggleFavorite(propertyId, user?.id)
   }
 
+  const handleOpenImageGallery = (propertyId, imageIndex = 0) => {
+    const allItems = allFavorites
+    const item = allItems.find(p => p.id === propertyId)
+    if (!item) return
+    const imgs = Array.isArray(item.images) && item.images.length > 0 ? item.images : (item.image ? [item.image] : [])
+    if (imgs.length === 0) return
+    setGalleryView({ images: imgs, imageIndex: imageIndex || 0 })
+  }
+
   const cardProps = {
     user,
     isFavorite: (propId) => userFavs.includes(propId),
     onToggleFavorite: handleRemoveFavorite,
-    onOpenGallery: () => {},
+    onOpenGallery: handleOpenImageGallery,
     onViewOnMap: (p) => navigate(`/map?propertyId=${p.id}`),
     onEdit: canEdit ? onEditListing : () => {},
     onDelete: canEdit ? onDeleteListing : () => {},
@@ -333,6 +347,45 @@ export default function ProjectFavoritesTab({
             loadedCount={visibleItems.length}
           />
         </div>
+      )}
+
+      {/* Image Gallery Modal */}
+      {galleryView && galleryView.images?.length > 0 && createPortal(
+        <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-[9999999] p-4 animate-in fade-in" onClick={() => setGalleryView(null)}>
+          <button
+            onClick={() => setGalleryView(null)}
+            className="absolute top-6 right-6 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50"
+          >
+            <X size={24} />
+          </button>
+          <div className="relative w-full h-full flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
+            {galleryView.images.length > 1 && (
+              <>
+                <button
+                  onClick={(e) => { e.stopPropagation(); setGalleryView(prev => ({ ...prev, imageIndex: (prev.imageIndex - 1 + prev.images.length) % prev.images.length })) }}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50"
+                >
+                  <ChevronLeft size={32} />
+                </button>
+                <button
+                  onClick={(e) => { e.stopPropagation(); setGalleryView(prev => ({ ...prev, imageIndex: (prev.imageIndex + 1) % prev.images.length })) }}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50"
+                >
+                  <ChevronRight size={32} />
+                </button>
+              </>
+            )}
+            <img
+              src={galleryView.images[galleryView.imageIndex]}
+              alt="Gallery"
+              className="max-h-[90vh] max-w-full object-contain shadow-2xl rounded-sm"
+            />
+            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 px-5 py-2.5 bg-black/60 backdrop-blur-md text-white/90 text-sm font-bold rounded-full border border-white/10">
+              {galleryView.imageIndex + 1} / {galleryView.images.length}
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
     </>
   )

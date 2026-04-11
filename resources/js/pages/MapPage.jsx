@@ -476,6 +476,7 @@ function BuildingListingsFullPanel({ building, onClose, onAddListing, user, can,
   const [allListings, setAllListings] = useState([])
   const [loading, setLoading] = useState(true)
   const [detailAptId, setDetailAptId] = useState(null)
+  const [galleryView, setGalleryView] = useState(null) // { images: [], imageIndex: 0 }
 
   useEffect(() => {
     let isMounted = true
@@ -555,7 +556,7 @@ function BuildingListingsFullPanel({ building, onClose, onAddListing, user, can,
                 const isArchived = apt.listingStatus === 'archived' || apt.listingStatus === 'rented'
                 return (
                   <div key={apt.id} className={`bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md border transition-all duration-200 flex flex-col ${isArchived ? 'border-red-100' : 'border-gray-100/80'}`}>
-                    <div className="relative aspect-[16/10] overflow-hidden bg-gray-100">
+                    <div className="relative aspect-[16/10] overflow-hidden bg-gray-100 cursor-pointer" onClick={() => { if (apt.images?.length > 0) { setGalleryView({ images: apt.images, imageIndex: 0 }) } }}>
                       {apt.images?.[0] ? (
                         <img src={apt.images[0]} alt={apt.title} className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" />
                       ) : (
@@ -629,10 +630,37 @@ function BuildingListingsFullPanel({ building, onClose, onAddListing, user, can,
       </div>
 
       {/* Apartment detail portal */}
+      {galleryView && galleryView.images?.length > 0 && createPortal(
+        <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-[9999999] p-4" onClick={() => setGalleryView(null)}>
+          <button onClick={() => setGalleryView(null)} className="absolute top-6 right-6 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50">
+            <X size={24} />
+          </button>
+          <div className="relative w-full h-full flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
+            {galleryView.images.length > 1 && (
+              <>
+                <button onClick={(e) => { e.stopPropagation(); setGalleryView(prev => ({ ...prev, imageIndex: (prev.imageIndex - 1 + prev.images.length) % prev.images.length })) }}
+                  className={`absolute ${isRtl ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50`}>
+                  <ChevronLeft size={32} className={isRtl ? 'rotate-180' : ''} />
+                </button>
+                <button onClick={(e) => { e.stopPropagation(); setGalleryView(prev => ({ ...prev, imageIndex: (prev.imageIndex + 1) % prev.images.length })) }}
+                  className={`absolute ${isRtl ? 'left-4' : 'right-4'} top-1/2 -translate-y-1/2 w-14 h-14 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-50`}>
+                  <ChevronRight size={32} className={isRtl ? 'rotate-180' : ''} />
+                </button>
+              </>
+            )}
+            <img src={galleryView.images[galleryView.imageIndex]} alt="Gallery" className="max-h-[90vh] max-w-full object-contain shadow-2xl rounded-sm" />
+            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 px-5 py-2.5 bg-black/60 backdrop-blur-md text-white/90 text-sm font-bold rounded-full border border-white/10">
+              {galleryView.imageIndex + 1} / {galleryView.images.length}
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
       {detailApt && createPortal(
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[100000] p-4" onClick={() => setDetailAptId(null)}>
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="relative aspect-[16/9] overflow-hidden bg-gray-100">
+            <div className="relative aspect-[16/9] overflow-hidden bg-gray-100 cursor-pointer" onClick={() => { if (detailApt.images?.length > 0) { setDetailAptId(null); setGalleryView({ images: detailApt.images, imageIndex: 0 }) } }}>
               {detailApt.images?.[0] ? (
                 <img src={detailApt.images[0]} alt={detailApt.title} className="w-full h-full object-cover" />
               ) : (
@@ -3092,7 +3120,7 @@ export default function MapPage() {
 
           return (
             <div
-              className="fixed inset-0 bg-black/95 flex items-center justify-center z-[99999] p-4"
+              className="fixed inset-0 bg-black/95 flex items-center justify-center z-[9999999] p-4"
               onClick={closeGallery}
             >
               {/* Close Button */}

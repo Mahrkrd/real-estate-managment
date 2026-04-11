@@ -908,7 +908,7 @@ export default function ProjectArchiveTab({
 
       {/* Gallery Modal */}
       {galleryView && (
-        <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center" onClick={() => setGalleryView(null)}>
+        <div className="fixed inset-0 z-[9999999] bg-black/90 flex items-center justify-center" onClick={() => setGalleryView(null)}>
           <button onClick={e => { e.stopPropagation(); setGalleryView(prev => ({ ...prev, index: (prev.index - 1 + prev.images.length) % prev.images.length })) }}
             className="absolute start-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors">
             <ChevronLeft size={32} />
