@@ -253,6 +253,10 @@ export default function ListingsPage() {
           <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[99999] p-4" onClick={() => setDetailAptId(null)}>
             <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden" onClick={e => e.stopPropagation()}>
               <div className="relative aspect-[16/9] overflow-hidden bg-gray-100 cursor-pointer" onClick={() => { if (detailApt.images?.length > 0) { setDetailAptId(null); setGalleryView({ images: detailApt.images, imageIndex: 0 }) } }}>
+               <button onClick={(e) => { e.stopPropagation(); setDetailAptId(null); }} className="absolute top-2 end-2 w-7 h-7 z-50 flex items-center justify-center bg-black/40 hover:bg-black/60 text-white rounded-full transition-colors">
+                  <X size={14} />
+                </button>
+              
                 <img src={detailApt.images?.[0]} alt={detailApt.title} className="w-full h-full object-cover" />
                 <div className="absolute top-2.5 start-2.5 flex flex-col gap-1">
                   <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full shadow-sm ${detailApt.status === 'Sale' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white'}`}>
@@ -264,9 +268,7 @@ export default function ListingsPage() {
                     </span>
                   )}
                 </div>
-                <button onClick={() => setDetailAptId(null)} className="absolute top-2 end-2 w-7 h-7 flex items-center justify-center bg-black/40 hover:bg-black/60 text-white rounded-full transition-colors">
-                  <X size={14} />
-                </button>
+               
               </div>
               <div className="p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">

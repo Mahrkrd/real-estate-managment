@@ -2835,7 +2835,7 @@ export default function ProjectDetailPage() {
                                 </span>
                               )}
                             </div>
-                            <button onClick={() => setDetailAptId(null)} className="absolute top-2 end-2 w-7 h-7 flex items-center justify-center bg-black/40 hover:bg-black/60 text-white rounded-full transition-colors">
+                                <button onClick={(e) => { e.stopPropagation(); setDetailAptId(null); }} className="absolute top-2 end-2 w-7 h-7 z-50 flex items-center justify-center bg-black/40 hover:bg-black/60 text-white rounded-full transition-colors">
                               <X size={14} />
                             </button>
                           </div>

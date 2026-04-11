@@ -399,6 +399,7 @@ export default function SalesArchivePage() {
     const [loading, setLoading] = useState(true)
     const [expandedApt, setExpandedApt] = useState(null)
     const [detailAptId, setDetailAptId] = useState(null)
+    const [aptImageZoom, setAptImageZoom] = useState(null) // { images, index }
 
     useEffect(() => {
       const load = async () => {
@@ -539,7 +540,7 @@ export default function SalesArchivePage() {
             const isAptRent = apt.listingStatus === 'rented'
             return (
               <div key={apt.id} className={`bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md border transition-all duration-200 flex flex-col ${isAptRent ? 'border-blue-100' : 'border-rose-100'}`}>
-                <div className="relative aspect-[16/10] overflow-hidden bg-gray-100">
+                <div className="relative aspect-[16/10] overflow-hidden bg-gray-100 cursor-pointer" onClick={() => apt.images?.length > 0 && setAptImageZoom({ images: apt.images, index: 0 })}>
                   {apt.images?.[0] ? (
                     <img src={apt.images[0]} alt={apt.title} className="w-full h-full object-cover transition-transform duration-500 hover:scale-105" />
                   ) : (
@@ -568,6 +569,45 @@ export default function SalesArchivePage() {
             )
           })}
         </div>
+
+        {/* Apartment Image Lightbox */}
+        {aptImageZoom && createPortal(
+          <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-[9999999] p-4" onClick={() => setAptImageZoom(null)}>
+            <button onClick={() => setAptImageZoom(null)} className="absolute top-5 right-5 w-11 h-11 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-10">
+              <X size={22} />
+            </button>
+            <div className="relative w-full h-full flex items-center justify-center" onClick={e => e.stopPropagation()}>
+              {aptImageZoom.images.length > 1 && (
+                <>
+                  <button
+                    onClick={() => setAptImageZoom(prev => ({ ...prev, index: (prev.index - 1 + prev.images.length) % prev.images.length }))}
+                    className={`absolute ${isRtl ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-10`}
+                  >
+                    <ChevronLeft size={28} className={isRtl ? 'rotate-180' : ''} />
+                  </button>
+                  <button
+                    onClick={() => setAptImageZoom(prev => ({ ...prev, index: (prev.index + 1) % prev.images.length }))}
+                    className={`absolute ${isRtl ? 'left-4' : 'right-4'} top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 text-white rounded-full transition-colors z-10`}
+                  >
+                    <ChevronRight size={28} className={isRtl ? 'rotate-180' : ''} />
+                  </button>
+                </>
+              )}
+              <img
+                src={aptImageZoom.images[aptImageZoom.index]}
+                alt="zoom"
+                className="max-h-[90vh] max-w-full object-contain shadow-2xl rounded-sm select-none"
+                draggable={false}
+              />
+              {aptImageZoom.images.length > 1 && (
+                <div className="absolute bottom-5 left-1/2 -translate-x-1/2 px-4 py-2 bg-black/60 backdrop-blur-md text-white/90 text-sm font-bold rounded-full border border-white/10">
+                  {aptImageZoom.index + 1} / {aptImageZoom.images.length}
+                </div>
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
 
         {/* Department Sales History Modal */}
         {expandedApt && (() => {
