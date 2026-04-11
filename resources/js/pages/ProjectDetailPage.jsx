@@ -60,6 +60,7 @@ import {
   Mail,
   UserPlus,
   ArrowRight,
+  Compass,
 } from 'lucide-react'
 
 const STATUS_COLOR = {
@@ -2864,6 +2865,12 @@ export default function ProjectDetailPage() {
                                 </div>
                               )}
                             </div>
+                            {detailApt.facing && (
+                              <div className="flex items-center gap-2 text-sm text-gray-600">
+                                <Compass size={14} className="text-gray-400 flex-shrink-0" />
+                                <span>{t(`property.${detailApt.facing?.toLowerCase()}`) || detailApt.facing}</span>
+                              </div>
+                            )}
                             {detailApt.ownerName && (
                               <div className="bg-gradient-to-r from-slate-50 to-blue-50/40 rounded-xl border border-gray-100 p-3 flex items-center gap-3">
                                 <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
@@ -2939,6 +2946,12 @@ export default function ProjectDetailPage() {
                               <div className="flex items-center gap-1 text-[10px] text-gray-600 bg-gray-50 border border-gray-100 rounded-md px-1.5 py-0.5 mb-2 w-fit max-w-full">
                                 <Users size={10} className="text-gray-400 flex-shrink-0" />
                                 <span className="truncate font-medium">{apt.ownerName}</span>
+                              </div>
+                            )}
+                            {apt.facing && (
+                              <div className="flex items-center gap-1 text-[10px] text-gray-600 bg-gray-50 border border-gray-100 rounded-md px-1.5 py-0.5 mb-2 w-fit">
+                                <Compass size={10} className="text-gray-400 flex-shrink-0" />
+                                <span className="font-medium">{t(`property.${apt.facing?.toLowerCase()}`) || apt.facing}</span>
                               </div>
                             )}
                             <div className="mt-auto flex items-center justify-end gap-1">

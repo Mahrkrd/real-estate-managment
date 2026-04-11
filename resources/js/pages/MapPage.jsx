@@ -4372,7 +4372,7 @@ export default function MapPage() {
                 {selectedMapDetail.facing && (
                   <div className="flex items-center gap-2 text-sm text-gray-600">
                     <Compass size={14} className="text-gray-400 flex-shrink-0" />
-                    <span>{selectedMapDetail.facing}</span>
+                    <span>{t(`property.${selectedMapDetail.facing?.toLowerCase()}`) || selectedMapDetail.facing}</span>
                   </div>
                 )}
                 <div className="flex items-center gap-2 text-sm text-gray-500">

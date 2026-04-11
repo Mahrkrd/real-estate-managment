@@ -176,7 +176,7 @@ function AptCard({
           {apt.facing && (
             <span className="inline-flex items-center gap-1 text-[10px] text-gray-600 bg-gray-50 border border-gray-100 rounded-md px-1.5 py-0.5">
               <Compass size={10} className="text-gray-400" />
-              <span className="font-medium">{apt.facing}</span>
+              <span className="font-medium">{t(`property.${apt.facing?.toLowerCase()}`) || apt.facing}</span>
             </span>
           )}
         </div>
@@ -306,7 +306,7 @@ function AptListItem({
             {apt.bedrooms > 0 && <span className="flex items-center gap-1"><Bed size={12} className="text-gray-400" />{apt.bedrooms} {t('property.beds') || 'Beds'}</span>}
             {apt.bathrooms > 0 && <span className="flex items-center gap-1"><Bath size={12} className="text-gray-400" />{apt.bathrooms} {t('property.baths') || 'Baths'}</span>}
             {apt.area > 0 && <span className="flex items-center gap-1"><Square size={12} className="text-gray-400" />{apt.area}m²</span>}
-            {apt.facing && <span className="flex items-center gap-1"><Compass size={12} className="text-gray-400" />{apt.facing}</span>}
+            {apt.facing && <span className="flex items-center gap-1"><Compass size={12} className="text-gray-400" />{t(`property.${apt.facing?.toLowerCase()}`) || apt.facing}</span>}
           </div>
           {/* Owner */}
           <div className="bg-gradient-to-r from-slate-50 to-blue-50/40 rounded-xl border border-gray-100 px-3 py-2 flex items-center gap-2">
@@ -441,7 +441,7 @@ function DetailModal({ apt, user, canEdit, onClose, onEdit, onDelete, onContract
           {apt.facing && (
             <div className="flex items-center gap-2 text-sm text-gray-600">
               <Compass size={14} className="text-gray-400 flex-shrink-0" />
-              <span>{apt.facing}</span>
+              <span>{t(`property.${apt.facing?.toLowerCase()}`) || apt.facing}</span>
             </div>
           )}
           {apt.city && (

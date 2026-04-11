@@ -173,7 +173,7 @@ export default function PropertyCard({
             {property.facing && (
               <div className="flex items-center gap-2 text-sm text-gray-600">
                 <Compass size={14} className="text-gray-400 flex-shrink-0" />
-                <span>{property.facing}</span>
+                <span>{t(`property.${property.facing?.toLowerCase()}`) || property.facing}</span>
               </div>
             )}
             <div className="flex items-center gap-2 text-sm text-gray-500">
@@ -328,7 +328,7 @@ export default function PropertyCard({
             {property.facing && (
               <span className="inline-flex items-center gap-1 text-[10px] text-gray-600 bg-gray-50 border border-gray-100 rounded-md px-1.5 py-0.5">
                 <Compass size={10} className="text-gray-400" />
-                <span className="font-medium">{property.facing}</span>
+                <span className="font-medium">{t(`property.${property.facing?.toLowerCase()}`) || property.facing}</span>
               </span>
             )}
             {property.type === 'Building' && (property.activeApartmentCount > 0 || property.archivedApartmentCount > 0) && (

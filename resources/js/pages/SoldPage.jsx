@@ -23,7 +23,8 @@ import {
   ChevronRight,
   AlertCircle,
   RotateCcw,
-  Loader2
+  Loader2,
+  Compass
 } from 'lucide-react'
 
 export default function SoldPage() {
@@ -323,6 +324,12 @@ export default function SoldPage() {
                 <Calendar size={14} className="mr-2" />
                 <span>{property.yearBuilt || '-'}</span>
               </div>
+              {property.facing && (
+                <div className="flex items-center text-gray-600 col-span-2">
+                  <Compass size={14} className="mr-2 flex-shrink-0" />
+                  <span>{t(`property.${property.facing?.toLowerCase()}`) || property.facing}</span>
+                </div>
+              )}
             </div>
 
             {/* Seller & Buyer Info */}
