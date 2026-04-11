@@ -2014,9 +2014,29 @@ export default function ProjectDetailPage() {
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-text mb-1">{t('property.description') || 'Description'}</label>
-                  <textarea rows={2} className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none resize-none"
-                    value={editListingData.description || ''} onChange={e => setEditListingData(prev => ({ ...prev, description: e.target.value }))} />
+                  <label className="block text-sm font-medium text-text mb-1">
+                    {t('property.description') || 'Description'}
+                    <span className="ml-2 text-xs text-gray-400 font-normal">(max 4 lines)</span>
+                  </label>
+                  <textarea rows={4} className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none resize-none"
+                    value={editListingData.description || ''}
+                    onChange={e => {
+                      const lines = e.target.value.split('\n')
+                      if (lines.length > 4) return
+                      setEditListingData(prev => ({ ...prev, description: e.target.value }))
+                    }}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') {
+                        const lines = (editListingData.description || '').split('\n')
+                        if (lines.length >= 4) e.preventDefault()
+                      }
+                    }}
+                  />
+                  <div className="flex justify-end mt-0.5">
+                    <span className={`text-xs ${(editListingData.description || '').split('\n').length >= 4 ? 'text-red-400 font-semibold' : 'text-gray-400'}`}>
+                      {(editListingData.description || '').split('\n').length} / 4 lines
+                    </span>
+                  </div>
                 </div>
               </form>
             </div>
@@ -2176,9 +2196,29 @@ export default function ProjectDetailPage() {
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-text mb-1">{t('property.description') || 'Description'}</label>
-                  <textarea rows={2} className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none resize-none"
-                    value={editApartmentData.description || ''} onChange={e => setEditApartmentData(prev => ({ ...prev, description: e.target.value }))} />
+                  <label className="block text-sm font-medium text-text mb-1">
+                    {t('property.description') || 'Description'}
+                    <span className="ml-2 text-xs text-gray-400 font-normal">(max 4 lines)</span>
+                  </label>
+                  <textarea rows={4} className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none resize-none"
+                    value={editApartmentData.description || ''}
+                    onChange={e => {
+                      const lines = e.target.value.split('\n')
+                      if (lines.length > 4) return
+                      setEditApartmentData(prev => ({ ...prev, description: e.target.value }))
+                    }}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') {
+                        const lines = (editApartmentData.description || '').split('\n')
+                        if (lines.length >= 4) e.preventDefault()
+                      }
+                    }}
+                  />
+                  <div className="flex justify-end mt-0.5">
+                    <span className={`text-xs ${(editApartmentData.description || '').split('\n').length >= 4 ? 'text-red-400 font-semibold' : 'text-gray-400'}`}>
+                      {(editApartmentData.description || '').split('\n').length} / 4 lines
+                    </span>
+                  </div>
                 </div>
               </form>
             </div>
@@ -2393,9 +2433,29 @@ export default function ProjectDetailPage() {
 
                 {/* Description */}
                 <div>
-                  <label className="block text-sm font-medium text-text mb-1">{t('property.description') || 'Description'}</label>
-                  <textarea rows={3} className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none resize-none"
-                    value={addListingForm.description} onChange={e => setAddListingForm(prev => ({ ...prev, description: e.target.value }))} />
+                  <label className="block text-sm font-medium text-text mb-1">
+                    {t('property.description') || 'Description'}
+                    <span className="ml-2 text-xs text-gray-400 font-normal">(max 4 lines)</span>
+                  </label>
+                  <textarea rows={4} className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none resize-none"
+                    value={addListingForm.description}
+                    onChange={e => {
+                      const lines = e.target.value.split('\n')
+                      if (lines.length > 4) return
+                      setAddListingForm(prev => ({ ...prev, description: e.target.value }))
+                    }}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') {
+                        const lines = addListingForm.description.split('\n')
+                        if (lines.length >= 4) e.preventDefault()
+                      }
+                    }}
+                  />
+                  <div className="flex justify-end mt-0.5">
+                    <span className={`text-xs ${addListingForm.description.split('\n').length >= 4 ? 'text-red-400 font-semibold' : 'text-gray-400'}`}>
+                      {addListingForm.description.split('\n').length} / 4 lines
+                    </span>
+                  </div>
                 </div>
 
                 {addListingImageError && (
@@ -3161,10 +3221,29 @@ export default function ProjectDetailPage() {
 
                   {/* Description */}
                   <div>
-                    <label className="text-xs font-semibold text-gray-600">{t('property.description') || 'Description'}</label>
-                    <textarea value={apartmentForm.description}
-                      onChange={e => setApartmentForm(p => ({ ...p, description: e.target.value }))}
-                      className="w-full mt-1 px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 resize-none" rows={2} />
+                    <label className="text-xs font-semibold text-gray-600">
+                      {t('property.description') || 'Description'}
+                      <span className="ml-2 text-xs text-gray-400 font-normal">(max 4 lines)</span>
+                    </label>
+                    <textarea
+                      value={apartmentForm.description}
+                      onChange={e => {
+                        const lines = e.target.value.split('\n')
+                        if (lines.length > 4) return
+                        setApartmentForm(p => ({ ...p, description: e.target.value }))
+                      }}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') {
+                          const lines = apartmentForm.description.split('\n')
+                          if (lines.length >= 4) e.preventDefault()
+                        }
+                      }}
+                      className="w-full mt-1 px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 resize-none" rows={4} />
+                    <div className="flex justify-end mt-0.5">
+                      <span className={`text-xs ${apartmentForm.description.split('\n').length >= 4 ? 'text-red-400 font-semibold' : 'text-gray-400'}`}>
+                        {apartmentForm.description.split('\n').length} / 4 lines
+                      </span>
+                    </div>
                   </div>
 
                   {/* Images */}

@@ -983,8 +983,31 @@ export default function ListingsPage() {
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">{t('property.description')}</label>
-                  <textarea rows={3} className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none resize-none" value={editProperty.description || ''} onChange={(e) => setEditProperty({ ...editProperty, description: e.target.value })} />
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    {t('property.description')}
+                    <span className="ml-2 text-xs text-gray-400 font-normal">(max 4 lines)</span>
+                  </label>
+                  <textarea
+                    rows={4}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none resize-none"
+                    value={editProperty.description || ''}
+                    onChange={(e) => {
+                      const lines = e.target.value.split('\n')
+                      if (lines.length > 4) return
+                      setEditProperty({ ...editProperty, description: e.target.value })
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        const lines = (editProperty.description || '').split('\n')
+                        if (lines.length >= 4) e.preventDefault()
+                      }
+                    }}
+                  />
+                  <div className="flex justify-end mt-0.5">
+                    <span className={`text-xs ${(editProperty.description || '').split('\n').length >= 4 ? 'text-red-400 font-semibold' : 'text-gray-400'}`}>
+                      {(editProperty.description || '').split('\n').length} / 4 lines
+                    </span>
+                  </div>
                 </div>
 
                 <div className="sm:col-span-2">

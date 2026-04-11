@@ -1366,15 +1366,33 @@ export default function SaleContractPage() {
 
                   {/* Notes */}
                   <div>
-                    <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.notes')}</label>
+                    <label className="block text-sm font-medium text-gray-600 mb-1.5">
+                      {t('contracts.notes')}
+                      <span className="ml-2 text-xs text-gray-400 font-normal">(max 4 lines)</span>
+                    </label>
                     <textarea
                       value={contractData.notes}
-                      onChange={(e) => handleInputChange('notes', e.target.value)}
-                      rows={3}
+                      onChange={(e) => {
+                        const lines = e.target.value.split('\n')
+                        if (lines.length > 4) return
+                        handleInputChange('notes', e.target.value)
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          const lines = contractData.notes.split('\n')
+                          if (lines.length >= 4) e.preventDefault()
+                        }
+                      }}
+                      rows={4}
                       className="w-full px-3 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none resize-none text-sm"
                       placeholder={t('placeholders.notes')}
                       dir={contractLang === 'en' ? 'ltr' : 'rtl'}
                     />
+                    <div className="flex justify-end mt-0.5">
+                      <span className={`text-xs ${contractData.notes.split('\n').length >= 4 ? 'text-red-400 font-semibold' : 'text-gray-400'}`}>
+                        {contractData.notes.split('\n').length} / 4 lines
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>

@@ -618,11 +618,31 @@ function EditModal({ apt, onClose, onSave, saving, t }) {
           </div>
           )}
           <div>
-            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">{t('property.description') || 'Description'}</label>
+            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">
+              {t('property.description') || 'Description'}
+              <span className="ml-2 text-xs text-gray-400 font-normal normal-case">(max 4 lines)</span>
+            </label>
             <textarea
-              value={form.description} onChange={set('description')} rows={3}
+              value={form.description}
+              onChange={e => {
+                const lines = e.target.value.split('\n')
+                if (lines.length > 4) return
+                set('description')(e)
+              }}
+              onKeyDown={e => {
+                if (e.key === 'Enter') {
+                  const lines = form.description.split('\n')
+                  if (lines.length >= 4) e.preventDefault()
+                }
+              }}
+              rows={4}
               className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none resize-none transition-all"
             />
+            <div className="flex justify-end mt-0.5">
+              <span className={`text-xs ${form.description.split('\n').length >= 4 ? 'text-red-400 font-semibold' : 'text-gray-400'}`}>
+                {form.description.split('\n').length} / 4 lines
+              </span>
+            </div>
           </div>
           <div>
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-widest mb-1.5">{t('property.images') || 'Images'}</label>
