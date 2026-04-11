@@ -1273,14 +1273,11 @@ export default function MapPage() {
     const files = Array.from(e.target.files)
     if (files.length === 0) return
 
-    const isBuilding = formData.type?.toLowerCase() === 'building'
-    const maxImages = isBuilding ? 1 : 25
+    const maxImages = 25
     const totalImages = selectedImages.length + files.length
 
     if (totalImages > maxImages) {
-      setImageError(isBuilding
-        ? (t('map.maxOneImageBuilding') || 'Building type allows only 1 image')
-        : t('map.maxImagesError').replace('{max}', '25').replace('{tried}', files.length).replace('{have}', selectedImages.length))
+      setImageError(t('map.maxImagesError').replace('{max}', '25').replace('{tried}', files.length).replace('{have}', selectedImages.length))
       return
     }
 
@@ -1381,13 +1378,10 @@ export default function MapPage() {
     const files = Array.from(e.target.files)
     if (files.length === 0) return
 
-    const isBuilding = editProperty?.type?.toLowerCase() === 'building'
-    const maxImages = isBuilding ? 1 : 25
+    const maxImages = 25
     const totalImages = editImages.length + files.length
     if (totalImages > maxImages) {
-      setEditImageError(isBuilding
-        ? (t('errors.maxOneImageBuilding') || 'Building type allows only 1 image')
-        : `Maximum 25 images allowed. You tried to add ${files.length} but already have ${editImages.length}.`)
+      setEditImageError(`Maximum 25 images allowed. You tried to add ${files.length} but already have ${editImages.length}.`)
       return
     }
 
@@ -1704,11 +1698,10 @@ export default function MapPage() {
       return
     }
 
-    const isBuilding = formData.type?.toLowerCase() === 'building'
-    const maxImgs = isBuilding ? 1 : 25
+    const maxImgs = 25
 
     if (selectedImages.length > maxImgs) {
-      setImageError(isBuilding ? (t('map.maxOneImageBuilding') || 'Building type allows only 1 image') : t('errors.maxTenImages'))
+      setImageError(t('errors.maxTenImages'))
       return
     }
 
@@ -3784,12 +3777,12 @@ export default function MapPage() {
                   {/* Building Images */}
                   <div>
                     <label className="text-xs font-semibold text-gray-600">{t('property.images')}</label>
-                    <input type="file" accept="image/*" className="w-full mt-1 text-sm" onChange={e => {
-                      const file = e.target.files?.[0]
-                      if (!file) return
-                      const reader = new FileReader()
-                      reader.onload = ev => setBuildingImages([{ id: Date.now(), url: ev.target.result, name: file.name, file }])
-                      reader.readAsDataURL(file)
+                    <input type="file" accept="image/*" multiple className="w-full mt-1 text-sm" onChange={e => {
+                      Array.from(e.target.files).forEach(file => {
+                        const reader = new FileReader()
+                        reader.onload = ev => setBuildingImages(prev => prev.length < 25 ? [...prev, { id: Date.now() + Math.random(), url: ev.target.result, name: file.name, file }] : prev)
+                        reader.readAsDataURL(file)
+                      })
                       e.target.value = ''
                     }} />
                     {imageError && <p className="text-xs text-red-500 mt-1">{imageError}</p>}

@@ -456,11 +456,10 @@ export default function ListingsPage() {
     const files = Array.from(e.target.files)
     if (files.length === 0) return
 
-    const isBuilding = editProperty?.type?.toLowerCase() === 'building'
-    const maxImages = isBuilding ? 1 : 25
+    const maxImages = 25
     const totalImages = editImages.length + files.length
     if (totalImages > maxImages) {
-      setEditImageError(isBuilding ? (t('errors.maxOneImageBuilding') || 'Building type allows only 1 image') : t('errors.maxImagesExceeded'))
+      setEditImageError(t('errors.maxImagesExceeded'))
       return
     }
 
