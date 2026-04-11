@@ -268,7 +268,7 @@ export const usePropertyStore = create((set, get) => ({
     let lastPage = 1;
     do {
       // apiClient.get() returns parsed JSON directly: { data: [...], last_page: N, ... }
-      const body = await apiClient.get(endpoint, { params: { ...params, page, per_page: 500 } });
+      const body = await apiClient.get(endpoint, { params: { ...params, page, per_page: -1 } });
       if (Array.isArray(body)) return body; // handle plain-array responses gracefully
       allItems = [...allItems, ...(body.data || [])];
       lastPage = body.last_page || 1;
@@ -921,7 +921,7 @@ export const useContractStore = create((set, get) => ({
         // Fetch all pages (Legacy/All-mode)
         let page = 1, allItems = [], lastPage = 1;
         do {
-          const response = await apiClient.get('/contracts', { params: { ...params, page, per_page: 500 } });
+          const response = await apiClient.get('/contracts', { params: { ...params, page, per_page: -1 } });
           const body = response.data !== undefined ? response : { data: response };
           const pageItems = Array.isArray(body.data) ? body.data : (Array.isArray(response) ? response : []);
           allItems = [...allItems, ...pageItems];
@@ -940,6 +940,24 @@ export const useContractStore = create((set, get) => ({
     } catch (error) {
       set({ error: error.message, isLoading: false });
       return [];
+    }
+  },
+
+  // Paginated fetch — returns { data, total, lastPage } without overwriting global store
+  fetchPaginatedContracts: async (params = {}) => {
+    try {
+      const response = await apiClient.get('/contracts', { params })
+      const body = response.data !== undefined ? response : { data: response }
+      const items = Array.isArray(body.data) ? body.data : (Array.isArray(response) ? response : [])
+      const normalized = items.map(c => useContractStore.getState()._normalizeContract(c))
+      return {
+        data: normalized,
+        total: body.total || normalized.length,
+        currentPage: body.current_page || params.page || 1,
+        lastPage: body.last_page || 1,
+      }
+    } catch (error) {
+      return { data: [], total: 0, currentPage: 1, lastPage: 1 }
     }
   },
 
@@ -1156,7 +1174,7 @@ export const useAdminStore = create((set, get) => ({
     try {
       let page = 1, allItems = [], lastPage = 1
       do {
-        const response = await apiClient.get('/admins', { params: { page, per_page: 500 } })
+        const response = await apiClient.get('/admins', { params: { page, per_page: -1 } })
         const body = response
         const pageItems = Array.isArray(body) ? body : (body.data || [])
         allItems = [...allItems, ...pageItems]
@@ -1183,6 +1201,39 @@ export const useAdminStore = create((set, get) => ({
       set({ admins: normalizedData, isLoading: false });
     } catch (error) {
       set({ error: error.message, isLoading: false });
+    }
+  },
+
+  // Paginated fetch — returns { data, total, lastPage } without overwriting global store
+  fetchPaginatedAdmins: async (params = {}) => {
+    try {
+      const response = await apiClient.get('/admins', { params })
+      const body = response
+      const items = Array.isArray(body) ? body : (body.data || [])
+      const normalized = items.map(admin => {
+        const langs = admin.languages
+          ? (typeof admin.languages === 'string' ? JSON.parse(admin.languages) : admin.languages)
+          : []
+        const cLangs = admin.contract_languages
+          ? (typeof admin.contract_languages === 'string' ? JSON.parse(admin.contract_languages) : admin.contract_languages)
+          : []
+        return {
+          ...admin,
+          dateJoined: admin.created_at ? admin.created_at.split('T')[0] : '2024-01-01',
+          languages: langs,
+          defaultLanguage: admin.default_language || 'badini',
+          contract_languages: cLangs,
+          defaultContractLanguage: admin.default_contract_language || 'badini'
+        }
+      })
+      return {
+        data: normalized,
+        total: body.total || normalized.length,
+        currentPage: body.current_page || 1,
+        lastPage: body.last_page || 1,
+      }
+    } catch (error) {
+      return { data: [], total: 0, currentPage: 1, lastPage: 1 }
     }
   },
 
@@ -1526,10 +1577,28 @@ export const useProjectStore = create((set, get) => ({
     set({ isLoading: true, error: null })
     try {
       const data = await apiClient.get('/projects')
-      const normalized = (Array.isArray(data) ? data : data.data || []).map(normalizeProject)
+      const raw = Array.isArray(data) ? data : data.data || []
+      const normalized = raw.map(normalizeProject)
       set({ projects: normalized, isLoading: false })
     } catch (err) {
       set({ isLoading: false, error: err.message })
+    }
+  },
+
+  // Paginated fetch — returns { data, total, lastPage } without overwriting global store
+  fetchPaginatedProjects: async (params = {}) => {
+    try {
+      const body = await apiClient.get('/projects', { params })
+      const raw = Array.isArray(body) ? body : (body.data || [])
+      const normalized = raw.map(normalizeProject)
+      return {
+        data: normalized,
+        total: body.total || normalized.length,
+        currentPage: body.current_page || 1,
+        lastPage: body.last_page || 1,
+      }
+    } catch (err) {
+      return { data: [], total: 0, currentPage: 1, lastPage: 1 }
     }
   },
 
@@ -1602,7 +1671,7 @@ export const useOwnerStore = create((set, get) => ({
   fetchOwners: async (params = {}) => {
     set({ isLoading: true })
     try {
-      const response = await apiClient.get('/owners', { params: { per_page: 500, ...params } })
+      const response = await apiClient.get('/owners', { params: { per_page: -1, ...params } })
       const items = Array.isArray(response) ? response : (response.data || [])
       set({ owners: items, isLoading: false })
       return items
@@ -1612,9 +1681,25 @@ export const useOwnerStore = create((set, get) => ({
     }
   },
 
+  // Paginated fetch — returns { data, total, lastPage } without overwriting global store
+  fetchPaginatedOwners: async (params = {}) => {
+    try {
+      const response = await apiClient.get('/owners', { params })
+      const items = Array.isArray(response) ? response : (response.data || [])
+      return {
+        data: items,
+        total: response.total || items.length,
+        currentPage: response.current_page || 1,
+        lastPage: response.last_page || 1,
+      }
+    } catch (error) {
+      return { data: [], total: 0, currentPage: 1, lastPage: 1 }
+    }
+  },
+
   searchOwners: async (query, params = {}) => {
     try {
-      const response = await apiClient.get('/owners', { params: { search: query, per_page: 50, ...params } })
+      const response = await apiClient.get('/owners', { params: { search: query, per_page: -1, ...params } })
       return Array.isArray(response) ? response : (response.data || [])
     } catch (error) {
       return []
@@ -1624,7 +1709,7 @@ export const useOwnerStore = create((set, get) => ({
   fetchProjectOwners: async (projectId) => {
     if (!projectId) return []
     try {
-      const response = await apiClient.get('/owners', { params: { project_id: projectId, per_page: 500 } })
+      const response = await apiClient.get('/owners', { params: { project_id: projectId, per_page: -1 } })
       return Array.isArray(response) ? response : (response.data || [])
     } catch (error) {
       return []

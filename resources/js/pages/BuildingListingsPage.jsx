@@ -735,7 +735,10 @@ export default function BuildingListingsPage() {
   const [selectedContractOwner, setSelectedContractOwner] = useState(null)
 
   // Infinite scroll
-  const [visibleCount, setVisibleCount] = useState(24)
+  const [currentBldgPage, setCurrentBldgPage] = useState(1)
+  const [hasMoreItems, setHasMoreItems] = useState(true)
+  const [isFetchingApts, setIsFetchingApts] = useState(false)
+  const [totalApts, setTotalApts] = useState(0)
   const itemsPerPage = 12
 
   // ── Load data ──────────────────────────────────────────────
@@ -744,12 +747,16 @@ export default function BuildingListingsPage() {
   const loadData = async () => {
     setLoading(true)
     setError(null)
+    setApartments([])
+    setCurrentBldgPage(1)
+    setHasMoreItems(true)
+    setTotalApts(0)
     try {
       if (isListingType) {
         // Building is actually a listing of type "Building" — fetch from listings endpoint
         const [listingData, aptsData] = await Promise.all([
           apiClient.get(`/listings/${buildingId}`),
-          apiClient.get('/listings', { params: { parent_listing_id: buildingId, per_page: 10000 } }),
+          apiClient.get('/listings', { params: { parent_listing_id: buildingId, per_page: itemsPerPage, page: 1 } }),
         ])
         setBuilding({
           id: listingData.id,
@@ -761,11 +768,18 @@ export default function BuildingListingsPage() {
         })
         const rawListings = aptsData.data || aptsData || []
         setApartments((Array.isArray(rawListings) ? rawListings : []).map(normalizeApt))
+        setTotalApts(aptsData.total || rawListings.length)
+        const lastPage = aptsData.last_page || aptsData.lastPage || Math.ceil((aptsData.total || rawListings.length) / itemsPerPage)
+        setHasMoreItems(1 < lastPage && rawListings.length > 0)
+        setCurrentBldgPage(1)
       } else {
         // Physical building from buildings table
         const bldData = await apiClient.get(`/buildings/${buildingId}`)
         setBuilding(bldData)
-        setApartments((bldData.listings || []).map(normalizeApt))
+        const allApts = (bldData.listings || []).map(normalizeApt)
+        setApartments(allApts)
+        setTotalApts(allApts.length)
+        setHasMoreItems(false) // All loaded in one shot
       }
     } catch (err) {
       console.error('BuildingListingsPage: load failed', err)
@@ -775,7 +789,28 @@ export default function BuildingListingsPage() {
     }
   }
 
-  // ── Search + pagination ────────────────────────────────────
+  const fetchMoreApts = useCallback(async () => {
+    if (isFetchingApts || !hasMoreItems || !isListingType) return
+    setIsFetchingApts(true)
+    try {
+      const nextPage = currentBldgPage + 1
+      const aptsData = await apiClient.get('/listings', { params: { parent_listing_id: buildingId, per_page: itemsPerPage, page: nextPage } })
+      const rawListings = aptsData.data || aptsData || []
+      const newApts = (Array.isArray(rawListings) ? rawListings : []).map(normalizeApt)
+      setApartments(prev => [...prev, ...newApts])
+      setCurrentBldgPage(nextPage)
+      const lastPage = aptsData.last_page || aptsData.lastPage || Math.ceil((aptsData.total || 0) / itemsPerPage)
+      setHasMoreItems(nextPage < lastPage && newApts.length > 0)
+    } catch (err) {
+      console.error('Failed to fetch more apartments:', err)
+    } finally {
+      setIsFetchingApts(false)
+    }
+  }, [isFetchingApts, hasMoreItems, isListingType, currentBldgPage, buildingId])
+
+  const { sentinelRef: bldgSentinelRef } = useInfiniteScroll({ fetchMore: fetchMoreApts, hasMore: hasMoreItems, isLoading: isFetchingApts })
+
+  // ── Search + filter ────────────────────────────────────
   const filtered = useMemo(() => {
     if (!search.trim()) return apartments
     const q = search.toLowerCase()
@@ -789,15 +824,7 @@ export default function BuildingListingsPage() {
   }, [apartments, search])
 
   const totalItems = filtered.length
-  const paginated = useMemo(() => {
-    return filtered.slice(0, visibleCount)
-  }, [filtered, visibleCount])
-
-  const hasMoreItems = visibleCount < filtered.length
-  const fetchMoreItems = useCallback(() => {
-    setVisibleCount(prev => Math.min(prev + itemsPerPage, filtered.length))
-  }, [filtered.length, itemsPerPage])
-  const { sentinelRef: bldgSentinelRef } = useInfiniteScroll({ fetchMore: fetchMoreItems, hasMore: hasMoreItems, isLoading: false })
+  const paginated = filtered
 
   // ── Image index helpers ────────────────────────────────────
   const getImgIdx = (id) => imgIndices[id] || 0
@@ -948,11 +975,11 @@ export default function BuildingListingsPage() {
             {/* View Toggle */}
             <div className="flex items-center bg-gray-100 rounded-lg p-1 flex-shrink-0">
               <button
-                onClick={() => { setViewMode('grid'); setVisibleCount(24) }}
+                onClick={() => setViewMode('grid')}
                 className={`p-2 rounded-md transition-all ${viewMode === 'grid' ? 'bg-white text-primary shadow-sm ring-1 ring-gray-200' : 'text-gray-400 hover:text-gray-600'}`}
               ><LayoutGrid size={17} /></button>
               <button
-                onClick={() => { setViewMode('list'); setVisibleCount(24) }}
+                onClick={() => setViewMode('list')}
                 className={`p-2 rounded-lg transition-all ${viewMode === 'list' ? 'bg-white text-primary shadow-sm ring-1 ring-gray-200' : 'text-gray-400 hover:text-gray-600'}`}
               ><List size={17} /></button>
             </div>
@@ -965,7 +992,7 @@ export default function BuildingListingsPage() {
               <input
                 type="text"
                 value={search}
-                onChange={e => { setSearch(e.target.value); setVisibleCount(24) }}
+                onChange={e => setSearch(e.target.value)}
                 placeholder={t('listings.searchPlaceholder') || 'Search by name, owner, price, type…'}
                 className="w-full ps-11 pe-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-primary/5 focus:border-primary outline-none transition-all font-medium text-sm placeholder:text-gray-400"
               />
@@ -1035,10 +1062,10 @@ export default function BuildingListingsPage() {
             {/* Infinite Scroll Sentinel */}
             <InfiniteScrollSentinel
               sentinelRef={bldgSentinelRef}
-              isLoading={false}
+              isLoading={isFetchingApts}
               hasMore={hasMoreItems}
-              total={totalItems}
-              loadedCount={paginated.length}
+              total={totalApts}
+              loadedCount={apartments.length}
             />
           </>
         )}

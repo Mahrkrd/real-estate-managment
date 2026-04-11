@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuthStore } from '../lib/auth'
 import { useProjectStore, useLanguageStore } from '../lib/data'
 import { apiClient } from '../lib/api'
+import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
+import useInfiniteScroll from '../hooks/useInfiniteScroll'
 import {
   Building2,
   Plus,
@@ -23,7 +25,7 @@ export default function ProjectsPage() {
   const { user, can } = useAuthStore()
   const { t, dir } = useLanguageStore()
   const isRtl = dir === 'rtl'
-  const { projects, fetchProjects, createProject, deleteProject, isLoading } = useProjectStore()
+  const { createProject, deleteProject } = useProjectStore()
 
   const [search, setSearch] = useState('')
   const [saving, setSaving] = useState(false)
@@ -37,10 +39,59 @@ export default function ProjectsPage() {
     lng: '',
     status: 'active',
   })
+  const itemsPerPage = 12
+
+  // Server-side paginated state
+  const [allProjects, setAllProjects] = useState([])
+  const [currentPage, setCurrentPage] = useState(1)
+  const [hasMore, setHasMore] = useState(true)
+  const [isFetching, setIsFetching] = useState(false)
+  const [totalProjects, setTotalProjects] = useState(0)
+  const [initialLoading, setInitialLoading] = useState(true)
+
+  const fetchProjectsPage = useCallback(async (pageNum = 1) => {
+    if (!user || isFetching) return
+    setIsFetching(true)
+    try {
+      const result = await useProjectStore.getState().fetchPaginatedProjects({
+        page: pageNum,
+        per_page: itemsPerPage,
+        search: search || undefined,
+      })
+      const newData = result.data || []
+      setAllProjects(prev => pageNum === 1 ? newData : [...prev, ...newData])
+      setTotalProjects(result.total || 0)
+      setCurrentPage(pageNum)
+      setHasMore(pageNum < (result.lastPage || 1) && newData.length > 0)
+      setInitialLoading(false)
+    } catch (err) {
+      console.error('Failed to fetch projects:', err)
+      setInitialLoading(false)
+    } finally {
+      setIsFetching(false)
+    }
+  }, [user, search, isFetching])
+
+  // Reset when search changes
+  useEffect(() => {
+    setAllProjects([])
+    setCurrentPage(1)
+    setHasMore(true)
+    setTotalProjects(0)
+    setInitialLoading(true)
+  }, [search])
 
   useEffect(() => {
-    if (user) fetchProjects()
-  }, [user, fetchProjects])
+    if (user) fetchProjectsPage(1)
+  }, [user, search]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const fetchMore = useCallback(() => {
+    if (!isFetching && hasMore) {
+      fetchProjectsPage(currentPage + 1)
+    }
+  }, [isFetching, hasMore, currentPage, fetchProjectsPage])
+
+  const { sentinelRef } = useInfiniteScroll({ fetchMore, hasMore, isLoading: isFetching })
 
   useEffect(() => {
     // Handle redirect from map with coordinates
@@ -58,10 +109,7 @@ export default function ProjectsPage() {
 
   const canCreate = user?.role === 'admin'
 
-  const filteredProjects = projects.filter(p =>
-    p.name.toLowerCase().includes(search.toLowerCase()) ||
-    p.city?.toLowerCase().includes(search.toLowerCase())
-  )
+  const filteredProjects = allProjects
 
   const handleImageSelect = (e) => {
     const files = Array.from(e.target.files)
@@ -87,7 +135,7 @@ export default function ProjectsPage() {
           )
         )
       }
-      await createProject({
+      const newProject = await createProject({
         ...formData,
         lat: formData.lat ? parseFloat(formData.lat) : null,
         lng: formData.lng ? parseFloat(formData.lng) : null,
@@ -95,6 +143,11 @@ export default function ProjectsPage() {
       })
       setShowCreateModal(false)
       resetForm()
+      // Prepend new project to local list
+      if (newProject?.id) {
+        setAllProjects(prev => [newProject, ...prev])
+        setTotalProjects(prev => prev + 1)
+      }
     } catch (err) {
       alert((t('errors.failedSave') || 'Failed to save') + ': ' + err.message)
     } finally {
@@ -112,6 +165,8 @@ export default function ProjectsPage() {
     if (!confirm(t('projects.confirmDelete') || 'Delete this project?')) return
     try {
       await deleteProject(id)
+      setAllProjects(prev => prev.filter(p => p.id !== id))
+      setTotalProjects(prev => Math.max(0, prev - 1))
     } catch (err) {
       alert(err.message)
     }
@@ -131,7 +186,7 @@ export default function ProjectsPage() {
                 {t('projects.title') || 'Residential Projects'}
               </h1>
               <p className="text-xs text-gray-400 font-semibold uppercase tracking-wider">
-                {filteredProjects.length} {t('projects.projects') || 'projects'}
+                {totalProjects} {t('projects.projects') || 'projects'}
               </p>
             </div>
           </div>
@@ -173,7 +228,7 @@ export default function ProjectsPage() {
 
       {/* Projects Grid */}
       <div className="flex-1 overflow-y-auto">
-        {isLoading ? (
+        {initialLoading ? (
           <div className="flex items-center justify-center h-48">
             <Loader2 size={32} className="animate-spin text-primary" />
           </div>
@@ -280,6 +335,13 @@ export default function ProjectsPage() {
             ))}
           </div>
         )}
+        <InfiniteScrollSentinel
+          sentinelRef={sentinelRef}
+          isLoading={isFetching}
+          hasMore={hasMore}
+          total={totalProjects}
+          loadedCount={allProjects.length}
+        />
       </div>
 
       {/* Create Project Modal */}

@@ -10,7 +10,7 @@ export default function ClientContractsA4({ clientId }) {
 
   useEffect(() => {
     if (!clientId) return
-    apiClient.get('/contracts', { params: { client_id: clientId, per_page: 500 } })
+    apiClient.get('/contracts', { params: { client_id: clientId, per_page: -1 } })
       .then(res => setContracts(Array.isArray(res) ? res : (res?.data || [])))
       .catch(() => setContracts([]))
       .finally(() => setLoading(false))

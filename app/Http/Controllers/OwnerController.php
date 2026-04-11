@@ -77,10 +77,18 @@ class OwnerController extends Controller
                 });
             }
 
-            $perPage = min((int) $request->get('per_page', 100), 500);
-            $page    = max(1, (int) $request->get('page', 1));
+            $requestPerPage = (int) $request->get('per_page', -1);
             $total   = $query->count();
-            $items   = (clone $query)->skip(($page - 1) * $perPage)->take($perPage)->get();
+
+            if ($requestPerPage === -1) {
+                $items = $query->get();
+                $perPage = $total;
+                $page = 1;
+            } else {
+                $perPage = $requestPerPage;
+                $page    = max(1, (int) $request->get('page', 1));
+                $items   = (clone $query)->skip(($page - 1) * $perPage)->take($perPage)->get();
+            }
 
             return response()->json([
                 'data'         => $items,

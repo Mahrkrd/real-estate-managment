@@ -185,13 +185,19 @@ class ListingController extends Controller
             }
         }
 
-        // Paginate — default 100 per page, max 500 per request (unless -1)
-        $requestPerPage = (int) $request->get('per_page', 100);
-        $perPage = $requestPerPage === -1 ? 10000 : min($requestPerPage, 10000);
-        $page    = max(1, (int) $request->get('page', 1));
-
+        // Paginate — default all, no limit when per_page=-1
+        $requestPerPage = (int) $request->get('per_page', -1);
         $total = $query->count();
-        $items = (clone $query)->skip(($page - 1) * $perPage)->take($perPage)->get();
+
+        if ($requestPerPage === -1) {
+            $items = $query->get();
+            $perPage = $total;
+            $page = 1;
+        } else {
+            $perPage = $requestPerPage;
+            $page    = max(1, (int) $request->get('page', 1));
+            $items = (clone $query)->skip(($page - 1) * $perPage)->take($perPage)->get();
+        }
 
         // Append is_favorite for the authenticated user
         $adminId = $user ? $user->id : null;

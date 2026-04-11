@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useLocation, Outlet } from 'react-router-dom'
 import { useAuthStore } from './lib/auth'
-import { useLanguageStore, usePropertyStore, useAdminStore, useContractStore } from './lib/data'
+import { useLanguageStore, usePropertyStore, useAdminStore } from './lib/data'
 import Sidebar from './components/Sidebar'
 import TopBar from './components/TopBar'
 
@@ -12,9 +12,7 @@ export default function AppLayout() {
   const location = useLocation()
   const pathname = location.pathname
   const { user, hydrate, isHydrated } = useAuthStore()
-  const { fetchProperties, fetchAllProperties } = usePropertyStore()
   const { fetchAdmins } = useAdminStore()
-  const { fetchContracts } = useContractStore()
   const { language, dir, t } = useLanguageStore()
   const [isMounted, setIsMounted] = useState(false)
 
@@ -32,18 +30,17 @@ export default function AppLayout() {
     }
   }, [hydrate, isHydrated])
 
-  // Step 1.5: Load all data once authenticated
+  // Step 1.5: Load lightweight data once authenticated
+  // Pages now handle their own paginated data loading.
+  // We only load admins here (small dataset, needed for name lookups across the app)
+  // and favorites (just IDs, very lightweight).
   useEffect(() => {
     if (isHydrated && user) {
-      if (user.role === 'super_admin') {
-        fetchAllProperties().catch(() => {})
-      } else {
-        fetchProperties().catch(() => {})
-      }
       fetchAdmins().catch(() => {})
-      fetchContracts().catch(() => {})
+      // Load favorite IDs (lightweight — just arrays of integers)
+      usePropertyStore.getState().loadFavorites(user.id, user.role).catch(() => {})
     }
-  }, [isHydrated, user, fetchProperties, fetchAllProperties, fetchAdmins, fetchContracts])
+  }, [isHydrated, user, fetchAdmins])
 
   // Step 2: Route protection - ONLY after hydration completes
   useEffect(() => {

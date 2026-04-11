@@ -21,7 +21,7 @@ import {
 
 export default function AdminsPage() {
   const { user } = useAuthStore()
-  const { getAdmins, addAdmin, updateAdmin, deleteAdmin } = useAdminStore()
+  const { getAdmins, addAdmin, updateAdmin, deleteAdmin, fetchPaginatedAdmins } = useAdminStore()
   const { t, dir } = useLanguageStore()
   const isRtl = dir === 'rtl'
   const [admins, setAdmins] = useState([])
@@ -29,8 +29,10 @@ export default function AdminsPage() {
   const [showAddModal, setShowAddModal] = useState(false)
   const [editingAdmin, setEditingAdmin] = useState(null)
   const [currentPage, setCurrentPage] = useState(1)
-  const [visibleCount, setVisibleCount] = useState(12)
   const itemsPerPage = 12
+  const [hasMoreAdmins, setHasMoreAdmins] = useState(true)
+  const [isFetchingAdmins, setIsFetchingAdmins] = useState(false)
+  const [totalAdmins, setTotalAdmins] = useState(0)
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -46,24 +48,47 @@ export default function AdminsPage() {
 
   useEffect(() => {
     if (user?.role === 'super_admin') {
-      setAdmins(getAdmins())
+      fetchAdminsPage(1)
     }
-  }, [user, getAdmins])
+  }, [user, searchTerm]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const filteredAdmins = admins.filter(admin =>
-    admin.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    admin.email.toLowerCase().includes(searchTerm.toLowerCase())
-  )
+  const fetchAdminsPage = useCallback(async (pageNum = 1) => {
+    if (!user || isFetchingAdmins) return
+    setIsFetchingAdmins(true)
+    try {
+      const result = await fetchPaginatedAdmins({
+        page: pageNum,
+        per_page: itemsPerPage,
+        search: searchTerm || undefined,
+      })
+      const data = result.data || []
+      setAdmins(prev => pageNum === 1 ? data : [...prev, ...data])
+      setTotalAdmins(result.total || 0)
+      setCurrentPage(pageNum)
+      const lastPage = result.lastPage || result.last_page || Math.ceil((result.total || 0) / itemsPerPage)
+      setHasMoreAdmins(pageNum < lastPage && data.length > 0)
+    } catch (err) {
+      console.error('Failed to fetch admins:', err)
+    } finally {
+      setIsFetchingAdmins(false)
+    }
+  }, [user, searchTerm, isFetchingAdmins, fetchPaginatedAdmins])
 
-  // Infinite scroll for client-side admins list
-  const hasMoreAdmins = visibleCount < filteredAdmins.length
   const fetchMoreAdmins = useCallback(() => {
-    setVisibleCount(prev => Math.min(prev + itemsPerPage, filteredAdmins.length))
-  }, [filteredAdmins.length, itemsPerPage])
-  const { sentinelRef: adminSentinelRef } = useInfiniteScroll({ fetchMore: fetchMoreAdmins, hasMore: hasMoreAdmins, isLoading: false })
+    if (!isFetchingAdmins && hasMoreAdmins) {
+      fetchAdminsPage(currentPage + 1)
+    }
+  }, [isFetchingAdmins, hasMoreAdmins, currentPage, fetchAdminsPage])
 
-  // Reset visible count when search changes
-  useEffect(() => { setVisibleCount(12) }, [searchTerm])
+  const { sentinelRef: adminSentinelRef } = useInfiniteScroll({ fetchMore: fetchMoreAdmins, hasMore: hasMoreAdmins, isLoading: isFetchingAdmins })
+
+  // Reset when search changes
+  useEffect(() => {
+    setAdmins([])
+    setCurrentPage(1)
+    setHasMoreAdmins(true)
+    setTotalAdmins(0)
+  }, [searchTerm])
 
   const handleSubmit = (e) => {
     e.preventDefault()
@@ -74,7 +99,8 @@ export default function AdminsPage() {
       addAdmin(formData)
     }
 
-    setAdmins(getAdmins())
+    // Refresh from server
+    fetchAdminsPage(1)
     closeModal()
   }
 
@@ -103,7 +129,8 @@ export default function AdminsPage() {
   const handleDeleteAdmin = (adminId) => {
     if (window.confirm(t('dialogs.confirmDeleteAdmin'))) {
       deleteAdmin(adminId)
-      setAdmins(getAdmins())
+      // Refresh from server
+      fetchAdminsPage(1)
     }
   }
 
@@ -152,7 +179,7 @@ export default function AdminsPage() {
             </div>
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-500 uppercase tracking-wide">{t('admin.totalAdmins')}</p>
-              <p className="text-2xl font-bold text-text">{admins.length}</p>
+              <p className="text-2xl font-bold text-text">{totalAdmins}</p>
             </div>
           </div>
         </div>
@@ -188,12 +215,12 @@ export default function AdminsPage() {
       <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
         <div className="px-6 py-4 border-b border-gray-200">
           <h2 className="text-lg font-semibold text-text">
-            {t('admin.administrators')} ({filteredAdmins.length})
+            {t('admin.administrators')} ({totalAdmins})
           </h2>
         </div>
 
 
-        {filteredAdmins.length === 0 ? (
+        {admins.length === 0 && !isFetchingAdmins ? (
           <div className="p-12 text-center">
             <Users className="mx-auto h-16 w-16 text-gray-400 mb-4" />
             <h3 className="text-xl font-semibold text-text mb-2">
@@ -237,9 +264,7 @@ export default function AdminsPage() {
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
-                  {(() => {
-                    const paginatedAdmins = filteredAdmins.slice(0, visibleCount)
-                    return paginatedAdmins.map((admin) => (
+                  {admins.map((admin) => (
                       <tr key={admin.id} className="hover:bg-gray-50 transition-colors">
                         <td className="px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center">
@@ -300,8 +325,7 @@ export default function AdminsPage() {
                           </div>
                         </td>
                       </tr>
-                    ))
-                  })()}
+                    ))}
                 </tbody>
               </table>
             </div>
@@ -309,10 +333,10 @@ export default function AdminsPage() {
             {/* Infinite Scroll Sentinel */}
             <InfiniteScrollSentinel
               sentinelRef={adminSentinelRef}
-              isLoading={false}
+              isLoading={isFetchingAdmins}
               hasMore={hasMoreAdmins}
-              total={filteredAdmins.length}
-              loadedCount={Math.min(visibleCount, filteredAdmins.length)}
+              total={totalAdmins}
+              loadedCount={admins.length}
             />
           </>
         )}

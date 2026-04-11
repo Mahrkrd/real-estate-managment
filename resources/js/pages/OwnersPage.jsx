@@ -50,35 +50,57 @@ export default function OwnersPage() {
   const [form, setForm] = useState({ name: '', phone: '', phone2: '', default_phone: 'phone', email: '', address: '', notes: '' })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [visibleCount, setVisibleCount] = useState(12)
   const itemsPerPage = 12
 
-  // Load all owners on mount
+  // Server-side paginated state
+  const [allOwners, setAllOwners] = useState([])
+  const [currentPage, setCurrentPage] = useState(1)
+  const [hasMoreOwners, setHasMoreOwners] = useState(true)
+  const [isFetching, setIsFetching] = useState(false)
+  const [totalOwners, setTotalOwners] = useState(0)
+
+  const fetchOwnersPage = useCallback(async (pageNum = 1) => {
+    if (!user || isFetching) return
+    setIsFetching(true)
+    try {
+      const result = await useOwnerStore.getState().fetchPaginatedOwners({
+        page: pageNum,
+        per_page: itemsPerPage,
+        search: query || undefined,
+      })
+      const newData = result.data || []
+      setAllOwners(prev => pageNum === 1 ? newData : [...prev, ...newData])
+      setTotalOwners(result.total || 0)
+      setCurrentPage(pageNum)
+      setHasMoreOwners(pageNum < (result.lastPage || 1) && newData.length > 0)
+    } catch (err) {
+      console.error('Failed to fetch owners:', err)
+    } finally {
+      setIsFetching(false)
+    }
+  }, [user, query, isFetching])
+
+  // Load first page on mount and when search changes
   useEffect(() => {
-    fetchOwners()
-  }, [fetchOwners])
+    setAllOwners([])
+    setCurrentPage(1)
+    setHasMoreOwners(true)
+    setTotalOwners(0)
+  }, [query])
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return owners
-    return owners.filter(o =>
-      (o.name || '').toLowerCase().includes(q) ||
-      (o.phone || '').toLowerCase().includes(q) ||
-      (o.email || '').toLowerCase().includes(q) ||
-      String(o.id) === q
-    )
-  }, [owners, query])
+  useEffect(() => {
+    if (user) fetchOwnersPage(1)
+  }, [user, query]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Reset visible count when search changes
-  useEffect(() => { setVisibleCount(12) }, [query])
-
-  // Infinite scroll for owners
-  const visibleOwners = filtered.slice(0, visibleCount)
-  const hasMoreOwners = visibleCount < filtered.length
   const fetchMoreOwners = useCallback(() => {
-    setVisibleCount(prev => Math.min(prev + itemsPerPage, filtered.length))
-  }, [filtered.length, itemsPerPage])
-  const { sentinelRef: ownerSentinelRef } = useInfiniteScroll({ fetchMore: fetchMoreOwners, hasMore: hasMoreOwners, isLoading: false })
+    if (!isFetching && hasMoreOwners) {
+      fetchOwnersPage(currentPage + 1)
+    }
+  }, [isFetching, hasMoreOwners, currentPage, fetchOwnersPage])
+
+  const { sentinelRef: ownerSentinelRef } = useInfiniteScroll({ fetchMore: fetchMoreOwners, hasMore: hasMoreOwners, isLoading: isFetching })
+
+  const visibleOwners = allOwners
 
   const handleAdd = async (e) => {
     e.preventDefault()
@@ -111,6 +133,12 @@ export default function OwnersPage() {
       })
       setShowAddModal(false)
       setForm({ name: '', phone: '', phone2: '', default_phone: 'phone', email: '', address: '', notes: '' })
+
+      // Prepend new owner to local list for immediate visibility
+      if (newOwner?.id) {
+        setAllOwners(prev => [newOwner, ...prev])
+        setTotalOwners(prev => prev + 1)
+      }
       
       // If in selection mode, auto-select the new owner and redirect back
       if (selectionMode && newOwner?.id) {
@@ -146,7 +174,7 @@ export default function OwnersPage() {
         : (!phone2Val && phoneVal)
           ? phoneVal
           : (form.default_phone === 'phone2' ? phone2Val : phoneVal)
-      await updateOwner(editOwner.id, {
+      const updatedOwner = await updateOwner(editOwner.id, {
         name: form.name.trim(),
         phone: phoneVal || null,
         phone2: phone2Val || null,
@@ -155,6 +183,10 @@ export default function OwnersPage() {
         address: form.address.trim() || null,
         notes: form.notes.trim() || null,
       })
+      // Update in local list
+      if (updatedOwner?.id) {
+        setAllOwners(prev => prev.map(o => o.id === updatedOwner.id ? updatedOwner : o))
+      }
       setShowEditModal(false)
       setEditOwner(null)
       setForm({ name: '', phone: '', phone2: '', default_phone: 'phone', email: '', address: '', notes: '' })
@@ -372,9 +404,9 @@ export default function OwnersPage() {
           </div>
           <InfiniteScrollSentinel
             sentinelRef={ownerSentinelRef}
-            isLoading={false}
+            isLoading={isFetching}
             hasMore={hasMoreOwners}
-            total={filtered.length}
+            total={totalOwners}
             loadedCount={visibleOwners.length}
           />
           </>

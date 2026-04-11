@@ -289,7 +289,7 @@ class ContractService
         return [
             'total_contracts' => Contract::where('is_hidden', false)->count(),
             'total_sales'     => Contract::where('is_hidden', false)->sum('sale_price'),
-            'recent_contracts'=> Contract::with(['listing'])->where('is_hidden', false)->orderByDesc('id')->take(5)->get(),
+            'recent_contracts'=> Contract::with(['listing'])->where('is_hidden', false)->orderByDesc('id')->get(),
         ];
     }
 }

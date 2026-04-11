@@ -174,17 +174,17 @@ function ApartmentPaginationGrid({ buildingId, buildingTitle, initialCount, onSe
   const [loading, setLoading] = useState(true)
   const [currentPage, setCurrentPage] = useState(1)
   const [total, setTotal] = useState(initialCount || 0)
-  const perPage = 16
-  const [hasMore, setHasMore] = useState(true)
+  const perPage = -1
+  const [hasMore, setHasMore] = useState(false)
 
   const loadPage = useCallback(async (pageNum) => {
     setLoading(true)
     try {
       const res = await fetchApartmentsPaginated(buildingId, pageNum, perPage, false, true)
-      setApartments(prev => pageNum === 1 ? res.data : [...prev, ...res.data])
+      setApartments(res.data)
       setTotal(res.total)
-      setCurrentPage(pageNum)
-      setHasMore(pageNum < (res.lastPage || Math.ceil(res.total / perPage)) && res.data.length > 0)
+      setCurrentPage(1)
+      setHasMore(false)
     } catch (err) {
       console.error('Failed to load apartments:', err)
     } finally {
@@ -271,18 +271,18 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
   const [listings, setListings] = useState([])
   const [loading, setLoading] = useState(true)
   const [currentPage, setCurrentPage] = useState(1)
-  const perPage = 16
+  const perPage = -1
   const [total, setTotal] = useState(building.listings_count || 0)
-  const [hasMore, setHasMore] = useState(true)
+  const [hasMore, setHasMore] = useState(false)
 
   const loadPage = useCallback(async (pageNum) => {
     setLoading(true)
     try {
       const res = await fetchApartmentsPaginated(building.id, pageNum, perPage, true, true)
-      setListings(prev => pageNum === 1 ? res.data : [...prev, ...res.data])
+      setListings(res.data)
       setTotal(res.total)
-      setCurrentPage(pageNum)
-      setHasMore(pageNum < (res.lastPage || Math.ceil(res.total / perPage)) && res.data.length > 0)
+      setCurrentPage(1)
+      setHasMore(false)
     } catch (err) {
       console.error('Failed to load building listings:', err)
     } finally {
@@ -343,16 +343,6 @@ function BuildingListingsPaginated({ building, expandedBuildingListing, setExpan
               <Plus size={12} /> {t('actions.add') || 'Add'}
             </button>
           )}
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              setPerPage(perPage === 10000 ? 16 : 10000)
-              setCurrentPage(1)
-            }}
-            className="text-[10px] font-bold text-primary hover:bg-primary/5 px-2 py-0.5 rounded transition-colors"
-          >
-            {perPage === 10000 ? t('map.showPagination') : t('map.noLimit')}
-          </button>
         </div>
       </div>
 
@@ -483,7 +473,7 @@ function BuildingListingsFullPanel({ building, onClose, onAddListing, user, can,
     const loadAll = async () => {
       setLoading(true)
       try {
-        const res = await fetchApartmentsPaginated(building.id, 1, 500, isPhysicalBuilding, false)
+        const res = await fetchApartmentsPaginated(building.id, 1, -1, isPhysicalBuilding, false)
         if (isMounted) setAllListings(res.data || [])
       } catch (err) {
         console.error('Failed to load building listings:', err)

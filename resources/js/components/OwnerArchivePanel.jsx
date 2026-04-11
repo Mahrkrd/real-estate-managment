@@ -420,7 +420,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
     useEffect(() => {
       const load = async () => {
         try {
-          const res = await fetchApartmentsPaginated(building.id, 1, 1000, false, false, true)
+          const res = await fetchApartmentsPaginated(building.id, 1, -1, false, false, true)
           setApartments(res.data)
           if (onCountUpdate) onCountUpdate(res.total || res.data.length)
         } catch (err) {

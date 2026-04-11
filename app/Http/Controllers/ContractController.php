@@ -137,8 +137,14 @@ class ContractController extends Controller
             $dbSortBy = $sortMap[$sortBy] ?? 'id';
             $query->orderBy($dbSortBy, $sortOrder === 'asc' ? 'asc' : 'desc');
 
-            $perPage = min((int) $request->get('per_page', 15), 500);
-            $paginated = $query->paginate($perPage);
+            $requestPerPage = (int) $request->get('per_page', -1);
+
+            if ($requestPerPage === -1) {
+                $allItems = $query->get();
+                $paginated = new \Illuminate\Pagination\LengthAwarePaginator($allItems, $allItems->count(), max($allItems->count(), 1), 1);
+            } else {
+                $paginated = $query->paginate($requestPerPage);
+            }
 
             return response()->json([
                 'data'         => $paginated->items(),

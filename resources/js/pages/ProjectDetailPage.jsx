@@ -204,7 +204,7 @@ export default function ProjectDetailPage() {
   const [listingViewMode, setListingViewMode] = useState('grid')
   const [listingFilters, setListingFilters] = useState({ type: 'all', status: 'all', priceRange: 'all' })
   const [showListingFilters, setShowListingFilters] = useState(false)
-  const [listingVisibleCount, setListingVisibleCount] = useState(24)
+  const [listingVisibleCount, setListingVisibleCount] = useState(12)
   const listingItemsPerPage = 12
 
   // Image gallery modal
@@ -294,7 +294,7 @@ export default function ProjectDetailPage() {
   const loadContracts = async () => {
     setContractsLoading(true)
     try {
-      const response = await apiClient.get('/contracts', { params: { project_id: projectId, per_page: 500, sort_by: 'id', sort_order: 'desc' } })
+      const response = await apiClient.get('/contracts', { params: { project_id: projectId, per_page: 100, sort_by: 'id', sort_order: 'desc' } })
       const items = Array.isArray(response) ? response : (response.data || [])
       // Use the store's normalizer to ensure all fields (including contract_data spreads) are correct
       const { _normalizeContract } = useContractStore.getState()
@@ -768,7 +768,7 @@ export default function ProjectDetailPage() {
   const loadListingBuildingApartments = async (listingId) => {
     setApartmentsLoading(true)
     try {
-      const res = await fetchApartmentsPaginated(listingId, 1, 1000, false, false)
+      const res = await fetchApartmentsPaginated(listingId, 1, -1, false, false)
       setBuildingApartments(res.data || [])
     } catch (err) {
       console.error('Failed to load apartments', err)
@@ -780,7 +780,7 @@ export default function ProjectDetailPage() {
   const loadBuildingApartments = async (buildingId) => {
     setApartmentsLoading(true)
     try {
-      const res = await fetchApartmentsPaginated(buildingId, 1, 1000, true, false)
+      const res = await fetchApartmentsPaginated(buildingId, 1, -1, true, false)
       setBuildingApartments(res.data || [])
     } catch (err) {
       console.error('Failed to load apartments', err)
@@ -1228,11 +1228,11 @@ export default function ProjectDetailPage() {
             <div className="flex flex-col md:flex-row gap-3 mb-4">
               <div className="relative flex-1 group">
                 <Search size={17} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-primary transition-colors" />
-                <input type="text" value={listingSearch} onChange={e => { setListingSearch(e.target.value); setListingVisibleCount(24) }}
+                <input type="text" value={listingSearch} onChange={e => { setListingSearch(e.target.value); setListingVisibleCount(12) }}
                   placeholder={t('listings.searchPlaceholder') || 'Search listings\u2026'}
                   className="w-full ps-10 pe-4 py-2.5 bg-white border border-gray-200 rounded-2xl focus:ring-4 focus:ring-primary/5 focus:border-primary outline-none text-sm font-medium placeholder:text-gray-400 shadow-sm" />
                 {listingSearch && (
-                  <button onClick={() => { setListingSearch(''); setListingVisibleCount(24) }}
+                  <button onClick={() => { setListingSearch(''); setListingVisibleCount(12) }}
                     className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                     <X size={15} />
                   </button>
@@ -1281,7 +1281,7 @@ export default function ProjectDetailPage() {
                 <div className="space-y-1.5">
                   <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ps-1">{t('listings.typeFilter') || 'Type'}</label>
                   <TypeSelect value={listingFilters.type === 'all' ? '' : listingFilters.type}
-                    onChange={(name) => { setListingFilters(f => ({ ...f, type: name || 'all' })); setListingVisibleCount(24) }}
+                    onChange={(name) => { setListingFilters(f => ({ ...f, type: name || 'all' })); setListingVisibleCount(12) }}
                     showAll allLabel={t('listings.allTypes') || 'All Types'}
                     excludeSubunits
                     className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-primary/5 focus:border-primary outline-none text-sm font-bold shadow-sm" />
@@ -1289,7 +1289,7 @@ export default function ProjectDetailPage() {
                 <div className="space-y-1.5">
                   <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ps-1">{t('listings.statusFilter') || 'Status'}</label>
                   <select value={listingFilters.status}
-                    onChange={(e) => { setListingFilters(f => ({ ...f, status: e.target.value })); setListingVisibleCount(24) }}
+                    onChange={(e) => { setListingFilters(f => ({ ...f, status: e.target.value })); setListingVisibleCount(12) }}
                     className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-primary/5 focus:border-primary outline-none text-sm font-bold shadow-sm">
                     <option value="all">{t('listings.allStatus') || 'All Status'}</option>
                     <option value="Sale">{t('property.forSale') || 'For Sale'}</option>
@@ -1299,7 +1299,7 @@ export default function ProjectDetailPage() {
                 <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
                   <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest ps-1">{t('listings.priceFilter') || 'Price Range'}</label>
                   <select value={listingFilters.priceRange}
-                    onChange={(e) => { setListingFilters(f => ({ ...f, priceRange: e.target.value })); setListingVisibleCount(24) }}
+                    onChange={(e) => { setListingFilters(f => ({ ...f, priceRange: e.target.value })); setListingVisibleCount(12) }}
                     className="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-primary/5 focus:border-primary outline-none text-sm font-bold shadow-sm">
                     <option value="all">{t('listings.allPrices') || 'All Prices'}</option>
                     <option value="under-100k">{t('listings.under100k') || 'Under $100K'}</option>
@@ -1315,7 +1315,7 @@ export default function ProjectDetailPage() {
             {(tabCounts.villa > 0 || tabCounts.buildings > 0) && (
               <div className="flex items-center gap-2 mb-5 pb-4 border-b border-gray-100 overflow-x-auto">
                 {tabs.filter(tab => tab.id === 'all' || tabCounts[tab.id] > 0).map(tab => (
-                  <button key={tab.id} onClick={() => { setActiveTab(tab.id); setListingVisibleCount(24) }}
+                  <button key={tab.id} onClick={() => { setActiveTab(tab.id); setListingVisibleCount(12) }}
                     className={`flex items-center gap-1.5 px-4 py-2 rounded-2xl text-sm font-semibold whitespace-nowrap transition-all ${
                       activeTab === tab.id
                         ? 'bg-primary text-white shadow-sm shadow-primary/20'
@@ -1507,7 +1507,7 @@ export default function ProjectDetailPage() {
                     : (t('pagination.noFilterResults') || 'No listings match the selected filters')
                   }
                 </p>
-                <button onClick={() => { setListingSearch(''); setListingFilters({ type: 'all', status: 'all', priceRange: 'all' }); setListingVisibleCount(24); }} className="mt-3 text-primary text-sm hover:underline">{t('actions.clearAll') || 'Clear all filters'}</button>
+                <button onClick={() => { setListingSearch(''); setListingFilters({ type: 'all', status: 'all', priceRange: 'all' }); setListingVisibleCount(10); }} className="mt-3 text-primary text-sm hover:underline">{t('actions.clearAll') || 'Clear all filters'}</button>
               </div>
             )}
 

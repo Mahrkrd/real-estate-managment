@@ -79,7 +79,7 @@ export default function ContractsArchivePage() {
         if (!user || isFetching) return
         setIsFetching(true)
         try {
-            await fetchContracts({
+            const result = await useContractStore.getState().fetchPaginatedContracts({
                 page: pageNum,
                 per_page: itemsPerPage,
                 search: searchQuery,
@@ -88,24 +88,19 @@ export default function ContractsArchivePage() {
                 sort_by: sortBy,
                 sort_order: sortOrder
             })
+            const newData = result.data || []
+            setAllContracts(prev => pageNum === 1 ? newData : [...prev, ...newData])
+            setTotalCount(result.total || 0)
+            setCurrentPage(pageNum)
+            setHasMore(pageNum < (result.lastPage || 1) && newData.length > 0)
+        } catch (err) {
+            console.error('Failed to fetch contracts:', err)
         } finally {
             setIsFetching(false)
         }
     }, [user, searchQuery, dateFilter, typeFilter, sortBy, sortOrder, isFetching])
 
-    // Accumulate contracts from store into allContracts
-    useEffect(() => {
-        if (contracts && contracts.length > 0) {
-            setAllContracts(prev => currentPage === 1 ? contracts : [...prev, ...contracts])
-            setTotalCount(totalItems || 0)
-            const lastPage = Math.ceil((totalItems || 0) / itemsPerPage)
-            setHasMore(currentPage < lastPage && contracts.length > 0)
-        } else if (currentPage === 1) {
-            setAllContracts([])
-            setTotalCount(totalItems || 0)
-            setHasMore(false)
-        }
-    }, [contracts, totalItems, currentPage])
+    // Remove old accumulation effect — data is now managed directly in fetchContractData
 
     useEffect(() => {
         fetchContractData(1)
@@ -334,7 +329,7 @@ export default function ContractsArchivePage() {
     // Find the latest active (non-hidden) contract number per admin to restrict deleting
     const maxActiveNumsPerUser = useMemo(() => {
         const map = {}
-        contracts.forEach(c => {
+        allContracts.forEach(c => {
             if (c.is_hidden || c.isHidden) return
             const uid = String(c.createdBy || c.admin_id)
             const num = c.contract_number || c.contractNumber || ''
@@ -354,15 +349,21 @@ export default function ContractsArchivePage() {
             // Delete from database and remove from global state
             await deleteContract(contractId)
 
-            // Refresh contracts from server to ensure sync across all system views
-            await fetchContracts()
+            // Refresh with pagination
+            setAllContracts([])
+            setCurrentPage(1)
+            setHasMore(true)
+            fetchContractData(1)
 
             alert(t('success.contractCancelled'))
         } catch (e) {
             console.error('Delete failed', e)
             alert(t('errors.failedCancelContract') + ': ' + e.message)
             // Refresh list to restore UI state
-            fetchContracts()
+            setAllContracts([])
+            setCurrentPage(1)
+            setHasMore(true)
+            fetchContractData(1)
         }
     }
 
@@ -375,8 +376,11 @@ export default function ContractsArchivePage() {
         try {
             const newRecord = await copyContractGroup(contractId, user.id)
             if (newRecord) {
-                // Refresh list
-                fetchContracts()
+                // Refresh list with pagination
+                setAllContracts([])
+                setCurrentPage(1)
+                setHasMore(true)
+                fetchContractData(1)
                 alert(t('success.contractCopied'))
             }
         } catch (e) {

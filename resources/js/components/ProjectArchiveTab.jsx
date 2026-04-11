@@ -79,7 +79,7 @@ export default function ProjectArchiveTab({
     if (!project?.id) return
     setArchiveLoading(true)
     try {
-      const result = await fetchArchivedProperties({ project_id: project.id, per_page: 1000 })
+      const result = await fetchArchivedProperties({ project_id: project.id, per_page: -1 })
       const items = (result?.data || []).map(p => ({
         propertyId: p.id,
         propertyData: p,
@@ -132,7 +132,7 @@ export default function ProjectArchiveTab({
     return filtered
   }, [allArchived, typeFilter, searchTerm])
 
-  useEffect(() => { setVisibleCount(12) }, [searchTerm, typeFilter])
+  useEffect(() => { setVisibleCount(10) }, [searchTerm, typeFilter])
 
   const stats = useMemo(() => {
     const soldCount = allArchived.filter(i => (i.propertyData.listingStatus || i.propertyData.listing_status) === 'archived').length

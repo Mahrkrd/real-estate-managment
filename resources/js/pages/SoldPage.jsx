@@ -42,7 +42,6 @@ export default function SoldPage() {
   const [showArchiveModal, setShowArchiveModal] = useState(false)
   const [archivePropertyId, setArchivePropertyId] = useState(null)
   const [currentPage, setCurrentPage] = useState(1)
-  const [visibleCount, setVisibleCount] = useState(12)
   const itemsPerPage = 12
   const [archiveData, setArchiveData] = useState({
     ownerName: '',
@@ -59,45 +58,56 @@ export default function SoldPage() {
   const [restoreData, setRestoreData] = useState({ price: '', selectedOwner: null })
   const [isRestoring, setIsRestoring] = useState(false)
 
-  // Infinite scroll
-  const hasMoreSold = visibleCount < filteredProperties.length
-  const fetchMoreSold = useCallback(() => {
-    setVisibleCount(prev => Math.min(prev + itemsPerPage, filteredProperties.length))
-  }, [filteredProperties.length, itemsPerPage])
-  const { sentinelRef: soldSentinelRef } = useInfiniteScroll({ fetchMore: fetchMoreSold, hasMore: hasMoreSold, isLoading: false })
+  // Server-side paginated state
+  const [currentSoldPage, setCurrentSoldPage] = useState(1)
+  const [hasMoreSold, setHasMoreSold] = useState(true)
+  const [isFetchingSold, setIsFetchingSold] = useState(false)
+  const [totalSold, setTotalSold] = useState(0)
 
-  useEffect(() => {
-    if (user) {
-      // Fetch archived properties (which contains sold items)
-      usePropertyStore.getState().fetchArchivedProperties({ 
+  const fetchSoldPage = useCallback(async (pageNum = 1) => {
+    if (!user || isFetchingSold) return
+    setIsFetchingSold(true)
+    try {
+      const result = await usePropertyStore.getState().fetchArchivedProperties({
         listing_status: 'archived',
-        per_page: 1000 
-      }).then((result) => {
-        const archived = result.data || []
-        setSoldProperties(archived)
-        setFilteredProperties(archived)
+        per_page: itemsPerPage,
+        page: pageNum,
+        search: searchTerm || undefined,
       })
+      const archived = result.data || []
+      setSoldProperties(prev => pageNum === 1 ? archived : [...prev, ...archived])
+      setFilteredProperties(prev => pageNum === 1 ? archived : [...prev, ...archived])
+      setTotalSold(result.total || 0)
+      setCurrentSoldPage(pageNum)
+      const lastPage = result.lastPage || result.last_page || Math.ceil((result.total || 0) / itemsPerPage)
+      setHasMoreSold(pageNum < lastPage && archived.length > 0)
+    } catch (err) {
+      console.error('Failed to fetch sold properties:', err)
+    } finally {
+      setIsFetchingSold(false)
     }
-  }, [user])
+  }, [user, searchTerm, isFetchingSold])
 
-  // Search filter for sold properties
+  const fetchMoreSold = useCallback(() => {
+    if (!isFetchingSold && hasMoreSold) {
+      fetchSoldPage(currentSoldPage + 1)
+    }
+  }, [isFetchingSold, hasMoreSold, currentSoldPage, fetchSoldPage])
+
+  const { sentinelRef: soldSentinelRef } = useInfiniteScroll({ fetchMore: fetchMoreSold, hasMore: hasMoreSold, isLoading: isFetchingSold })
+
+  // Reset when search changes
   useEffect(() => {
-    let filtered = soldProperties
+    setSoldProperties([])
+    setFilteredProperties([])
+    setCurrentSoldPage(1)
+    setHasMoreSold(true)
+    setTotalSold(0)
+  }, [searchTerm])
 
-    if (searchTerm) {
-      filtered = filtered.filter(property => {
-        const soldData = getSoldData(property.id)
-        return (
-          property.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          property.ownerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          (property.city && property.city.toLowerCase().includes(searchTerm.toLowerCase())) ||
-          (soldData && soldData.lastPrice.toString().includes(searchTerm))
-        )
-      })
-    }
-
-    setFilteredProperties(filtered)
-  }, [searchTerm, soldProperties, getSoldData])
+  useEffect(() => {
+    if (user) fetchSoldPage(1)
+  }, [user, searchTerm]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const getCardImageIndex = (propertyId) => {
     return cardImageIndices[propertyId] || 0
@@ -590,7 +600,7 @@ export default function SoldPage() {
           {/* Grid View */}
           {viewMode === 'grid' && (
             <div className="grid grid-cols-2 md:grid-cols-6 gap-3 sm:gap-4 lg:gap-6">
-              {filteredProperties.slice(0, visibleCount).map(property => (
+              {filteredProperties.map(property => (
                   <PropertyCard key={property.id} property={property} />
               ))}
             </div>
@@ -599,25 +609,20 @@ export default function SoldPage() {
           {/* List View */}
           {viewMode === 'list' && (
             <div className="space-y-4">
-              {filteredProperties.slice(0, visibleCount).map(property => (
+              {filteredProperties.map(property => (
                   <PropertyListItem key={property.id} property={property} />
               ))}
             </div>
           )}
 
           {/* Infinite Scroll Sentinel */}
-          {(() => {
-            const hasMore = visibleCount < filteredProperties.length
-            return (
-              <InfiniteScrollSentinel
-                sentinelRef={soldSentinelRef}
-                isLoading={false}
-                hasMore={hasMore}
-                total={filteredProperties.length}
-                loadedCount={Math.min(visibleCount, filteredProperties.length)}
-              />
-            )
-          })()}
+          <InfiniteScrollSentinel
+            sentinelRef={soldSentinelRef}
+            isLoading={isFetchingSold}
+            hasMore={hasMoreSold}
+            total={totalSold}
+            loadedCount={filteredProperties.length}
+          />
         </>
       )}
 

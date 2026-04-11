@@ -130,7 +130,7 @@ export default function SalesArchivePage() {
       setFilteredProperties(prev => pageNum === 1 ? newData : [...prev, ...newData])
       setTotalItems(result.total || 0)
       setCurrentPage(pageNum)
-      const lastPage = Math.ceil((result.total || 0) / itemsPerPage)
+      const lastPage = result.lastPage || result.last_page || Math.ceil((result.total || 0) / itemsPerPage)
       setHasMore(pageNum < lastPage && newData.length > 0)
     } catch (error) {
       console.error('Failed to fetch archived properties:', error)
@@ -405,7 +405,7 @@ export default function SalesArchivePage() {
       const load = async () => {
         try {
           // Fetch ALL archived/rented apartments for this building
-          const res = await fetchApartmentsPaginated(building.id, 1, 1000, false, false, true)
+          const res = await fetchApartmentsPaginated(building.id, 1, -1, false, false, true)
           setApartments(res.data)
           if (onCountUpdate) onCountUpdate(res.total || res.data.length)
         } catch (err) {

@@ -183,7 +183,7 @@ export default function ProjectFavoritesTab({
     return filtered
   }, [allFavorites, typeFilter, searchTerm])
 
-  useEffect(() => { setVisibleCount(12) }, [searchTerm, typeFilter])
+  useEffect(() => { setVisibleCount(10) }, [searchTerm, typeFilter])
 
   const visibleItems = filteredFavorites.slice(0, visibleCount)
   const hasMore = visibleCount < filteredFavorites.length

@@ -210,7 +210,7 @@ export default function ListingsPage() {
       const load = async () => {
         setLoading(true)
         try {
-          const res = await fetchApartmentsPaginated(building.id, 1, 1000, false, true) // activeOnly=true: hide sold/rented
+          const res = await fetchApartmentsPaginated(building.id, 1, -1, false, true) // activeOnly=true: hide sold/rented
           setApartments(res.data)
           if (onCountUpdate) onCountUpdate(res.total || res.data.length)
         } catch (err) {
