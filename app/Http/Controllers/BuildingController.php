@@ -117,7 +117,7 @@ class BuildingController extends Controller
         $building = Building::findOrFail($id);
         $user     = $request->user();
 
-        if ($user->role !== 'super_admin' && $building->admin_id !== $user->id) {
+        if ($building->admin_id !== $user->id) {
             return response()->json(['message' => 'Unauthorized.'], 403);
         }
 
@@ -193,7 +193,7 @@ class BuildingController extends Controller
         $building = Building::findOrFail($id);
         $user     = $request->user();
 
-        if ($user->role !== 'super_admin' && $building->admin_id !== $user->id) {
+        if ($building->admin_id !== $user->id) {
             return response()->json(['message' => 'Unauthorized.'], 403);
         }
 

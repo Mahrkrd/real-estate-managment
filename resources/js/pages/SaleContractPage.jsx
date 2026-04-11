@@ -54,6 +54,13 @@ export default function SaleContractPage() {
   const [activeStep, setActiveStep] = useState(1) // 1: Land, 2: Finance
   const [selectedBuyerOwner, setSelectedBuyerOwner] = useState(null) // buyer profile - auto-loaded from query param
 
+  // Super admin is read-only — redirect to listings
+  useEffect(() => {
+    if (user?.role === 'super_admin') {
+      navigate('/listings', { replace: true })
+    }
+  }, [user, navigate])
+
   // Sync contract language with user preference or system language
   useEffect(() => { fetchListingTypes() }, [])
 

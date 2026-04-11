@@ -129,17 +129,22 @@ export const useAuthStore = create(
       return state.user?.role === 'admin'
     },
 
-    // Check specific permission (action) - all actions allowed (permission system removed)
+    // Check specific permission (action)
+    // Super admin is read-only for data operations (can only manage admins)
     can: (action) => {
       const state = get()
       if (!state.user) return false
+      // Super admin can only view data, not modify it
+      if (state.user.role === 'super_admin') return false
       return true
     },
 
     // Convenience helper: returns true if admin can perform ANY write operation
+    // Super admin is read-only (view all data, cannot modify)
     canWrite: () => {
       const state = get()
       if (!state.user) return false
+      if (state.user.role === 'super_admin') return false
       return true
     },
 

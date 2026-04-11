@@ -22,7 +22,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->statefulApi();
         $middleware->validateCsrfTokens(except: ['api/*']);
         $middleware->alias([
-            'role' => \App\Http\Middleware\RoleMiddleware::class,
+            'role'               => \App\Http\Middleware\RoleMiddleware::class,
+            'super_admin_readonly' => \App\Http\Middleware\SuperAdminReadOnly::class,
         ]);
         // API requests: throw AuthenticationException (401 JSON) instead of
         // redirecting to a non-existent "login" route (which causes a 500).

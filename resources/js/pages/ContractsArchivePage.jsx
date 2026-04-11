@@ -826,7 +826,7 @@ export default function ContractsArchivePage() {
                                                             ? 'bg-gray-200 text-gray-500 line-through'
                                                             : 'bg-blue-100 text-blue-700'
                                                             }`}>
-                                                            #{contract.contractNumber || contract.id}
+                                                            #{user?.role === 'super_admin' ? contract.id : (contract.contractNumber || contract.id)}
                                                         </span>
                                                         {/* Sold / Rent badge */}
                                                         {contract.status === 'cancelled' ? (
@@ -967,7 +967,7 @@ export default function ContractsArchivePage() {
                                         }`}>
                                         <div className="flex items-center gap-2">
                                             <span className={`font-bold ${(contract.is_hidden || contract.isHidden) ? 'line-through opacity-80' : ''}`}>
-                                                #{contract.contractNumber || contract.id}
+                                                #{user?.role === 'super_admin' ? contract.id : (contract.contractNumber || contract.id)}
                                             </span>
                                             {/* Sold / Rent badge */}
                                             {!(contract.is_hidden || contract.isHidden) && (

@@ -405,7 +405,7 @@ class ListingController extends Controller
         $listing = Listing::findOrFail($id);
         $user    = $request->user();
 
-        if ($user->role !== 'super_admin' && $listing->admin_id !== $user->id) {
+        if ($listing->admin_id !== $user->id) {
             return response()->json(['message' => 'Unauthorized.'], 403);
         }
 
@@ -612,7 +612,7 @@ class ListingController extends Controller
         $listing = Listing::findOrFail($id);
         $user    = $request->user();
 
-        if ($user->role !== 'super_admin' && $listing->admin_id !== $user->id) {
+        if ($listing->admin_id !== $user->id) {
             return response()->json(['message' => 'Unauthorized.'], 403);
         }
 

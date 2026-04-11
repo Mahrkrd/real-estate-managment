@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 
 class ContractController extends Controller
 {
@@ -30,10 +31,10 @@ class ContractController extends Controller
             $user  = $request->user();
             $query = Contract::with('admin', 'listing.project', 'landContract', 'financeContract', 'rentContract');
 
-            // Regular admins only see their own contracts, unless searching or filtering by owner_id
-            // When owner_id is provided (owner profile page), show ALL contracts for that owner
-            if ($user && $user->role !== 'super_admin' && !$request->filled('search')
-                && !$request->filled('owner_id')) {
+            // Regular admins only see their own contracts
+            // Super admin sees all contracts
+            // When owner_id is provided (owner profile page), regular admins still only see their own
+            if ($user && $user->role !== 'super_admin') {
                 $query->where('admin_id', $user->id);
             }
 
@@ -185,47 +186,54 @@ class ContractController extends Controller
             }
         }
 
-        // Auto-generate contract number if not provided or empty
-        // Make 3 attempts to generate a unique contract number
-        if (empty($data['contract_number'])) {
+        // ALWAYS generate contract number on the backend — NEVER trust the frontend value.
+        // The frontend may pre-generate an incorrect number based on stale/global data.
+        // Each admin has their own independent sequence starting from 1.
+        //   Admin Ahmad:    CNT-2026-00001, CNT-2026-00002, ...
+        //   Admin Mohammed: CNT-2026-00001, CNT-2026-00002, ...  (independent of Ahmad)
+        $adminId = $request->user()->id;
+        {
             $maxAttempts = 3;
             $attempt = 0;
             $contractNumber = null;
-            
+
             while ($attempt < $maxAttempts) {
                 $year = date('Y');
-                
-                // Get the latest contract by number for this year using raw query for consistency
+
+                // Get the highest sequence number for THIS ADMIN only.
+                // Include ALL contracts (cancelled/hidden) so their numbers are never reused.
                 $latestSequence = DB::selectOne(
-                    "SELECT MAX(CAST(SUBSTRING_INDEX(contract_number, '-', -1) AS UNSIGNED)) as max_seq 
-                     FROM contracts 
-                     WHERE contract_number LIKE ? AND is_hidden = 0",
-                    ["CNT-{$year}-%"]
+                    "SELECT MAX(CAST(SUBSTRING_INDEX(contract_number, '-', -1) AS UNSIGNED)) as max_seq
+                     FROM contracts
+                     WHERE contract_number LIKE ? AND admin_id = ?",
+                    ["CNT-{$year}-%", $adminId]
                 );
-                
+
                 $nextSeq = 1;
                 if ($latestSequence && $latestSequence->max_seq) {
                     $nextSeq = (int)$latestSequence->max_seq + 1;
                 }
-                
+
                 $contractNumber = "CNT-{$year}-" . str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
-                
-                // Verify it doesn't already exist
-                $exists = Contract::where('contract_number', $contractNumber)->exists();
+
+                // Verify it doesn't already exist for THIS admin
+                $exists = Contract::where('contract_number', $contractNumber)
+                    ->where('admin_id', $adminId)
+                    ->exists();
                 if (!$exists) {
                     break;
                 }
-                
+
                 $attempt++;
             }
-            
+
             if (!$contractNumber) {
                 return response()->json([
                     'message' => 'Unable to generate unique contract number',
                     'errors' => ['contract_number' => ['Failed to generate a unique contract number after 3 attempts']]
                 ], 422);
             }
-            
+
             $data['contract_number'] = $contractNumber;
         }
 
@@ -277,9 +285,10 @@ class ContractController extends Controller
         }
 
         // Validate using $data (not $request) so our auto-set fields are included
+        // contract_number uniqueness is scoped to admin_id (per-admin isolation)
         $validator = \Illuminate\Support\Facades\Validator::make($data, [
             'listing_id'      => 'nullable|exists:listings,id',
-            'contract_number' => 'required|string|unique:contracts,contract_number',
+            'contract_number' => ['required', 'string', Rule::unique('contracts', 'contract_number')->where('admin_id', $adminId)],
             'contract_date'   => 'required|date',
             'sale_price'      => 'required|numeric|min:0',
             'status'          => 'sometimes|string',
@@ -316,12 +325,13 @@ class ContractController extends Controller
                 
                 while ($attempts < $maxAttempts) {
                     try {
-                        // Generate fresh contract number on each retry attempt
+                        // Generate fresh contract number on each retry attempt (per-admin)
                         if ($attempts > 0) {
                             $year = date('Y');
                             
-                            // Use FOR UPDATE lock to get consistent view of last contract
+                            // Use FOR UPDATE lock scoped to THIS admin's contracts
                             $lastContract = Contract::where('contract_number', 'LIKE', "CNT-{$year}-%")
+                                ->where('admin_id', $data['admin_id'])
                                 ->lockForUpdate()
                                 ->orderByDesc('contract_number')
                                 ->first();
@@ -392,7 +402,7 @@ class ContractController extends Controller
     {
         $validated = $request->validate([
             'listing_id'      => 'sometimes|nullable|exists:listings,id',
-            'contract_number' => 'sometimes|required|string|unique:contracts,contract_number,' . $id,
+            'contract_number' => ['sometimes', 'required', 'string', Rule::unique('contracts', 'contract_number')->where('admin_id', $request->user()->id)->ignore($id)],
             'contract_date'   => 'sometimes|required|date',
             'sale_price'      => 'sometimes|required|numeric',
             'status'          => 'sometimes|string',

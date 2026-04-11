@@ -111,17 +111,23 @@ class OwnerController extends Controller
                 'notes'         => 'nullable|string',
             ]);
 
-            // Check unique phone constraint
+            $user = $request->user();
+            if (!$user) {
+                return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
+            }
+
+            // Check unique phone constraint within the same admin's owners only
             $phones = array_filter([
                 $data['phone'] ?? null,
                 $data['phone2'] ?? null,
             ]);
 
             if (!empty($phones)) {
-                $existing = Owner::where(function ($q) use ($phones) {
-                    $q->whereIn('phone', $phones)
-                      ->orWhereIn('phone2', $phones);
-                })->first();
+                $existing = Owner::where('admin_id', $user->id)
+                    ->where(function ($q) use ($phones) {
+                        $q->whereIn('phone', $phones)
+                          ->orWhereIn('phone2', $phones);
+                    })->first();
 
                 if ($existing) {
                     return response()->json([
@@ -132,10 +138,6 @@ class OwnerController extends Controller
                 }
             }
 
-            $user = $request->user();
-            if (!$user) {
-                return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
-            }
             $data['admin_id'] = $user->id;
 
             // Validate: at least one phone number required
@@ -220,7 +222,7 @@ class OwnerController extends Controller
             }
             $owner = Owner::findOrFail($id);
 
-            if ($user->role !== 'super_admin' && $owner->admin_id !== $user->id) {
+            if ($owner->admin_id !== $user->id) {
                 return response()->json(['success' => false, 'message' => 'Forbidden'], 403);
             }
 
@@ -234,7 +236,7 @@ class OwnerController extends Controller
                 'notes'         => 'nullable|string',
             ]);
 
-            // Check unique phone constraint (exclude current owner)
+            // Check unique phone constraint within the same admin's owners only (exclude current owner)
             $phones = array_filter([
                 $data['phone'] ?? null,
                 $data['phone2'] ?? null,
@@ -242,6 +244,7 @@ class OwnerController extends Controller
 
             if (!empty($phones)) {
                 $existing = Owner::where('id', '!=', $id)
+                    ->where('admin_id', $user->id)
                     ->where(function ($q) use ($phones) {
                         $q->whereIn('phone', $phones)
                           ->orWhereIn('phone2', $phones);
@@ -303,7 +306,7 @@ class OwnerController extends Controller
             }
             $owner = Owner::findOrFail($id);
 
-            if ($user->role !== 'super_admin' && $owner->admin_id !== $user->id) {
+            if ($owner->admin_id !== $user->id) {
                 return response()->json(['success' => false, 'message' => 'Forbidden'], 403);
             }
 
@@ -396,7 +399,7 @@ class OwnerController extends Controller
                 return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
             }
             $owner = Owner::findOrFail($id);
-            if ($user->role !== 'super_admin' && $owner->admin_id !== $user->id) {
+            if ($owner->admin_id !== $user->id) {
                 return response()->json(['success' => false, 'message' => 'Forbidden'], 403);
             }
 
@@ -428,7 +431,7 @@ class OwnerController extends Controller
                 return response()->json(['success' => false, 'message' => 'Unauthenticated'], 401);
             }
             $owner = Owner::findOrFail($id);
-            if ($user->role !== 'super_admin' && $owner->admin_id !== $user->id) {
+            if ($owner->admin_id !== $user->id) {
                 return response()->json(['success' => false, 'message' => 'Forbidden'], 403);
             }
 

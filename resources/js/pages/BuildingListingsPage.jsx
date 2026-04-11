@@ -864,8 +864,8 @@ export default function BuildingListingsPage() {
     }
   }
 
-  // canEdit: user owns the building OR is super_admin
-  const canEdit = building && (user?.role === 'super_admin' || String(building.admin_id) === String(user?.id))
+  // canEdit: user owns the building (super_admin is read-only)
+  const canEdit = building && user?.role !== 'super_admin' && String(building.admin_id) === String(user?.id)
 
   // ── Shared props bundle ────────────────────────────────────
   const itemProps = (apt) => ({

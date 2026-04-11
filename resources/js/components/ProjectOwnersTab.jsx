@@ -139,6 +139,7 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
     try {
       const freshOwners = await fetchProjectOwners(project.id)
       onProjectChange(prev => prev ? { ...prev, owners: freshOwners } : prev)
+      
     } catch { /* silent */ }
   }, [project?.id, fetchProjectOwners, onProjectChange])
 

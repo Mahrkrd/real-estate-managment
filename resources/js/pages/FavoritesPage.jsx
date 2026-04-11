@@ -2,7 +2,7 @@ import { useEffect, useState, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '../lib/auth'
-import { usePropertyStore, useLanguageStore } from '../lib/data'
+import { usePropertyStore, useLanguageStore, useAdminStore } from '../lib/data'
 import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
 import useInfiniteScroll from '../hooks/useInfiniteScroll'
 import OwnerSelectionModal from '../components/OwnerSelectionModal'
@@ -39,7 +39,9 @@ export default function FavoritesPage() {
   const { user, can } = useAuthStore()
   const { t, dir } = useLanguageStore()
   const isRtl = dir === 'rtl'
-  const { getProperties, deleteProperty, toggleFavorite, isFavorite, archiveProperty, updateProperty, fetchProperties, loadFavorites } = usePropertyStore()
+  const isSuperAdmin = user?.role === 'super_admin'
+  const { getProperties, deleteProperty, toggleFavorite, isFavorite, archiveProperty, updateProperty, fetchProperties, fetchAllProperties, loadFavorites } = usePropertyStore()
+  const { admins, fetchAdmins } = useAdminStore()
   // Subscribe to favorites so the page re-renders immediately when a heart is toggled
   const _storeFavs = usePropertyStore(s => s.favorites)
 
@@ -65,9 +67,11 @@ export default function FavoritesPage() {
   const [showContractOwnerModal, setShowContractOwnerModal] = useState(false)
   const [pendingContractUrl, setPendingContractUrl] = useState('')
   const [selectedContractOwner, setSelectedContractOwner] = useState(null)
+  const [adminFavGroups, setAdminFavGroups] = useState([]) // super_admin only: [{admin, favorites:[]}] — raw unfiltered
+  const [filteredAdminFavGroups, setFilteredAdminFavGroups] = useState([]) // filtered version for rendering
   const itemsPerPage = 12
 
-  // Helper: compute favorites list from properties
+  // Helper: compute favorites list from properties (uses isFavorite store check)
   const computeFavorites = (userProperties) => {
     // 1) Non-building listings directly favorited
     const directFavorites = userProperties
@@ -100,9 +104,71 @@ export default function FavoritesPage() {
       .sort((a, b) => new Date(b.createdAt || b.created_at || 0) - new Date(a.createdAt || a.created_at || 0))
   }
 
+  // Helper for super_admin: compute favorites using an explicit favIds array (per-admin)
+  const computeFavoritesForAdmin = (adminProps, favIds) => {
+    const idSet = new Set(favIds.map(Number))
+    const directFavorites = adminProps.filter(p => p.type !== 'Building' && idSet.has(p.id))
+    const buildingsWithFavApts = []
+    adminProps.forEach(prop => {
+      if (prop.type !== 'Building' || !prop.apartmentListings?.length) return
+      const favActiveApts = prop.apartmentListings.filter(apt =>
+        idSet.has(apt.id) &&
+        apt.listingStatus !== 'archived' &&
+        apt.listingStatus !== 'rented'
+      )
+      if (favActiveApts.length === 0) return
+      const totalActive = prop.apartmentListings.filter(a => a.listingStatus !== 'archived' && a.listingStatus !== 'rented').length
+      buildingsWithFavApts.push({
+        ...prop,
+        apartmentListings: favActiveApts,
+        apartment_listings_count: favActiveApts.length,
+        activeApartmentCount: favActiveApts.length,
+        archivedApartmentCount: prop.apartmentListings.filter(a => a.listingStatus === 'archived' || a.listingStatus === 'rented').length,
+        _favoriteMode: 'partial',
+        _totalActiveListings: totalActive,
+      })
+    })
+    return [...directFavorites, ...buildingsWithFavApts]
+      .sort((a, b) => new Date(b.createdAt || b.created_at || 0) - new Date(a.createdAt || a.created_at || 0))
+  }
+
   useEffect(() => {
-    if (user) {
-      // Load favorites from backend first, then fetch properties
+    if (!user) return
+
+    if (isSuperAdmin) {
+      // Super admin: load all admins + all properties + all favorites
+      Promise.all([
+        loadFavorites(user.id, 'super_admin'),
+        fetchAllProperties(),
+        fetchAdmins(),
+      ]).then(() => {
+        const { favorites: favStore, getProperties: getProps } = usePropertyStore.getState()
+        const { admins: allAdmins } = useAdminStore.getState()
+        const allProps = getProps(user)
+        setProperties(allProps)
+
+        // Build per-admin groups
+        const groups = allAdmins
+          .filter(a => a.role !== 'super_admin')
+          .map(admin => {
+            const adminFavIds = favStore[admin.id] || []
+            if (adminFavIds.length === 0) return null
+            const adminProps = allProps.filter(p => String(p.addedBy) === String(admin.id))
+            const favProps = computeFavoritesForAdmin(adminProps, adminFavIds)
+            if (favProps.length === 0) return null
+            return { admin, favorites: favProps }
+          })
+          .filter(Boolean)
+
+        setAdminFavGroups(groups)
+        setFilteredAdminFavGroups(groups)
+        // Flatten for counts / search
+        const allFavs = groups.flatMap(g => g.favorites)
+        setFavoriteProperties(allFavs)
+        setFilteredProperties(allFavs)
+      })
+    } else {
+      // Regular admin
       loadFavorites(user.id).then(() => {
         fetchProperties().then(() => {
           const userProperties = getProperties(user)
@@ -117,35 +183,43 @@ export default function FavoritesPage() {
 
   // Search and Type Filter for favorites
   useEffect(() => {
-    let filtered = favoriteProperties
+    const typeMap = { sold: 'Sale', rent: 'Rent' }
 
-    // Filter by type (sale vs rent)
-    if (typeFilter !== 'all') {
-      const typeMap = {
-        'sold': 'Sale',
-        'rent': 'Rent'
+    const filterList = (list) => {
+      let filtered = list
+      if (typeFilter !== 'all') {
+        filtered = filtered.filter(p => {
+          if (p.status === typeMap[typeFilter]) return true
+          if (p.type === 'Building' && p.apartmentListings?.length) {
+            return p.apartmentListings.some(apt => apt.status === typeMap[typeFilter])
+          }
+          return false
+        })
       }
-      filtered = filtered.filter(p => {
-        if (p.status === typeMap[typeFilter]) return true
-        // Directly-favorited buildings: check if any of their apartments match
-        if (p.type === 'Building' && p.apartmentListings?.length) {
-          return p.apartmentListings.some(apt => apt.status === typeMap[typeFilter])
-        }
-        return false
-      })
+      if (searchTerm) {
+        const q = searchTerm.toLowerCase()
+        filtered = filtered.filter(p =>
+          (p.title || '').toLowerCase().includes(q) ||
+          (p.ownerName || '').toLowerCase().includes(q) ||
+          (p.type || '').toLowerCase().includes(q)
+        )
+      }
+      return filtered
     }
 
-    if (searchTerm) {
-      filtered = filtered.filter(property =>
-        property.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        property.ownerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        property.type.toLowerCase().includes(searchTerm.toLowerCase())
-      )
+    if (isSuperAdmin) {
+      // Re-filter each admin group using raw groups (not the filtered state)
+      const filteredGroups = adminFavGroups
+        .map(g => ({ ...g, favorites: filterList(g.favorites) }))
+        .filter(g => g.favorites.length > 0)
+      setFilteredAdminFavGroups(filteredGroups)
+      setFilteredProperties(filteredGroups.flatMap(g => g.favorites))
+    } else {
+      setFilteredProperties(filterList(favoriteProperties))
     }
 
-    setFilteredProperties(filtered)
-    setVisibleCount(12) // Reset visible count on filter change
-  }, [searchTerm, typeFilter, favoriteProperties])
+    setVisibleCount(12)
+  }, [searchTerm, typeFilter, favoriteProperties, adminFavGroups])
 
   const handleViewProperty = (property) => {
     navigate(`/map?propertyId=${property.id}`)
@@ -282,8 +356,6 @@ export default function FavoritesPage() {
   }
 
   // Shared prop bundle for PropertyCard/PropertyListItem
-  const isSuperAdmin = user?.role === 'super_admin'
-
   // Infinite scroll for client-side data
   const visibleItems = filteredProperties.slice(0, visibleCount)
   const hasMore = visibleCount < filteredProperties.length
@@ -408,6 +480,56 @@ export default function FavoritesPage() {
         ) : (
           <div className="space-y-6">
 
+            {/* ── Super Admin: grouped by admin ── */}
+            {isSuperAdmin ? (
+              filteredAdminFavGroups.map(({ admin, favorites }) => (
+                <div key={admin.id} className="space-y-3">
+                  {/* Admin header */}
+                  <div className="flex items-center gap-3 px-1">
+                    <div className="flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 text-primary font-bold text-sm flex-shrink-0">
+                      {(admin.officeName || admin.fullName || admin.email || '?')[0].toUpperCase()}
+                    </div>
+                    <div>
+                      <h2 className="font-semibold text-gray-800 text-sm">{admin.officeName || admin.fullName || admin.email}</h2>
+                      <p className="text-xs text-gray-400">{favorites.length} {t('navigation.favorites')}</p>
+                    </div>
+                    <div className="flex-1 h-px bg-gray-200 mx-2" />
+                  </div>
+
+                  {/* Listings for this admin */}
+                  {viewMode === 'grid' ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-4">
+                      {favorites.map(property => (
+                        <div key={property.id} className="relative animate-in fade-in slide-in-from-bottom-3 duration-500 h-full">
+                          {property._favoriteMode && (
+                            <div className="absolute top-2 start-2 z-10 flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold shadow pointer-events-none bg-amber-500 text-white">
+                              <Heart size={8} className="fill-current" />
+                              {`${property.apartmentListings?.length || 0}/${property._totalActiveListings || 0} ${t('favorites.partial') || 'Selected'}`}
+                            </div>
+                          )}
+                          <PropertyCard property={property} {...cardProps} />
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {favorites.map(property => (
+                        <div key={property.id} className="relative animate-in fade-in slide-in-from-bottom-2 duration-500">
+                          {property._favoriteMode && (
+                            <div className="absolute top-3 start-3 z-10 flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold shadow pointer-events-none bg-amber-500 text-white">
+                              <Heart size={8} className="fill-current" />
+                              {`${property.apartmentListings?.length || 0}/${property._totalActiveListings || 0} ${t('favorites.partial') || 'Selected'}`}
+                            </div>
+                          )}
+                          <PropertyListItem property={property} {...cardProps} />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))
+            ) : (
+              <>
             {/* Grid View */}
             {viewMode === 'grid' && (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6 gap-4">
@@ -450,6 +572,8 @@ export default function FavoritesPage() {
               total={filteredProperties.length}
               loadedCount={visibleItems.length}
             />
+              </>
+            )}
           </div>
         )}
 

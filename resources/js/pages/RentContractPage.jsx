@@ -52,6 +52,13 @@ export default function RentContractPage() {
   const [companyLogo, setCompanyLogo] = useState(null)
   const [selectedTenantOwner, setSelectedTenantOwner] = useState(null) // tenant profile - auto-loaded from query param
 
+  // Super admin is read-only — redirect to listings
+  useEffect(() => {
+    if (user?.role === 'super_admin') {
+      navigate('/listings', { replace: true })
+    }
+  }, [user, navigate])
+
   // Sync contract language with user preference or system language
   useEffect(() => { fetchListingTypes() }, [])
 

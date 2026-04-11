@@ -544,9 +544,21 @@ export const usePropertyStore = create((set, get) => ({
   },
 
   // Load favorites from backend and merge into store
-  loadFavorites: async (userId) => {
+  loadFavorites: async (userId, userRole) => {
     try {
-      const ids = await apiClient.get('/favorites');
+      const response = await apiClient.get('/favorites');
+
+      // Super admin: backend returns { super_admin: true, grouped: { admin_id: [ids] } }
+      if (userRole === 'super_admin' || (response && response.super_admin)) {
+        const grouped = response.grouped || {};
+        const newFavorites = { ...get().favorites, ...grouped };
+        saveToLocalStorage('propertyStore_favorites', newFavorites);
+        set({ favorites: newFavorites });
+        return;
+      }
+
+      // Regular admin: backend returns a flat array of listing IDs
+      const ids = response;
       const adminId = userId || 'guest';
       const newFavorites = { ...get().favorites, [adminId]: ids };
       saveToLocalStorage('propertyStore_favorites', newFavorites);
@@ -980,14 +992,20 @@ export const useContractStore = create((set, get) => ({
   },
 
   // Generate next contract number from existing contracts in store.
+  // IMPORTANT: Per-admin isolation — each admin has their own sequence starting from 1.
   // Requested Format: CNT-YYYY-XXXXX (e.g., CNT-2026-00001)
   getNextContractNumber: (userId) => {
     const { contracts } = get()
     const year = new Date().getFullYear()
 
+    // Filter to only THIS admin's contracts (per-admin numbering isolation)
+    const adminContracts = userId
+      ? contracts.filter(c => (c.admin_id || c.createdBy) == userId)
+      : contracts
+
     // Find the highest existing number for this year in the format CNT-YYYY-XXXXX
     let maxNum = 0
-    contracts.forEach(c => {
+    adminContracts.forEach(c => {
       const num = c.contractNumber || c.contract_number || ''
       // Match CNT-YYYY-SEQ format
       const match = String(num).match(new RegExp(`^CNT-${year}-(\\d+)$`))

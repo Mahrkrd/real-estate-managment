@@ -216,7 +216,7 @@ class ProjectController extends Controller
         $project = Project::findOrFail($id);
         $user    = $request->user();
 
-        if ($user->role !== 'super_admin' && $project->admin_id !== $user->id) {
+        if ($project->admin_id !== $user->id) {
             return response()->json(['message' => 'Unauthorized.'], 403);
         }
 
@@ -280,7 +280,7 @@ class ProjectController extends Controller
         $project = Project::findOrFail($id);
         $user    = $request->user();
 
-        if ($user->role !== 'super_admin' && $project->admin_id !== $user->id) {
+        if ($project->admin_id !== $user->id) {
             return response()->json(['message' => 'Unauthorized.'], 403);
         }
 
@@ -301,7 +301,7 @@ class ProjectController extends Controller
         $listing = Listing::findOrFail($listingId);
         $user    = $request->user();
 
-        if ($user->role !== 'super_admin' && $listing->admin_id !== $user->id) {
+        if ($listing->admin_id !== $user->id) {
             return response()->json(['message' => 'Unauthorized.'], 403);
         }
 
@@ -319,7 +319,7 @@ class ProjectController extends Controller
         $listing = Listing::where('id', $listingId)->where('project_id', $id)->firstOrFail();
         $user    = $request->user();
 
-        if ($user->role !== 'super_admin' && $listing->admin_id !== $user->id) {
+        if ($listing->admin_id !== $user->id) {
             return response()->json(['message' => 'Unauthorized.'], 403);
         }
 
@@ -361,7 +361,7 @@ class ProjectController extends Controller
         $project = Project::findOrFail($id);
         $user    = $request->user();
 
-        if ($user->role !== 'super_admin' && $project->admin_id !== $user->id) {
+        if ($project->admin_id !== $user->id) {
             return response()->json(['message' => 'Unauthorized.'], 403);
         }
 
