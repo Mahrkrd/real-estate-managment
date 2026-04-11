@@ -39,7 +39,7 @@ export default function RentContractPaper({ contract, lang }) {
 
     return (
         <div className="contract-preview p-[15px]"
-            style={{ position: 'relative', fontFamily: "Aptos, 'Segoe UI', Arial, sans-serif", fontSize: '9.5pt', lineHeight: 1.45, color: '#0f172a', fontWeight: 600 }}>
+            style={{ position: 'relative', fontFamily: "'Times New Roman', Garamond, serif", fontSize: '13pt', lineHeight: 1.45, color: '#0f172a', fontWeight: 600 }}>
 
             {/* Header - Premium 3-Column Letterhead Design */}
             <div className="bg-white text-black border-b-2 border-black" dir={lang === 'en' ? 'ltr' : 'rtl'}>
@@ -81,14 +81,14 @@ export default function RentContractPaper({ contract, lang }) {
             {/* Sub-Header: Date, Title, payment method */}
             <div className="py-2 border-b border-gray-200 mb-4" dir={lang === 'en' ? 'ltr' : 'rtl'}>
                 <div className="flex justify-between items-center px-2">
-                    <div className="flex items-center gap-1 text-[10pt] font-bold">
+                    <div className="flex items-center gap-1 text-[11pt] font-bold">
                         <span>{tForLang(lang, 'contracts.template.date')}</span>
                         <span className="text-blue-900 font-black">
                             {contract.contractDate ? new Date(contract.contractDate).toLocaleDateString('en-GB').replace(/\//g, ' / ') : '../../....'}
                         </span>
                     </div>
                     <div className="text-[18pt] font-black text-black">{tForLang(lang, 'rentContract.contractTitle')}</div>
-                    <div className="flex gap-4 text-[9.5pt] font-bold">
+                    <div className="flex gap-4 text-[11pt] font-bold">
                         {['cash', 'bank', 'check'].map(m => (
                             <label key={m} className="flex items-center gap-1.5">
                                 <input type="checkbox" checked={contract.paymentMethod === m} readOnly className="w-4 h-4 accent-black" />
@@ -100,50 +100,50 @@ export default function RentContractPaper({ contract, lang }) {
             </div>
 
             {/* Main Content */}
-            <div className="py-2 text-[9.5pt] leading-relaxed" dir={lang === 'en' ? 'ltr' : 'rtl'}>
+            <div className="py-2 text-[13pt] leading-relaxed" dir={lang === 'en' ? 'ltr' : 'rtl'}>
                 {/* Parties Section */}
                 <div className="space-y-4 mb-3 px-2">
                     <div className="flex items-center gap-4">
                         <div className="flex-[2] flex items-center gap-2">
-                            <span className="font-black text-[11pt] whitespace-nowrap">{tForLang(lang, 'rentContract.landlord')} :</span>
-                            <span className="flex-1 border-b-2 border-dotted border-gray-400 min-h-[22pt] px-2 text-blue-900 font-black text-[12pt]">
+                            <span className="font-black text-[14pt] whitespace-nowrap">{tForLang(lang, 'rentContract.landlord')} :</span>
+                            <span className="flex-1 border-b-2 border-dotted border-gray-400 min-h-[22pt] px-2 text-blue-900 font-black text-[13pt]">
                                 {contract.landlordName || contract.sellerName || '................................................'}
                             </span>
                         </div>
                         <div className="flex-1 flex items-center gap-2 justify-end">
-                            <span className="font-bold text-[10pt]">{tForLang(lang, 'contracts.phone')} :</span>
-                            <span className="w-40 border-b-2 border-dotted border-gray-400 px-2 text-blue-900 font-black text-[11pt] text-center" dir="ltr">
+                            <span className="font-bold text-[11pt]">{tForLang(lang, 'contracts.phone')} :</span>
+                            <span className="w-40 border-b-2 border-dotted border-gray-400 px-2 text-blue-900 font-black text-[12pt] text-center" dir="ltr">
                                 {contract.landlordPhone || contract.sellerPhone || '..............'}
                             </span>
                         </div>
                     </div>
                     <div className="flex items-center gap-4">
                         <div className="flex-[2] flex items-center gap-2">
-                            <span className="font-black text-[11pt] whitespace-nowrap">{tForLang(lang, 'rentContract.tenant')} :</span>
-                            <span className="flex-1 border-b-2 border-dotted border-gray-400 min-h-[22pt] px-2 text-blue-900 font-black text-[12pt]">
+                            <span className="font-black text-[14pt] whitespace-nowrap">{tForLang(lang, 'rentContract.tenant')} :</span>
+                            <span className="flex-1 border-b-2 border-dotted border-gray-400 min-h-[22pt] px-2 text-blue-900 font-black text-[13pt]">
                                 {contract.tenantName || contract.buyerName || '................................................'}
                             </span>
                         </div>
                         <div className="flex-1 flex items-center gap-2 justify-end">
-                            <span className="font-bold text-[10pt]">{tForLang(lang, 'contracts.phone')} :</span>
-                            <span className="w-40 border-b-2 border-dotted border-gray-400 px-2 text-blue-900 font-black text-[11pt] text-center" dir="ltr">
+                            <span className="font-bold text-[11pt]">{tForLang(lang, 'contracts.phone')} :</span>
+                            <span className="w-40 border-b-2 border-dotted border-gray-400 px-2 text-blue-900 font-black text-[12pt] text-center" dir="ltr">
                                 {contract.tenantPhone || contract.buyerPhone || '..............'}
                             </span>
                         </div>
                     </div>
                 </div>
 
-                <div className="text-[10pt] text-gray-700 mb-4 leading-tight ps-2">
+                <div className="text-[11pt] text-gray-700 mb-4 leading-tight ps-2">
                     {tForLang(lang, 'contracts.template.agreementNotice')}
                 </div>
 
                 {/* Property Details Table */}
                 <div className="mb-4">
-                    <p className="text-[10pt] font-black mb-3 ps-2">
+                    <p className="text-[14pt] font-black mb-3 ps-2">
                         {tForLang(lang, 'contracts.template.propertyClause')}
                     </p>
                     <div className="overflow-hidden rounded-sm mx-2">
-                        <table className="text-[10pt]">
+                        <table className="text-[13pt]">
                             <thead>
                                 <tr>
                                     <th>{tForLang(lang, 'contracts.template.propertyTable.type')}</th>
@@ -172,11 +172,11 @@ export default function RentContractPaper({ contract, lang }) {
 
                 {/* Rent Details Box */}
                 <div className="border border-gray-400 rounded p-2 mb-2 bg-blue-50/30">
-                    <div className="grid grid-cols-3 gap-2 text-[9.5pt]">
+                    <div className="grid grid-cols-3 gap-2 text-[13pt]">
                         <div className="flex items-center gap-1">
                             <span className="font-bold">{tForLang(lang, 'rentContract.monthlyRent')}:</span>
                             <span className="text-blue-900 font-bold">{contract.monthlyRent ? Number(contract.monthlyRent).toLocaleString() : '............'}</span>
-                            <span className="text-[8pt] text-gray-600">{contract.rentCurrency === 'Dinar' ? tForLang(lang, 'contracts.dinar') : tForLang(lang, 'contracts.dollar')}</span>
+                            <span className="text-[11pt] text-gray-600">{contract.rentCurrency === 'Dinar' ? tForLang(lang, 'contracts.dinar') : tForLang(lang, 'contracts.dollar')}</span>
                         </div>
                         <div className="flex items-center gap-1">
                             <span className="font-bold">{tForLang(lang, 'rentContract.deposit')}:</span>
@@ -214,7 +214,7 @@ export default function RentContractPaper({ contract, lang }) {
                 </div>
 
                 {/* Rent Terms */}
-                <div className="text-[9.5pt] leading-[1.6] space-y-1 mb-2">
+                <div className="text-[13pt] leading-[1.6] space-y-1 mb-2">
                     <p>
                         {renderTerm(tForLang(lang, 'rentContract.term2'), {
                             amount: <span className="text-red-600 font-bold">{contract.monthlyRent ? Number(contract.monthlyRent).toLocaleString() : '................'}</span>,
@@ -240,7 +240,7 @@ export default function RentContractPaper({ contract, lang }) {
                 </div>
 
                 {/* Notice */}
-                <div className="text-[9.5pt] mb-1 p-1 pb-2 bg-gray-50 border border-gray-300 rounded flex justify-center flex-col">
+                <div className="text-[11pt] mb-1 p-1 pb-2 bg-gray-50 border border-gray-300 rounded flex justify-center flex-col">
                     <div className="flex gap-1 -mt-2">
                         <span className="font-bold text-black">{tForLang(lang, 'contracts.template.noteLabel')}</span>
                         <span className="text-gray-700">{tForLang(lang, 'rentContract.validityNote')}</span>
@@ -249,10 +249,10 @@ export default function RentContractPaper({ contract, lang }) {
 
                 {/* Notes */}
                 {contract.notes && (
-                    <div className="text-[9.5pt] mb-2 p-2.5 pt-1 bg-gray-50 border border-gray-300 rounded">
+                    <div className="text-[11pt] mb-2 p-2.5 pt-1 bg-gray-50 border border-gray-300 rounded">
                         <div className="-mt-2">
                             <div className="font-bold text-black mb-1">{tForLang(lang, 'contracts.template.noteLabel')}</div>
-                            <pre className="text-red-600 font-sans text-[9.5pt] whitespace-pre-wrap break-words leading-[1.5em] min-h-[4em] block"
+                            <pre className="text-red-600 text-[11pt] whitespace-pre-wrap break-words leading-[1.5em] min-h-[4em] block"
                                 dir={detectTextDirection(contract.notes)}
                                 style={{ textAlign: getTextAlign(contract.notes) }}>
                                 {contract.notes}
@@ -263,7 +263,7 @@ export default function RentContractPaper({ contract, lang }) {
 
                 {/* Signatures */}
                 <div className="contract-signatures">
-                <table className="w-full mt-4 text-[9.5pt] table-fixed" dir={lang === 'en' ? 'ltr' : 'rtl'}>
+                <table className="w-full mt-4 text-[12pt] table-fixed" dir={lang === 'en' ? 'ltr' : 'rtl'}>
                     <tbody>
                         <tr>
                             <td className="w-1/4 text-center align-top px-2 break-words">

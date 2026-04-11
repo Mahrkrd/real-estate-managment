@@ -309,17 +309,13 @@ export default function ListingsPage() {
                     </div>
                   </div>
                 )}
-                {user?.role !== 'super_admin' && (
+                {user?.role !== 'super_admin' && !detailIsArchived && (
                   <div className="flex items-center gap-2 pt-1">
-                    <button onClick={() => { setDetailAptId(null); handleEditClick(detailApt) }} className="w-9 h-9 flex items-center justify-center text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-xl transition-all" title={t('actions.edit')}><Edit size={15} /></button>
-                    <button onClick={() => { setDetailAptId(null); handleApartmentDelete(detailApt.id) }} className="w-9 h-9 flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all" title={t('actions.delete')}><Trash2 size={15} /></button>
-                    {!detailIsArchived && (
-                      <button onClick={() => { setDetailAptId(null); const u = detailApt.status === 'Rent' ? `/listings/rent/${detailApt.id}` : `/listings/sale/${detailApt.id}`; setPendingContractUrl(u); setShowContractOwnerModal(true) }}
-                        className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-white text-sm font-semibold transition-colors ${detailApt.status === 'Rent' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-emerald-500 hover:bg-emerald-600'}`}>
-                        {detailApt.status === 'Rent' ? <Home size={15} /> : <ShoppingBag size={15} />}
-                        {detailApt.status === 'Rent' ? t('property.rentContract') : t('property.saleContract')}
-                      </button>
-                    )}
+                    <button onClick={() => { setDetailAptId(null); const u = detailApt.status === 'Rent' ? `/listings/rent/${detailApt.id}` : `/listings/sale/${detailApt.id}`; setPendingContractUrl(u); setShowContractOwnerModal(true) }}
+                      className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-white text-sm font-semibold transition-colors ${detailApt.status === 'Rent' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-emerald-500 hover:bg-emerald-600'}`}>
+                      {detailApt.status === 'Rent' ? <Home size={15} /> : <ShoppingBag size={15} />}
+                      {detailApt.status === 'Rent' ? t('property.rentContract') : t('property.saleContract')}
+                    </button>
                   </div>
                 )}
               </div>

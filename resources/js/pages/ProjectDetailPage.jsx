@@ -1949,7 +1949,7 @@ export default function ProjectDetailPage() {
                     <label className="block text-sm font-medium text-text mb-1">{t('property.facing') || 'Facing'}</label>
                     <select className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                       value={editListingData.facing || 'North'} onChange={e => setEditListingData(prev => ({ ...prev, facing: e.target.value }))}>
-                      {['North', 'South', 'East', 'West', 'NE', 'NW', 'SE', 'SW'].map(dir => <option key={dir} value={dir}>{dir}</option>)}
+                      {[{v:'North',k:'north'},{v:'South',k:'south'},{v:'East',k:'east'},{v:'West',k:'west'},{v:'NE',k:'northeast'},{v:'NW',k:'northwest'},{v:'SE',k:'southeast'},{v:'SW',k:'southwest'}].map(d => <option key={d.v} value={d.v}>{t(`property.${d.k}`) || d.v}</option>)}
                     </select>
                   </div>
                   )}
@@ -2118,7 +2118,7 @@ export default function ProjectDetailPage() {
                     <label className="block text-sm font-medium text-text mb-1">{t('property.facing') || 'Facing'}</label>
                     <select className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                       value={editApartmentData.facing || 'North'} onChange={e => setEditApartmentData(prev => ({ ...prev, facing: e.target.value }))}>
-                      {['North', 'South', 'East', 'West', 'NE', 'NW', 'SE', 'SW'].map(dir => <option key={dir} value={dir}>{dir}</option>)}
+                      {[{v:'North',k:'north'},{v:'South',k:'south'},{v:'East',k:'east'},{v:'West',k:'west'},{v:'NE',k:'northeast'},{v:'NW',k:'northwest'},{v:'SE',k:'southeast'},{v:'SW',k:'southwest'}].map(d => <option key={d.v} value={d.v}>{t(`property.${d.k}`) || d.v}</option>)}
                     </select>
                   </div>
                   )}
@@ -2374,8 +2374,8 @@ export default function ProjectDetailPage() {
                       <label className="block text-sm font-medium text-text mb-1">{t('property.facing') || 'Facing'}</label>
                       <select className="w-full px-3 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary outline-none"
                         value={addListingForm.facing} onChange={e => setAddListingForm(prev => ({ ...prev, facing: e.target.value }))}>
-                        {['North', 'South', 'East', 'West', 'NE', 'NW', 'SE', 'SW'].map(dir => (
-                          <option key={dir} value={dir}>{dir}</option>
+                        {[{v:'North',k:'north'},{v:'South',k:'south'},{v:'East',k:'east'},{v:'West',k:'west'},{v:'NE',k:'northeast'},{v:'NW',k:'northwest'},{v:'SE',k:'southeast'},{v:'SW',k:'southwest'}].map(d => (
+                          <option key={d.v} value={d.v}>{t(`property.${d.k}`) || d.v}</option>
                         ))}
                       </select>
                     </div>
@@ -2993,7 +2993,7 @@ export default function ProjectDetailPage() {
                   <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
                     <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2.5">{t('projects.unitTypeListing') || 'Unit Type & Listing'}</p>
                     {(() => {
-                      const TYPE_ICONS = { Apartment:'??', Studio:'???', Penthouse:'??', Office:'??', Shop:'??', House:'??', Villa:'??', Land:'??', Building:'???', Farm:'??', Chalet:'???' }
+                      const TYPE_ICONS = { Apartment:'🏠', Studio:'🎭', Penthouse:'🏙️', Office:'🏢', Shop:'🏪', House:'🏡', Villa:'🏰', Land:'🗺️', Building:'🏗️', Farm:'🌾', Chalet:'⛺', Clinic:'🏥', Restaurant:'🍽️', Salon:'✂️', Gym:'💪', Storage:'📦' }
                       // Only show sub-unit types (Apartment, Studio, Office, Shop, etc.) - not main listings
                       const items = getSubunitTypes().length > 0 ? getSubunitTypes() : [
                         { name: 'Apartment' }, { name: 'Studio' }, { name: 'Penthouse' }, { name: 'Office' }, { name: 'Shop' }

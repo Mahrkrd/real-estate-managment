@@ -195,29 +195,6 @@ export default function PropertyListItem({
               </div>
             )}
           </div>
-
-          {/* Modal actions */}
-          <div className="flex items-center gap-2 pt-1">
-            {onViewOnMap && (
-              <button
-                onClick={() => { setShowModal(false); onViewOnMap(property); }}
-                className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-gray-100 text-gray-700 hover:bg-gray-200 text-sm font-semibold transition-colors"
-              >
-                <MapPin size={15} /> {t('tooltips.viewOnMap')}
-              </button>
-            )}
-            {user?.role !== 'super_admin' && onContract && property.type !== 'Building' && (
-              <button
-                onClick={() => { setShowModal(false); onContract(property); }}
-                className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-white text-sm font-semibold transition-colors ${
-                  property.status === 'Rent' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-emerald-500 hover:bg-emerald-600'
-                }`}
-              >
-                {property.status === 'Rent' ? <Home size={15} /> : <ShoppingBag size={15} />}
-                {property.status === 'Rent' ? t('property.rentContract') : t('property.saleContract')}
-              </button>
-            )}
-          </div>
         </div>
       </div>
     </div>,

@@ -463,27 +463,6 @@ function DetailModal({ apt, user, canEdit, onClose, onEdit, onDelete, onContract
               )}
             </div>
           </div>
-          {canEdit && !isArchived && (
-            <div className="flex items-center gap-2 pt-1">
-              <button
-                onClick={() => { onClose(); onEdit(apt) }}
-                className="w-9 h-9 flex items-center justify-center text-gray-400 hover:text-amber-600 hover:bg-amber-50 rounded-xl transition-all"
-                title={t('actions.edit') || 'Edit'}
-              ><Edit size={15} /></button>
-              <button
-                onClick={() => { onClose(); onDelete(apt.id) }}
-                className="w-9 h-9 flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all"
-                title={t('actions.delete') || 'Delete'}
-              ><Trash2 size={15} /></button>
-              <button
-                onClick={() => { onClose(); onContract(apt) }}
-                className={`flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-white text-sm font-semibold transition-colors ${apt.status === 'Rent' ? 'bg-blue-600 hover:bg-blue-700' : 'bg-emerald-500 hover:bg-emerald-600'}`}
-              >
-                {apt.status === 'Rent' ? <Home size={15} /> : <ShoppingBag size={15} />}
-                {apt.status === 'Rent' ? (t('property.rentContract') || 'Rent Contract') : (t('property.saleContract') || 'Sale Contract')}
-              </button>
-            </div>
-          )}
         </div>
       </div>
     </div>,

@@ -3298,7 +3298,7 @@ export default function MapPage() {
                     <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
                       <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2.5">{t('forms.unitType') || 'UNIT TYPE & LISTING'}</p>
                       {(() => {
-                        const TYPE_ICONS = { Apartment:'', Studio:'', Penthouse:'', Office:'', Shop:'', House:'', Villa:'', Land:'', Building:'', Farm:'', Chalet:'' }
+                        const TYPE_ICONS = { Apartment:'🏠', Studio:'🎭', Penthouse:'🏙️', Office:'🏢', Shop:'🏪', House:'🏡', Villa:'🏰', Land:'🗺️', Building:'🏗️', Farm:'🌾', Chalet:'⛺', Clinic:'🏥', Restaurant:'🍽️', Salon:'✂️', Gym:'💪', Storage:'📦' }
                         // Only show sub-unit types (Apartment, Studio, Office, Shop, etc.) - not main listings
                         const items = getSubunitTypes().length > 0 ? getSubunitTypes() : [
                           { name: 'Apartment' }, { name: 'Studio' }, { name: 'Penthouse' }, { name: 'Office' }, { name: 'Shop' }
