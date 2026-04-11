@@ -101,12 +101,13 @@ class AuthController extends Controller
     {
         $user = $request->user();
         $validated = $request->validate([
-            'office_name' => 'nullable|string|max:255',
-            'phone_1' => 'nullable|string|max:255',
-            'phone_2' => 'nullable|string|max:255',
+            'name'         => 'nullable|string|max:255',
+            'office_name'  => 'nullable|string|max:255',
+            'phone_1'      => 'nullable|string|max:255',
+            'phone_2'      => 'nullable|string|max:255',
             'manager_name' => 'nullable|string|max:255',
-            'address' => 'nullable|string|max:255',
-            'office_logo' => 'nullable|string', // URL from upload controller
+            'address'      => 'nullable|string|max:255',
+            'office_logo'  => 'nullable|string', // URL from upload controller
         ]);
 
         $user->update($validated);

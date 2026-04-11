@@ -30,6 +30,7 @@ export default function SettingsPage() {
 
     const [isEditing, setIsEditing] = useState(false)
     const [formData, setFormData] = useState({
+        name: '',
         office_name: '',
         phone_1: '',
         phone_2: '',
@@ -46,6 +47,7 @@ export default function SettingsPage() {
 
         if (user) {
             setFormData({
+                name: user.name || '',
                 office_name: user.office_name || '',
                 phone_1: user.phone_1 || '',
                 phone_2: user.phone_2 || '',
@@ -150,7 +152,6 @@ export default function SettingsPage() {
 
                     <div className="flex gap-3">
                         {!isEditing ? (
-                            user?.role !== 'super_admin' && (
                             <button
                                 onClick={() => setIsEditing(true)}
                                 className="flex items-center gap-2.5 px-6 py-3.5 bg-accent text-primary-900 rounded-2xl font-black text-xs uppercase tracking-wider hover:bg-yellow-500 transition-all shadow-xl shadow-accent/20 active:scale-95"
@@ -158,7 +159,6 @@ export default function SettingsPage() {
                                 <Edit2 size={16} />
                                 {t('settings.updateProfile')}
                             </button>
-                            )
                         ) : (
                             <>
                                 <button
@@ -212,6 +212,7 @@ export default function SettingsPage() {
 
                         {isEditing ? (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <FormInput label={t('settings.fullName') || t('placeholders.fullName') || 'Full Name'} name="name" value={formData.name} onChange={handleInputChange} icon={<User size={18} />} />
                                 <FormInput label={t('settings.officeName')} name="office_name" value={formData.office_name} onChange={handleInputChange} icon={<Building size={18} />} />
                                 <FormInput label={t('settings.managerName')} name="manager_name" value={formData.manager_name} onChange={handleInputChange} icon={<User size={18} />} />
                                 <FormInput label={t('settings.primaryPhone')} name="phone_1" value={formData.phone_1} onChange={handleInputChange} icon={<Phone size={18} />} />
@@ -222,6 +223,7 @@ export default function SettingsPage() {
                             </div>
                         ) : (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <InfoCard label={t('settings.fullName') || 'Full Name'} value={formData.name} icon={<User size={18} />} t={t} />
                                 <InfoCard label={t('settings.generalManager')} value={formData.manager_name} icon={<User size={18} />} t={t} />
                                 <InfoCard label={t('settings.phone1')} value={formData.phone_1} icon={<Phone size={18} />} t={t} />
                                 <InfoCard label={t('settings.phone2')} value={formData.phone_2} icon={<Phone size={18} />} t={t} />
@@ -243,6 +245,9 @@ export default function SettingsPage() {
                         <div className="space-y-4">
                             <StatusRow icon={<Mail size={16} />} label={t('settings.systemEmail')} value={user?.email || 'N/A'} />
                             <StatusRow icon={<Shield size={16} />} label={t('settings.accessRole')} value={user?.role === 'super_admin' ? t('settings.superAdmin') : t('settings.officeAdmin')} />
+                            {user?.admin_number && (
+                                <StatusRow icon={<Tag size={16} />} label={t('admin.adminId') || 'Admin ID'} value={user.admin_number} />
+                            )}
                             <StatusRow icon={<CheckCircle2 size={16} />} label={t('settings.verification')} value={t('settings.verifiedProvider')} />
                         </div>
 
