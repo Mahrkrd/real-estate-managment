@@ -683,6 +683,15 @@
     "viewRecords": "View {count} records ←",
     "noArchivedApartments": "No archived apartments for this building."
   },
+  "building": {
+    "floorNumber": "Floor Number",
+    "unitNumber": "Unit Number",
+    "bedrooms": "Bedrooms",
+    "bathrooms": "Bathrooms",
+    "area": "Area (m²)",
+    "price": "Price",
+    "description": "Description"
+  },
   "saleContract": {
     "title": "Sale Contract",
     "contractTitle": "SALE CONTRACT",

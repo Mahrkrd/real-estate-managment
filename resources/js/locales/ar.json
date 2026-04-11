@@ -880,6 +880,15 @@
     "youAreSelling": "أنت تبيع هذا العقار",
     "yourRole": "دورك"
   },
+  "building": {
+    "floorNumber": "الطابق",
+    "unitNumber": "رقم الوحدة",
+    "bedrooms": "غرف النوم",
+    "bathrooms": "الحمامات",
+    "area": "المساحة (م²)",
+    "price": "السعر",
+    "description": "الوصف"
+  },
   "saleContract": {
     "title": "عقد البيع",
     "contractTitle": "عقد البيع",

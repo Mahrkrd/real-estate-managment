@@ -880,6 +880,15 @@
     "youAreSelling": "تۆ ڤی مولکی دفرۆشیت",
     "yourRole": "پلەیا تە"
   },
+"building": {
+    "floorNumber": "نهۆم",
+    "unitNumber": "ژمارەیا یەکەیێ",
+    "bedrooms": "ژوورێن نڤستنێ",
+    "bathrooms": "دەستشۆ",
+    "area": "ڕووبەر (م²)",
+    "price": "بها",
+    "description": "وەسف"
+  },
   "saleContract": {
     "title": "گرێبەستا فروتنێ",
     "contractTitle": "گرێبەستا فروتنێ",
