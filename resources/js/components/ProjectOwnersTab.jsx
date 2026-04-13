@@ -703,9 +703,6 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
                   <div className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-all ${iconBg} ${active ? `ring-2 ${ring}` : ''}`}>
                     <Icon size={20} className={iconColor} />
                   </div>
-                  <span className={`text-2xl font-black leading-none tracking-tighter ${active ? 'text-gray-900' : 'text-gray-500'}`}>
-                    {count}
-                  </span>
                   <span className={`text-xs font-medium ${active ? iconColor : 'text-gray-400'}`}>
                     {label}
                   </span>

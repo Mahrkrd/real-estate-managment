@@ -271,9 +271,6 @@ export default function OwnerDetailPage() {
                   <Icon size={16} className={activeTab === key ? activeIconColor : 'text-white'} />
                 </div>
                 <div className="text-left">
-                  <div className={`text-lg font-bold ${activeTab === key ? 'text-gray-900' : 'text-white'}`}>
-                    {count}
-                  </div>
                   <div className={`text-xs ${activeTab === key ? 'text-gray-500' : 'text-white/60'}`}>
                     {label}
                   </div>

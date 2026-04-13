@@ -116,19 +116,11 @@ class ContractController extends Controller
                 });
             }
 
-            // STRICT PROJECT DATA ISOLATION:
-            // Project contracts must ONLY appear within their respective project pages.
-            // The main contracts page always excludes project-linked contracts.
+            // Project filter: when project_id is provided, scope to that project only.
+            // Otherwise return ALL contracts (both project and non-project).
             if ($request->filled('project_id')) {
                 $query->whereHas('listing', function($q) use ($request) {
                     $q->where('project_id', $request->get('project_id'));
-                });
-            } else {
-                $query->where(function ($q) {
-                    $q->whereDoesntHave('listing')
-                      ->orWhereHas('listing', function ($lq) {
-                          $lq->whereNull('project_id');
-                      });
                 });
             }
 

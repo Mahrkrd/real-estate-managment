@@ -88,7 +88,7 @@ export default function ContractsArchivePage() {
                 sort_by: sortBy,
                 sort_order: sortOrder
             })
-            const newData = (result.data || []).filter(c => !c.projectId)
+            const newData = result.data || []
             setAllContracts(prev => pageNum === 1 ? newData : [...prev, ...newData])
             setTotalCount(result.total || 0)
             setCurrentPage(pageNum)
