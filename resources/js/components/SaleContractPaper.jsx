@@ -143,28 +143,28 @@ export default function SaleContractPaper({ contract, lang }) {
                     <p className="text-[14pt] font-black mb-8 ps-2">
                         {tForLang(lang, 'contracts.template.propertyClause')}
                     </p>
-                    <div className="overflow-hidden rounded-sm mx-2">
-                        <table className="text-[13pt]">
+                    <div className="mx-2 print:break-inside-avoid">
+                        <table className="w-full table-fixed border-collapse text-[13pt]" dir="rtl">
                             <thead>
                                 <tr>
-                                    <th>{tForLang(lang, 'contracts.template.propertyTable.type')}</th>
-                                    <th>{tForLang(lang, 'contracts.template.propertyTable.houseNo')}</th>
-                                    <th>{tForLang(lang, 'contracts.template.propertyTable.chain')}</th>
-                                    <th>{tForLang(lang, 'contracts.template.propertyTable.district')}</th>
-                                    <th>{tForLang(lang, 'contracts.template.propertyTable.parcel')}</th>
-                                    <th>{tForLang(lang, 'contracts.template.propertyTable.sectorNo')}</th>
-                                    <th>{tForLang(lang, 'contracts.template.propertyTable.sectorName')}</th>
+                                    <th style={{ textAlign: 'center', verticalAlign: 'middle', padding: '6px 4px', borderLeft: '1px solid #000000', borderRight: '1px solid #000000', backgroundColor: '#f3f4f6', fontWeight: 900, WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>{tForLang(lang, 'contracts.template.propertyTable.type')}</th>
+                                    <th style={{ textAlign: 'center', verticalAlign: 'middle', padding: '6px 4px', borderLeft: '1px solid #000000', borderRight: '1px solid #000000', backgroundColor: '#f3f4f6', fontWeight: 900, WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>{tForLang(lang, 'contracts.template.propertyTable.houseNo')}</th>
+                                    <th style={{ textAlign: 'center', verticalAlign: 'middle', padding: '6px 4px', borderLeft: '1px solid #000000', borderRight: '1px solid #000000', backgroundColor: '#f3f4f6', fontWeight: 900, WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>{tForLang(lang, 'contracts.template.propertyTable.chain')}</th>
+                                    <th style={{ textAlign: 'center', verticalAlign: 'middle', padding: '6px 4px', borderLeft: '1px solid #000000', borderRight: '1px solid #000000', backgroundColor: '#f3f4f6', fontWeight: 900, WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>{tForLang(lang, 'contracts.template.propertyTable.district')}</th>
+                                    <th style={{ textAlign: 'center', verticalAlign: 'middle', padding: '6px 4px', borderLeft: '1px solid #000000', borderRight: '1px solid #000000', backgroundColor: '#f3f4f6', fontWeight: 900, WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>{tForLang(lang, 'contracts.template.propertyTable.parcel')}</th>
+                                    <th style={{ textAlign: 'center', verticalAlign: 'middle', padding: '6px 4px', borderLeft: '1px solid #000000', borderRight: '1px solid #000000', backgroundColor: '#f3f4f6', fontWeight: 900, WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>{tForLang(lang, 'contracts.template.propertyTable.sectorNo')}</th>
+                                    <th style={{ textAlign: 'center', verticalAlign: 'middle', padding: '6px 4px', borderLeft: '1px solid #000000', borderRight: '1px solid #000000', backgroundColor: '#f3f4f6', fontWeight: 900, WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>{tForLang(lang, 'contracts.template.propertyTable.sectorName')}</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr className="text-blue-900 font-black">
-                                    <td>{contract.propertyType || '....'}</td>
-                                    <td dir="ltr">{contract.houseNumber || '....'}</td>
-                                    <td dir="ltr">{contract.chainNumber || '....'}</td>
-                                    <td>{contract.district || '....'}</td>
-                                    <td dir="ltr">{contract.parcelNumber || '....'}</td>
-                                    <td dir="ltr">{contract.sectorNumber || '....'}</td>
-                                    <td>{contract.sectorName || '....'}</td>
+                                    <td style={{ textAlign: 'center', verticalAlign: 'middle', padding: '6px 4px', borderLeft: '1px solid #000000', borderRight: '1px solid #000000', wordBreak: 'break-word', whiteSpace: 'normal', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>{contract.propertyType || '....'}</td>
+                                    <td dir="ltr" style={{ textAlign: 'center', verticalAlign: 'middle', padding: '6px 4px', borderLeft: '1px solid #000000', borderRight: '1px solid #000000', wordBreak: 'break-word', whiteSpace: 'normal', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>{contract.houseNumber || '....'}</td>
+                                    <td dir="ltr" style={{ textAlign: 'center', verticalAlign: 'middle', padding: '6px 4px', borderLeft: '1px solid #000000', borderRight: '1px solid #000000', wordBreak: 'break-word', whiteSpace: 'normal', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>{contract.chainNumber || '....'}</td>
+                                    <td style={{ textAlign: 'center', verticalAlign: 'middle', padding: '6px 4px', borderLeft: '1px solid #000000', borderRight: '1px solid #000000', wordBreak: 'break-word', whiteSpace: 'normal', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>{contract.district || '....'}</td>
+                                    <td dir="ltr" style={{ textAlign: 'center', verticalAlign: 'middle', padding: '6px 4px', borderLeft: '1px solid #000000', borderRight: '1px solid #000000', wordBreak: 'break-word', whiteSpace: 'normal', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>{contract.parcelNumber || '....'}</td>
+                                    <td dir="ltr" style={{ textAlign: 'center', verticalAlign: 'middle', padding: '6px 4px', borderLeft: '1px solid #000000', borderRight: '1px solid #000000', wordBreak: 'break-word', whiteSpace: 'normal', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>{contract.sectorNumber || '....'}</td>
+                                    <td style={{ textAlign: 'center', verticalAlign: 'middle', padding: '6px 4px', borderLeft: '1px solid #000000', borderRight: '1px solid #000000', wordBreak: 'break-word', whiteSpace: 'normal', WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>{contract.sectorName || '....'}</td>
                                 </tr>
                             </tbody>
                         </table>

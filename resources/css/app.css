@@ -222,19 +222,23 @@ a {
 
 .contract-preview table th,
 .contract-preview table td {
-  border: 1px solid #1f2937;
+  border-left: 1px solid #000000;
+  border-right: 1px solid #000000;
+  border-top: none;
+  border-bottom: none;
   padding: 8px 6px;
-  text-align: center;
-  vertical-align: middle;
+  text-align: center !important;
+  vertical-align: middle !important;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  white-space: normal;
+  word-break: break-word;
 }
 
 .contract-preview table thead th {
   background-color: #f3f4f6;
   font-weight: 900;
-  border-bottom: 2px solid #000;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
 /* Signature table has NO borders */
@@ -335,6 +339,7 @@ textarea::placeholder {
     min-height: 297mm;
     padding: 15px !important;
     page-break-after: always;
+    overflow: visible !important;
   }
 
   /* Ensure red color is preserved in print/PDF */
@@ -369,5 +374,41 @@ textarea::placeholder {
   .contract-logo-container img {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+  }
+
+  /* ── Property table: lock dimensions, borders, and colors for PDF ── */
+  .contract-preview table {
+    width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+  }
+
+  .contract-preview table th,
+  .contract-preview table td {
+    text-align: center !important;
+    vertical-align: middle !important;
+    padding: 6px 4px !important;
+    border-left: 1px solid #000000 !important;
+    border-right: 1px solid #000000 !important;
+    border-top: none !important;
+    border-bottom: none !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .contract-preview table thead th {
+    background-color: #f3f4f6 !important;
+    font-weight: 900 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Signature table keeps no borders in print */
+  .contract-preview .contract-signatures table,
+  .contract-preview .contract-signatures table td {
+    border: none !important;
   }
 }
