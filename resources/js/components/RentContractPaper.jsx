@@ -175,7 +175,7 @@ export default function RentContractPaper({ contract, lang }) {
 
 
                 {/* Rent Details Box */}
-                <div className="border border-gray-400 rounded p-2 mb-2 bg-blue-50/30">
+                <div style={{ borderLeft: '1px solid #9ca3af', borderRight: '1px solid #9ca3af', borderTop: 'none', borderBottom: 'none' }} className="rounded p-2 mb-2 bg-blue-50/30">
                     <div className="grid grid-cols-3 gap-2 text-[13pt]">
                         <div className="flex items-center gap-1">
                             <span className="font-bold">{tForLang(lang, 'rentContract.monthlyRent')}:</span>

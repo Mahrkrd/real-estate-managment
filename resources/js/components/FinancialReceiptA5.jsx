@@ -69,11 +69,14 @@ export default function FinancialReceiptA5({ contract: rawContract, lang }) {
                         {/* Right Side - Office Info (RTL) */}
                         <div className="flex-1 text-right space-y-0.5">
                             <div className="pt-2"></div>
-                            <div className="text-[20pt] font-black text-red-600 leading-none py-1">
+                            <div className="text-[20pt] font-black text-blue-900 leading-none py-1">
                                 مكتب {contract.companyName || 'ابو یوسف'}
                             </div>
-                            <div className="text-[10pt] font-bold text-gray-800 pt-1">
-                                رێڤەبەریا : <span className="text-red-600 font-bold">{contract.companyManager || 'ناڤێ رێڤەبەری'}</span>
+                            <div className="text-[10pt] font-bold text-gray-700 leading-tight">
+                                {contract.companySubtitle || t('contracts.subtitle') || 'بو فروتن و کرین و کرێکرنا خانوان و ناخان'}
+                            </div>
+                            <div className="text-[10pt] font-bold text-gray-800 pt-0.5">
+                                {tForLang(currentLang, 'contracts.template.manager')} <span className="text-blue-900 font-bold">{contract.companyManager || 'ناڤێ رێڤەبەری'}</span>
                             </div>
                         </div>
 
@@ -93,7 +96,7 @@ export default function FinancialReceiptA5({ contract: rawContract, lang }) {
                             <div className="text-[9.5pt] font-bold text-gray-700 pt-1">
                                 {contract.companyAddress || 'دەهوك - ناڤ و نیشان'}
                             </div>
-                            <div className="text-[11.5pt] font-black text-red-600 uppercase">
+                            <div className="text-[11.5pt] font-black text-blue-900/80 uppercase">
                                 ژ. {contract.contractNumber || contract.id || '---'}
                             </div>
                         </div>
@@ -132,7 +135,10 @@ export default function FinancialReceiptA5({ contract: rawContract, lang }) {
                 {/* Dinar/Amount Box Side */}
                 <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
                     <div style={{
-                        border: '2px solid #000',
+                        borderLeft: '2px solid #000',
+                        borderRight: '2px solid #000',
+                        borderTop: 'none',
+                        borderBottom: 'none',
                         borderRadius: '4px',
                         width: '42mm',
                         display: 'flex',
@@ -140,16 +146,19 @@ export default function FinancialReceiptA5({ contract: rawContract, lang }) {
                         overflow: 'hidden'
                     }}>
                         <div style={{
-                            fontSize: '11px',
+                            fontSize: '10px',
                             fontWeight: 'black',
-                            borderBottom: '1.5px solid #000',
-                            padding: '1px',
+                            padding: '3px 2px',
                             textAlign: 'center',
                             backgroundColor: '#f1f5f9',
-                            minHeight: '5mm',
+                            minHeight: '8mm',
                             display: 'flex',
                             alignItems: 'center',
-                            justifyContent: 'center'
+                            justifyContent: 'center',
+                            wordBreak: 'break-word',
+                            overflowWrap: 'break-word',
+                            whiteSpace: 'normal',
+                            lineHeight: '1.4'
                         }}>
                             {contract.currencyType || contract.term2Currency || t('contracts.dinar')}
                         </div>
