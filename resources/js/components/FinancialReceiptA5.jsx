@@ -19,7 +19,7 @@ export default function FinancialReceiptA5({ contract: rawContract, lang }) {
         companyPhone2: rawContract.companyPhone2 || user.phone_2,
         companyManager: rawContract.companyManager || user.manager_name,
         companyAddress: rawContract.companyAddress || user.address,
-        companySubtitle: rawContract.companySubtitle || user.subtitle,
+        companySubtitle: rawContract.companySubtitle || tForLang(currentLang, 'saleContract.subtitle') || tForLang(currentLang, 'contracts.subtitle') || user.subtitle,
     } : rawContract;
 
     const t = (key, replacements) => tForLang(currentLang, key, replacements)
@@ -71,12 +71,8 @@ export default function FinancialReceiptA5({ contract: rawContract, lang }) {
                             <div className="pt-2"></div>
                             <div className="text-[20pt] font-black text-blue-900 leading-none py-1">
                                 مكتب {contract.companyName || 'ابو یوسف'}
-                            </div>
-                            <div className="text-[10pt] font-bold text-gray-700 leading-tight">
-                                {contract.companySubtitle || t('contracts.subtitle') || 'بو فروتن و کرین و کرێکرنا خانوان و ناخان'}
-                            </div>
-                            <div className="text-[10pt] font-bold text-gray-800 pt-0.5">
-                                {tForLang(currentLang, 'contracts.template.manager')} <span className="text-blue-900 font-bold">{contract.companyManager || 'ناڤێ رێڤەبەری'}</span>
+                            </div>                            <div className="text-[10pt] font-bold text-gray-800 pt-0.5">
+                                {tForLang(currentLang, 'contracts.template.manager')} <span className="text-blue-900 font-bold">{contract.companyManager || 'انس قاسم محمد'}</span>
                             </div>
                         </div>
 
@@ -88,13 +84,13 @@ export default function FinancialReceiptA5({ contract: rawContract, lang }) {
                         {/* Left Side - Contact Info & Contract No (RTL) */}
                         <div className="flex-1 text-left space-y-1 ps-4">
                             <div className="text-[11.5pt] font-black tracking-widest font-mono text-gray-900 leading-tight" dir="ltr">
-                                {contract.companyPhone1 || '0750 000 0000'}
+                                {contract.companyPhone1 || '07508826272'}
                             </div>
                             <div className="text-[11.5pt] font-black tracking-widest font-mono text-gray-900 leading-tight" dir="ltr">
-                                {contract.companyPhone2 || '0751 000 0000'}
+                                {contract.companyPhone2 || '07518826272'}
                             </div>
                             <div className="text-[9.5pt] font-bold text-gray-700 pt-1">
-                                {contract.companyAddress || 'دەهوك - ناڤ و نیشان'}
+                                {contract.companyAddress || 'دهوک - KRO'}
                             </div>
                             <div className="text-[11.5pt] font-black text-blue-900/80 uppercase">
                                 ژ. {contract.contractNumber || contract.id || '---'}
@@ -104,75 +100,20 @@ export default function FinancialReceiptA5({ contract: rawContract, lang }) {
                 </div>
             </div>
 
-            {/* ── Sub-Header: Date, Title, Dinar Box ── */}
-            <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '4px 2px',
-                marginBottom: '10px',
-                borderBottom: '1px solid #e2e8f0'
-            }} dir="rtl">
-                {/* Date Side */}
-                <div style={{ flex: 1, fontSize: '13px', fontWeight: 'bold', textAlign: 'right', color: '#dc2626' }}>
-                    {tForLang(currentLang, 'contracts.receiptDate')} : <span style={{ fontWeight: '900' }}>{formatDate(contract.receiptDate || contract.contractDate)}</span>
-                </div>
-
-                {/* Centered Title */}
-                <div style={{ 
-                    flex: 1, 
-                    textAlign: 'center', 
-                    fontSize: '18px', 
-                    fontWeight: '900', 
-                    color: '#000',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center'
-                }}>
-                    ( {t('contracts.receiptTitle')} )
-                </div>
-
-                {/* Dinar/Amount Box Side */}
-                <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>
-                    <div style={{
-                        borderLeft: '2px solid #000',
-                        borderRight: '2px solid #000',
-                        borderTop: 'none',
-                        borderBottom: 'none',
-                        borderRadius: '4px',
-                        width: '42mm',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        overflow: 'hidden'
-                    }}>
-                        <div style={{
-                            fontSize: '10px',
-                            fontWeight: 'black',
-                            padding: '3px 2px',
-                            textAlign: 'center',
-                            backgroundColor: '#f1f5f9',
-                            minHeight: '8mm',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            wordBreak: 'break-word',
-                            overflowWrap: 'break-word',
-                            whiteSpace: 'normal',
-                            lineHeight: '1.4'
-                        }}>
-                            {contract.currencyType || contract.term2Currency || t('contracts.dinar')}
-                        </div>
-                        <div style={{
-                            fontSize: '18px',
-                            fontWeight: '900',
-                            padding: '4px',
-                            color: '#dc2626',
-                            textAlign: 'center',
-                            backgroundColor: '#fff',
-                            minHeight: '8mm'
-                        }}>
-                            {contract.totalAmount || '0.00'}
-                        </div>
+            {/* Sub-Header: Date, Title, Amount */}
+            <div className="py-2 border-b border-gray-200 mb-4" dir={currentLang === 'en' ? 'ltr' : 'rtl'}>
+                <div className="flex justify-between items-center px-2">
+                    <div className="flex items-center gap-1 text-[11pt] font-bold">
+                        <span>{tForLang(currentLang, 'contracts.template.date')}</span>
+                        <span className="text-blue-900 font-black">
+                            {formatDate(contract.receiptDate || contract.contractDate)}
+                        </span>
+                    </div>
+                    <div className="text-[18pt] font-black text-black">( {t('contracts.receiptTitle')} )</div>
+                    <div className="flex items-center gap-2 text-[11pt] font-bold">
+                        <span className="text-gray-700">{t('contracts.totalAmount')}:</span>
+                        <span className="text-blue-900 font-black">{contract.totalAmount || '0.00'}</span>
+                        <span className="text-[10pt] text-gray-600">{contract.currencyType || contract.term2Currency || t('contracts.dinar')}</span>
                     </div>
                 </div>
             </div>
