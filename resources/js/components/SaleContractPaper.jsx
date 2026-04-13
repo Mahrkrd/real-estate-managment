@@ -211,7 +211,7 @@ export default function SaleContractPaper({ contract, lang }) {
                 )}
 
                 {/* Signatures - 4 columns */}
-                <div className="contract-signatures grid grid-cols-4 gap-4 mt-8 pt-8 text-center text-[12pt] font-black px-2">
+                <div className="contract-signatures grid grid-cols-4 gap-4 mb-5 pb-5 mt-5 pt-5 text-center text-[12pt] font-black px-2">
                     <div className="space-y-3">
                         <p>{tForLang(lang, 'contracts.template.sellerSig')}</p>
                         <p className="border-b border-dotted border-black px-2 pb-2 text-blue-900"
