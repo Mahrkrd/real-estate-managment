@@ -1539,6 +1539,7 @@ function normalizeProjectBuilding(b) {
     projectId: b.project_id,
     // Count only active listings (not archived or rented)
     listingsCount: activeListings.length,
+    archivedListingsCount: allListings.length - activeListings.length,
     listings: activeListings,
     dateAdded: b.created_at ? b.created_at.split('T')[0] : null,
   }

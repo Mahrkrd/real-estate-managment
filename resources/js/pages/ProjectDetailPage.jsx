@@ -90,6 +90,7 @@ export default function ProjectDetailPage() {
   const { addProperty, addApartment, updateProperty, deleteProperty, fetchApartmentsPaginated, toggleFavorite, isFavorite, archiveProperty, restoreProperty, isBuildingFavorite, toggleBuildingFavorite, syncProjectFavorites } = usePropertyStore()
   // Subscribe to favorites so the building apartments modal re-renders immediately when a heart is toggled
   usePropertyStore(s => s.favorites)
+  const refreshListings = usePropertyStore(s => s.refreshListings)
   const { addListingToBuilding } = useBuildingStore()
   const { fetchTypes: fetchListingTypes, typeAllows, types: listingTypes, getSubunitTypes } = useListingTypeStore()
 
@@ -207,6 +208,9 @@ export default function ProjectDetailPage() {
   const [listingVisibleCount, setListingVisibleCount] = useState(12)
   const listingItemsPerPage = 12
 
+  // Track hidden buildings (empty buildings hidden by user, reappear after restore/refresh)
+  const [hiddenBuildingIds, setHiddenBuildingIds] = useState(new Set())
+
   // Image gallery modal
   const [showImageGallery, setShowImageGallery] = useState(false)
   const [galleryImages, setGalleryImages] = useState([])
@@ -245,9 +249,10 @@ export default function ProjectDetailPage() {
 
   useEffect(() => {
     if (user && projectId) {
+      setHiddenBuildingIds(new Set())
       loadProject()
     }
-  }, [user, projectId])
+  }, [user, projectId, refreshListings])
 
   useEffect(() => { fetchListingTypes() }, [])
 
@@ -965,6 +970,12 @@ export default function ProjectDetailPage() {
   }
 
   const handleDeleteBuilding = async (buildingId) => {
+    const building = (project?.buildings || []).find(b => b.id === buildingId)
+    // If building has archived listings but no active ones: hide from view only (no DB delete)
+    if (building && building.listingsCount === 0 && building.archivedListingsCount > 0) {
+      setHiddenBuildingIds(prev => new Set([...prev, buildingId]))
+      return
+    }
     if (!confirm(t('projects.confirmDeleteBuilding') || 'Delete this building and all its apartments?')) return
     try {
       await apiClient.delete(`/buildings/${buildingId}`)
@@ -1336,7 +1347,7 @@ export default function ProjectDetailPage() {
                   : 'flex flex-col gap-6 max-w-5xl mx-auto'
               }>
                 {/* Building cards */}
-                {(activeTab === 'all' || activeTab === 'buildings') && listingViewMode === 'grid' && (project?.buildings || []).sort((a, b) => a.priority - b.priority).map(building => {
+                {(activeTab === 'all' || activeTab === 'buildings') && listingViewMode === 'grid' && (project?.buildings || []).filter(b => !hiddenBuildingIds.has(b.id)).sort((a, b) => a.priority - b.priority).map(building => {
                       const bImgs = building.images && building.images.length > 0 ? building.images : []
                       const bIdx = buildingCardImageIndices[building.id] || 0
                       return (
@@ -1433,9 +1444,11 @@ export default function ProjectDetailPage() {
                                   }}
                                     className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-all"
                                     title={t('actions.edit') || 'Edit'}><Edit size={14} /></button>
-                                  <button onClick={() => handleDeleteBuilding(building.id)}
-                                    className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
-                                    title={t('actions.delete') || 'Delete'}><Trash2 size={14} /></button>
+                                  {building.listingsCount === 0 && (
+                                    <button onClick={() => handleDeleteBuilding(building.id)}
+                                      className="w-8 h-8 flex items-center justify-center text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
+                                      title={t('actions.delete') || 'Delete'}><Trash2 size={14} /></button>
+                                  )}
                                 </div>
                               )}
                               <button onClick={() => openBuildingApartments(building)}

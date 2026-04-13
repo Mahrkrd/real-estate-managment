@@ -88,6 +88,7 @@ export default function ListingsPage() {
   const [showContractOwnerModal, setShowContractOwnerModal] = useState(false)
   const [pendingContractUrl, setPendingContractUrl] = useState('')
   const [selectedContractOwner, setSelectedContractOwner] = useState(null)
+  const [hiddenBuildingIds, setHiddenBuildingIds] = useState(new Set())
 
   // Handle edit query parameter
   useEffect(() => {
@@ -173,6 +174,7 @@ export default function ListingsPage() {
 
   // Initial load & reload on filter/search change
   useEffect(() => {
+    setHiddenBuildingIds(new Set())
     fetchData(1)
   }, [user, searchTerm, filters, refreshListings]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -537,6 +539,13 @@ export default function ListingsPage() {
   }
 
   const handleDeleteProperty = (propertyId) => {
+    // For buildings with no active apartments but archived ones: just hide from view (no DB delete)
+    const prop = allItems.find(p => p.id === propertyId)
+    if (prop?.type === 'Building' && prop.activeApartmentCount === 0 && prop.archivedApartmentCount > 0) {
+      setHiddenBuildingIds(prev => new Set([...prev, propertyId]))
+      setAllItems(prev => prev.filter(p => p.id !== propertyId))
+      return
+    }
     setDeletePropertyId(propertyId)
     setShowDeleteModal(true)
   }

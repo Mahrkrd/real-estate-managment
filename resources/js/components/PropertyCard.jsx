@@ -410,7 +410,7 @@ export default function PropertyCard({
                       <Edit size={13} />
                     </button>
                   )}
-                  {onDelete && property.type !== 'Building' && (
+                  {onDelete && (property.type !== 'Building' || property.activeApartmentCount === 0) && (
                     <button
                       onClick={(e) => { e.stopPropagation(); onDelete(property.id); }}
                       className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
