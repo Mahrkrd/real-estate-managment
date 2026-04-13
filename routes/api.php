@@ -108,6 +108,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Contracts — granular permission gates on all write actions
     Route::get('contracts/summary', [ContractController::class, 'summary']);
+    Route::get('contracts/next-number', [ContractController::class, 'nextNumber']);
     Route::get('contracts', [ContractController::class, 'index']);
     Route::get('contracts/{id}', [ContractController::class, 'show']);
     Route::post('contracts', [ContractController::class, 'store'])->middleware('super_admin_readonly');

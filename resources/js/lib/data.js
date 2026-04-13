@@ -343,12 +343,12 @@ export const usePropertyStore = create((set, get) => ({
     }
   },
 
-  // Dedicated method for Super Admin to ensure absolute global data fetch
+  // Dedicated method for Super Admin to fetch all main listings (excludes project data).
+  // Project listings are isolated to the /projects endpoint and should never appear here.
   fetchAllProperties: async () => {
     set({ isLoading: true });
     try {
       const normalizedData = await get()._fetchAllPages('/listings', {
-        include_all: 'true',
         listing_status: 'available,archived,rented'
       });
       const normalized = normalizedData.map(normalizeProperty);
@@ -1009,31 +1009,29 @@ export const useContractStore = create((set, get) => ({
     }
   },
 
-  // Generate next contract number from existing contracts in store.
-  // IMPORTANT: Per-admin isolation — each admin has their own sequence starting from 1.
-  // Requested Format: CNT-YYYY-XXXXX (e.g., CNT-2026-00001)
-  getNextContractNumber: (userId) => {
-    const { contracts } = get()
-    const year = new Date().getFullYear()
-
-    // Filter to only THIS admin's contracts (per-admin numbering isolation)
-    const adminContracts = userId
-      ? contracts.filter(c => (c.admin_id || c.createdBy) == userId)
-      : contracts
-
-    // Find the highest existing number for this year in the format CNT-YYYY-XXXXX
-    let maxNum = 0
-    adminContracts.forEach(c => {
-      const num = c.contractNumber || c.contract_number || ''
-      // Match CNT-YYYY-SEQ format
-      const match = String(num).match(new RegExp(`^CNT-${year}-(\\d+)$`))
-      if (match) {
-        const n = parseInt(match[1], 10)
-        if (n > maxNum) maxNum = n
-      }
-    })
-
-    return `CNT-${year}-${String(maxNum + 1).padStart(5, '0')}`
+  // Fetch the next contract number from the backend.
+  // The backend counts ALL contracts for this admin (including hidden/cancelled ones),
+  // so the number is always accurate — never reuses a previously-issued number.
+  // Returns a Promise<string>.
+  getNextContractNumber: async () => {
+    try {
+      const data = await apiClient.get('/contracts/next-number')
+      return data.next_number
+    } catch (e) {
+      // Fallback: compute locally from the store (may be slightly off if hidden contracts exist)
+      const { contracts } = get()
+      const year = new Date().getFullYear()
+      let maxNum = 0
+      contracts.forEach(c => {
+        const num = c.contractNumber || c.contract_number || ''
+        const match = String(num).match(new RegExp(`^CNT-${year}-(\\d+)$`))
+        if (match) {
+          const n = parseInt(match[1], 10)
+          if (n > maxNum) maxNum = n
+        }
+      })
+      return `CNT-${year}-${String(maxNum + 1).padStart(5, '0')}`
+    }
   },
 
   copyContractGroup: async (id, userId) => {
@@ -1496,6 +1494,7 @@ function normalizeProjectListing(l) {
     floors: l.floors || 0,
     unitNumber: l.unit_number || '',
     facing: l.facing || '',
+    yearBuilt: l.year_built || l.yearBuilt || null,
     areaNumber: l.area_number || '',
     description: l.description || '',
     lat: l.lat ? parseFloat(l.lat) : null,

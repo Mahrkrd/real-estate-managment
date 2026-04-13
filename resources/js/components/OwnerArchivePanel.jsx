@@ -34,7 +34,6 @@ import {
   CheckCircle2,
   Layers,
   Heart,
-  Eye,
   Archive,
   Users
 } from 'lucide-react'
@@ -899,15 +898,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
           {/* Actions */}
           <div className="flex items-center justify-between gap-1 mt-auto">
             <div className="flex items-center gap-0.5 ml-auto">
-              {propData.lat && (
-                <button
-                  onClick={() => handleViewOnMap(propData)}
-                  className="p-1.5 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                  title={t('listings.viewOnMap') || 'View on Map'}
-                >
-                  <Eye size={15} />
-                </button>
-              )}
+
               {(propData.type === 'Building' || propData.parentListing) && (
                 <button
                   onClick={() => {
@@ -1328,7 +1319,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
         ) : (
           <div className="space-y-6">
             <div className={viewMode === 'grid'
-              ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6 sm:gap-8"
+              ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6 sm:gap-8"
               : "space-y-4"}>
               {groupedData.map(item => {
                 if (item.isGroup) {

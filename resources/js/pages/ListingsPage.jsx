@@ -144,11 +144,11 @@ export default function ListingsPage() {
       const result = await usePropertyStore.getState().fetchPaginatedProperties(params)
       setTotalItems(result.total)
      
-      // Extra safety: Filter out any items that might have a parent on the frontend,
-      // UNLESS we are specifically searching for something.
-      const visibleItems = searchTerm
-        ? (result.data || [])
-        : (result.data || []).filter(p => !p.parent_listing_id && !p.parentListing)
+      // Safety net: Exclude child listings and project listings on the frontend.
+      // Project data must ONLY appear on the Project page, never on the Listings page.
+      const visibleItems = (result.data || []).filter(p =>
+        !p.parent_listing_id && !p.parentListing && !p.project_id && !p.projectId
+      )
 
       setAllItems(prev => pageNum === 1 ? visibleItems : [...prev, ...visibleItems])
       setFilteredProperties(prev => pageNum === 1 ? visibleItems : [...prev, ...visibleItems])

@@ -230,7 +230,7 @@ export default function OwnersPage() {
                 {selectionMode ? (t('owners.selectOwner') || 'Select Owner') : (t('navigation.owners') || 'Owners')}
               </h1>
               <p className="text-white/60 text-sm mt-0.5">
-                {isLoading ? '...' : `${filtered.length} ${t('owners.total') || 'profiles'}`}
+                {isLoading ? '...' : `${allOwners.length} ${t('owners.total') || 'profiles'}`}
               </p>
             </div>
             {user?.role !== 'super_admin' && (
@@ -282,7 +282,7 @@ export default function OwnersPage() {
               </div>
             ))}
           </div>
-        ) : filtered.length === 0 ? (
+        ) : allOwners.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 text-center">
             <div className="w-20 h-20 mx-auto mb-5 rounded-3xl bg-white border border-gray-100 shadow-sm flex items-center justify-center">
               <User size={32} className="text-gray-300" />

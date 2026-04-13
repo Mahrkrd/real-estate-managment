@@ -116,11 +116,19 @@ class ContractController extends Controller
                 });
             }
 
-            // If filtering by project_id: show only contracts whose listing belongs to that project
-            // Otherwise show ALL contracts (main + project) so the main page is the single source of truth
+            // STRICT PROJECT DATA ISOLATION:
+            // Project contracts must ONLY appear within their respective project pages.
+            // The main contracts page always excludes project-linked contracts.
             if ($request->filled('project_id')) {
                 $query->whereHas('listing', function($q) use ($request) {
                     $q->where('project_id', $request->get('project_id'));
+                });
+            } else {
+                $query->where(function ($q) {
+                    $q->whereDoesntHave('listing')
+                      ->orWhereHas('listing', function ($lq) {
+                          $lq->whereNull('project_id');
+                      });
                 });
             }
 
@@ -378,12 +386,14 @@ class ContractController extends Controller
             if ($loadedContract->listing && $loadedContract->listing->project_id) {
                 $projectId = $loadedContract->listing->project_id;
                 if ($loadedContract->owner_id) {
+                    /** @var \App\Models\Owner|null $sellerOwner */
                     $sellerOwner = \App\Models\Owner::find($loadedContract->owner_id);
                     if ($sellerOwner) {
                         $sellerOwner->projects()->syncWithoutDetaching([$projectId]);
                     }
                 }
                 if ($loadedContract->buyer_owner_id) {
+                    /** @var \App\Models\Owner|null $buyerOwner */
                     $buyerOwner = \App\Models\Owner::find($loadedContract->buyer_owner_id);
                     if ($buyerOwner) {
                         $buyerOwner->projects()->syncWithoutDetaching([$projectId]);
@@ -539,5 +549,32 @@ class ContractController extends Controller
     public function summary()
     {
         return response()->json($this->contractService->getSummary());
+    }
+
+    /**
+     * Return the next contract number that will be assigned to the calling admin.
+     * This is read-only — it does NOT reserve or consume the number.
+     * The frontend uses this to display an accurate preview in the contract paper.
+     */
+    public function nextNumber(Request $request)
+    {
+        $adminId = $request->user()->id;
+        $year    = date('Y');
+
+        $latestSequence = DB::selectOne(
+            "SELECT MAX(CAST(SUBSTRING_INDEX(contract_number, '-', -1) AS UNSIGNED)) as max_seq
+             FROM contracts
+             WHERE contract_number LIKE ? AND admin_id = ?",
+            ["CNT-{$year}-%", $adminId]
+        );
+
+        $nextSeq = 1;
+        if ($latestSequence && $latestSequence->max_seq) {
+            $nextSeq = (int) $latestSequence->max_seq + 1;
+        }
+
+        $nextNumber = "CNT-{$year}-" . str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
+
+        return response()->json(['next_number' => $nextNumber]);
     }
 }

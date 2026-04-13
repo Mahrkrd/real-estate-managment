@@ -164,17 +164,20 @@ export default function RentContractPage() {
     if (!propertyId) return
     const numId = parseInt(propertyId, 10)
 
-    const applyProp = (prop) => {
+    const applyProp = async (prop) => {
       setProperty(prop)
       setNotFound(false)
       
       // Pre-fill landlord data from listing owner
       const landlordName = prop.owner?.name || prop.ownerName || prop.owner_name || ''
       const landlordPhone = prop.owner?.default_phone || prop.owner?.phone || prop.ownerPhone || prop.owner_phone || ''
+
+      // Fetch accurate next number from backend (accounts for hidden/cancelled contracts)
+      const nextNum = await getNextContractNumber()
       
       setContractData(prev => ({
         ...prev,
-        contractNumber: getNextContractNumber(user?.id),
+        contractNumber: nextNum,
         landlordName: landlordName,
         landlordPhone: landlordPhone,
         propertyType: prop.type || 'House',
@@ -203,7 +206,7 @@ export default function RentContractPage() {
         }
       })
       .catch(() => setNotFound(true))
-  }, [propertyId, getPropertyById, user?.id, getNextContractNumber])
+  }, [propertyId, getPropertyById, getNextContractNumber])
 
   // Auto-calculate end date when start date or duration changes
   useEffect(() => {

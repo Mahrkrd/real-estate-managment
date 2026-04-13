@@ -17,7 +17,7 @@ class ContractService
     {
         return DB::transaction(function () use ($data) {
             $contractData = $data;
-            unset($contractData['land_details'], $contractData['finance_details']);
+            unset($contractData['land_details'], $contractData['finance_details'], $contractData['rent_details']);
 
             $contract = Contract::create($contractData);
 
@@ -41,6 +41,7 @@ class ContractService
 
             // Automatically update the listing status when a contract is created
             if ($contract->listing_id) {
+                /** @var \App\Models\Listing|null $listing */
                 $listing = \App\Models\Listing::find($contract->listing_id);
                 if ($listing) {
                     $hasSellerIdCol = \Illuminate\Support\Facades\Schema::hasColumn('listings', 'seller_owner_id');
@@ -108,12 +109,14 @@ class ContractService
                     if ($listing->project_id) {
                         $projectId = $listing->project_id;
                         if ($listing->owner_id) {
+                            /** @var \App\Models\Owner|null $primaryOwner */
                             $primaryOwner = \App\Models\Owner::find($listing->owner_id);
                             if ($primaryOwner) {
                                 $primaryOwner->projects()->syncWithoutDetaching([$projectId]);
                             }
                         }
                         if ($listing->seller_owner_id) {
+                            /** @var \App\Models\Owner|null $secondaryOwner */
                             $secondaryOwner = \App\Models\Owner::find($listing->seller_owner_id);
                             if ($secondaryOwner) {
                                 $secondaryOwner->projects()->syncWithoutDetaching([$projectId]);
@@ -125,6 +128,7 @@ class ContractService
                     // BUILDING APARTMENT STATUS SYNCRONIZATION
                     // ──────────────────────────────────────────────
                     if ($listing->parent_listing_id) {
+                        /** @var \App\Models\Listing|null $parent */
                         $parent = \App\Models\Listing::find($listing->parent_listing_id);
                         if ($parent) {
                             $activeCount = \App\Models\Listing::where('parent_listing_id', $parent->id)

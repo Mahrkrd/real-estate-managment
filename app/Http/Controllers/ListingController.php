@@ -47,16 +47,14 @@ class ListingController extends Controller
             $q->whereIn('listing_status', ['archived', 'rented']);
         }]);
 
-        // CRITICAL: Exclude project listings from normal listings page
-        // Project listings should ONLY appear within their respective project pages
-        // Exception: when explicitly fetching by project_id, include_all, building_id, parent_listing_id, or owner_id
-        // When owner_id is provided (owner profile page), show ALL listings (main + project)
-        // Building/parent-listing children can have a project_id set — don't filter them out
+        // CRITICAL: Strict project data isolation
+        // Project listings must ONLY appear within their respective project pages.
+        // The /listings endpoint ALWAYS excludes project data unless a specific project_id is requested.
+        // Exception: when fetching children of a specific parent/building, project isolation is skipped
+        // because child listings inherit project_id from their parent and are already scoped by relationship.
         if ($request->filled('project_id')) {
             $query->where('project_id', $request->get('project_id'));
-        } elseif (!$request->has('include_all')
-            && !$request->filled('building_id') && !$request->filled('parent_listing_id')
-            && !$request->filled('owner_id')) {
+        } elseif (!$request->has('parent_listing_id') && !$request->has('building_id')) {
             $query->whereNull('project_id');
         }
 
@@ -370,6 +368,7 @@ class ListingController extends Controller
 
             // Auto-link owner to project when listing is inside a project
             if (!empty($validated['project_id']) && !empty($validated['owner_id'])) {
+                /** @var \App\Models\Owner|null $owner */
                 $owner = \App\Models\Owner::find($validated['owner_id']);
                 if ($owner) {
                     $owner->projects()->syncWithoutDetaching([$validated['project_id']]);
@@ -582,6 +581,7 @@ class ListingController extends Controller
             $projectId = $listing->project_id;
 
             if ($listing->owner_id) {
+                /** @var \App\Models\Owner|null $primaryOwner */
                 $primaryOwner = \App\Models\Owner::find($listing->owner_id);
                 if ($primaryOwner) {
                     $primaryOwner->projects()->syncWithoutDetaching([$projectId]);
@@ -589,6 +589,7 @@ class ListingController extends Controller
             }
 
             if ($listing->seller_owner_id) {
+                /** @var \App\Models\Owner|null $secondaryOwner */
                 $secondaryOwner = \App\Models\Owner::find($listing->seller_owner_id);
                 if ($secondaryOwner) {
                     $secondaryOwner->projects()->syncWithoutDetaching([$projectId]);

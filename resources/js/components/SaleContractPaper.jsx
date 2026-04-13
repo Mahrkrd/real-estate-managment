@@ -140,7 +140,7 @@ export default function SaleContractPaper({ contract, lang }) {
 
                 {/* Property Details Table */}
                 <div className="mb-4">
-                    <p className="text-[14pt] font-black mb-3 ps-2">
+                    <p className="text-[14pt] font-black mb-8 ps-2">
                         {tForLang(lang, 'contracts.template.propertyClause')}
                     </p>
                     <div className="overflow-hidden rounded-sm mx-2">

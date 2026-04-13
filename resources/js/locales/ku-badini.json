@@ -273,6 +273,7 @@
     "contract": "گرێبەست",
     "enterNewOwnerInfo": "زانیاریێن خودانێ نوو بنڤیسە",
     "furnished": "کەلوپەل تێدانە (مفروش)",
+    "listing": "عەقار",
     "listings": "عەقارات",
     "month": "/هەیڤ",
     "rent": "کرێ",
@@ -1274,7 +1275,7 @@
     "searchPlaceholder": "لێگەرێیان ل خودانان...",
     "tryDifferent": "ئێکەکا دی بنویسە",
     "tryDifferentSearch": "لێگەرێیانا دی بکە",
-    "projectOwner": "خودانێ پرۆژەیێ",
+    "projectOwner": "کریارئ پروژەی",
     "mainOwner": "خودانێ سەرەکی"
   },
   "projects": {
