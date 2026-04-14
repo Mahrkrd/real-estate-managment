@@ -6,25 +6,26 @@ use App\Models\Listing;
 use App\Models\ListingSalesHistory;
 use App\Models\Favorite;
 use App\Services\ListingService;
+use App\Services\Managers\ListingManagerService;
 use Illuminate\Http\Request;
 
 class ListingController extends Controller
 {
     protected $listingService;
+    protected ListingManagerService $listingManager;
 
-    public function __construct(ListingService $listingService)
+    public function __construct(ListingService $listingService, ListingManagerService $listingManager)
     {
         $this->listingService = $listingService;
+        $this->listingManager = $listingManager;
     }
 
     public function index(Request $request)
     {
         try {
-            // Bump MySQL session sort buffer to handle large datasets (non-critical)
-            try {
+            // Bump MySQL session sort buffer to handle large datasets
+            if (\Illuminate\Support\Facades\DB::getDriverName() === 'mysql') {
                 \Illuminate\Support\Facades\DB::statement('SET SESSION sort_buffer_size = 67108864');
-            } catch (\Exception $e) {
-                // Ignore sort buffer errors
             }
 
             $user  = $request->user();
@@ -62,20 +63,16 @@ class ListingController extends Controller
             // No orphan filter if specifically requested, searching children, or filtering by status (e.g. archive)
             // DEFAULT: Hide archived/rented for child listings unless explicitly requesting them
             if (!$request->filled('listing_status') && !$request->has('include_all') && ($request->has('parent_listing_id') || $request->has('building_id'))) {
-                $query->where(function ($q) {
-                    $q->where('listing_status', 'available')->orWhereNull('listing_status');
-                });
+                $query->available();
             }
         } else {
             // Always show only top-level (non-child) listings in the main list by default
             // Also exclude listings that belong inside a physical building (building_id set)
-            $query->whereNull('parent_listing_id')->whereNull('building_id');
+            $query->topLevel();
 
             // If listing_status is NOT explicitly provided, default to showing only available
             if (!$request->filled('listing_status')) {
-                $query->where(function ($q) {
-                    $q->where('listing_status', 'available')->orWhereNull('listing_status');
-                });
+                $query->available();
             }
         }
 
@@ -364,7 +361,7 @@ class ListingController extends Controller
                     $validated[$col] = $default;
                 }
             }
-            $listing                 = $this->listingService->createListing($validated);
+            $listing                 = $this->listingManager->createListing($validated);
 
             // Auto-link owner to project when listing is inside a project
             if (!empty($validated['project_id']) && !empty($validated['owner_id'])) {
@@ -611,6 +608,21 @@ class ListingController extends Controller
             }
         }
 
+        // Activity logging via manager service (non-blocking)
+        try {
+            $this->listingManager->updateListing($user->id, $listing->id, $validatedData);
+            if (isset($validatedData['listing_status'])) {
+                $this->listingManager->logStatusChanged(
+                    $listing->id,
+                    $listing->getOriginal('listing_status') ?? 'available',
+                    $validatedData['listing_status'],
+                    ['triggered_by' => 'manual_update']
+                );
+            }
+        } catch (\Throwable $logError) {
+            // Non-blocking
+        }
+
         return response()->json($listing);
     }
 
@@ -624,6 +636,14 @@ class ListingController extends Controller
         }
 
         $listing->delete();
+
+        // Activity logging via manager service (non-blocking)
+        try {
+            $this->listingManager->deleteListing($user->id, $id);
+        } catch (\Throwable $logError) {
+            // Non-blocking
+        }
+
         return response()->json(['message' => 'Listing deleted successfully']);
     }
 

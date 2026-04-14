@@ -13,10 +13,8 @@ class AdminController extends Controller
 
     public function index(Request $request)
     {
-        try {
+        if (\Illuminate\Support\Facades\DB::getDriverName() === 'mysql') {
             \Illuminate\Support\Facades\DB::statement('SET SESSION sort_buffer_size = 67108864');
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::warning('Could not set sort_buffer_size: ' . $e->getMessage());
         }
 
         $query = Admin::orderByDesc('id');

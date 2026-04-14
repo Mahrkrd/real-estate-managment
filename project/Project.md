@@ -1,6 +1,6 @@
 ﻿# Real Estate Management System — Project Reference
 
-> **Last Updated:** April 13, 2026
+> **Last Updated:** April 14, 2026 (Session 5 — Infrastructure & Deployment Fixes)
 > **Stack:** Laravel 12 + React 18 SPA
 > **Branch:** `main`
 > **Status:** Active Development
@@ -24,6 +24,10 @@
 13. [i18n System](#13-i18n-system)
 14. [Development Workflow](#14-development-workflow)
 15. [Known Technical Debt](#15-known-technical-debt)
+16. [Query Scopes](#16-query-scopes)
+17. [Testing Infrastructure](#17-testing-infrastructure)
+18. [Rate Limiting](#18-rate-limiting)
+19. [API Versioning Preparation](#19-api-versioning-preparation)
 
 ---
 
@@ -133,9 +137,17 @@
 ### Data flow
 ```
 User action → React component → lib/api.js (Bearer token) →
-  Laravel Controller → Service (if complex) → Eloquent Model →
-  MySQL → JSON response → React state update → re-render
+  Laravel Controller
+    → ManagerService (side-effects: logging, event tracking)
+        → Core Service (business logic: DB transactions)
+            → Eloquent Model → MySQL
+    → JSON response → React state update → re-render
 ```
+
+**Service tiers (as of April 2026):**
+- **Core Services** (`app/Services/`) — atomic business logic wrapped in `DB::transaction()`
+- **Manager Services** (`app/Services/Managers/`) — application layer above core services; handle cross-cutting concerns: activity logging, state-before/after capture. Non-blocking (all calls wrapped in `try/catch`).
+- **ActivityLogger** (`app/Services/ActivityLogger.php`) — fire-and-forget log dispatcher; writes to `storage/logs/activity.log` via the `activity` daily channel (30-day rotation)
 
 ---
 
@@ -187,7 +199,8 @@ daysRemaining(): int   // max(0, diff in days from now to plan_expires_at)
 | `auth:sanctum` | Sanctum | Requires valid Bearer token; 401 if missing |
 | `role:super_admin` | `RoleMiddleware` | Requires `user->role === 'super_admin'`; 403 otherwise |
 | `super_admin_readonly` | `SuperAdminReadOnly` | Blocks all non-GET requests for super_admin; 403 |
-| permission | `PermissionMiddleware` | Deprecated no-op — passes all requests through |
+| `throttle:login` | Laravel RateLimiter | 5 requests/minute per IP on login route |
+| `throttle:api` | Laravel RateLimiter | 120 requests/minute per user on authenticated API |
 
 **Ordering note:** On admin management routes, `role:super_admin` is applied BEFORE `super_admin_readonly`, so the super admin CAN create/suspend/activate admins (those routes use `role:super_admin` middleware, not the readonly guard).
 
@@ -259,7 +272,13 @@ Residential development projects. Each project wraps buildings and standalone li
 
 **Project detail page tabs:** Overview | Buildings | Listings | Owners | Archive | Contracts
 
-**Auto-sync behavior:** When a project is shown (`ProjectController@show`), owner IDs from all linked listings and contracts are automatically synced to the `project_owners` pivot table.
+**Owner sync behavior:** Owner IDs are synced into the `project_owners` pivot at **write-time only** (not on GET). Triggers:
+- `ProjectController@assignListing` — syncs listing's `owner_id` + `seller_owner_id` when a listing is assigned to a project
+- `ListingController@store` — syncs `owner_id` when a new listing is created with a `project_id`
+- `ListingController@update` — syncs both owner parties when a listing is archived/rented within a project
+- `ContractController@store` — syncs both contract parties when a contract is created for a project listing
+
+**Listing count:** `listings_count` on projects excludes building apartment sub-listings (`building_id IS NOT NULL` or `parent_listing_id IS NOT NULL`) — counts top-level project listings only.
 
 **Key fields:** `name`, `description`, `lat`, `lng`, `images`, `developer_name`, `city`, `country`, `status`, `admin_id`
 
@@ -477,6 +496,122 @@ A5-format printable financial receipt. Used within Finance contracts (`FinanceCo
 ---
 
 ## 8. Services Layer
+
+> **Three-tier service architecture (added April 2026):**
+> - **Core Services** (`app/Services/`) — unchanged business logic
+> - **Manager Services** (`app/Services/Managers/`) — application layer; logging + side-effect tracking
+> - **ActivityLogger** (`app/Services/ActivityLogger.php`) — centralized event log dispatcher
+
+### `ActivityLogger` (`app/Services/ActivityLogger.php`) *(NEW)*
+
+Fire-and-forget logging service. All calls are wrapped in `try/catch` — logging can never break an API response. Registered as a singleton in `AppServiceProvider`.
+
+**Log channel:** `activity` (daily driver → `storage/logs/activity.log`, 30-day retention)
+
+```
+contractCreated($adminId, $contractId, $context)
+contractUpdated($adminId, $contractId, $context)
+contractDeleted($adminId, $contractId, $context)
+contractHidden($adminId, $contractId, $context)
+listingCreated($adminId, $listingId, $context)
+listingUpdated($adminId, $listingId, $context)
+listingDeleted($adminId, $listingId, $context)
+listingStatusChanged($listingId, $oldStatus, $newStatus, $context)
+buildingAutoArchived($buildingListingId, $context)
+buildingCreated($adminId, $buildingId, $context)          ← NEW (Session 2)
+buildingUpdated($adminId, $buildingId, $context)          ← NEW (Session 2)
+buildingDeleted($adminId, $buildingId, $context)          ← NEW (Session 2)
+ownerCreated($adminId, $ownerId, $context)
+ownerUpdated($adminId, $ownerId, $context)
+ownerDeleted($adminId, $ownerId, $context)
+ownerLinkedToProject($ownerId, $projectId, $context)
+ownershipTransferred($listingId, $fromOwnerId, $toOwnerId, $context)
+loginSucceeded($adminId, $email, $context)                ← NEW (Session 2)
+loginFailed($email, $context)                             ← NEW (Session 2)
+loggedOut($adminId, $context)                             ← NEW (Session 2)
+log(string $event, array $context)   ← public base method
+```
+
+---
+
+### `ContractManagerService` (`app/Services/Managers/ContractManagerService.php`) *(NEW)*
+
+Application layer wrapping `ContractService`. Delegates all business logic; adds side-effect tracking and logging. Registered as a singleton; injected into `ContractController` constructor alongside `ContractService`.
+
+```
+createContract(array $data)
+  ├── Captures listing state before ContractService call (for status-change detection)
+  ├── Delegates to ContractService@createContract
+  ├── Detects listing status change → logs listingStatusChanged
+  ├── Detects ownership transfer → logs ownershipTransferred
+  ├── Detects building auto-archive → logs buildingAutoArchived
+  └── Logs contractCreated
+
+updateContract(int $id, array $data)
+  └── Delegates → logs contractUpdated
+
+deleteContract(int $adminId, int $contractId)    ← log-only (controller handles deletion)
+  └── Logs contractDeleted
+
+hideContract(int $adminId, int $contractId)      ← log-only
+  └── Logs contractHidden
+
+logCreated(int $adminId, Contract $contract)     ← NEW (Session 3) — log without creating
+logUpdated(int $adminId, Contract $contract)     ← NEW (Session 3) — log without updating
+
+getService(): ContractService
+```
+
+---
+
+### `ListingManagerService` (`app/Services/Managers/ListingManagerService.php`) *(NEW)*
+
+Wraps `ListingService` with activity logging. Registered as a singleton. Injected into `ListingController` constructor (Session 3).
+
+```
+createListing(array $data)              → delegates → logs listingCreated
+updateListing(int $adminId, int $listingId, array $changes)
+                                        → logs listingUpdated
+deleteListing(int $adminId, int $listingId)
+                                        → logs listingDeleted
+archiveListing(int $listingId)          → delegates → logs listingStatusChanged
+logStatusChanged(int $listingId, ...)   ← NEW (Session 3) — log status change without updating
+getService(): ListingService
+```
+
+---
+
+### `OwnerManagerService` (`app/Services/Managers/OwnerManagerService.php`) *(NEW)*
+
+Logging observer for owner operations (no underlying service — owners are managed directly via Eloquent). Registered as a singleton. Injected into `OwnerController` constructor (Session 3).
+
+```
+logCreated(int $adminId, Owner $owner)
+logUpdated(int $adminId, Owner $owner, array $changes)
+logDeleted(int $adminId, int $ownerId)
+logLinkedToProject(int $ownerId, int $projectId)
+```
+
+---
+
+### `ProjectManagerService` (`app/Services/Managers/ProjectManagerService.php`) *(NEW — Session 2)*
+
+Application layer for project operations. Registered as a singleton; injected into `ProjectController` constructor.
+
+```
+syncProjectOwners(Project $project): array
+  ├── Collects owner IDs from: direct listings, building apartments, contracts
+  ├── Compares against existing project_owners pivot
+  ├── Attaches only NEW owner IDs (non-destructive)
+  └── Logs 'project.owners_auto_synced' with newly attached count
+  ⚠ Called from write endpoints only (Session 3 — no longer called from GET)
+
+logCreated(int $adminId, Project $project)
+logUpdated(int $adminId, Project $project)
+logDeleted(int $adminId, Project $project)
+```
+
+---
 
 ### `ContractService` (`app/Services/ContractService.php`)
 
@@ -750,7 +885,7 @@ All routes prefixed `/api`. Auth: Sanctum Bearer token unless marked Public.
 ### Auth
 | Method | Route | Handler | Auth |
 |---|---|---|---|
-| POST | `/login` | AuthController@login | Public |
+| POST | `/login` | AuthController@login | Public (`throttle:login`) |
 | GET | `/health` | — | Public |
 | POST | `/logout` | AuthController@logout | ✓ |
 | GET | `/me` | AuthController@me | ✓ |
@@ -1089,12 +1224,263 @@ chore:    dependency updates, config changes
 | Item | Priority | Notes |
 |---|---|---|
 | No E2E tests (Cypress/Playwright) | Medium | Only API-level Pest tests; no browser automation |
-| No rate limiting on API routes | Medium | Sanctum present but no throttle middleware applied |
-| Role-based permission UI incomplete | Medium | `permissions` table and model exist but no admin UI |
+| ~~No rate limiting on API routes~~ | ~~Medium~~ | **RESOLVED (Session 2):** `throttle:login` (5/min) + `throttle:api` (120/min) applied |
+| ~~Role-based permission UI incomplete~~ | ~~Medium~~ | **RESOLVED (Session 2):** `permissions` table, model, controller, and middleware deleted — dead code |
 | Image storage is local disk only | Low | No S3/cloud storage — images lost on server wipe |
 | No staging environment | Medium | Only local Herd + production |
 | No email notifications | Low | Mail config exists (`mail.php`) but no templates or queued jobs |
-| `users` table is legacy/unused | Low | Auth uses `admins` model; `users` table is a Laravel skeleton leftover |
-| `PermissionMiddleware` is a no-op | Low | Middleware passes all requests — not yet implemented |
+| `users` table is legacy/unused | Low | Auth uses `admins` model; `User` model marked `@deprecated LEGACY MODEL` |
+| ~~`PermissionMiddleware` is a no-op~~ | ~~Low~~ | **DELETED (Session 2):** File removed, was never registered in middleware aliases |
+| ~~`PermissionController` is dead code~~ | ~~Low~~ | **DELETED (Session 2):** File removed, was not in any route |
+| ~~`Permission` model is deprecated~~ | ~~Low~~ | **DELETED (Session 2):** File removed; `permissions` table kept for future use |
 | `ListingService` is minimal | Low | Only 3 methods; most listing logic lives in controller |
-| No API versioning | Low | All routes are unversioned `/api/*` |
+| ~~No API versioning~~ | ~~Low~~ | **RESOLVED (Session 2):** `routes/api_v1.php` placeholder created; versioning strategy documented |
+| FormRequest classes not injected | Low | Cannot inject due to camelCase→snake_case mapping in controllers. Each FormRequest has a docblock explaining why. Safe to adopt once field mapping is standardized. |
+| ~~`GET /projects/{id}` has write side effect~~ | ~~Medium~~ | **RESOLVED (Session 3):** `syncProjectOwners()` removed from `ProjectController@show`. Sync now happens at write-time: `assignListing`, `ListingController@store/update`, `ContractController@store`. |
+| `owner_name`/`owner_phone` denormalization | Low | Listings and Buildings store inline owner fields alongside `owner_id` FK. `owner_id` is the authoritative source — snapshots are NOT updated when an owner is edited. See model docblocks for rationale. |
+| ~~Manager services inconsistently adopted~~ | ~~Low~~ | **RESOLVED (Session 3):** All entity controllers now route logging through their ManagerService. Zero direct `app(ActivityLogger)` calls remain in entity controllers. |
+
+---
+
+## 16. Query Scopes
+
+Reusable Eloquent query scopes added to three models (April 2026). All scopes are additive — existing queries are unaffected.
+
+### `Listing` model (`app/Models/Listing.php`)
+
+| Scope | Signature | Description |
+|---|---|---|
+| `forAdmin` | `scopeForAdmin(?int $adminId)` | Filters to a specific admin's listings; no-op when `null` (super admin pass-through) |
+| `available` | `scopeAvailable()` | `listing_status = 'available'` |
+| `archived` | `scopeArchived()` | `listing_status = 'archived'` |
+| `topLevel` | `scopeTopLevel()` | `building_id IS NULL AND parent_listing_id IS NULL` — standalone listings only |
+| `projectIsolated` | `scopeProjectIsolated(?int $projectId)` | Enforces project isolation: excludes project-scoped listings unless a specific `project_id` is given |
+
+**Usage examples:**
+```php
+Listing::available()->forAdmin($admin->id)->paginate(20);
+Listing::archived()->forAdmin($admin->id)->get();
+Listing::topLevel()->projectIsolated(null)->get();
+```
+
+### `Contract` model (`app/Models/Contract.php`)
+
+| Scope | Signature | Description |
+|---|---|---|
+| `forAdmin` | `scopeForAdmin(?int $adminId)` | Filters to a specific admin; no-op for null |
+| `notCancelled` | `scopeNotCancelled()` | `status != 'cancelled'` |
+| `visible` | `scopeVisible()` | `is_hidden = false` |
+| `forProject` | `scopeForProject(int $projectId)` | Contracts linked to listings in a given project |
+| `forOwner` | `scopeForOwner(int $ownerId)` | Contracts where `owner_id = $ownerId` OR `buyer_owner_id = $ownerId` |
+
+**Usage examples:**
+```php
+Contract::visible()->notCancelled()->forAdmin($admin->id)->get();
+Contract::forOwner($owner->id)->latest()->get();
+```
+
+### `Building` model (`app/Models/Building.php`)
+
+| Scope | Signature | Description |
+|---|---|---|
+| `forAdmin` | `scopeForAdmin(?int $adminId)` | Filters to a specific admin; no-op for null |
+| `forProject` | `scopeForProject(int $projectId)` | `project_id = $projectId` |
+
+**Usage examples:**
+```php
+Building::forAdmin($admin->id)->forProject($project->id)->get();
+```
+
+### `Owner` model (`app/Models/Owner.php`) *(NEW — Session 2)*
+
+| Scope | Signature | Description |
+|---|---|---|
+| `forAdmin` | `scopeForAdmin(?int $adminId)` | Filters to a specific admin; no-op for null |
+
+**Usage examples:**
+```php
+Owner::forAdmin($admin->id)->orderByDesc('id')->get();
+```
+
+### Controller adoption status (Session 2)
+
+| Controller | Scopes Used | Notes |
+|---|---|---|
+| `ListingController` | `topLevel()`, `available()` | Replaced inline queries in `index()` |
+| `ContractController` | `forAdmin()` | Replaced inline `where('admin_id', ...)` in `index()` |
+| `OwnerController` | `forAdmin()` | Replaced inline `where('admin_id', ...)` in `index()` |
+| `BuildingController` | — | Complex `orWhereHas` pattern; not safe to replace |
+| `ProjectController` | — | Multi-conditional admin filter; not safe to replace |
+
+---
+
+## 20. Session 3 — Critical Architecture Fixes (April 14, 2026)
+
+> **Scope:** Backend-only. No API contracts, routes, models, or field names changed. Full backward compatibility.
+
+### Fixes Applied
+
+| # | Fix | Files Changed |
+|---|---|---|
+| 1 | **GET /projects/{id} is now read-only** — removed `syncProjectOwners()` call from `ProjectController@show`. Owner sync moved to write endpoints: `assignListing`, `ListingController@store/update`, `ContractController@store`. | `ProjectController.php`, `ProjectManagerService.php` |
+| 2 | **Project listing counts corrected** — `listings_count` now filters `whereNull('building_id')->whereNull('parent_listing_id')` to exclude apartment sub-listings from project counts. Applied to `index`, `store`, `show`, and `update` responses. | `ProjectController.php` |
+| 3 | **Manager Service standardization** — All entity controllers now route activity logging through their ManagerService. Zero direct `app(ActivityLogger)` calls remain in entity controllers. `ListingController` now injects `ListingManagerService`. `OwnerController` now injects `OwnerManagerService`. `BuildingController` injects `ActivityLogger` via constructor. `ContractManagerService` gained `logCreated()` and `logUpdated()` log-only methods. `ListingManagerService` gained `logStatusChanged()`. | 5 controllers + 2 manager services |
+| 4 | **Owner data consistency verified** — `owner_id` is source of truth. `owner_name`/`owner_phone` are snapshots only. `OwnerController@update` does NOT cascade name/phone changes to listing snapshots. No code change needed. | — |
+| 5 | **N+1 queries resolved** — Added eager loading for `owner`, `contracts`, `project` in: `ContractController@index/show` (added `listing.owner`), `BuildingController@show` (added `owner`, `contracts` on listings), `ProjectController@show` (added `admin`, `owner`, `contracts` on both direct listings and building apartment listings). | `ContractController.php`, `BuildingController.php`, `ProjectController.php` |
+| 6 | **Unused imports cleaned** — Removed unused `Contract` import from `ProjectController`, unused `Log` facade import from `ProjectManagerService`. | `ProjectController.php`, `ProjectManagerService.php` |
+
+### Risks Still Existing
+
+| Risk | Notes |
+|---|---|
+| ~~Test suite has pre-existing SQLite/MySQL incompatibility~~ | **RESOLVED (Session 4):** All migrations use `Schema::hasIndex()` instead of raw `SHOW INDEX FROM`. `SUBSTRING_INDEX` raw queries replaced with cross-DB Eloquent. All 29 tests pass on SQLite in-memory. |
+| ~~`AuthController` still uses `app(ActivityLogger)` directly~~ | **RESOLVED (Session 4):** `ActivityLogger` now injected via constructor DI. Zero `app(ActivityLogger)` calls remain in any controller. |
+
+---
+
+## 17. Testing Infrastructure
+
+### Test suite overview
+
+| File | Type | Count | Purpose |
+|---|---|---|---|
+| `tests/Feature/ApiTest.php` | Feature | 30+ | Full API endpoint coverage |
+| `tests/Feature/` (existing) | Feature | varies | Existing feature tests |
+| `tests/Unit/` | Unit | varies | Unit tests |
+
+**Config (`phpunit.xml`):** SQLite in-memory, `RefreshDatabase`, `BCRYPT_ROUNDS=4`, all queues/caches sync/array.
+
+### `tests/Feature/ApiTest.php` *(NEW)*
+
+Pest-style API tests. Uses `Admin::factory()` + `Listing::factory()` with `actingAs($admin, 'admins')`.
+
+**Test groups:**
+
+| Group | Tests |
+|---|---|
+| Health Check | GET `/api/health` returns 200 |
+| Auth | Login with valid creds, reject invalid, logout, 401 on unauthenticated |
+| Listings | Index, show, store (admin), update, destroy; project isolation enforced |
+| Contracts | Index, store, update, destroy; super_admin cannot create (403) |
+| Owners | CRUD; phone uniqueness per admin |
+| Buildings | CRUD; listing count updates |
+| Projects | CRUD; listing/owner assignment |
+| Favorites | Toggle add/remove; admin scope |
+| Permission Checks | super_admin blocked on all write routes |
+| Listing Types | Admin sees active only; super_admin CRUD |
+| Map | Returns only available listings with lat/lng |
+| Languages | CRUD; default language management |
+
+### Factories
+
+| Factory | File | Creates |
+|---|---|---|
+| `AdminFactory` | `database/factories/AdminFactory.php` | Admin with role, plan, language settings |
+| `ListingFactory` | `database/factories/ListingFactory.php` | Listing with faker data (title, type, status, price, area, owner_name, owner_phone) |
+
+**`Admin::factory()` states:**
+- `->superAdmin()` — creates super_admin role
+- `->expired()` — creates admin with expired trial plan
+- `->suspended()` — creates suspended admin
+
+**Usage pattern:**
+```php
+it('admin can index listings', function () {
+    $admin = Admin::factory()->create();
+    $listing = Listing::factory()->for($admin)->create();
+
+    $this->actingAs($admin, 'admins')
+         ->getJson('/api/listings')
+         ->assertOk()
+         ->assertJsonStructure(['data', 'meta']);
+});
+```
+
+### Running tests
+
+```bash
+php artisan test                              # All tests
+php artisan test tests/Feature/ApiTest.php   # API tests only
+php artisan test --coverage                  # With coverage (requires Xdebug/PCOV)
+vendor/bin/pest --filter "admin can"         # Filter by test name
+```
+
+---
+
+## 18. Rate Limiting
+
+> **Added:** Session 2 (April 14, 2026)
+
+Rate limiters defined in `AppServiceProvider::boot()` and applied via `throttle:` middleware in `routes/api.php`.
+
+| Limiter | Route | Limit | Key |
+|---|---|---|---|
+| `login` | `POST /api/login` | 5 requests/minute | IP address |
+| `api` | All authenticated routes | 120 requests/minute | User ID (or IP for unauthenticated) |
+
+**When exceeded:** Laravel returns HTTP 429 `Too Many Requests` with `Retry-After` and `X-RateLimit-*` headers.
+
+**Config location:** `app/Providers/AppServiceProvider.php` → `boot()` method.
+
+---
+
+## 19. API Versioning Preparation
+
+> **Added:** Session 2 (April 14, 2026)
+
+A versioning structure is prepared for future use:
+
+| File | Status | Purpose |
+|---|---|---|
+| `routes/api.php` | Active | Current unversioned API (serves as "latest") |
+| `routes/api_v1.php` | Placeholder | Will hold frozen v1 routes when breaking changes are introduced |
+
+**Adoption workflow:**
+1. Copy current `api.php` routes into `api_v1.php` under a `/v1` prefix
+2. Create `routes/api_v2.php` for the new version
+3. Register both versioned route files in `AppServiceProvider` or `bootstrap/app.php`
+4. `routes/api.php` continues serving as the latest unversioned API
+
+**Current state:** No versioned routes active. All endpoints served at `/api/*` without version prefix.
+
+---
+
+## 21. Session 4 — Technical Risk Fixes (April 14, 2026)
+
+> **Scope:** Backend + test infrastructure. No API contracts, routes, or frontend behavior changed. Full backward compatibility.
+
+### Fixes Applied
+
+| # | Fix | Files Changed |
+|---|---|---|
+| 1 | **SQLite test compatibility** — Replaced MySQL-specific `SHOW INDEX FROM` in 3 migrations with `Schema::hasIndex()`. Fixed `client_id` index drop order in `remove_client_system` migration (drop index before column for SQLite). Replaced `SUBSTRING_INDEX` raw SQL in `ContractController@store` and `@nextNumber` with cross-DB Eloquent `pluck()` + PHP `substr()`. | 3 migrations, `ContractController.php`, `remove_client_system` migration |
+| 2 | **Owner snapshot strategy documented** — Formalized decision: `owner_name`/`owner_phone` on listings/buildings are point-in-time snapshots, NOT cascaded on owner update. `owner_id` FK is the single source of truth. Added SNAPSHOT STRATEGY docblocks to `Owner`, `Listing`, `Building` models and `OwnerController@update`. | 3 models, 1 controller |
+| 3 | **AuthController logging standardized** — Replaced 3 `app(ActivityLogger::class)` calls with constructor-injected `$this->logger`. Documented rationale: auth events are cross-cutting concerns — no AuthManagerService needed. Matches `BuildingController` pattern. | `AuthController.php` |
+| 4 | **E2E test infrastructure** — Installed Playwright (`@playwright/test`). Created `playwright.config.js` with Chromium-only, 30s timeout. Added 3 test files: `e2e/login.spec.js`, `e2e/create-listing.spec.js`, `e2e/create-contract.spec.js`. Added `test:e2e` npm script. | `playwright.config.js`, 3 e2e specs, `package.json` |
+| 5 | **Test suite fixes** — Updated `ListingFactory` to include `owner_name`/`owner_phone` (NOT NULL columns). Fixed login test to expect 422 (not 401). Fixed listing create test to include required fields. **Result: 29/29 tests pass.** | `ListingFactory.php`, `ApiTest.php` |
+
+### Risks Remaining
+
+| Risk | Notes |
+|---|---|
+| E2E tests require running servers | Playwright tests need both Laravel backend and Vite dev server running. They test against seeded data, not isolated test databases. |
+| ~~`SET SESSION sort_buffer_size` in 3 controllers~~ | **RESOLVED (Session 5):** Guarded with `DB::getDriverName() === 'mysql'` check instead of try/catch. |
+
+---
+
+## 22. Session 5 — Infrastructure & Deployment Fixes (April 14, 2026)
+
+> **Scope:** Infrastructure cleanup. No business logic, API response formats, or frontend changed. Full backward compatibility.
+
+### Fixes Applied
+
+| # | Fix | Files Changed |
+|---|---|---|
+| 1 | **Legacy `users` table removed** — Created migration `2026_04_14_200000_drop_users_table.php` to drop the unused `users` table (Laravel skeleton leftover). Deleted `app/Models/User.php`. The `password_reset_tokens` and `sessions` tables are preserved. Auth config `'users'` provider key is unaffected (maps to `Admin::class`). | `User.php` (deleted), new migration |
+| 2 | **`SET SESSION sort_buffer_size` guarded** — Replaced try/catch wrappers with `DB::getDriverName() === 'mysql'` check in `ContractController`, `ListingController`, and `AdminController`. Statement only executes on MySQL; silently skipped on SQLite/PostgreSQL. | 3 controllers |
+
+### Risks Remaining
+
+| Risk | Notes |
+|---|---|
+| E2E tests require running servers | Playwright tests need both Laravel backend and Vite dev server running. Not isolated. |

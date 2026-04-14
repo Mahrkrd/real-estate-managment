@@ -44,7 +44,6 @@ return new class extends Migration
 
     private function hasIndex(string $table, string $index): bool
     {
-        $indexes = DB::select("SHOW INDEX FROM `{$table}` WHERE Key_name = ?", [$index]);
-        return count($indexes) > 0;
+        return Schema::hasIndex($table, $index);
     }
 };

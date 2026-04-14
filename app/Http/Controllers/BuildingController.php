@@ -5,12 +5,20 @@ namespace App\Http\Controllers;
 use App\Models\Building;
 use App\Models\BuildingSalesHistory;
 use App\Models\Listing;
+use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Log;
 
 class BuildingController extends Controller
 {
+    protected ActivityLogger $logger;
+
+    public function __construct(ActivityLogger $logger)
+    {
+        $this->logger = $logger;
+    }
+
     /**
      * List all buildings (with their listings count).
      * Regular admins see only their own; super_admin sees all.
@@ -112,6 +120,14 @@ class BuildingController extends Controller
             $validated['admin_id'] = $data['admin_id'];
             $building = Building::create($validated);
             $building->load(['listings.admin', 'admin']);
+
+            // Activity logging (non-blocking)
+            try {
+                $this->logger->buildingCreated($data['admin_id'], $building->id);
+            } catch (\Throwable $logError) {
+                // Non-blocking
+            }
+
             return response()->json($building, 201);
         } catch (\Exception $e) {
             Log::error('Building Creation Error: ' . $e->getMessage());
@@ -125,7 +141,7 @@ class BuildingController extends Controller
     public function show($id)
     {
         $building = Building::with(['listings' => function ($q) {
-            $q->with(['admin', 'salesHistory' => function ($sq) {
+            $q->with(['admin', 'owner', 'contracts', 'salesHistory' => function ($sq) {
                 $sq->orderBy('sold_date', 'desc');
             }]);
         }, 'admin', 'salesHistory' => function($q) {
@@ -208,6 +224,17 @@ class BuildingController extends Controller
         $building->update($validatedData);
         $building->load(['listings.admin', 'admin', 'salesHistory']);
 
+        // Activity logging (non-blocking)
+        try {
+            $this->logger->buildingUpdated(
+                $user->id,
+                $building->id,
+                ['changed_fields' => array_keys($validatedData)]
+            );
+        } catch (\Throwable $logError) {
+            // Non-blocking
+        }
+
         return response()->json($building);
     }
 
@@ -230,6 +257,14 @@ class BuildingController extends Controller
         }
 
         $building->delete();
+
+        // Activity logging (non-blocking)
+        try {
+            $this->logger->buildingDeleted($user->id, (int) $id);
+        } catch (\Throwable $logError) {
+            // Non-blocking
+        }
+
         return response()->json(['message' => 'Building deleted successfully']);
     }
 

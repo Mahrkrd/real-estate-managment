@@ -17,7 +17,7 @@ use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\OwnerController;
 use App\Http\Controllers\ProjectController;
 
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
 // Health check — no auth required, helps diagnose DB/migration issues
 Route::get('/health', function () {
@@ -59,7 +59,7 @@ Route::get('/health', function () {
     ], $ok ? 200 : 503);
 });
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/me/settings', [AuthController::class, 'updateSettings']);

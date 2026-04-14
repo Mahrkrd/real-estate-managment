@@ -5,14 +5,21 @@ namespace App\Http\Controllers;
 use App\Models\Listing;
 use App\Models\Project;
 use App\Models\Building;
-use App\Models\Contract;
 use App\Models\Owner;
+use App\Services\Managers\ProjectManagerService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
 class ProjectController extends Controller
 {
+    protected ProjectManagerService $projectManager;
+
+    public function __construct(ProjectManagerService $projectManager)
+    {
+        $this->projectManager = $projectManager;
+    }
+
     /**
      * GET /projects
      * List all projects with listings count.
@@ -22,7 +29,10 @@ class ProjectController extends Controller
     public function index(Request $request)
     {
         $user  = $request->user();
-        $query = Project::with('admin')->withCount('listings')->orderByDesc('id');
+        $query = Project::with('admin')->withCount(['listings' => function ($q) {
+            // Count only top-level project listings, not building apartment sub-listings
+            $q->whereNull('building_id')->whereNull('parent_listing_id');
+        }])->orderByDesc('id');
 
         if ($user && $user->role !== 'super_admin') {
             $query->where(function ($q) use ($user) {
@@ -104,7 +114,17 @@ class ProjectController extends Controller
             $validated['admin_id'] = $data['admin_id'];
             $project               = Project::create($validated);
             $project->load('admin');
-            $project->loadCount('listings');
+            $project->loadCount(['listings' => function ($q) {
+                $q->whereNull('building_id')->whereNull('parent_listing_id');
+            }]);
+
+            // Activity logging (non-blocking)
+            try {
+                $this->projectManager->logCreated($data['admin_id'], $project);
+            } catch (\Throwable $logError) {
+                // Non-blocking
+            }
+
             return response()->json($project, 201);
         } catch (\Exception $e) {
             Log::error('Project Creation Error: ' . $e->getMessage());
@@ -123,7 +143,9 @@ class ProjectController extends Controller
             'listings' => function ($q) {
                 // Only direct project listings (not building apartments)
                 $q->whereNull('building_id')
-                  ->with(['salesHistory' => function($sq) {
+                  ->with(['admin', 'owner', 'contracts' => function($cq) {
+                      $cq->where('is_hidden', false);
+                  }, 'salesHistory' => function($sq) {
                       $sq->orderBy('sold_date', 'desc');
                   }])->orderByDesc('id');
             },
@@ -131,7 +153,9 @@ class ProjectController extends Controller
                 $q->with([
                     'listings' => function ($lq) {
                         // Load ALL listings (active + archived) so archive tab can group by building
-                        $lq->with(['salesHistory' => function($sq) {
+                        $lq->with(['admin', 'owner', 'contracts' => function($cq) {
+                               $cq->where('is_hidden', false);
+                           }, 'salesHistory' => function($sq) {
                                $sq->orderBy('sold_date', 'desc');
                            }])->orderBy('created_at', 'asc');
                     },
@@ -141,7 +165,9 @@ class ProjectController extends Controller
                     $q->whereNotIn('listing_status', ['archived', 'rented']);
                 }]);
             },
-        ])->withCount('listings')->findOrFail($id);
+        ])->withCount(['listings' => function ($q) {
+            $q->whereNull('building_id')->whereNull('parent_listing_id');
+        }])->findOrFail($id);
 
         // Append is_favorite for the authenticated user
         $adminId = request()->user()?->id;
@@ -169,39 +195,7 @@ class ProjectController extends Controller
             }
         }
 
-        // Auto-detect owner IDs from listings (both owner_id and seller_owner_id)
-        $autoOwnerIds = collect();
-        foreach ($project->listings as $listing) {
-            if ($listing->owner_id)        $autoOwnerIds->push($listing->owner_id);
-            if ($listing->seller_owner_id) $autoOwnerIds->push($listing->seller_owner_id);
-        }
-        foreach ($project->buildings as $building) {
-            foreach ($building->listings as $apt) {
-                if ($apt->owner_id)        $autoOwnerIds->push($apt->owner_id);
-                if ($apt->seller_owner_id) $autoOwnerIds->push($apt->seller_owner_id);
-            }
-        }
-        // Also collect from contracts within this project
-        $contractOwnerIds = Contract::whereHas('listing', fn($q) => $q->where('project_id', $id))
-            ->get(['owner_id', 'buyer_owner_id'])
-            ->flatMap(fn($c) => array_filter([$c->owner_id, $c->buyer_owner_id]))
-            ->unique();
-        $autoOwnerIds = $autoOwnerIds->merge($contractOwnerIds)->filter()->unique()->values();
-
-        // Auto-sync: add any newly detected owners to the pivot table
-        if ($autoOwnerIds->isNotEmpty()) {
-            $existing = $project->owners()->pluck('owner_id')->toArray();
-            $toAttach = $autoOwnerIds->diff($existing)->toArray();
-            if (!empty($toAttach)) {
-                // Verify these owner IDs actually exist before attaching
-                $validIds = Owner::whereIn('id', $toAttach)->pluck('id')->toArray();
-                if (!empty($validIds)) {
-                    $project->owners()->attach($validIds);
-                }
-            }
-        }
-
-        // Load final owners from pivot (explicit + auto-synced), ordered alphabetically
+        // Load owners from pivot (populated by write-time sync), ordered alphabetically
         $project->setRelation('owners', $project->owners()->orderBy('name')->get());
 
         return response()->json($project);
@@ -274,6 +268,13 @@ class ProjectController extends Controller
         }
 
         $project->update($validator->validated());
+
+        // Activity logging (non-blocking)
+        try {
+            $this->projectManager->logUpdated($user->id, $project);
+        } catch (\Throwable $logError) {
+            // Non-blocking
+        }
         
         // Reload with full relationships to match the show() method
         $project->load([
@@ -295,7 +296,9 @@ class ProjectController extends Controller
                 ])->withCount('listings');
             },
         ]);
-        $project->loadCount('listings');
+        $project->loadCount(['listings' => function ($q) {
+            $q->whereNull('building_id')->whereNull('parent_listing_id');
+        }]);
 
         return response()->json($project);
     }
@@ -314,6 +317,14 @@ class ProjectController extends Controller
 
         // Detach listings (set project_id = null)
         $project->listings()->update(['project_id' => null]);
+
+        // Activity logging (non-blocking)
+        try {
+            $this->projectManager->logDeleted($user->id, $project);
+        } catch (\Throwable $logError) {
+            // Non-blocking
+        }
+
         $project->delete();
 
         return response()->json(['message' => 'Project deleted.']);
@@ -334,6 +345,20 @@ class ProjectController extends Controller
         }
 
         $listing->update(['project_id' => $project->id]);
+
+        // Sync listing's owner(s) to the project pivot
+        if ($listing->owner_id) {
+            $owner = Owner::find($listing->owner_id);
+            if ($owner) {
+                $project->owners()->syncWithoutDetaching([$owner->id]);
+            }
+        }
+        if ($listing->seller_owner_id) {
+            $seller = Owner::find($listing->seller_owner_id);
+            if ($seller) {
+                $project->owners()->syncWithoutDetaching([$seller->id]);
+            }
+        }
 
         return response()->json(['message' => 'Listing assigned to project.', 'listing' => $listing]);
     }

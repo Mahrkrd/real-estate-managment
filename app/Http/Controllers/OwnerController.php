@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Owner;
 use App\Models\Project;
+use App\Services\Managers\OwnerManagerService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -12,6 +13,13 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 class OwnerController extends Controller
 {
+    protected OwnerManagerService $ownerManager;
+
+    public function __construct(OwnerManagerService $ownerManager)
+    {
+        $this->ownerManager = $ownerManager;
+    }
+
     public function index(Request $request)
     {
         try {
@@ -31,7 +39,7 @@ class OwnerController extends Controller
             $query = Owner::with('projects')->orderByDesc('id');
 
             if ($user->role !== 'super_admin') {
-                $query->where('admin_id', $user->id);
+                $query->forAdmin($user->id);
             }
 
             if ($request->filled('search')) {
@@ -180,6 +188,13 @@ class OwnerController extends Controller
 
             $owner->load('projects');
 
+            // Activity logging via manager service (non-blocking)
+            try {
+                $this->ownerManager->logCreated($user->id, $owner);
+            } catch (\Throwable $logError) {
+                // Non-blocking
+            }
+
             return response()->json(['success' => true, 'data' => $owner], 201);
         } catch (ValidationException $e) {
             return response()->json(['success' => false, 'message' => 'Validation failed', 'errors' => $e->errors()], 422);
@@ -287,6 +302,18 @@ class OwnerController extends Controller
 
             $owner->update($data);
 
+            // SNAPSHOT STRATEGY: We intentionally do NOT cascade name/phone changes
+            // to Listing.owner_name / Listing.owner_phone / Building.owner_name / Building.owner_phone.
+            // Those fields are point-in-time snapshots frozen at listing creation.
+            // The owner_id FK is the authoritative source for current owner data.
+
+            // Activity logging via manager service (non-blocking)
+            try {
+                $this->ownerManager->logUpdated($user->id, $owner, $data);
+            } catch (\Throwable $logError) {
+                // Non-blocking
+            }
+
             return response()->json(['success' => true, 'data' => $owner->fresh()]);
         } catch (ValidationException $e) {
             return response()->json(['success' => false, 'message' => 'Validation failed', 'errors' => $e->errors()], 422);
@@ -320,6 +347,13 @@ class OwnerController extends Controller
 
             $owner->projects()->detach();
             $owner->delete();
+
+            // Activity logging via manager service (non-blocking)
+            try {
+                $this->ownerManager->logDeleted($user->id, (int) $id);
+            } catch (\Throwable $logError) {
+                // Non-blocking
+            }
 
             return response()->json(['success' => true, 'message' => 'Owner deleted']);
         } catch (ModelNotFoundException $e) {
@@ -418,6 +452,13 @@ class OwnerController extends Controller
 
             $owner->projects()->syncWithoutDetaching([$projectId]);
             $owner->load('projects');
+
+            // Activity logging via manager service (non-blocking)
+            try {
+                $this->ownerManager->logLinkedToProject((int) $id, (int) $projectId);
+            } catch (\Throwable $logError) {
+                // Non-blocking
+            }
 
             return response()->json(['success' => true, 'data' => $owner]);
         } catch (ModelNotFoundException $e) {

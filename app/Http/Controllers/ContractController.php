@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Contract;
 use App\Services\ContractService;
+use App\Services\Managers\ContractManagerService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -13,29 +14,29 @@ use Illuminate\Validation\Rule;
 class ContractController extends Controller
 {
     protected $contractService;
+    protected $managerService;
 
-    public function __construct(ContractService $contractService)
+    public function __construct(ContractService $contractService, ContractManagerService $managerService)
     {
         $this->contractService = $contractService;
+        $this->managerService = $managerService;
     }
 
     public function index(Request $request)
     {
         try {
-            try {
+            if (DB::getDriverName() === 'mysql') {
                 DB::statement('SET SESSION sort_buffer_size = 67108864');
-            } catch (\Exception $e) {
-                // Non-critical: ignore if sort buffer can't be set
             }
 
             $user  = $request->user();
-            $query = Contract::with('admin', 'listing.project', 'landContract', 'financeContract', 'rentContract');
+            $query = Contract::with(['admin', 'listing.owner', 'listing.project', 'landContract', 'financeContract', 'rentContract']);
 
             // Regular admins only see their own contracts
             // Super admin sees all contracts
             // When owner_id is provided (owner profile page), regular admins still only see their own
             if ($user && $user->role !== 'super_admin') {
-                $query->where('admin_id', $user->id);
+                $query->forAdmin($user->id);
             }
 
             // Filtering
@@ -205,22 +206,20 @@ class ContractController extends Controller
 
             while ($attempt < $maxAttempts) {
                 $year = date('Y');
+                $prefix = "CNT-{$year}-";
 
                 // Get the highest sequence number for THIS ADMIN only.
                 // Include ALL contracts (cancelled/hidden) so their numbers are never reused.
-                $latestSequence = DB::selectOne(
-                    "SELECT MAX(CAST(SUBSTRING_INDEX(contract_number, '-', -1) AS UNSIGNED)) as max_seq
-                     FROM contracts
-                     WHERE contract_number LIKE ? AND admin_id = ?",
-                    ["CNT-{$year}-%", $adminId]
-                );
+                // Cross-DB: extract sequence in PHP instead of MySQL SUBSTRING_INDEX
+                $maxSeq = Contract::where('admin_id', $adminId)
+                    ->where('contract_number', 'like', "{$prefix}%")
+                    ->pluck('contract_number')
+                    ->map(fn(string $num) => (int) substr($num, strlen($prefix)))
+                    ->max();
 
-                $nextSeq = 1;
-                if ($latestSequence && $latestSequence->max_seq) {
-                    $nextSeq = (int)$latestSequence->max_seq + 1;
-                }
+                $nextSeq = ($maxSeq ?? 0) + 1;
 
-                $contractNumber = "CNT-{$year}-" . str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
+                $contractNumber = $prefix . str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
 
                 // Verify it doesn't already exist for THIS admin
                 $exists = Contract::where('contract_number', $contractNumber)
@@ -393,6 +392,13 @@ class ContractController extends Controller
                 }
             }
             
+            // Activity logging via manager service (non-blocking)
+            try {
+                $this->managerService->logCreated($adminId, $loadedContract);
+            } catch (\Throwable $logError) {
+                // Logging failure must never affect the response
+            }
+
             return response()->json($loadedContract, 201);
         } catch (\Exception $e) {
             \Illuminate\Support\Facades\Log::error('Contract Creation Error: ' . $e->getMessage());
@@ -402,7 +408,7 @@ class ContractController extends Controller
 
     public function show($id)
     {
-        $contract = Contract::with('admin', 'listing', 'landContract', 'financeContract', 'rentContract')->findOrFail($id);
+        $contract = Contract::with(['admin', 'listing.owner', 'listing.project', 'landContract', 'financeContract', 'rentContract'])->findOrFail($id);
         return response()->json($contract);
     }
 
@@ -428,6 +434,14 @@ class ContractController extends Controller
 
         try {
             $contract = $this->contractService->updateContract($id, $validated);
+
+            // Activity logging via manager service
+            try {
+                $this->managerService->logUpdated($request->user()->id, $contract);
+            } catch (\Throwable $logError) {
+                // Non-blocking
+            }
+
             return response()->json($contract);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
             return response()->json(['success' => false, 'message' => 'Contract not found'], 404);
@@ -509,6 +523,13 @@ class ContractController extends Controller
             'is_hidden' => true
         ]);
 
+        // Activity logging via manager service
+        try {
+            $this->managerService->deleteContract($user->id, $contract->id);
+        } catch (\Throwable $logError) {
+            // Non-blocking
+        }
+
         return response()->json([
             'message'          => $listingRestored
                 ? 'Contract cancelled. Listing restored to available.'
@@ -532,6 +553,13 @@ class ContractController extends Controller
         // Mark contract as hidden
         $contract->update(['is_hidden' => true]);
 
+        // Activity logging via manager service
+        try {
+            $this->managerService->hideContract($request->user()->id, $contract->id);
+        } catch (\Throwable $logError) {
+            // Non-blocking
+        }
+
         return response()->json([
             'message' => 'Contract hidden successfully. Its number will be reused for the next contract.',
             'contract' => $contract->load(['admin', 'listing', 'landContract', 'financeContract', 'rentContract']),
@@ -552,20 +580,18 @@ class ContractController extends Controller
     {
         $adminId = $request->user()->id;
         $year    = date('Y');
+        $prefix  = "CNT-{$year}-";
 
-        $latestSequence = DB::selectOne(
-            "SELECT MAX(CAST(SUBSTRING_INDEX(contract_number, '-', -1) AS UNSIGNED)) as max_seq
-             FROM contracts
-             WHERE contract_number LIKE ? AND admin_id = ?",
-            ["CNT-{$year}-%", $adminId]
-        );
+        // Cross-DB: fetch matching contract numbers and extract max sequence in PHP
+        $maxSeq = \App\Models\Contract::where('admin_id', $adminId)
+            ->where('contract_number', 'like', "{$prefix}%")
+            ->pluck('contract_number')
+            ->map(fn(string $num) => (int) substr($num, strlen($prefix)))
+            ->max();
 
-        $nextSeq = 1;
-        if ($latestSequence && $latestSequence->max_seq) {
-            $nextSeq = (int) $latestSequence->max_seq + 1;
-        }
+        $nextSeq = ($maxSeq ?? 0) + 1;
 
-        $nextNumber = "CNT-{$year}-" . str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
+        $nextNumber = $prefix . str_pad($nextSeq, 5, '0', STR_PAD_LEFT);
 
         return response()->json(['next_number' => $nextNumber]);
     }

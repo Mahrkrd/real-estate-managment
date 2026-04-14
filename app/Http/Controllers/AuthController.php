@@ -3,13 +3,28 @@
 namespace App\Http\Controllers;
 
 use App\Models\Admin;
+use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * AuthController uses ActivityLogger directly via constructor DI (not a ManagerService).
+ *
+ * Rationale: Auth events (login, logout, loginFailed) are cross-cutting concerns
+ * with no entity-specific business logic or side effects. Creating an AuthManagerService
+ * would add indirection without value. This matches the BuildingController pattern.
+ */
 class AuthController extends Controller
 {
+    protected ActivityLogger $logger;
+
+    public function __construct(ActivityLogger $logger)
+    {
+        $this->logger = $logger;
+    }
+
     public function login(Request $request)
     {
         $request->validate([
@@ -20,6 +35,15 @@ class AuthController extends Controller
         $admin = Admin::where('email', $request->email)->first();
 
         if (!$admin || !Hash::check($request->password, $admin->password)) {
+            // Log failed login attempt (non-blocking)
+            try {
+                $this->logger->loginFailed(
+                    $request->email,
+                    ['ip' => $request->ip()]
+                );
+            } catch (\Throwable $logError) {
+                // Non-blocking
+            }
             throw ValidationException::withMessages([
                 'email' => ['The provided credentials are incorrect.'],
             ]);
@@ -56,6 +80,17 @@ class AuthController extends Controller
         $admin->is_expired = $admin->isPlanExpired();
         $admin->days_remaining = $admin->daysRemaining();
 
+        // Log successful login (non-blocking)
+        try {
+            $this->logger->loginSucceeded(
+                $admin->id,
+                $admin->email,
+                ['ip' => $request->ip()]
+            );
+        } catch (\Throwable $logError) {
+            // Non-blocking
+        }
+
         return response()->json([
             'user' => $admin,
             'token' => $token,
@@ -68,6 +103,13 @@ class AuthController extends Controller
         // Delete the current access token
         $user = $request->user();
         if ($user) {
+            // Activity logging (non-blocking)
+            try {
+                $this->logger->loggedOut($user->id);
+            } catch (\Throwable $logError) {
+                // Non-blocking
+            }
+
             // Delete current token using Sanctum's method
             $user->tokens()->where('id', $user->currentAccessToken()->id)->delete();
         }

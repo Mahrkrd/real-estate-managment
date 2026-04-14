@@ -5,6 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Permission;
 use Illuminate\Http\Request;
 
+/**
+ * @deprecated DEAD CODE — This controller is NOT registered in any route.
+ * The permission system was removed in favor of a role-based (admin/super_admin) model.
+ * Kept temporarily for reference. Safe to delete in a future cleanup.
+ */
 class PermissionController extends Controller
 {
 

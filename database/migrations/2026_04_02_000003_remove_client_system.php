@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Remove client_id FK from contracts
+        // Remove client_id FK and column from contracts
         if (Schema::hasColumn('contracts', 'client_id')) {
             Schema::table('contracts', function (Blueprint $table) {
                 // Drop FK constraint if it exists
@@ -17,6 +17,16 @@ return new class extends Migration
                 } catch (\Throwable $e) {
                     // No FK to drop — safe to continue
                 }
+            });
+
+            // Drop the index in a separate Schema::table call so SQLite can rebuild cleanly
+            if (Schema::hasIndex('contracts', 'contracts_client_id_index')) {
+                Schema::table('contracts', function (Blueprint $table) {
+                    $table->dropIndex('contracts_client_id_index');
+                });
+            }
+
+            Schema::table('contracts', function (Blueprint $table) {
                 $table->dropColumn('client_id');
             });
         }

@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
+/**
+ * @deprecated LEGACY MODEL — Not used for authentication. Auth uses the Admin model.
+ * The `users` table is a Laravel skeleton leftover. Kept to avoid migration conflicts.
+ * See config/auth.php where the provider uses App\Models\Admin::class.
+ */
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */

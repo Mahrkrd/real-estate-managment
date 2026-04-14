@@ -67,4 +67,55 @@ class Contract extends Model
     {
         return $this->hasOne(RentContract::class);
     }
+
+    // ─── Reusable Query Scopes ──────────────────────────────
+
+    /**
+     * Scope: only contracts belonging to the given admin.
+     * Super admins see all contracts (pass null to skip).
+     */
+    public function scopeForAdmin($query, ?int $adminId)
+    {
+        if ($adminId !== null) {
+            return $query->where('admin_id', $adminId);
+        }
+        return $query;
+    }
+
+    /**
+     * Scope: exclude cancelled contracts.
+     */
+    public function scopeNotCancelled($query)
+    {
+        return $query->where('status', '!=', 'cancelled');
+    }
+
+    /**
+     * Scope: only visible (non-hidden) contracts.
+     */
+    public function scopeVisible($query)
+    {
+        return $query->where('is_hidden', false);
+    }
+
+    /**
+     * Scope: contracts for a specific project (via listing relationship).
+     */
+    public function scopeForProject($query, int $projectId)
+    {
+        return $query->whereHas('listing', function ($q) use ($projectId) {
+            $q->where('project_id', $projectId);
+        });
+    }
+
+    /**
+     * Scope: contracts involving a specific owner (as seller or buyer).
+     */
+    public function scopeForOwner($query, int $ownerId)
+    {
+        return $query->where(function ($q) use ($ownerId) {
+            $q->where('owner_id', $ownerId)
+              ->orWhere('buyer_owner_id', $ownerId);
+        });
+    }
 }
