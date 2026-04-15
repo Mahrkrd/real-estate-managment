@@ -5,7 +5,7 @@ import { usePropertyStore, useContractStore, useLanguageStore, useListingTypeSto
 import { apiClient } from '../lib/api'
 import {
   ArrowLeft, Printer, CheckCircle2, Building2, User, DollarSign, FileText,
-  MapPin, Bed, Bath, Square, Download, ImagePlus, X, Receipt, Globe, Home,
+  MapPin, Bed, Bath, Square, Download, Receipt, Globe, Home,
 } from 'lucide-react'
 import SaleContractPaper from '../components/SaleContractPaper'
 import RentContractPaper from '../components/RentContractPaper'
@@ -221,15 +221,6 @@ export default function ContractFormPage() {
       }
       return nd
     })
-  }
-
-  const handleLogoUpload = (e) => {
-    const file = e.target.files[0]
-    if (file) {
-      const reader = new FileReader()
-      reader.onloadend = () => setCompanyLogo(reader.result)
-      reader.readAsDataURL(file)
-    }
   }
 
   const handlePrint = async () => {
@@ -681,67 +672,10 @@ export default function ContractFormPage() {
 
                 <div className="space-y-5">
 
-                  {/* ── Company Info ── */}
-                  <div className={`bg-gradient-to-r ${isSale ? 'from-emerald-50 to-teal-50 border-emerald-100' : 'from-blue-50 to-indigo-50 border-blue-100'} rounded-xl p-4 border`}>
-                    <h4 className={`text-sm font-semibold ${isSale ? 'text-emerald-700' : 'text-blue-700'} mb-3 flex items-center gap-2`}>
-                      <Building2 className="w-4 h-4" /> {t('contracts.companyInfo')}
-                    </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.companyName')}</label>
-                        <input type="text" value={contractData.companyName} onChange={e => handleInputChange('companyName', e.target.value)}
-                          className={inputCls + ' text-right'} dir={contractLang === 'en' ? 'ltr' : 'rtl'} placeholder={t('placeholders.officeName')} />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.phone')} 1</label>
-                        <input type="tel" value={contractData.companyPhone1} onChange={e => handleInputChange('companyPhone1', e.target.value)}
-                          className={inputCls} placeholder={t('placeholders.phone1')} />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.phone')} 2</label>
-                        <input type="tel" value={contractData.companyPhone2} onChange={e => handleInputChange('companyPhone2', e.target.value)}
-                          className={inputCls} placeholder={t('placeholders.phone2')} />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.companyManager')}</label>
-                        <input type="text" value={contractData.companyManager} onChange={e => handleInputChange('companyManager', e.target.value)}
-                          className={inputCls + ' text-right'} dir="rtl" placeholder={t('placeholders.managerName')} />
-                      </div>
-                      <div className="sm:col-span-2">
-                        <label className="block text-xs font-medium text-gray-600 mb-1">{t('contracts.address')}</label>
-                        <input type="text" value={contractData.companyAddress} onChange={e => handleInputChange('companyAddress', e.target.value)}
-                          className={inputCls + ' text-right'} dir="rtl" placeholder={t('placeholders.address')} />
-                      </div>
-                      {/* Logo Upload */}
-                      <div className="sm:col-span-2">
-                        {companyLogo ? (
-                          <div className="flex items-center gap-3">
-                            <img src={companyLogo} alt="Logo" className="w-16 h-16 object-contain rounded-lg border border-gray-200" />
-                            <button type="button" onClick={() => setCompanyLogo(null)} className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition-colors" title={t('actions.remove')}>
-                              <X className="w-4 h-4" />
-                            </button>
-                          </div>
-                        ) : (
-                          <label className="flex items-center justify-center gap-2 w-full px-3 py-3 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-blue-400 hover:bg-blue-50/30 transition-colors">
-                            <ImagePlus className="w-5 h-5 text-gray-400" />
-                            <span className="text-sm text-gray-500">{t('contracts.pickLogo')}</span>
-                            <input type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
-                          </label>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* ── Contract # & Date ── */}
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.receiptNo')}</label>
-                      <input type="text" value={contractData.contractNumber} readOnly className={readonlyCls + ' font-mono'} />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.date')}</label>
-                      <input type="date" value={contractData.contractDate} onChange={e => handleInputChange('contractDate', e.target.value)} className={inputCls} />
-                    </div>
+                  {/* ── Contract Date ── */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-600 mb-1.5">{t('contracts.date')}</label>
+                    <input type="date" value={contractData.contractDate} onChange={e => handleInputChange('contractDate', e.target.value)} className={inputCls} />
                   </div>
 
                   {/* ── Seller / Landlord (from listing owner) ── */}
@@ -1098,46 +1032,6 @@ export default function ContractFormPage() {
 
             {/* LEFT: Financial Form */}
             <div className="space-y-4">
-              {/* Company Settings */}
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
-                <h3 className="text-sm font-bold text-gray-700 mb-4 pb-2 border-b border-gray-100 flex items-center gap-2">
-                  <span className="w-6 h-6 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center text-xs">🏢</span>
-                  {t('contracts.companyInfo')}
-                </h3>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="col-span-2">
-                    <label className="block text-xs font-medium text-gray-500 mb-1">{t('contracts.companyName')}</label>
-                    <input type="text" value={financialData.companyName} onChange={e => handleFinancialInput('companyName', e.target.value)}
-                      className={inputCls + ' text-right'} dir="rtl" />
-                  </div>
-                  <div className="col-span-2">
-                    <label className="block text-xs font-medium text-gray-500 mb-1">{t('contracts.companySubtitle') || t('contracts.subtitle')}</label>
-                    <input type="text" value={financialData.companySubtitle} onChange={e => handleFinancialInput('companySubtitle', e.target.value)}
-                      className={inputCls + ' text-right'} dir="rtl" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">{t('contracts.companyManager')}</label>
-                    <input type="text" value={financialData.companyManager} onChange={e => handleFinancialInput('companyManager', e.target.value)}
-                      className={inputCls + ' text-right'} dir="rtl" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">{t('property.city')}</label>
-                    <input type="text" value={financialData.companyCity} onChange={e => handleFinancialInput('companyCity', e.target.value)}
-                      className={inputCls + ' text-right'} dir="rtl" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">{t('contracts.phone1')}</label>
-                    <input type="text" value={financialData.companyPhone1} onChange={e => handleFinancialInput('companyPhone1', e.target.value)}
-                      className={inputCls + ' font-mono'} dir="ltr" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-gray-500 mb-1">{t('contracts.phone2')}</label>
-                    <input type="text" value={financialData.companyPhone2} onChange={e => handleFinancialInput('companyPhone2', e.target.value)}
-                      className={inputCls + ' font-mono'} dir="ltr" />
-                  </div>
-                </div>
-              </div>
-
               {/* Receipt Info */}
               <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
                 <h3 className="text-sm font-bold text-gray-700 mb-5 pb-2 border-b border-gray-100 flex items-center gap-2">
@@ -1145,15 +1039,9 @@ export default function ContractFormPage() {
                   {t('contracts.receiptInfo')}
                 </h3>
                 <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.date')}</label>
-                      <input type="date" value={financialData.receiptDate} onChange={e => handleFinancialInput('receiptDate', e.target.value)} className={inputCls} />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.receiptNo')}</label>
-                      <input type="text" value={financialData.contractNumber} readOnly className={readonlyCls + ' font-mono text-center'} />
-                    </div>
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 mb-1.5 px-1 text-right">{t('contracts.date')}</label>
+                    <input type="date" value={financialData.receiptDate} onChange={e => handleFinancialInput('receiptDate', e.target.value)} className={inputCls} />
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
