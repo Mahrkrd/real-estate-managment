@@ -6,6 +6,7 @@ import RentContractPaper from './RentContractPaper'
 import SaleContractPaper from './SaleContractPaper'
 import InfiniteScrollSentinel from './InfiniteScrollSentinel'
 import useInfiniteScroll from '../hooks/useInfiniteScroll'
+import { useContractViewer } from '../hooks/useContractViewer'
 import {
     Search, FileText, Calendar, Phone, User, Building2, DollarSign,
     Filter, Download, Eye, Plus, X, ChevronDown, ChevronUp, Clock,
@@ -27,6 +28,7 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
     const { can, canUseContractLanguage } = useAuthStore()
     const { tForLang } = useLanguageStore()
     const { fetchContracts, deleteContract, updateContract, copyContractGroup } = useContractStore()
+    const { openViewer } = useContractViewer()
 
     // ─── Local state ──────────────────────────────────────────
     const [contracts, setContracts] = useState([])
@@ -34,8 +36,6 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
     const [isLoading, setIsLoading] = useState(false)
 
     const [contractLang, setContractLang] = useState(() => user?.default_contract_language || language || 'badini')
-    const [showContractPreview, setShowContractPreview] = useState(null)
-    const [previewTab, setPreviewTab] = useState('land')
     const [searchQuery, setSearchQuery] = useState('')
     const [dateFilter, setDateFilter] = useState('')
     const [typeFilter, setTypeFilter] = useState('all')
@@ -133,15 +133,6 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
         return () => window.removeEventListener('contract-deleted', handler)
     }, [fetchContractData])
 
-    // Sync contract language
-    useEffect(() => {
-        if (showContractPreview?.contractLang) {
-            setContractLang(showContractPreview.contractLang)
-        } else {
-            setContractLang(language)
-        }
-    }, [language, showContractPreview])
-
     const fetchMoreContracts = useCallback(() => {
         setInfinitePage(prev => {
             const next = prev + 1
@@ -180,6 +171,55 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
             companyAddress: data.companyAddress || user.address,
             companySubtitle: data.companySubtitle || t('rentContract.subtitle') || t('contracts.subtitle'),
         }
+    }
+
+    const buildContractPages = (c, lang) => {
+        if (!c) return []
+        const branded = getBrandedData(c)
+        const pages = []
+        if (c.contractPdf) {
+            pages.push({ content: <iframe src={c.contractPdf} title="Contract PDF" style={{ width: '210mm', height: '297mm', border: 'none' }} /> })
+            return pages
+        }
+        if (c.type !== 'financial_receipt') {
+            pages.push({
+                content: c.type === 'rent'
+                    ? <RentContractPaper contract={branded} lang={lang} />
+                    : <SaleContractPaper contract={branded} lang={lang} />,
+            })
+        }
+        if (c.financeContract || c.type === 'financial_receipt') {
+            const finSrc = c.type === 'financial_receipt'
+                ? (c.financeContract?.receipt_data || c.financeContract || c)
+                : (c.financeContract?.receipt_data || c.financeContract || {})
+            const finData = { ...getBrandedData(finSrc) }
+            pages.push({
+                content: (
+                    <div className="flex flex-col items-center" style={{ width: '210mm' }}>
+                        <div style={{ width: '210mm', height: '148.5mm', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                            <FinancialReceiptA5 contract={{ ...finData, isCopy: 'customer' }} lang={lang} />
+                        </div>
+                        <div style={{ width: '100%', borderBottom: '2px dashed #d1d5db', position: 'relative', margin: '0' }}>
+                            <div style={{
+                                position: 'absolute', left: '50%',
+                                transform: 'translateX(-50%) translateY(-50%)',
+                                background: 'white', padding: '4px 16px',
+                                border: '1px solid #e5e7eb', borderRadius: '999px',
+                                fontSize: '10px', fontWeight: '900', color: '#9ca3af',
+                                textTransform: 'uppercase', letterSpacing: '0.1em',
+                                display: 'flex', alignItems: 'center', gap: '8px', zIndex: 10,
+                            }}>
+                                ✂️ {tForLang(lang, 'contracts.cutHere')}
+                            </div>
+                        </div>
+                        <div style={{ width: '210mm', height: '148.5mm', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                            <FinancialReceiptA5 contract={{ ...finData, isCopy: 'office' }} lang={lang} />
+                        </div>
+                    </div>
+                ),
+            })
+        }
+        return pages
     }
 
     const getCurrencyKey = (currency) => {
@@ -293,10 +333,6 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
         try {
             const normalized = await updateContract(financeModalContract.id, { finance_details: financePayload, status: 'finished' })
             setFinanceModalContract(null)
-            if (normalized && showContractPreview?.id === financeModalContract.id) {
-                setShowContractPreview(normalized)
-                setPreviewTab('finance')
-            }
             setContracts(prev => prev.map(c => String(c.id) === String(normalized.id) ? { ...normalized, ownerRole: getOwnerRole(normalized) } : c))
         } catch (e) {
             console.error('Failed to save Step 2', e)
@@ -337,51 +373,6 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
     }
 
     // ─── PDF / Print ──────────────────────────────────────────
-    const handleDownloadPDF = async (contract) => {
-        try {
-            const element = contractPreviewRef.current
-            if (!element) { alert(t('errors.openContractFirst')); return }
-
-            const html2canvas = (await import('html2canvas')).default
-            const { jsPDF } = await import('jspdf')
-
-            const contractNum = contract.contractNumber || contract.id
-            const sellerName = contract.sellerName || t('contracts.seller')
-            const dateStr = contract.contractDate || new Date().toISOString().split('T')[0]
-            const filename = `Contract_${contractNum}_${sellerName}_${dateStr}.pdf`
-
-            const clone = element.cloneNode(true)
-            clone.style.position = 'fixed'
-            clone.style.top = '0'
-            clone.style.left = '0'
-            clone.style.width = '210mm'
-            clone.style.minHeight = '297mm'
-            clone.style.zIndex = '-9999'
-            clone.style.overflow = 'visible'
-            clone.style.transform = 'none'
-            clone.style.transformOrigin = 'top left'
-            clone.style.marginBottom = '0'
-            clone.style.background = '#ffffff'
-            document.body.appendChild(clone)
-
-            const canvas = await html2canvas(clone, {
-                scale: 2, useCORS: true, allowTaint: true, letterRendering: true,
-                scrollY: 0, scrollX: 0,
-                windowWidth: clone.scrollWidth, windowHeight: clone.scrollHeight,
-                backgroundColor: '#ffffff',
-            })
-            document.body.removeChild(clone)
-
-            const pdf = new jsPDF('p', 'mm', 'a4')
-            const imgData = canvas.toDataURL('image/jpeg', 0.95)
-            pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297)
-            pdf.save(filename)
-        } catch (error) {
-            console.error('PDF generation failed:', error)
-            alert(t('errors.pdfFailed') + '\n\nError: ' + (error.message || error))
-        }
-    }
-
     const handleDownloadRawPdf = (contract) => {
         try {
             if (!contract || !contract.contractPdf) return
@@ -401,54 +392,6 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
             if (!w) return
             w.onload = () => { try { w.print() } catch (e) { console.error(e) } }
         } catch (e) { console.error('Print raw PDF failed', e) }
-    }
-
-    const handlePrintContract = async (contract) => {
-        try {
-            const element = contractPreviewRef.current
-            if (!element) { alert(t('errors.openContractFirst')); return }
-
-            const printWindow = window.open('', '_blank')
-            if (!printWindow) { alert(t('errors.popupBlocked')); return }
-
-            printWindow.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${t('actions.preparing')}</title></head><body style="display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;font-size:18px;color:#666;">${t('actions.preparingContract')}</body></html>`)
-            printWindow.document.close()
-
-            const html2canvas = (await import('html2canvas')).default
-
-            const clone = element.cloneNode(true)
-            clone.style.position = 'fixed'
-            clone.style.top = '0'
-            clone.style.left = '0'
-            clone.style.width = '210mm'
-            clone.style.minHeight = '297mm'
-            clone.style.zIndex = '-9999'
-            clone.style.overflow = 'visible'
-            clone.style.transform = 'none'
-            clone.style.transformOrigin = 'top left'
-            clone.style.marginBottom = '0'
-            clone.style.background = '#ffffff'
-            document.body.appendChild(clone)
-
-            const canvas = await html2canvas(clone, {
-                scale: 2, useCORS: true, allowTaint: true, letterRendering: true,
-                scrollY: 0, scrollX: 0,
-                windowWidth: clone.scrollWidth, windowHeight: clone.scrollHeight,
-                backgroundColor: '#ffffff',
-            })
-            document.body.removeChild(clone)
-
-            const imgData = canvas.toDataURL('image/png')
-            const isReceipt = contract.type === 'financial_receipt' || previewTab === 'finance'
-
-            printWindow.document.open()
-            printWindow.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Contract #${contract.contractNumber || contract.id}</title><style>@page{size:A4 portrait;margin:0;}*{margin:0;padding:0;box-sizing:border-box;}html,body{width:210mm;height:297mm;margin:0;padding:0;overflow:hidden;background:white;}body{display:flex;justify-content:center;align-items:${isReceipt ? 'flex-start' : 'center'};padding:${isReceipt ? '0' : '1px'};}img{width:${isReceipt ? '210mm' : 'calc(210mm - 2px)'};height:${isReceipt ? '297mm' : 'calc(297mm - 2px)'};object-fit:${isReceipt ? 'contain' : 'fill'};}</style></head><body><img src="${imgData}" onload="setTimeout(function(){window.print();},500)" /></body></html>`)
-            printWindow.document.close()
-            printWindow.focus()
-        } catch (error) {
-            console.error('Print failed:', error)
-            alert(t('errors.printFailed') + '\n\nError: ' + (error.message || error))
-        }
     }
 
     // ─── Render ───────────────────────────────────────────────
@@ -1037,139 +980,39 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
                                 {t('actions.filter')}: {new Date(selectedContract.createdAt).toLocaleString()}
                             </div>
 
-                            {/* Action Buttons */}
-                            <div className="flex gap-3 pt-4 border-t border-gray-100">
-                                <button onClick={() => {
-                                    setShowContractPreview(selectedContract)
-                                    setPreviewTab('land')
-                                    setSelectedContract(null)
-                                }}
-                                    className="flex-1 px-4 py-2.5 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-xl hover:from-blue-600 hover:to-indigo-700 transition-colors font-medium flex items-center justify-center gap-2"
+                            {/* Language selector + View Full Contract */}
+                            <div className="pt-4 border-t border-gray-100 space-y-3">
+                                <div className="flex items-center gap-2">
+                                    <Globe className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
+                                    <div className="flex gap-1 flex-wrap">
+                                        {[{ code: 'badini', label: 'Ba' }, { code: 'en', label: 'En' }, { code: 'ar', label: 'Ar' }]
+                                            .filter(l => canUseContractLanguage(l.code))
+                                            .map(l => (
+                                                <button
+                                                    key={l.code}
+                                                    onClick={() => setContractLang(l.code)}
+                                                    className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition-colors ${contractLang === l.code
+                                                        ? 'bg-blue-600 text-white border-blue-600'
+                                                        : 'bg-white text-gray-600 border-gray-200 hover:border-blue-400 hover:text-blue-600'
+                                                    }`}
+                                                >
+                                                    {l.label}
+                                                </button>
+                                            ))
+                                        }
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => {
+                                        openViewer(buildContractPages(selectedContract, contractLang))
+                                        setSelectedContract(null)
+                                    }}
+                                    className="w-full px-4 py-2.5 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-xl hover:from-blue-600 hover:to-indigo-700 transition-colors font-medium flex items-center justify-center gap-2"
                                 >
                                     <Eye className="w-4 h-4" />
                                     {t('contracts.fullContract')}
                                 </button>
                             </div>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* ───── Full Contract Preview Modal ───── */}
-            {showContractPreview && (
-                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[100001] p-4 overflow-y-auto animate-in fade-in duration-300">
-                    <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full my-4 animate-in zoom-in-95 duration-300">
-                        {/* Modal Header with Actions */}
-                        <div className={`${showContractPreview.type === 'rent' ? 'bg-gradient-to-r from-blue-600 to-indigo-700' : 'bg-gradient-to-r from-emerald-600 to-emerald-700'} px-4 py-2 text-white flex items-center justify-between gap-2 sticky top-0 z-10 rounded-t-2xl flex-wrap`}>
-                            <div className="flex items-center gap-1.5 min-w-0">
-                                <FileText className="w-4 h-4 flex-shrink-0" />
-                                <span className="text-xs font-bold truncate max-w-[140px]" title={`#${showContractPreview.contractNumber || showContractPreview.id}`}>
-                                    #{showContractPreview.contractNumber || showContractPreview.id}
-                                </span>
-                            </div>
-
-                            {/* Language Selector */}
-                            <div className={`flex items-center gap-1 p-0.5 rounded-lg border ${showContractPreview.type === 'rent' ? 'bg-blue-800/50 border-blue-500/30' : 'bg-emerald-800/50 border-emerald-500/30'}`}>
-                                <Globe className={`w-3 h-3 ms-1 ${showContractPreview.type === 'rent' ? 'text-blue-200' : 'text-emerald-200'}`} />
-                                {[
-                                    { code: 'badini', name: 'Ba' },
-                                    { code: 'en', name: 'En' },
-                                    { code: 'ar', name: 'Ar' }
-                                ].filter(lang => canUseContractLanguage(lang.code)).map((lang) => (
-                                    <button
-                                        key={lang.code}
-                                        onClick={() => setContractLang(lang.code)}
-                                        className={`px-2 py-0.5 text-[10px] font-bold rounded transition-all ${contractLang === lang.code
-                                            ? `bg-white shadow-sm ${showContractPreview.type === 'rent' ? 'text-blue-700' : 'text-emerald-700'}`
-                                            : `hover:bg-white/10 ${showContractPreview.type === 'rent' ? 'text-blue-100' : 'text-emerald-100'}`
-                                            }`}
-                                    >
-                                        {lang.name}
-                                    </button>
-                                ))}
-                            </div>
-
-                            {/* Tab toggles if grouped contract */}
-                            {showContractPreview.financeContract && (
-                                <div className="flex bg-emerald-800/50 p-0.5 rounded-lg">
-                                    <button
-                                        onClick={() => setPreviewTab('land')}
-                                        className={`px-2 py-1 text-[10px] font-bold rounded transition-colors ${previewTab === 'land' ? 'bg-white text-emerald-700 shadow' : 'text-emerald-50 hover:bg-emerald-700'}`}
-                                    >
-                                        {t('contracts.step1').split(':')[0]}
-                                    </button>
-                                    <button
-                                        onClick={() => setPreviewTab('finance')}
-                                        className={`px-2 py-1 text-[10px] font-bold rounded transition-colors ${previewTab === 'finance' ? 'bg-white text-emerald-700 shadow' : 'text-emerald-50 hover:bg-emerald-700'}`}
-                                    >
-                                        {t('contracts.step2').split(':')[0]}
-                                    </button>
-                                </div>
-                            )}
-
-                            <div className="flex items-center gap-1">
-                                {showContractPreview.contractPdf ? (
-                                    <>
-                                        <button onClick={() => handleDownloadRawPdf(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title={t('tooltips.downloadPdf')}>
-                                            <Download className="w-4 h-4" />
-                                        </button>
-                                        <button onClick={() => handlePrintRawPdf(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title={t('tooltips.printPdf')}>
-                                            <Printer className="w-4 h-4" />
-                                        </button>
-                                    </>
-                                ) : (
-                                    <>
-                                        <button onClick={() => handleDownloadPDF(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title={t('tooltips.downloadPdf')}>
-                                            <Download className="w-4 h-4" />
-                                        </button>
-                                        <button onClick={() => handlePrintContract(showContractPreview)} className="p-1.5 bg-white/20 hover:bg-white/30 rounded-lg transition-colors" title={t('tooltips.printContract')}>
-                                            <Printer className="w-4 h-4" />
-                                        </button>
-                                    </>
-                                )}
-                                <button onClick={() => setShowContractPreview(null)} className="p-1.5 hover:bg-white/20 rounded-lg transition-colors ms-1">
-                                    <X className="w-4 h-4" />
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* Contract Preview - A4 Format or embedded PDF */}
-                        <div className="p-6 bg-gray-100 overflow-y-auto max-h-[calc(100vh-135pt)]">
-                            {showContractPreview.contractPdf && previewTab === 'land' ? (
-                                <div className="bg-white mx-auto shadow-lg overflow-hidden relative" style={{ maxWidth: '100%', minHeight: '60vh' }}>
-                                    <iframe src={showContractPreview.contractPdf} title="Contract PDF" style={{ width: '100%', height: '80vh', border: 'none' }} />
-                                </div>
-                            ) : (
-                                <div ref={contractPreviewRef} className="bg-white shadow-2xl relative shrink-0 flex flex-col items-center"
-                                    style={{
-                                        width: '210mm',
-                                        minHeight: '297mm',
-                                        paddingTop: (showContractPreview.type === 'financial_receipt' || previewTab === 'finance') ? '3px' : '0'
-                                    }}>
-                                    {(showContractPreview.type === 'financial_receipt' || previewTab === 'finance') ? (
-                                        <div className="flex flex-col items-center">
-                                            {/* Customer Copy */}
-                                            <div className="w-[210mm] h-[148.5mm] flex justify-center items-center">
-                                                <FinancialReceiptA5 contract={{ ...getBrandedData(previewTab === 'finance' ? (showContractPreview.financeContract?.receipt_data || showContractPreview.financeContract || {}) : showContractPreview), isCopy: 'customer' }} lang={contractLang} />
-                                            </div>
-                                            {/* Dotted Cut Line */}
-                                            <div className="w-full border-b-2 border-dashed border-gray-300 relative my-0">
-                                                <div className="absolute start-1/2 -translate-x-1/2 -translate-y-1/2 bg-white px-4 py-1 border border-gray-200 rounded-full text-[10px] font-black text-gray-400 uppercase tracking-widest flex items-center gap-2 z-10">
-                                                    ✂️ {tForLang(contractLang, 'contracts.cutHere')}
-                                                </div>
-                                            </div>
-                                            {/* Office Copy */}
-                                            <div className="w-[210mm] h-[148.5mm] flex justify-center items-center">
-                                                <FinancialReceiptA5 contract={{ ...getBrandedData(previewTab === 'finance' ? (showContractPreview.financeContract?.receipt_data || showContractPreview.financeContract || {}) : showContractPreview), isCopy: 'office' }} lang={contractLang} />
-                                            </div>
-                                        </div>
-                                    ) : showContractPreview.type === 'rent' ? (
-                                        <RentContractPaper contract={showContractPreview} lang={contractLang} />
-                                    ) : (
-                                        <SaleContractPaper contract={showContractPreview} lang={contractLang} />
-                                    )}
-                                </div>
-                            )}
                         </div>
                     </div>
                 </div>

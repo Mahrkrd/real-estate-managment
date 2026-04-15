@@ -1,4 +1,4 @@
-{
+﻿{
   "APP_NAME": "Real Estate Office",
   "navigation": {
     "dashboard": "Dashboard",
@@ -594,9 +594,15 @@
     "template": {
       "subtitle": "For Buying and Selling Real Estate, Lands and Apartments",
       "manager": "Manager / Representative:",
+      "officePrefix": "Office",
+      "numberPrefix": "No.",
+      "defaultCompanyName": "Office Name",
+      "defaultManagerName": "Manager Name",
+      "defaultAddress": "Office Address",
       "date": "Date:",
       "agreementNotice": "Both parties agreed on this contract according to the following terms:",
       "propertyClause": "1. The seller confirms that the property described below has been sold to the buyer.",
+      "propertyDetailsIntro": "With the following details stated below:",
       "propertyTable": {
         "type": "Property Type",
         "houseNo": "House No",

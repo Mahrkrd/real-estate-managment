@@ -1,4 +1,4 @@
-{
+﻿{
   "APP_NAME": "دەفتەری موڵک",
   "navigation": {
     "dashboard": "داتاشبۆردی",
@@ -487,9 +487,15 @@
     "template": {
       "subtitle": "بۆ کڕین و فرۆشتنی زەوی و خانوو و شووقە",
       "manager": "بەڕێوەبەرایەتی :",
+      "officePrefix": "مكتب",
+      "numberPrefix": "ژ.",
+      "defaultCompanyName": "ناوی ئۆفیس",
+      "defaultManagerName": "ناوی بەڕێوەبەر",
+      "defaultAddress": "ناونیشان",
       "date": "ڕێکەوت :",
       "agreementNotice": "هەردوولا لەسەر ناوی ئەم گرێبەستە بەپێی ئەم مەرجانەی خوارەوە ڕێککەوتن",
       "propertyClause": "1. فرۆشیار دووپاتی دەکاتەوە کە ئەم بینایەی خوارەوە بە هەموو ساڵخەتەکانیەوە بە کڕیار فرۆشراوە.",
+      "propertyDetailsIntro": "\u0628\u06d5 \u0626\u06d5\u0645 \u0632\u0627\u0646\u06cc\u0627\u0631\u06cc\u06cc\u0627\u0646\u06d5\u06cc \u062e\u0648\u0627\u0631\u06d5\u0648\u06d5 :",
       "propertyTable": {
         "type": "جۆری بینا",
         "houseNo": "ژمارەی خانوو",

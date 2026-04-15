@@ -1,4 +1,4 @@
-{
+﻿{
     "APP_NAME": "Emlak Ofisi",
     "navigation": {
         "dashboard": "Gösterge Paneli",
@@ -415,9 +415,15 @@
         "template": {
             "subtitle": "Gayrimenkul, Arazi ve Daire Alım Satımı İçin",
             "manager": "Yönetici / Temsilci:",
+            "officePrefix": "Ofisi",
+            "numberPrefix": "No.",
+            "defaultCompanyName": "Ofis Adı",
+            "defaultManagerName": "Yönetici Adı",
+            "defaultAddress": "Ofis Adresi",
             "date": "Tarih:",
             "agreementNotice": "Her iki taraf da bu sözleşme üzerinde aşağıdaki şartlara göre anlaşmıştır:",
             "propertyClause": "1. Satıcı, aşağıda belirtilen mülkün alıcıya satıldığını onaylar.",
+      "propertyDetailsIntro": "A\u015fa\u011f\u0131da belirtilen bilgilerle :",
             "propertyTable": {
                 "type": "Mülk Tipi",
                 "houseNo": "Ev No",

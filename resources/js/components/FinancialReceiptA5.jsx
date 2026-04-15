@@ -70,9 +70,9 @@ export default function FinancialReceiptA5({ contract: rawContract, lang }) {
                         <div className="flex-1 text-right space-y-0.5">
                             <div className="pt-2"></div>
                             <div className="text-[20pt] font-black text-blue-900 leading-none py-1">
-                                مكتب {contract.companyName || 'ابو یوسف'}
+                                {tForLang(currentLang, 'contracts.template.officePrefix')} {contract.companyName || tForLang(currentLang, 'contracts.template.defaultCompanyName')}
                             </div>                            <div className="text-[10pt] font-bold text-gray-800 pt-0.5">
-                                {tForLang(currentLang, 'contracts.template.manager')} <span className="text-blue-900 font-bold">{contract.companyManager || 'انس قاسم محمد'}</span>
+                                {tForLang(currentLang, 'contracts.template.manager')} <span className="text-blue-900 font-bold">{contract.companyManager || tForLang(currentLang, 'contracts.template.defaultManagerName')}</span>
                             </div>
                         </div>
 
@@ -90,10 +90,10 @@ export default function FinancialReceiptA5({ contract: rawContract, lang }) {
                                 {contract.companyPhone2 || '07518826272'}
                             </div>
                             <div className="text-[9.5pt] font-bold text-gray-700 pt-1">
-                                {contract.companyAddress || 'دهوک - KRO'}
+                                {contract.companyAddress || tForLang(currentLang, 'contracts.template.defaultAddress')}
                             </div>
                             <div className="text-[11.5pt] font-black text-blue-900/80 uppercase">
-                                ژ. {contract.contractNumber || contract.id || '---'}
+                                {tForLang(currentLang, 'contracts.template.numberPrefix')} {contract.contractNumber || contract.id || '---'}
                             </div>
                         </div>
                     </div>

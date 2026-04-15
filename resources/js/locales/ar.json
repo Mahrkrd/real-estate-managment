@@ -1,4 +1,4 @@
-{
+﻿{
   "APP_NAME": "مكتب العقارات",
   "navigation": {
     "dashboard": "لوحة التحكم",
@@ -751,9 +751,15 @@
     "template": {
       "subtitle": "لبيع وشراء العقارات والأراضي والشقق",
       "manager": "الإدارة :",
+      "officePrefix": "مكتب",
+      "numberPrefix": "ر.",
+      "defaultCompanyName": "اسم المكتب",
+      "defaultManagerName": "اسم المدير",
+      "defaultAddress": "عنوان المكتب",
       "date": "التاريخ :",
       "agreementNotice": "اتفق الطرفان على هذا العقد وفقاً للشروط التالية:",
       "propertyClause": "1. يؤكد البائع أن العقار الموصوف أدناه قد تم بيعه للمشتري.",
+      "propertyDetailsIntro": "\u0627\u0644\u0645\u0639\u0644\u0648\u0645\u0627\u062a \u0627\u0644\u062a\u0627\u0644\u064a\u0629 \u0627\u0644\u0645\u062d\u062f\u062f\u0629 \u0623\u062f\u0646\u0627\u0647 :",
       "propertyTable": {
         "type": "نوع العقار",
         "houseNo": "رقم الدار",

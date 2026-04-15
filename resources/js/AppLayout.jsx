@@ -4,6 +4,7 @@ import { useAuthStore } from './lib/auth'
 import { useLanguageStore, usePropertyStore, useAdminStore } from './lib/data'
 import Sidebar from './components/Sidebar'
 import TopBar from './components/TopBar'
+import FullScreenContractViewer from './components/FullScreenContractViewer'
 
 const PUBLIC_PAGES = ['/login']
 
@@ -112,6 +113,7 @@ export default function AppLayout() {
             </div>
           </main>
         )}
+        <FullScreenContractViewer />
       </div>
     </div>
   )

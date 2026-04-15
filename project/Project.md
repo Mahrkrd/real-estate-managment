@@ -1,9 +1,10 @@
 ﻿# Real Estate Management System — Project Reference
 
-> **Last Updated:** April 14, 2026 (Session 5 — Infrastructure & Deployment Fixes)
+> **Last Updated:** April 15, 2026 (Session 9 — Finance Contract Print Fix)
 > **Stack:** Laravel 12 + React 18 SPA
 > **Branch:** `main`
 > **Status:** Active Development
+> **Session 9 changes:** FullScreenContractViewer print filtering (only active page prints via `fcv-current` class), fixed finance receipt print in archive and sale contract pages
 
 ---
 
@@ -22,12 +23,13 @@
 11. [API Routes](#11-api-routes)
 12. [Frontend Structure](#12-frontend-structure)
 13. [i18n System](#13-i18n-system)
-14. [Development Workflow](#14-development-workflow)
-15. [Known Technical Debt](#15-known-technical-debt)
-16. [Query Scopes](#16-query-scopes)
-17. [Testing Infrastructure](#17-testing-infrastructure)
-18. [Rate Limiting](#18-rate-limiting)
-19. [API Versioning Preparation](#19-api-versioning-preparation)
+14. [Contract Viewer System](#14-contract-viewer-system)
+15. [Development Workflow](#15-development-workflow)
+16. [Known Technical Debt](#16-known-technical-debt)
+17. [Query Scopes](#17-query-scopes)
+18. [Testing Infrastructure](#18-testing-infrastructure)
+19. [Rate Limiting](#19-rate-limiting)
+20. [API Versioning Preparation](#20-api-versioning-preparation)
 
 ---
 
@@ -1123,7 +1125,188 @@ Add the key to **all 5 locale JSON files** in the same commit. Never hardcode UI
 
 ---
 
-## 14. Development Workflow
+## 14. Contract Viewer System
+
+### Print & PDF Export Architecture
+
+**FullScreenContractViewer (`resources/js/components/FullScreenContractViewer.jsx`)**
+
+Provides a full-screen overlay for viewing, printing, and exporting contracts to PDF.
+
+**Key mechanics:**
+- Print portal: `createPortal()` injects all contract pages into `#fcv-print-root` in `document.body`
+- Each page wrapped in `.fcv-page` with `page-break-after: always` for multi-page printing
+- PRINT_CSS uses visibility trick: all content hidden on print, then only `#fcv-print-root` revealed
+- **Print filtering (Session 9):** Added `.fcv-current` class to the currently viewed page; CSS rule hides all non-current pages during print (`@media print { .fcv-page:not(.fcv-current) { display: none } }`). This ensures only the active contract page prints, not all pages in the viewer.
+- **PDF export:** iterates `.fcv-page` elements via html2canvas (ignores `display:none` CSS, so still exports all pages per iteration)
+
+**Contracts array structure:**
+```javascript
+{
+  label: "#CNT-2026-00001",
+  content: <JSX element (SaleContractPaper | RentContractPaper | FinancialReceiptA5 with 2 A5 copies)>
+}
+```
+
+**Finance receipt layout in viewer:**
+- 297mm-tall container (full A4 height)
+- Two A5 copies (210mm × 148.5mm each) stacked vertically
+- Dashed cut-line separator with scissors icon and `contracts.cutHere` translation key
+- Same layout used in:
+  - `ContractsArchivePage.jsx` → `buildContractPages()`
+  - `SaleContractPage.jsx` → `handlePrint()` (when activeStep === 2)
+  - `OwnerContractsPanel.jsx`
+  - `ProjectContractsTab.jsx`
+
+**History of print bugs fixed:**
+- Session 8: Replaced popup-based print in SaleContractPage with `openViewer()` call (popups blocked after async context)
+- Session 9: Fixed finance receipt print in archive page — only the active page now prints, not all pages
+
+**Session 7 feature (April 2026):** Global full-screen contract viewer enabling seamless navigation between multiple contracts (Sale, Rent, Land, Finance) with native browser print/PDF export.
+
+### Architecture
+
+**Store:** `resources/js/stores/contractViewerStore.js` (Zustand)
+- State: `isOpen`, `contracts[]`, `currentIndex`
+- Actions: `openViewer(contracts)`, `closeViewer()`, `next()`, `prev()`, `goTo(index)`
+
+**Hook:** `resources/js/hooks/useContractViewer.js`
+- Convenience: `{ openViewer, closeViewer } = useContractViewer()`
+
+**Component:** `resources/js/components/FullScreenContractViewer.jsx`
+- Global overlay rendered in `AppLayout.jsx`
+- Fixed z-index 200000 (above all dialogs)
+- Scaled A4 display (794×1123 px @ 96 dpi)
+- Toolbar: prev/next navigation (with counter), PDF button, Print button, close button
+- Print portal: `createPortal` into `document.body` (outside `#app` to avoid CSS interference)
+- Keyboard: ← → / ↑ ↓ to navigate, Esc to close
+- Auto-close on route change
+
+### Integration Pattern
+
+All contract-listing pages use the same pattern:
+
+1. **Local `buildContractPages()` helper** — converts contract objects to pages array:
+   ```javascript
+   const buildContractPages = (contract, lang) => {
+     const pages = []
+     // Handle embedded PDF
+     if (contract.contractPdf) {
+       pages.push({
+         content: <iframe src={contract.contractPdf} />
+       })
+     }
+     // Handle sale/rent paper
+     if (contract.type !== 'financial_receipt') {
+       pages.push({
+         content: contract.type === 'rent'
+           ? <RentContractPaper contract={branded} lang={lang} />
+           : <SaleContractPaper contract={branded} lang={lang} />
+       })
+     }
+     // Handle finance receipt (customer + office copies with cut line)
+     if (contract.financeContract || contract.type === 'financial_receipt') {
+       pages.push({
+         content: (
+           <div style={{ width: '210mm' }}>
+             <FinancialReceiptA5 contract={...} lang={lang} isCopy="customer" />
+             <div style={{ borderBottom: '2px dashed #d1d5db' }}>
+               ✂️ {tForLang(lang, 'contracts.cutHere')}
+             </div>
+             <FinancialReceiptA5 contract={...} lang={lang} isCopy="office" />
+           </div>
+         )
+       })
+     }
+     return pages
+   }
+   ```
+
+2. **Call from button**:
+   ```jsx
+   <button onClick={() => openViewer(buildContractPages(contract, lang))}>
+     View
+   </button>
+   ```
+
+### Supported Contract Types
+
+| Type | Component | Pages |
+|---|---|---|
+| Sale (Land contract) | `SaleContractPaper` | 1 A4 |
+| Rent | `RentContractPaper` | 1 A4 |
+| PDF (embedded) | `<iframe>` | 1+ per file size |
+| Finance | `FinancialReceiptA5` | 1 A4 (2× A5 half-pages + cut line) |
+
+### Print & PDF Export
+
+**Two separate buttons:**
+- **PDF** (blue, Download icon) → `html2canvas` (scale: 2) + `jsPDF` (210×297mm A4) → downloads as `${label}.pdf`. Shows `isPdfLoading` spinner during generation.
+- **Print** (green, Printer icon) → `window.print()` → browser print dialog
+
+**CSS rules** (`resources/css/app.css`):
+```css
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  * { visibility: hidden; }
+  #fcv-print-root,
+  #fcv-print-root * {
+    visibility: visible;
+  }
+  .fcv-page {
+    page-break-after: always;
+    break-after: page;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+}
+```
+
+### Notes Field (Both Contract Papers)
+
+Both `SaleContractPaper` and `RentContractPaper` render the notes section as a styled box:
+- Box: `bg-gray-50 border border-gray-300 rounded p-2.5`
+- Content: `<pre>` with `whitespace-pre-wrap font-[inherit]` to preserve line breaks
+- Color: red (`text-red-600`)
+- **SaleContractPaper:** Always visible (no conditional); defaults to `'\n\n\n'` (4 empty lines); `textAlign: 'center'`
+- **RentContractPaper:** Conditional (`{contract.notes && ...}`); original design preserved
+
+### Font Scaling
+
+**SaleContractPaper** (April 14, 2026):
+- Base: `13pt` → `10pt`
+- Headings: `18–20pt` → `14–16pt`
+- Body: `13–14pt` → `10–11pt`
+- Labels: `11–12pt` → `9–10pt`
+- Details: `9.5–11.5pt` → `8–9.5pt`
+
+Uniform ~23% reduction ensures all content fits on single A4 page without data loss. Proportions preserved (headings still large relative to body).
+
+### Pages Using the Viewer
+
+✅ **Migrated (Session 7):**
+- `ContractsArchivePage` — multiple contracts, language selector, search/filter
+- `OwnerContractsPanel` — embedded in Owner detail page
+- `ProjectContractsTab` — embedded in Project detail page
+
+**NOT integrated yet:**
+- `SaleContractPage` (standalone single contract, uses old modal)
+- `SuperAdminContractPage` (Finance only)
+- `ProjectDetailPage` (Finance receipts only)
+
+### Known Limitations
+
+1. **Static contract list** — viewer receives pre-loaded contracts; fetching by ID not implemented (can add if needed)
+2. **Single language per view** — all contracts display in chosen language; no per-contract language override
+3. **No rotation** — assumes all contracts are portrait orientation
+
+---
+
+## 15. Development Workflow
 
 ### Quick start
 
@@ -1219,7 +1402,46 @@ chore:    dependency updates, config changes
 
 ---
 
-## 15. Known Technical Debt
+## 16. Known Technical Debt
+
+**Print system (Session 9 fix):**
+- ✅ FIXED: Multi-page contracts viewer now filters to only print/export the active page
+- Remaining: PDF export iterates each `.fcv-page` individually (by design); if user views page 2 and exports, PDF gets all pages sequentially
+
+**Bundle size warning:**
+- Large JS chunk (1.7+ MB) due to jsPDF + html2canvas. Consider dynamic import or lazy-load for PDF feature.
+
+**Super admin readonly middleware:**
+- Blocks ALL non-GET requests. Admin management routes work only because `role:super_admin` middleware is applied before `super_admin_readonly` in route definition order.
+- Consider: explicit allow-list per endpoint instead of blanket block.
+
+**Contract numbering:**
+- Sequential `CNT-YYYY-NNNNN` per admin, resets each year. If an admin deletes their last contract, next contract gets the same number. Consider: use database counter instead of auto-increment logic.
+
+**Listing type soft-deletion:**
+- If type has linked listings, `destroy()` sets `is_active=false` instead of hard delete. Orphaned records remain in database.
+- Consider: clean up inactive types periodically.
+
+**Project owner sync:**
+- Only synced at write-time (POST/PUT), not on GET. If external data changes listing owners, project_owners pivot gets stale. Workaround: manual re-sync via UI button.
+
+**Building auto-archive:**
+- When all apartments in a building are archived/rented, building is auto-archived. Undo not possible — archived building cannot be unarchived via UI.
+
+**Activity logging:**
+- Fire-and-forget async. Logs are non-persistent if service crashes. Consider: add retry logic or use job queue.
+
+**Rent contract fields:**
+- Semi-structured: some data in separate columns (`monthly_rent`, `start_date`), some in JSON (`contract_data`). Inconsistent for queries.
+
+**Locale file duplication:**
+- `contracts.remainingAmount` key appears in all 5 locale JSON files. Schema not yet enforced — each translation added manually.
+
+**Image URL handling:**
+- Backend serves URLs as relative (`/storage/listings/...`). Front-end normalizes them. CORS issues possible for PDF export from external URLs.
+
+**Building listing count:**
+- `listings_count` query excludes apartment sub-listings. Confusing for UI — shows 0 apartments as "no apartments available" instead of "apartments not listed yet."
 
 | Item | Priority | Notes |
 |---|---|---|
@@ -1242,7 +1464,7 @@ chore:    dependency updates, config changes
 
 ---
 
-## 16. Query Scopes
+## 17. Query Scopes
 
 Reusable Eloquent query scopes added to three models (April 2026). All scopes are additive — existing queries are unaffected.
 
@@ -1338,7 +1560,7 @@ Owner::forAdmin($admin->id)->orderByDesc('id')->get();
 
 ---
 
-## 17. Testing Infrastructure
+## 18. Testing Infrastructure
 
 ### Test suite overview
 
@@ -1407,7 +1629,7 @@ vendor/bin/pest --filter "admin can"         # Filter by test name
 
 ---
 
-## 18. Rate Limiting
+## 19. Rate Limiting
 
 > **Added:** Session 2 (April 14, 2026)
 
@@ -1424,7 +1646,7 @@ Rate limiters defined in `AppServiceProvider::boot()` and applied via `throttle:
 
 ---
 
-## 19. API Versioning Preparation
+## 20. API Versioning Preparation
 
 > **Added:** Session 2 (April 14, 2026)
 
@@ -1484,3 +1706,105 @@ A versioning structure is prepared for future use:
 | Risk | Notes |
 |---|---|
 | E2E tests require running servers | Playwright tests need both Laravel backend and Vite dev server running. Not isolated. |
+
+---
+
+## 23. Session 6 — Full-Screen Contract Viewer (April 14, 2026)
+
+> **Scope:** Frontend only. Created global contract viewer system. No backend changes.
+
+### New Files Added
+
+| File | Purpose |
+|---|---|
+| `resources/js/stores/contractViewerStore.js` | Zustand store — `isOpen`, `contracts[]`, `currentIndex`, open/close/navigate actions |
+| `resources/js/hooks/useContractViewer.js` | Convenience hook — `{ openViewer, closeViewer }` |
+| `resources/js/components/FullScreenContractViewer.jsx` | Overlay component — A4 display, toolbar, print portal, keyboard nav |
+
+### Key Design Decisions
+- **Print strategy:** visibility trick (`#fcv-print-root`) — not `display:none` (which blocks browser rendering); uses `createPortal` into `document.body` to avoid CSS interference from `#app`
+- **CSS injection:** `PRINT_CSS` string injected into `<style>` on viewer open, removed on close
+- **PDF:** Both PDF and Print buttons invoke `window.print()` — user selects destination in browser dialog
+- **Keyboard:** ← → / ↑ ↓ navigate pages; Esc closes
+- **Auto-close:** `useLocation()` hook closes viewer on route change
+
+---
+
+## 24. Session 7 — Contract Paper Styling & Translation (April 14, 2026)
+
+> **Scope:** Frontend only. No backend changes.
+
+### Changes Applied
+
+| # | Change | Files |
+|---|---|---|
+| 1 | **ProjectContractsTab migration** — migrated to use `openViewer()` with `buildContractPages` helper | `ProjectContractsTab.jsx` |
+| 2 | **PDF button implementation** — replaced `window.print()` placeholder with real `html2canvas` + `jsPDF` download; added `isPdfLoading` spinner; PDF button (blue, Download icon), Print button (green, Printer icon) | `FullScreenContractViewer.jsx` |
+| 3 | **Permission model created** — `app/Models/Permission.php` with `$fillable` to fix `PermissionController` errors | `Permission.php` (created) |
+| 4 | **Font size reduction** — uniform ~23% reduction across all `SaleContractPaper` text elements; base `10pt`, headings `14–17pt` | `SaleContractPaper.jsx` |
+| 5 | **Table style print/PDF fix** — removed `text-blue-900` class from `<tr>`, added inline `style={{ color: '#1e3a8a' }}` to every `<td>` to prevent `.contract-preview .text-blue-900 { color: #dc2626 !important }` override | `SaleContractPaper.jsx` |
+| 6 | **Contract header translation** — replaced all hardcoded Arabic/Kurdish header strings with `tForLang()` calls; added 5 new keys (`officePrefix`, `numberPrefix`, `defaultCompanyName`, `defaultManagerName`, `defaultAddress`) to all 5 locale files | `SaleContractPaper.jsx`, `RentContractPaper.jsx`, all 5 locale JSONs |
+| 7 | **Header 4-row sync** — split manager label + name into 2 rows in both papers so right column always has 4 rows matching left column | `SaleContractPaper.jsx`, `RentContractPaper.jsx` |
+| 8 | **Unit type labels translation** — replaced hardcoded Kurdish labels (دونەم/نولک/مەتر) with `tForLang()` using existing keys (`contracts.donum`, `contracts.nolk`, `contracts.meter`) | `SaleContractPaper.jsx` |
+| 9 | **Contract title size** — increased title from `14pt` to `19pt` | `SaleContractPaper.jsx` |
+| 10 | **Signatures flex layout** — added `flex flex-col` to outer div, `flex-1 flex flex-col` to main content, `mt-auto pb-[5px]` to signatures to pin them to page bottom | `SaleContractPaper.jsx` |
+
+---
+
+## 25. Session 8 — Contract Paper Layout & Print Fidelity (April 15, 2026)
+
+> **Scope:** Frontend only. No backend changes.
+
+### Changes Applied
+
+| # | Change | Files |
+|---|---|---|
+| 1 | **SaleContractPaper table border fix** — all `<th>` and `<td>` cells changed from `borderLeft`/`borderRight` only to `border: '1px solid #000000'` (all 4 sides). Added `border` to `<table>` element. Fixes missing top/bottom borders in print/PDF. | `SaleContractPaper.jsx` |
+| 2 | **RentContractPaper table border fix** — same fix applied: all 4 borders on every cell + table-level border | `RentContractPaper.jsx` |
+| 3 | **SaleContractPaper notes section** — always displays (removed `{contract.notes &&}` conditional); defaults to 4 empty lines (`'\n\n\n'`); `textAlign: 'center'` with padding; `WebkitPrintColorAdjust: 'exact'` for print fidelity | `SaleContractPaper.jsx` |
+| 4 | **RentContractPaper flex layout** — outer div gets `h-full flex flex-col`; main content gets `flex-1 flex flex-col`; Notice + Notes section wrapped in `mt-auto` div (all empty space fills between terms and bottom); signatures get `pb-[30px] pt-3`; Notes design kept unchanged (conditional, same styling) | `RentContractPaper.jsx` |
+| 5 | **FinancialReceiptA5 full translation** — replaced hardcoded `مكتب`, `ابو یوسف`, `انس قاسم محمد`, `دهوک - KRO`, `ژ.` with `tForLang(currentLang, ...)` calls using existing translation keys (`contracts.template.officePrefix`, `defaultCompanyName`, `defaultManagerName`, `defaultAddress`, `numberPrefix`) | `FinancialReceiptA5.jsx` |
+| 6 | **FinancialReceiptA5 receipt title centered** — changed sub-header from `flex justify-between` to `relative flex items-center` with title using `absolute left-1/2 -translate-x-1/2` for true center positioning regardless of date/amount widths | `FinancialReceiptA5.jsx` |
+
+### Contract Paper Layout Architecture (Final State)
+
+**SaleContractPaper:**
+```
+<div class="contract-preview h-full p-[15px] flex flex-col">     ← fills full height
+  <div>{/* Header */}</div>                                       ← fixed height
+  <div>{/* Sub-Header */}</div>                                   ← fixed height
+  <div class="flex-1 flex flex-col" dir="rtl">                    ← grows to fill
+    {/* Parties, Table, Terms, Notice */}                         ← static content
+    <div class="notes-box ...">...</div>                          ← always visible, centered
+    <div class="signatures mt-auto pb-[5px]">...</div>            ← pinned to bottom
+  </div>
+</div>
+```
+
+**RentContractPaper:**
+```
+<div class="contract-preview h-full p-[15px] flex flex-col">     ← fills full height
+  <div>{/* Header */}</div>                                       ← fixed height
+  <div>{/* Sub-Header */}</div>                                   ← fixed height
+  <div class="flex-1 flex flex-col" dir="rtl">                    ← grows to fill
+    {/* Parties, Table, Rent Details, Terms */}                   ← static content
+    <div class="mt-auto">                                         ← pushes to bottom
+      {/* Notice */}
+      {contract.notes && <div class="notes-box">...</div>}        ← conditional (design unchanged)
+    </div>
+    <div class="signatures pb-[30px] pt-3">...</div>              ← 30px bottom spacing
+  </div>
+</div>
+```
+
+### Print/PDF CSS Rule (Critical)
+> **Never use Tailwind color utility classes** (`text-blue-900`, `text-red-600`, etc.) on dynamic data inside `.contract-preview` for print. The rule `.contract-preview .text-blue-900 { color: #dc2626 !important }` in `app.css` overrides Tailwind. Always use inline `style={{ color: '...' }}` for color on data cells.
+
+### Known Translation Keys (contracts.template namespace)
+| Key | Kurdish Sorani | Arabic | English |
+|---|---|---|---|
+| `officePrefix` | مكتب | مكتب | Office |
+| `numberPrefix` | ژ. | ر. | No. |
+| `defaultCompanyName` | ناوی ئۆفیس | اسم المكتب | Office Name |
+| `defaultManagerName` | ناوی بەڕێوەبەر | اسم المدير | Manager Name |
+| `defaultAddress` | ناونیشان | العنوان | Address |

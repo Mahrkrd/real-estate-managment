@@ -325,6 +325,11 @@ textarea::placeholder {
 }
 
 /* Print styles */
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
 @media print {
   .contract-paper-wrapper {
     max-width: none;

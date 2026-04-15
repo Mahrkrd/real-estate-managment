@@ -48,13 +48,13 @@ export default function RentContractPaper({ contract, lang }) {
                         <div className="flex-1 text-right space-y-0.5">
                             <div className="pt-2"></div>
                             <div className="text-[20pt] font-black text-blue-900 leading-none py-1">
-                                مكتب {branded.companyName || 'ابو یوسف'}
+                                {tForLang(lang, 'contracts.template.officePrefix')} {branded.companyName || tForLang(lang, 'contracts.template.defaultCompanyName')}
                             </div>
                             <div className="text-[10pt] font-bold text-gray-700 leading-tight">
-                                {branded.companySubtitle || 'بو کرین و فروتنا ئەرد و خانیا و شقە'}
+                                {branded.companySubtitle || tForLang(lang, 'contracts.template.subtitle')}
                             </div>
                             <div className="text-[10pt] font-bold text-gray-800 pt-0.5">
-                                {tForLang(lang, 'contracts.template.manager')} <span className="text-blue-900 font-bold">{branded.companyManager || 'ناڤێ رێڤەبەری'}</span>
+                                {tForLang(lang, 'contracts.template.manager')} <span className="text-blue-900 font-bold">{branded.companyManager || tForLang(lang, 'contracts.template.defaultManagerName')}</span>
                             </div>
                         </div>
                         <div className="flex-shrink-0 px-4">
@@ -68,10 +68,10 @@ export default function RentContractPaper({ contract, lang }) {
                                 {branded.companyPhone2 || '0751 000 0000'}
                             </div>
                             <div className="text-[9.5pt] font-bold text-gray-700 pt-1">
-                                {branded.companyAddress || 'دەهوك - ناڤ و نیشان'}
+                                {branded.companyAddress || tForLang(lang, 'contracts.template.defaultAddress')}
                             </div>
                             <div className="text-[11.5pt] font-black text-blue-900/80 uppercase">
-                                ژ. {contract.contractNumber || contract.id}
+                                {tForLang(lang, 'contracts.template.numberPrefix')} {contract.contractNumber || contract.id}
                             </div>
                         </div>
                     </div>
@@ -244,7 +244,7 @@ export default function RentContractPaper({ contract, lang }) {
                 </div>
 
                 {/* Notice */}
-                <div className="text-[11pt] mb-1 p-1 pb-2 bg-gray-50 border border-gray-300 rounded flex justify-center flex-col">
+                <div className="text-[11pt] mb-2 p-2 pb-2 pt-2">
                     <div className="flex gap-1 -mt-2">
                         <span className="font-bold text-black">{tForLang(lang, 'contracts.template.noteLabel')}</span>
                         <span className="text-gray-700">{tForLang(lang, 'rentContract.validityNote')}</span>
@@ -253,21 +253,23 @@ export default function RentContractPaper({ contract, lang }) {
 
                 {/* Notes */}
                 {contract.notes && (
-                    <div className="text-[11pt] mb-2 p-2.5 pt-1 bg-gray-50 border border-gray-300 rounded">
+                    <div className="pb-16">
+                    <div className="text-[11pt] mb-2 p-2.5 pt-2.5 bg-gray-50 border border-gray-300 rounded">
                         <div className="-mt-2">
                             <div className="font-bold text-black mb-1">{tForLang(lang, 'contracts.template.noteLabel')}</div>
-                            <pre className="text-red-600 text-[11pt] whitespace-pre-wrap break-words leading-[1.5em] min-h-[4em] block"
+                            <pre className="text-red-600 text-[11pt] whitespace-pre-wrap break-words leading-[1.5em] min-h-[4em] block font-[inherit]"
                                 dir={detectTextDirection(contract.notes)}
                                 style={{ textAlign: getTextAlign(contract.notes) }}>
                                 {contract.notes}
                             </pre>
                         </div>
                     </div>
+                    </div>
                 )}
 
                 {/* Signatures */}
                 <div className="contract-signatures">
-                <table className="w-full mt-4 text-[12pt] table-fixed" dir={lang === 'en' ? 'ltr' : 'rtl'}>
+                <table className="w-full mt-4 text-[12pt]  table-fixed" dir={lang === 'en' ? 'ltr' : 'rtl'}>
                     <tbody>
                         <tr>
                             <td className="w-1/4 text-center px-2 break-words" style={{ verticalAlign: 'top', textAlign: 'center' }}>

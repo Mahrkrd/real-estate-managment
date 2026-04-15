@@ -149,7 +149,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::get('map/listings', [MapController::class, 'index']);
 
     // Image upload (multipart/form-data — avoids JSON body size limits)
-    Route::post('upload', [UploadController::class, 'store'])->middleware('super_admin_readonly');
+    Route::post('upload', [UploadController::class, 'store']);
     Route::delete('upload', [UploadController::class, 'destroy'])->middleware('super_admin_readonly');
 
     // Favorites

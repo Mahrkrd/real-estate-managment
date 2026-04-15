@@ -549,6 +549,21 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
     return Number(amount).toLocaleString()
   }
 
+  const renderTerm = (text, values = {}) => {
+    if (!text) return null
+    const parts = text.split(/(\{[^}]+\})/)
+    return parts.map((part, i) => {
+      const match = part.match(/^\{([^}]+)\}$/)
+      if (match) {
+        const val = values[match[1]]
+        return val !== undefined
+          ? <span key={i} className="border-b border-gray-400 px-2 font-medium bg-gray-50">{val}</span>
+          : '............'
+      }
+      return part
+    })
+  }
+
   return (
     <div className="bg-white">
       {/* Print-Ready Contract */}
@@ -562,13 +577,13 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
               <div className="flex-1 text-right space-y-0.5">
                 <div className="pt-2"></div>
                 <div className="text-[20pt] font-black text-blue-900 leading-none py-1">
-                  مكتب {contractData.companyName || 'ابو یوسف'}
+                  {tForLang(language, 'contracts.template.officePrefix')} {contractData.companyName || tForLang(language, 'contracts.template.defaultCompanyName')}
                 </div>
                 <div className="text-[10pt] font-bold text-gray-700 leading-tight">
-                  بو کرین و فروتنا ئەرد و خانیا و شقە
+                  {tForLang(language, 'contracts.template.subtitle')}
                 </div>
                 <div className="text-[10pt] font-bold text-gray-800 pt-0.5">
-                  رێڤەبەریا : <span className="text-blue-900 font-bold">{contractData.companyManager || 'ناڤێ رێڤەبەری'}</span>
+                  {tForLang(language, 'contracts.template.manager')} <span className="text-blue-900 font-bold">{contractData.companyManager || tForLang(language, 'contracts.template.defaultManagerName')}</span>
                 </div>
               </div>
 
@@ -586,10 +601,10 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
                   {contractData.companyPhone2 || '0751 000 0000'}
                 </div>
                 <div className="text-[9.5pt] font-bold text-gray-700 pt-1">
-                  دەهوك - ناڤ و نیشان
+                  {contractData.companyAddress || tForLang(language, 'contracts.template.defaultAddress')}
                 </div>
                 <div className="text-[11.5pt] font-black text-blue-900/80 uppercase">
-                  ژ. {contractData.contractNumber || '---'}
+                  {tForLang(language, 'contracts.template.numberPrefix')} {contractData.contractNumber || '---'}
                 </div>
               </div>
             </div>
@@ -601,7 +616,7 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
           <div className="flex justify-between items-center px-2">
             {/* Date */}
             <div className="flex items-center gap-1 text-[10pt] font-bold">
-              <span>بەروار :</span>
+              <span>{tForLang(language, 'contracts.template.date')}</span>
               <span className="text-blue-900 font-black">
                 {contractData.contractDate ? new Date(contractData.contractDate).toLocaleDateString('en-GB').replace(/\//g, ' / ') : '../../....'}
               </span>
@@ -614,15 +629,15 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
             <div className="flex gap-4 text-[9.5pt] font-bold">
               <label className="flex items-center gap-1.5">
                 <input type="checkbox" checked={data.unitType === 'donum'} readOnly className="w-4 h-4 accent-black" />
-                <span>دونەم</span>
+                <span>{tForLang(language, 'contracts.donum')}</span>
               </label>
               <label className="flex items-center gap-1.5">
                 <input type="checkbox" checked={data.unitType === 'nolk'} readOnly className="w-4 h-4 accent-black" />
-                <span>نولک</span>
+                <span>{tForLang(language, 'contracts.nolk')}</span>
               </label>
               <label className="flex items-center gap-1.5">
                 <input type="checkbox" checked={data.unitType === 'meter' || !data.unitType} readOnly className="w-4 h-4 accent-black" />
-                <span>مەتر</span>
+                <span>{tForLang(language, 'contracts.meter')}</span>
               </label>
             </div>
           </div>
@@ -635,13 +650,13 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
           <div className="space-y-4 mb-4 px-2">
             <div className="flex items-center gap-4">
               <div className="flex-[2] flex items-center gap-2">
-                <span className="font-black text-[11pt] whitespace-nowrap">فروشیار :</span>
+                <span className="font-black text-[11pt] whitespace-nowrap">{tForLang(language, 'contracts.seller')} :</span>
                 <span className="flex-1 border-b-2 border-dotted border-gray-400 min-h-[22pt] px-2 text-blue-900 font-black text-[12pt]">
                   {data.sellerName || '................................................'}
                 </span>
               </div>
               <div className="flex-1 flex items-center gap-2 justify-end">
-                <span className="font-bold text-[10pt]">تەلەفون :</span>
+                <span className="font-bold text-[10pt]">{tForLang(language, 'contracts.phone')} :</span>
                 <span className="w-40 border-b-2 border-dotted border-gray-400 px-2 text-blue-900 font-black text-[11pt] text-center" dir="ltr">
                   {data.sellerPhone || '..............'}
                 </span>
@@ -649,13 +664,13 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
             </div>
             <div className="flex items-center gap-4">
               <div className="flex-[2] flex items-center gap-2">
-                <span className="font-black text-[11pt] whitespace-nowrap">بکر :</span>
+                <span className="font-black text-[11pt] whitespace-nowrap">{tForLang(language, 'contracts.buyer')} :</span>
                 <span className="flex-1 border-b-2 border-dotted border-gray-400 min-h-[22pt] px-2 text-blue-900 font-black text-[12pt]">
                   {data.buyerName || '................................................'}
                 </span>
               </div>
               <div className="flex-1 flex items-center gap-2 justify-end">
-                <span className="font-bold text-[10pt]">تەلەفون :</span>
+                <span className="font-bold text-[10pt]">{tForLang(language, 'contracts.phone')} :</span>
                 <span className="w-40 border-b-2 border-dotted border-gray-400 px-2 text-blue-900 font-black text-[11pt] text-center" dir="ltr">
                   {data.buyerPhone || '..............'}
                 </span>
@@ -664,25 +679,25 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
           </div>
 
           <div className="text-[10pt] text-gray-700 mb-4 leading-tight ps-2">
-            هەردوو لا لسەر ئەڤێ هەڤبەستێ ل دیڤ ئەڤان مەرجێن ل خارێ رێککەفتن
+            {tForLang(language, 'contracts.template.agreementNotice')}
           </div>
 
           {/* Property Details Table */}
           <div className="mb-6">
             <p className="text-[10pt] font-black mb-3 ps-2">
-              ل دیڤ ئەڤان زانیاریێن ل خوارێ دیارکری :
+              {tForLang(language, 'contracts.template.propertyDetailsIntro')}
             </p>
             <div className="mx-2">
               <table className="w-full text-[10pt] text-center">
                 <thead>
                   <tr>
-                    <th className="font-black">جوری ناڤاهی</th>
-                    <th className="font-black">ژمارا خانی</th>
-                    <th className="font-black">زنجیرە</th>
-                    <th className="font-black">تاخ</th>
-                    <th className="font-black">ژمارا پارچی</th>
-                    <th className="font-black">ژمارا کورتێ</th>
-                    <th className="font-black">ناڤى کورتێ</th>
+                    <th className="font-black">{tForLang(language, 'contracts.template.propertyTable.type')}</th>
+                    <th className="font-black">{tForLang(language, 'contracts.template.propertyTable.houseNo')}</th>
+                    <th className="font-black">{tForLang(language, 'contracts.template.propertyTable.chain')}</th>
+                    <th className="font-black">{tForLang(language, 'contracts.template.propertyTable.district')}</th>
+                    <th className="font-black">{tForLang(language, 'contracts.template.propertyTable.parcel')}</th>
+                    <th className="font-black">{tForLang(language, 'contracts.template.propertyTable.sectorNo')}</th>
+                    <th className="font-black">{tForLang(language, 'contracts.template.propertyTable.sectorName')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -702,23 +717,23 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
 
           {/* Payment Summary */}
           <div className="bg-purple-50 rounded-lg p-4 mb-6 border border-purple-200">
-            <h3 className="font-bold text-purple-700 mb-3 border-b border-purple-200 pb-2">زانیاری پارە (Payment Details)</h3>
+            <h3 className="font-bold text-purple-700 mb-3 border-b border-purple-200 pb-2">{tForLang(language, 'contracts.paymentInfo')}</h3>
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div className="flex justify-between">
-                <span className="font-medium">بهایی فروشتنی:</span>
+                <span className="font-medium">{tForLang(language, 'contracts.salePrice')}:</span>
                 <span className="font-bold text-gray-900" dir="ltr">${formatCurrency(data.salePrice)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="font-medium">پارەی دراو:</span>
+                <span className="font-medium">{tForLang(language, 'contracts.paidAmount')}:</span>
                 <span className="font-bold text-emerald-600" dir="ltr">${formatCurrency(data.paidAmount)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="font-medium">پارەی ماوە:</span>
+                <span className="font-medium">{tForLang(language, 'contracts.remaining')}:</span>
                 <span className="font-bold text-red-600" dir="ltr">${formatCurrency(data.remainingAmount)}</span>
               </div>
               {data.paymentDeadline && (
                 <div className="flex justify-between">
-                  <span className="font-medium">دواماوەی پارەدان:</span>
+                  <span className="font-medium">{tForLang(language, 'contracts.deadline')}:</span>
                   <span className="font-bold">{formatDate(data.paymentDeadline)}</span>
                 </div>
               )}
@@ -727,43 +742,34 @@ const ContractPreview = forwardRef(function ContractPreview({ data, property }, 
 
           {/* Contract Terms */}
           <div className="mb-6">
-            <h3 className="font-bold text-gray-700 mb-3">مەرجێن هەڵبەستی (Contract Terms)</h3>
+            <h3 className="font-bold text-gray-700 mb-3">{tForLang(language, 'contracts.terms')}</h3>
             <ol className="text-xs text-gray-600 space-y-2 leading-relaxed">
               <li className="flex gap-2">
-                <span className="font-bold">1.</span>
-                <span>فروشیار دوپات دکەت کو ئەڤ ئاڤاهیێ ساخلەتێن وی ل خوارێ یێن فروتیە بکری.</span>
+                <span>{tForLang(language, 'contracts.template.propertyClause')}</span>
               </li>
               <li className="flex gap-2">
-                <span className="font-bold">2.</span>
-                <span>بهایێ فروتنێ ئەو ل سەر پێکهاتین <span className="border-b border-gray-400 px-2 font-medium bg-gray-50">{data.salePrice ? formatCurrency(data.salePrice) : '.........'}</span> دینار و فروشیاری <span className="border-b border-gray-400 px-2 font-medium bg-gray-50">{data.paidAmount ? formatCurrency(data.paidAmount) : '.........'}</span> وەک دەسیع ژ بکری وەرگرتن و پشتی مامەلەت و راپورت ل تاپویێ ب دوماهیک دهێن دێ پارێ مای وەرگریت .</span>
+                <span>{renderTerm(tForLang(language, 'contracts.template.term2'), { price: data.salePrice ? formatCurrency(data.salePrice) : '.........', deposit: data.paidAmount ? formatCurrency(data.paidAmount) : '.........' })} {tForLang(language, 'contracts.template.term2Part2')}</span>
               </li>
               <li className="flex gap-2">
-                <span className="font-bold">3.</span>
-                <span>هەکە فروشیاری مامەلە برێڤە نەبر یان لێڤەبو پێتڤیە دسبعی بو بکری بزڤرینیت . ژ بلی هندێ دێ سوزێ دەت کو <span className="border-b border-gray-400 px-2 font-medium bg-gray-50">{data.paidAmount ? formatCurrency(data.paidAmount) : '.........'}</span> دینارا بدەتی و پێتڤی چ هوژداریێن فەرمی نینە .</span>
+                <span>{renderTerm(tForLang(language, 'contracts.template.term3'), { penalty: data.paidAmount ? formatCurrency(data.paidAmount) : '.........' })}</span>
               </li>
               <li className="flex gap-2">
-                <span className="font-bold">4.</span>
-                <span>هە کە بکر ب مەرجێن ل سەری رازی بوو . دێ سوزێ دەت کو هەقی کرینێ بدەتە فروشیاری ئەوژی پشتی مامەلەت وراپورت ل فەرمانگەها تاپویێ بدوماهیک دهێن و هەکە ژ کرینێ یان هەقی لێڤەبو دێ سوزێ دەت <span className="border-b border-gray-400 px-2 font-medium bg-gray-50">.........</span> دینارا بدەتە فروشیاری و پێتڤی چ هوژداریێن فەرمی نینە داخوا دسبعی بکەت</span>
+                <span>{renderTerm(tForLang(language, 'contracts.template.term4'), { penalty: '.........' })}</span>
               </li>
               <li className="flex gap-2">
-                <span className="font-bold">5.</span>
-                <span>هەمى خويكێن فروتنێ و مەزاختنێن دی دێ بو <span className="border-b border-gray-400 px-2 font-medium bg-gray-50">.........</span> كه‌ڤن .</span>
+                <span>{renderTerm(tForLang(language, 'contracts.template.term5'), { person: '.........' })}</span>
               </li>
               <li className="flex gap-2">
-                <span className="font-bold">6.</span>
-                <span>باجێن وەرگرتن و ژێک جوداکرن و راستکرنێ و خويكا ملكى دێ ل سه‌ر فروشيارى بن .</span>
+                <span>{tForLang(language, 'contracts.template.term6')}</span>
               </li>
               <li className="flex gap-2">
-                <span className="font-bold">7.</span>
-                <span>هه‌ر دوو لا دێ سوزێ ده‌ن كو هه‌ر ئيك ژ وان ده‌لالين ب رێژا <span className="border-b border-gray-400 px-2 font-medium bg-gray-50">.........</span> ژ سه‌دێ ب ده‌ته‌ ده‌لالى ..................... يێ كو ب ناڤبژێڤانى د هه‌ڤبه‌ستا فروتنێ دا كرى و هه‌كه‌ ئيك ژ هه‌ردوكا ل مه‌رجێن ڤێ هه‌ڤبه‌ستێ لێڤه‌بوو دێ سوزێ ده‌ت كو دووجاركى ده‌لاليا ل سه‌رى بده‌ت . به‌لێ هه‌كه‌ هه‌ردو لا پێك هاتن كو ل هه‌ڤبه‌ستێ لێ ڤه‌بنه‌ڤه دێ ده‌لاليا ل سه‌رى ده‌ن ل ديف رازيبون و پيكهاتنا هه‌ردوو لا ئه‌ڤ هه‌ڤبه‌سته هاته‌ ئيمزاكرن .</span>
+                <span>{renderTerm(tForLang(language, 'contracts.template.term7'), { percent: '.........', name: '.........' })}</span>
               </li>
               <li className="flex gap-2">
-                <span className="font-bold">8.</span>
-                <span>ژڤانێ ڤالاکرنا خانی بەر : <span className="border-b border-gray-400 px-2 font-medium bg-gray-50">   /   / 20</span></span>
+                <span>{renderTerm(tForLang(language, 'contracts.template.term8'), { date: '   /   / 20' })}</span>
               </li>
               <li className="flex gap-2">
-                <span className="font-bold">9.</span>
-                <span>فروشیار دێ سوزێ دەت کو خانی ل ژڤانێ دیارکری ل سەری ڤالاکەت بەرەڤاژى وێ دێ کریا هەيڤانه <span className="border-b border-gray-400 px-2 font-medium bg-gray-50">.........</span> دينارا ده‌ت .</span>
+                <span>{renderTerm(tForLang(language, 'contracts.template.term9'), { rent: '.........' })}</span>
               </li>
             </ol>
           </div>
