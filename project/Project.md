@@ -1,10 +1,10 @@
 ﻿# Real Estate Management System — Project Reference
 
-> **Last Updated:** April 15, 2026 (Session 9 — Finance Contract Print Fix)
+> **Last Updated:** April 15, 2026 (Session 10 — UI Cleanup & Localization)
 > **Stack:** Laravel 12 + React 18 SPA
 > **Branch:** `main`
 > **Status:** Active Development
-> **Session 9 changes:** FullScreenContractViewer print filtering (only active page prints via `fcv-current` class), fixed finance receipt print in archive and sale contract pages
+> **Session 10 changes:** Removed favorite heart icon from all listing views (PropertyCard, PropertyListItem, ListingsPage); completed Kurdish (Badini) localization for contract modal labels and archive panel text
 
 ---
 
@@ -386,11 +386,11 @@ Property owners with full profile. An owner plays **two roles** simultaneously:
 **Model:** `Favorite` | **Table:** `favorites`
 **Controller:** `FavoriteController`
 
-- Per-admin scoped favorites
+- Per-admin scoped favorites (backend API still functional)
 - `GET /api/favorites` — admin gets flat array of listing IDs; super_admin gets grouped `{ admin_id: [ids] }`
 - `POST /api/favorites/{listingId}` — toggles: adds if not present, removes if present
-- `isFavorite(listingId, adminId)` — used in PropertyCard to show filled Heart icon
-- Heart button hidden for super_admin and Building type listings
+- **UI Status:** Heart icon button removed from PropertyCard, PropertyListItem, and ListingsPage components (Session 10)
+- Favorites page (`/favorites`) still accessible for historical data retrieval
 
 ---
 
@@ -1114,10 +1114,26 @@ property.*      — property types, fields, labels
 status.*        — listing/contract status values
 actions.*       — button labels (edit, delete, save, etc.)
 listings.*      — listings page labels
-contracts.*     — contract page labels
+contracts.*     — contract page labels (ALL contract modal field labels localized in Session 10)
+archive.*       — archive/sold page labels (status badges, SYSTEM label, View Sales button localized)
 map.*           — map page labels
 messages.*      — success/error messages
 tooltips.*      — hover tooltip strings
+```
+
+### Recent localization updates (Session 10)
+
+**Contract Modal (ContractDetailModal.jsx):**
+- All 15+ field labels translated: chainNo, parcelNo, sectorName, district, projectName, salePrice, total, remaining
+- Rent-specific fields: monthlyRent, deposit, duration, startDate, endDate
+- 5 new badge translation keys: badgeHidden, badgeReceipt, badgeRent, badgeSale, badgeSaleReceipt
+- All use `.toUpperCase()` for proper uppercase rendering in Kurdish
+
+**Archive Pages (OwnerArchivePanel.jsx, ArchivePage.jsx):**
+- RENTED/SOLD status badges: `t('status.rented').toUpperCase()` / `t('status.sold').toUpperCase()`
+- "SYSTEM" label for system-added properties: `t('archive.systemAdded')`
+- "View Sales" button: `t('archive.viewSales', { count })`
+- All translations include Kurdish fallbacks
 ```
 
 ### Adding a new string

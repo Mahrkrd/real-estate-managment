@@ -350,12 +350,6 @@ export default function ListingsPage() {
                       </span>
                     )}
                   </div>
-                  {user?.role !== 'super_admin' && (
-                    <button onClick={(e) => { e.stopPropagation(); toggleFavorite(apt.id, user?.id) }}
-                      className={`absolute top-2 end-2 w-7 h-7 flex items-center justify-center rounded-full transition-all ${isFavorite(apt.id, user?.id) ? 'bg-red-500 text-white' : 'bg-white/90 text-gray-500 hover:bg-white hover:text-red-500'}`}>
-                      <Heart size={13} className={isFavorite(apt.id, user?.id) ? 'fill-current' : ''} />
-                    </button>
-                  )}
                 </div>
                 <div className="px-3 pt-2.5 pb-3 flex flex-col flex-1">
                   <div className="flex items-start justify-between gap-2 mb-1">
