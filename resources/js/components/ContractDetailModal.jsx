@@ -54,27 +54,27 @@ export default function ContractDetailModal({ contract: c, onClose }) {
 
     // ── Type badge ────────────────────────────────────────────────────────
     const badge = c.isHidden
-        ? { label: 'Hidden',       cls: 'bg-gray-200 text-gray-600' }
+        ? { label: t('contracts.badgeHidden') || 'Hidden',       cls: 'bg-gray-200 text-gray-600' }
         : isReceipt
-            ? { label: 'Receipt',  cls: 'bg-purple-100 text-purple-700' }
+            ? { label: t('contracts.badgeReceipt') || 'Receipt',  cls: 'bg-purple-100 text-purple-700' }
             : isRent
-                ? { label: 'Rent', cls: 'bg-blue-100 text-blue-700' }
+                ? { label: t('contracts.badgeRent') || 'Rent', cls: 'bg-blue-100 text-blue-700' }
                 : hasFinance
-                    ? { label: 'Sale + Receipt', cls: 'bg-emerald-100 text-emerald-700' }
-                    : { label: 'Sale',           cls: 'bg-amber-100 text-amber-700' }
+                    ? { label: t('contracts.badgeSaleReceipt') || 'Sale + Receipt', cls: 'bg-emerald-100 text-emerald-700' }
+                    : { label: t('contracts.badgeSale') || 'Sale',           cls: 'bg-amber-100 text-amber-700' }
 
     // ── Property location items ───────────────────────────────────────────
     const locationRows = [
         c.propertyType && { label: t('property.type') || 'Type', value: c.propertyType },
         c.houseNumber  && { label: t('contracts.houseNo') || 'House #', value: c.houseNumber },
-        c.chainNumber  && { label: 'Chain #', value: c.chainNumber },
-        c.parcelNumber && { label: 'Parcel #', value: c.parcelNumber },
+        c.chainNumber  && { label: t('contracts.chainNo') || 'Chain #', value: c.chainNumber },
+        c.parcelNumber && { label: t('contracts.parcelNo') || 'Parcel #', value: c.parcelNumber },
         (c.sectorName || c.sectorNumber) && {
-            label: 'Sector',
+            label: t('contracts.sectorName') || 'Sector',
             value: [c.sectorName, c.sectorNumber].filter(Boolean).join(' / '),
         },
-        c.district    && { label: 'District', value: c.district },
-        c.projectName && { label: 'Project',  value: c.projectName },
+        c.district    && { label: t('contracts.district') || 'District', value: c.district },
+        c.projectName && { label: t('contracts.projectName') || 'Project',  value: c.projectName },
     ].filter(Boolean)
 
     // ── Full-viewer builder ───────────────────────────────────────────────
@@ -306,7 +306,7 @@ export default function ContractDetailModal({ contract: c, onClose }) {
                                     <DollarSign className="w-3.5 h-3.5 text-white" />
                                 </div>
                                 <span className="text-[10px] font-black text-amber-700 uppercase tracking-widest">
-                                    Financial
+                                    {t('contracts.financialDetails') || 'Financial'}
                                 </span>
                             </div>
 
@@ -315,7 +315,7 @@ export default function ContractDetailModal({ contract: c, onClose }) {
                                 <div className="grid grid-cols-3 gap-x-4 gap-y-2">
                                     {fmtNum(c.monthlyRent) && (
                                         <div className="col-span-2">
-                                            <span className="text-[10px] text-amber-600 block mb-0.5">Monthly Rent</span>
+                                            <span className="text-[10px] text-amber-600 block mb-0.5">{tForLang(contractLang, 'rentContract.monthlyRent') || 'Monthly Rent'}</span>
                                             <span className="text-base font-black text-gray-900">
                                                 {fmtNum(c.monthlyRent)}
                                             </span>
@@ -323,7 +323,7 @@ export default function ContractDetailModal({ contract: c, onClose }) {
                                     )}
                                     {fmtNum(c.depositAmount) && (
                                         <div>
-                                            <span className="text-[10px] text-amber-600 block mb-0.5">Deposit</span>
+                                            <span className="text-[10px] text-amber-600 block mb-0.5">{tForLang(contractLang, 'rentContract.deposit') || 'Deposit'}</span>
                                             <span className="text-sm font-bold text-gray-900">
                                                 {fmtNum(c.depositAmount)}
                                             </span>
@@ -331,15 +331,15 @@ export default function ContractDetailModal({ contract: c, onClose }) {
                                     )}
                                     {c.rentDurationMonths && (
                                         <div>
-                                            <span className="text-[10px] text-amber-600 block mb-0.5">Duration</span>
+                                            <span className="text-[10px] text-amber-600 block mb-0.5">{tForLang(contractLang, 'rentContract.duration') || 'Duration'}</span>
                                             <span className="text-sm font-semibold text-gray-900">
-                                                {c.rentDurationMonths} mo
+                                                {c.rentDurationMonths} {tForLang(contractLang, 'rentContract.months') || 'mo'}
                                             </span>
                                         </div>
                                     )}
                                     {c.rentStartDate && (
                                         <div>
-                                            <span className="text-[10px] text-amber-600 block mb-0.5">Start</span>
+                                            <span className="text-[10px] text-amber-600 block mb-0.5">{tForLang(contractLang, 'rentContract.startDate') || 'Start'}</span>
                                             <span className="text-xs font-semibold text-gray-900">
                                                 {fmtDate(c.rentStartDate)}
                                             </span>
@@ -347,7 +347,7 @@ export default function ContractDetailModal({ contract: c, onClose }) {
                                     )}
                                     {c.rentEndDate && (
                                         <div>
-                                            <span className="text-[10px] text-amber-600 block mb-0.5">End</span>
+                                            <span className="text-[10px] text-amber-600 block mb-0.5">{tForLang(contractLang, 'rentContract.endDate') || 'End'}</span>
                                             <span className="text-xs font-semibold text-gray-900">
                                                 {fmtDate(c.rentEndDate)}
                                             </span>
@@ -363,7 +363,7 @@ export default function ContractDetailModal({ contract: c, onClose }) {
                                     {fmtNum(c.salePrice) && (
                                         <div className="col-span-3">
                                             <span className="text-[10px] text-amber-600 block mb-0.5">
-                                                {t('contracts.price') || 'Sale Price'}
+                                                {t('contracts.salePrice') || 'Sale Price'}
                                             </span>
                                             <span className="text-xl font-black text-gray-900 tracking-tight">
                                                 {fmtNum(c.salePrice)}
@@ -372,7 +372,7 @@ export default function ContractDetailModal({ contract: c, onClose }) {
                                     )}
                                     {hasFinance && fmtNum(c.financeContract?.totalAmount) && (
                                         <div>
-                                            <span className="text-[10px] text-amber-600 block mb-0.5">Total</span>
+                                            <span className="text-[10px] text-amber-600 block mb-0.5">{t('contracts.total') || 'Total'}</span>
                                             <span className="text-sm font-bold text-gray-900">
                                                 {fmtNum(c.financeContract.totalAmount)}
                                             </span>
@@ -380,7 +380,7 @@ export default function ContractDetailModal({ contract: c, onClose }) {
                                     )}
                                     {hasFinance && fmtNum(c.financeContract?.remainingAmount) && (
                                         <div>
-                                            <span className="text-[10px] text-red-500 block mb-0.5">Remaining</span>
+                                            <span className="text-[10px] text-red-500 block mb-0.5">{t('contracts.remaining') || 'Remaining'}</span>
                                             <span className="text-sm font-bold text-red-600">
                                                 {fmtNum(c.financeContract.remainingAmount)}
                                             </span>
