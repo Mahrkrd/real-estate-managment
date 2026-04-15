@@ -433,18 +433,8 @@ export default function ProjectOwnersTab({ project, user, t, language, onProject
                     </div>
                   </div>
 
-                  {/* Footer row: listing count badge + action buttons */}
-                  <div className="flex items-center justify-between gap-2">
-                    {/* Listing count in this project */}
-                    <div className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
-                      listingCount > 0
-                        ? 'bg-primary/8 text-primary'
-                        : 'bg-gray-50 text-gray-400'
-                    }`}>
-                      <Building2 size={11} />
-                      {listingCount} {t('navigation.listings') || 'listings'}
-                    </div>
-
+                  {/* Footer row: action buttons */}
+                  <div className="flex items-center justify-end gap-2">
                     {/* Hover actions */}
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <button
