@@ -777,11 +777,11 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
           <div className="absolute top-3 left-3">
             {isRent ? (
               <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-blue-600 text-white shadow-md">
-                RENTED
+                {t('status.rented').toUpperCase()}
               </span>
             ) : (
               <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-rose-600 text-white shadow-md">
-                SOLD
+                {t('status.sold').toUpperCase()}
               </span>
             )}
           </div>
@@ -825,7 +825,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
             <div className="mb-2 px-1.5 py-1 bg-blue-50/50 rounded-lg border border-blue-100/50 flex items-center gap-1.5">
               <Users size={12} className="text-blue-500" />
               <span className="text-[10px] 2xl:text-xs font-black text-blue-700 uppercase tracking-tight truncate">
-                {propData.added_by_name || 'SYSTEM'}
+                {propData.added_by_name || t('archive.systemAdded') || 'SYSTEM'}
               </span>
             </div>
           )}
@@ -1011,7 +1011,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
             <div className="mb-2 px-2 py-1.5 bg-blue-50/50 rounded-lg border border-blue-100/50 flex items-center gap-2">
               <Users size={14} className="text-blue-500" />
               <span className="text-[11px] 2xl:text-xs font-black text-blue-700 uppercase tracking-tight truncate">
-                {group.items?.[0]?.propertyData?.added_by_name || 'SYSTEM'}
+                {group.items?.[0]?.propertyData?.added_by_name || t('archive.systemAdded') || 'SYSTEM'}
               </span>
             </div>
           )}
@@ -1179,7 +1179,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
                   <div className="flex items-center gap-1.5 mt-1">
                     <Users size={11} className="text-blue-500" />
                     <span className="text-[10px] font-black text-blue-700 uppercase tracking-tight truncate">
-                      {propData.added_by_name || 'SYSTEM'}
+                      {propData.added_by_name || t('archive.systemAdded') || 'SYSTEM'}
                     </span>
                   </div>
                 )}
@@ -1212,7 +1212,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
                   onClick={() => setExpandedProperty(propData.id)}
                   className="ml-auto text-xs px-2 py-1 bg-emerald-100 text-emerald-700 rounded-md hover:bg-emerald-200 transition-colors font-medium"
                 >
-                  View {ownerHistory.length} Sales
+                  {t('archive.viewSales', { count: ownerHistory.length }) || `View ${ownerHistory.length} Sales`}
                 </button>
               )}
             </div>

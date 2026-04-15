@@ -891,7 +891,9 @@
     "seller": "فرۆشیار",
     "youAreRentingProperty": "تۆ ڤی مولکی ب کرێ ددەیت",
     "youAreSelling": "تۆ ڤی مولکی دفرۆشیت",
-    "yourRole": "پلەیا تە"
+    "yourRole": "پلەیا تە",
+    "viewSales": "دیتنا {count} فروتن",
+    "systemAdded": "سیستەمی زێدەکرد"
   },
 "building": {
     "floorNumber": "نهۆم",
