@@ -23,10 +23,10 @@ const detectTextDirection = (text) => {
 const getTextAlign = (text) => detectTextDirection(text) === 'rtl' ? 'right' : 'left'
 const fmtDate = (d) => { if (!d) return '-'; return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }) }
 
-export default function RentContractPaper({ contract, lang }) {
+export default function RentContractPaper({ contract, lang, raw }) {
     const { user } = useAuthStore()
     const { tForLang } = useLanguageStore()
-    const branded = !contract || !user ? (contract || {}) : {
+    const branded = raw ? (contract || {}) : (!contract || !user ? (contract || {}) : {
         ...contract,
         companyName: user.office_name || contract.companyName || '',
         companySubtitle: tForLang(lang, 'rentContract.subtitle') || tForLang(lang, 'contracts.subtitle') || contract.companySubtitle || '',
@@ -35,7 +35,7 @@ export default function RentContractPaper({ contract, lang }) {
         companyAddress: user.address || contract.companyAddress || '',
         companyManager: user.manager_name || contract.companyManager || '',
         companyLogo: user.office_logo || contract.companyLogo || '',
-    }
+    })
 
     return (
         <div className="contract-preview p-[15px]"

@@ -24,10 +24,10 @@ const getTextAlign = (text) => detectTextDirection(text) === 'rtl' ? 'right' : '
 const fmtDate = (d) => { if (!d) return '../../....'; return new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }) }
 const V = ({ children }) => <span className="border-b border-dotted border-gray-500 font-bold px-2 text-blue-900 inline-block min-w-[40px]">{children || '............'}</span>
 
-export default function SaleContractPaper({ contract, lang }) {
+export default function SaleContractPaper({ contract, lang, raw }) {
     const { user } = useAuthStore()
     const { tForLang } = useLanguageStore()
-    const branded = !contract || !user ? (contract || {}) : {
+    const branded = raw ? (contract || {}) : (!contract || !user ? (contract || {}) : {
         ...contract,
         companyName: user.office_name || contract.companyName || '',
         companySubtitle: tForLang(lang, 'saleContract.subtitle') || tForLang(lang, 'contracts.subtitle') || contract.companySubtitle || '',
@@ -36,7 +36,7 @@ export default function SaleContractPaper({ contract, lang }) {
         companyAddress: user.address || contract.companyAddress || '',
         companyManager: user.manager_name || contract.companyManager || '',
         companyLogo: user.office_logo || contract.companyLogo || '',
-    }
+    })
 
     return (
         <div className="contract-preview h-full p-[15px] flex flex-col"

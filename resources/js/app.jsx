@@ -6,8 +6,7 @@ import LoginPage from './pages/LoginPage';
 import HomePage from './pages/HomePage';
 import DashboardPage from './pages/DashboardPage';
 import ListingsPage from './pages/ListingsPage';
-import SaleContractPage from './pages/SaleContractPage';
-import RentContractPage from './pages/RentContractPage';
+import ContractFormPage from './pages/ContractFormPage';
 import ProjectsPage from './pages/ProjectsPage';
 import ProjectDetailPage from './pages/ProjectDetailPage';
 import BuildingListingsPage from './pages/BuildingListingsPage';
@@ -40,8 +39,8 @@ root.render(
                 <Route path="/" element={<HomePage />} />
                 <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/listings" element={<ListingsPage />} />
-                <Route path="/listings/sale/:id" element={<SaleContractPage />} />
-                <Route path="/listings/rent/:id" element={<RentContractPage />} />
+                <Route path="/listings/sale/:id" element={<ContractFormPage />} />
+                <Route path="/listings/rent/:id" element={<ContractFormPage />} />
                 <Route path="/projects" element={<ProjectsPage />} />
                 <Route path="/projects/:id" element={<ProjectDetailPage />} />
                 <Route path="/projects/:id/buildings/:buildingId/listings" element={<BuildingListingsPage />} />
