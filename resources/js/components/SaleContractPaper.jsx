@@ -179,21 +179,21 @@ export default function SaleContractPaper({ contract, lang, raw }) {
                 <div className="text-[13.5pt] leading-[1.65] space-y-0.1 mb-0.5 px-2">
                     <p>{renderTerm(tForLang(lang, 'contracts.template.term2'), { price: <V>{contract.term2Details}</V>, deposit: <V>{contract.term2Currency}</V> })} {tForLang(lang, 'contracts.template.term2Part2')}</p>
 
-                    <p>{renderTerm(tForLang(lang, 'contracts.template.term3'), { penalty: <V>{contract.term3Penalty || '0'}</V> })}</p>
+                    <p>{renderTerm(tForLang(lang, 'contracts.template.term3'), { penalty: <V>{contract.term3Penalty}</V> })}</p>
 
-                    <p>{renderTerm(tForLang(lang, 'contracts.template.term4'), { penalty: <V>{contract.guarantor || '0'}</V> })}</p>
+                    <p>{renderTerm(tForLang(lang, 'contracts.template.term4'), { penalty: <V>{contract.guarantor}</V> })}</p>
 
                     <p>{renderTerm(tForLang(lang, 'contracts.template.term5'), { person: <V>{contract.term5Details}</V> })}</p>
 
                     <p>{tForLang(lang, 'contracts.template.term6')}</p>
 
-                    <p>{renderTerm(tForLang(lang, 'contracts.template.term7'), { percent: <V>{contract.commissionPercent || '1'}</V>, name: <V>{contract.brokerName}</V> })}</p>
+                    <p>{renderTerm(tForLang(lang, 'contracts.template.term7'), { percent: <V>{contract.commissionPercent}</V>, name: <V>{contract.brokerName}</V> })}</p>
 
                     <div className="flex gap-10">
                         <p>{renderTerm(tForLang(lang, 'contracts.template.term8'), { date: <V>{fmtDate(contract.vacateDate)}</V> })}</p>
                     </div>
 
-                    <p>{renderTerm(tForLang(lang, 'contracts.template.term9'), { rent: <V>{contract.witnessDetails || '0'}</V> })}</p>
+                    <p>{renderTerm(tForLang(lang, 'contracts.template.term9'), { rent: <V>{contract.witnessDetails}</V> })}</p>
                 </div>
 
                 {/* Notice */}
