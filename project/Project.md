@@ -1424,6 +1424,15 @@ chore:    dependency updates, config changes
 - ✅ FIXED: Multi-page contracts viewer now filters to only print/export the active page
 - Remaining: PDF export iterates each `.fcv-page` individually (by design); if user views page 2 and exports, PDF gets all pages sequentially
 
+**UI/UX improvements (Session 10):**
+- ✅ COMPLETED: Favorite heart icon removed from all listing views (PropertyCard, PropertyListItem, ListingsPage)
+- Rationale: Simplifies UI for readonly super_admin mode; backend API remains functional for future re-enable
+
+**Localization (Session 10):**
+- ✅ COMPLETED: Contract modal fully translated to Kurdish (Badini) with 15+ field labels
+- ✅ COMPLETED: Archive page status badges and labels translated to Kurdish
+- Remaining: Full system audit for other untranslated hardcoded strings
+
 **Bundle size warning:**
 - Large JS chunk (1.7+ MB) due to jsPDF + html2canvas. Consider dynamic import or lazy-load for PDF feature.
 
