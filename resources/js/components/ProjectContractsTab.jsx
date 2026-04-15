@@ -7,8 +7,9 @@ import FinancialReceiptA5 from './FinancialReceiptA5'
 import InfiniteScrollSentinel from './InfiniteScrollSentinel'
 import useInfiniteScroll from '../hooks/useInfiniteScroll'
 import { useContractViewer } from '../hooks/useContractViewer'
+import ContractDetailModal from './ContractDetailModal'
 import {
-  Search, FileText, Calendar, Phone, User, Building2, DollarSign,
+  Search, FileText, Calendar, Phone, User, Building2,
   Eye, Plus, X, ChevronDown, ChevronUp, Clock, List, Grid3X3,
   Trash2, Loader2, ScrollText, Globe, Receipt, Save, Printer, Download,
   Copy,
@@ -692,89 +693,10 @@ export default function ProjectContractsTab({
       )}
 
       {/* ── Quick Details Modal ─────────────────────────────────────────────── */}
-      {selectedContract && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[100001] p-4 animate-in fade-in duration-300"
-          onClick={() => setSelectedContract(null)}>
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-300"
-            onClick={e => e.stopPropagation()}>
-            <div className="bg-gradient-to-r from-blue-500 to-indigo-600 px-6 py-4 text-white flex items-center justify-between sticky top-0">
-              <div>
-                <h3 className="text-lg font-bold">{t('contracts.details') || 'Contract Details'}</h3>
-                <p className="text-sm text-blue-100">#{selectedContract.contractNumber || selectedContract.id}</p>
-              </div>
-              <button onClick={() => setSelectedContract(null)} className="p-2 hover:bg-white/20 rounded-lg transition-colors">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="p-6 space-y-6">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="bg-blue-50 rounded-xl p-4 border border-blue-200">
-                  <h4 className="text-sm font-semibold text-blue-700 mb-3 flex items-center gap-2">
-                    <User className="w-4 h-4" /> {t('contracts.seller') || 'Seller'}
-                  </h4>
-                  <p className="font-medium">{selectedContract.sellerName || '-'}</p>
-                  <p className="font-medium font-mono text-sm text-gray-600 mt-1">{selectedContract.sellerPhone || '-'}</p>
-                </div>
-                <div className="bg-emerald-50 rounded-xl p-4 border border-emerald-200">
-                  <h4 className="text-sm font-semibold text-emerald-700 mb-3 flex items-center gap-2">
-                    <User className="w-4 h-4" /> {t('contracts.buyer') || 'Buyer'}
-                  </h4>
-                  <p className="font-medium">{selectedContract.buyerName || '-'}</p>
-                  <p className="font-medium font-mono text-sm text-gray-600 mt-1">{selectedContract.buyerPhone || '-'}</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-4">
-                <div className="bg-gray-50 rounded-xl p-4 border border-gray-200 text-center">
-                  <Calendar className="w-5 h-5 text-gray-400 mx-auto mb-1" />
-                  <span className="text-xs text-gray-500 block">{t('contracts.date') || 'Date'}</span>
-                  <p className="font-semibold text-gray-900 text-sm">{formatDate(selectedContract.contractDate)}</p>
-                </div>
-                <div className="bg-gray-50 rounded-xl p-4 border border-gray-200 text-center">
-                  <DollarSign className="w-5 h-5 text-emerald-500 mx-auto mb-1" />
-                  <span className="text-xs text-gray-500 block">{t('contracts.salePrice') || 'Price'}</span>
-                  <p className="font-semibold text-primary text-sm">${Number(selectedContract.salePrice || 0).toLocaleString()}</p>
-                </div>
-                <div className="bg-gray-50 rounded-xl p-4 border border-gray-200 text-center">
-                  <Building2 className="w-5 h-5 text-blue-500 mx-auto mb-1" />
-                  <span className="text-xs text-gray-500 block">{t('property.type') || 'Type'}</span>
-                  <p className="font-semibold text-gray-900 text-sm">{selectedContract.propertyType || selectedContract.type || '-'}</p>
-                </div>
-              </div>
-              {selectedContract.propertyTitle && (
-                <div className="bg-amber-50 rounded-xl p-4 border border-amber-200">
-                  <h4 className="text-sm font-semibold text-amber-700 mb-2">{t('contracts.propertyInfo') || 'Property'}</h4>
-                  <p className="text-gray-700">{selectedContract.propertyTitle}</p>
-                </div>
-              )}
-              {selectedContract.notes && (
-                <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
-                  <h4 className="text-sm font-semibold text-gray-700 mb-2">{t('contracts.notes') || 'Notes'}</h4>
-                  <p className="text-gray-600 text-sm whitespace-pre-wrap">{selectedContract.notes}</p>
-                </div>
-              )}
-              <div className="flex gap-3 pt-4 border-t border-gray-100">
-                <div className="flex items-center gap-1 p-0.5 bg-gray-100 rounded-lg border border-gray-200">
-                  <Globe className="w-3 h-3 ms-1 text-gray-400" />
-                  {[{ code: 'badini', name: 'Ba' }, { code: 'en', name: 'En' }, { code: 'ar', name: 'Ar' }]
-                    .filter(l => canUseContractLanguage(l.code))
-                    .map(l => (
-                      <button key={l.code} onClick={() => setContractLang(l.code)}
-                        className={`px-2 py-0.5 text-[10px] font-bold rounded transition-all ${
-                          contractLang === l.code
-                            ? 'bg-white shadow-sm text-blue-700'
-                            : 'text-gray-500 hover:bg-white/60'
-                        }`}>{l.name}</button>
-                    ))}
-                </div>
-                <button onClick={() => { openViewer(buildContractPages(selectedContract, contractLang)); setSelectedContract(null) }}
-                  className="flex-1 px-4 py-2.5 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-xl hover:from-blue-600 hover:to-indigo-700 transition-colors font-medium flex items-center justify-center gap-2">
-                  <Eye className="w-4 h-4" /> {t('contracts.fullContract') || 'View Full Contract'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <ContractDetailModal
+        contract={selectedContract}
+        onClose={() => setSelectedContract(null)}
+      />
 
 
 

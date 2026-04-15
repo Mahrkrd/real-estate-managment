@@ -38,6 +38,7 @@ import SaleContractPaper from '../components/SaleContractPaper'
 import InfiniteScrollSentinel from '../components/InfiniteScrollSentinel'
 import useInfiniteScroll from '../hooks/useInfiniteScroll'
 import { useContractViewer } from '../hooks/useContractViewer'
+import ContractDetailModal from '../components/ContractDetailModal'
 
 export default function ContractsArchivePage() {
     const navigate = useNavigate()
@@ -985,140 +986,10 @@ export default function ContractsArchivePage() {
             </div>
 
             {/* Contract Details Modal */}
-            {
-                selectedContract && (
-                    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[100001] p-4 animate-in fade-in duration-300">
-                        <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto animate-in zoom-in-95 duration-300">
-                            {/* Modal Header */}
-                            <div
-                                className="bg-gradient-to-r from-blue-500 to-indigo-600 px-6 py-4 text-white flex items-center justify-between sticky top-0">
-                                <div>
-                                    <h3 className="text-lg font-bold">{t('contracts.details')}</h3>
-                                    <p className="text-sm text-blue-100">#{selectedContract.contractNumber || selectedContract.id}</p>
-                                </div>
-                                <button onClick={() => setSelectedContract(null)}
-                                    className="p-2 hover:bg-white/20 rounded-lg transition-colors"
-                                >
-                                    <X className="w-5 h-5" />
-                                </button>
-                            </div>
-
-                            {/* Modal Body */}
-                            <div className="p-6 space-y-6">
-                                {/* Parties */}
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="bg-blue-50 rounded-xl p-4 border border-blue-200">
-                                        <h4 className="text-sm font-semibold text-blue-700 mb-3 flex items-center gap-2">
-                                            <User className="w-4 h-4" /> {t('contracts.seller')} (فروشیار)
-                                        </h4>
-                                        <div className="space-y-2">
-                                            <div>
-                                                <span className="text-xs text-gray-500">{t('property.owner')}</span>
-                                                <p className="font-medium">{selectedContract.sellerName || '-'}</p>
-                                            </div>
-                                            <div>
-                                                <span className="text-xs text-gray-500">{t('contracts.phone')}</span>
-                                                <p className="font-medium font-mono">{selectedContract.sellerPhone || '-'}</p>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="bg-emerald-50 rounded-xl p-4 border border-emerald-200">
-                                        <h4 className="text-sm font-semibold text-emerald-700 mb-3 flex items-center gap-2">
-                                            <User className="w-4 h-4" /> {t('contracts.buyer')} (بکر)
-                                        </h4>
-                                        <div className="space-y-2">
-                                            <div>
-                                                <span className="text-xs text-gray-500">{t('property.owner')}</span>
-                                                <p className="font-medium">{selectedContract.buyerName || '-'}</p>
-                                            </div>
-                                            <div>
-                                                <span className="text-xs text-gray-500">{t('contracts.phone')}</span>
-                                                <p className="font-medium font-mono">{selectedContract.buyerPhone || '-'}</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {/* Contract Info */}
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="bg-gray-50 rounded-xl p-4 border border-gray-200 text-center">
-                                        <Calendar className="w-6 h-6 text-gray-400 mx-auto mb-2" />
-                                        <span className="text-xs text-gray-500 block">{t('contracts.date')}</span>
-                                        <p className="font-semibold text-gray-900">{formatDate(selectedContract.contractDate)}</p>
-                                    </div>
-                                    <div className="bg-gray-50 rounded-xl p-4 border border-gray-200 text-center">
-                                        <Building2 className="w-6 h-6 text-blue-500 mx-auto mb-2" />
-                                        <span className="text-xs text-gray-500 block">{t('property.type')}</span>
-                                        <p className="font-semibold text-gray-900">{selectedContract.propertyType || '-'}</p>
-                                    </div>
-                                </div>
-
-                                {/* Property Details */}
-                                {selectedContract.propertyTitle && (
-                                    <div className="bg-amber-50 rounded-xl p-4 border border-amber-200">
-                                        <h4 className="text-sm font-semibold text-amber-700 mb-2">{t('contracts.propertyInfo')}</h4>
-                                        <p className="text-gray-700">{selectedContract.propertyTitle}</p>
-                                        {selectedContract.houseNumber && (
-                                            <p className="text-sm text-gray-500 mt-1">{t('contracts.houseNo')}: {selectedContract.houseNumber}</p>
-                                        )}
-                                    </div>
-                                )}
-
-
-
-                                {/* Notes */}
-                                {selectedContract.notes && (
-                                    <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
-                                        <h4 className="text-sm font-semibold text-gray-700 mb-2">{t('contracts.notes')}</h4>
-                                        <p className="text-gray-600 text-sm whitespace-pre-wrap break-words">
-                                            {selectedContract.notes}
-                                        </p>
-                                    </div>
-                                )}
-                                {/* Meta Info */}
-                                <div className="text-xs text-gray-400 text-center pt-4 border-t border-gray-100">
-                                    {t('actions.filter')}: {new Date(selectedContract.createdAt).toLocaleString()}
-                                </div>
-
-                                {/* Language selector + View Full Contract */}
-                                <div className="pt-4 border-t border-gray-100 space-y-3">
-                                    <div className="flex items-center gap-2">
-                                        <Globe className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
-                                        <div className="flex gap-1 flex-wrap">
-                                            {[{ code: 'badini', label: 'Ba' }, { code: 'en', label: 'En' }, { code: 'ar', label: 'Ar' }]
-                                                .filter(l => canUseContractLanguage(l.code))
-                                                .map(l => (
-                                                    <button
-                                                        key={l.code}
-                                                        onClick={() => setContractLang(l.code)}
-                                                        className={`px-2.5 py-1 text-xs font-bold rounded-lg border transition-colors ${contractLang === l.code
-                                                            ? 'bg-blue-600 text-white border-blue-600'
-                                                            : 'bg-white text-gray-600 border-gray-200 hover:border-blue-400 hover:text-blue-600'
-                                                        }`}
-                                                    >
-                                                        {l.label}
-                                                    </button>
-                                                ))
-                                            }
-                                        </div>
-                                    </div>
-                                    <button
-                                        onClick={() => {
-                                            openViewer(buildContractPages(selectedContract, contractLang))
-                                            setSelectedContract(null)
-                                        }}
-                                        className="w-full px-4 py-2.5 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-xl hover:from-blue-600 hover:to-indigo-700 transition-colors font-medium flex items-center justify-center gap-2"
-                                    >
-                                        <Eye className="w-4 h-4" />
-                                        {t('contracts.fullContract')}
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                )
-            }
+            <ContractDetailModal
+                contract={selectedContract}
+                onClose={() => setSelectedContract(null)}
+            />
 
             {/* Step 2 (Finance) Modal - Full Screen */}
             {
