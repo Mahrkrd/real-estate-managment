@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
-import { usePropertyStore } from '../lib/data'
+import { usePropertyStore, useLanguageStore } from '../lib/data'
 import OwnerSearchSelect from './OwnerSearchSelect'
 import { getTypeColor, hexToRgba } from '../utils/listingTypeColors'
 import InfiniteScrollSentinel from './InfiniteScrollSentinel'
@@ -57,6 +57,8 @@ export default function ProjectArchiveTab({
   const [restoreData, setRestoreData] = useState({ price: '', selectedOwner: null, isRentalRestore: false })
   const [isRestoring, setIsRestoring] = useState(false)
   const [restoreError, setRestoreError] = useState('')
+  const { dir } = useLanguageStore()
+  const isRtl = dir === 'rtl'
   const itemsPerPage = 12
   const [showApartmentsModal, setShowApartmentsModal] = useState(false)
   const [selectedBuilding, setSelectedBuilding] = useState(null)
@@ -360,11 +362,11 @@ export default function ProjectArchiveTab({
             <>
               <button onClick={e => { e.stopPropagation(); prevCardImage(pid, images.length) }}
                 className="absolute start-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
-                <ChevronLeft size={18} className="text-gray-700" />
+                <ChevronLeft size={18} className={`text-gray-700 ${isRtl ? 'rotate-180' : ''}`} />
               </button>
               <button onClick={e => { e.stopPropagation(); nextCardImage(pid, images.length) }}
                 className="absolute end-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity">
-                <ChevronRight size={18} className="text-gray-700" />
+                <ChevronRight size={18} className={`text-gray-700 ${isRtl ? 'rotate-180' : ''}`} />
               </button>
               <div className="absolute bottom-3 start-1/2 -translate-x-1/2 flex gap-1">
                 {images.slice(0, 5).map((_, i) => (
@@ -525,18 +527,18 @@ export default function ProjectArchiveTab({
             <>
               <button
                 onClick={(e) => { e.stopPropagation(); prevCardImage(group.id, images.length) }}
-                className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+                className={`absolute ${isRtl ? 'right-2' : 'left-2'} top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity`}
               >
-                <ChevronLeft size={18} className="text-gray-700" />
+                <ChevronLeft size={18} className={`text-gray-700 ${isRtl ? 'rotate-180' : ''}`} />
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); nextCardImage(group.id, images.length) }}
-                className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+                className={`absolute ${isRtl ? 'left-2' : 'right-2'} top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity`}
               >
-                <ChevronRight size={18} className="text-gray-700" />
+                <ChevronRight size={18} className={`text-gray-700 ${isRtl ? 'rotate-180' : ''}`} />
               </button>
               {/* Dot Indicators */}
-              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1">
+              <div className="absolute bottom-3 start-1/2 -translate-x-1/2 flex gap-1">
                 {images.slice(0, 5).map((_, idx) => (
                   <span key={idx} className={`w-1.5 h-1.5 rounded-full transition-colors ${idx === currentIndex ? 'bg-white' : 'bg-white/50'}`} />
                 ))}
@@ -546,7 +548,7 @@ export default function ProjectArchiveTab({
           )}
 
           {/* Top Badge */}
-          <div className="absolute top-3 left-3 right-3 flex justify-between items-start">
+          <div className="absolute top-3 start-3 end-3 flex justify-between items-start">
             <div className="flex flex-col gap-1">
               <span className="px-2.5 py-1 text-xs font-bold rounded-full bg-red-600 text-white flex items-center gap-1 shadow">
                 🏷️ {t('archive.archived') || 'Archived'}
@@ -558,7 +560,7 @@ export default function ProjectArchiveTab({
           {currentImage && (
             <button
               onClick={() => setGalleryView({ images, index: currentIndex, id: group.id })}
-              className="absolute bottom-3 right-3 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+              className="absolute bottom-3 end-3 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
             >
               <Maximize2 size={14} className="text-gray-700" />
             </button>
@@ -911,13 +913,13 @@ export default function ProjectArchiveTab({
         <div className="fixed inset-0 z-[9999999] bg-black/90 flex items-center justify-center" onClick={() => setGalleryView(null)}>
           <button onClick={e => { e.stopPropagation(); setGalleryView(prev => ({ ...prev, index: (prev.index - 1 + prev.images.length) % prev.images.length })) }}
             className="absolute start-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors">
-            <ChevronLeft size={32} />
+            <ChevronLeft size={32} className={isRtl ? 'rotate-180' : ''} />
           </button>
           <img src={galleryView.images[galleryView.index]} alt=""
             className="max-w-full max-h-full object-contain rounded-lg" onClick={e => e.stopPropagation()} />
           <button onClick={e => { e.stopPropagation(); setGalleryView(prev => ({ ...prev, index: (prev.index + 1) % prev.images.length })) }}
             className="absolute end-4 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors">
-            <ChevronRight size={32} />
+            <ChevronRight size={32} className={isRtl ? 'rotate-180' : ''} />
           </button>
           <div className="absolute bottom-4 start-0 end-0 flex justify-center">
             <span className="bg-black/50 text-white text-sm font-bold px-3 py-1 rounded-full">
