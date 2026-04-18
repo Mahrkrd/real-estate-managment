@@ -27,7 +27,18 @@ const V = ({ children }) => <span className="border-b border-dotted border-gray-
 export default function SaleContractPaper({ contract, lang, raw }) {
     const { user } = useAuthStore()
     const { tForLang } = useLanguageStore()
-    const branded = raw ? (contract || {}) : (!contract || !user ? (contract || {}) : {
+    // Super admin must see the original admin's branding, not their own
+    const isSuperAdmin = user?.role === 'super_admin'
+    const branded = raw || isSuperAdmin ? (contract ? {
+        ...contract,
+        companyName: contract.companyName || contract.adminOfficeName || '',
+        companySubtitle: contract.companySubtitle || tForLang(lang, 'saleContract.subtitle') || tForLang(lang, 'contracts.subtitle') || '',
+        companyPhone1: contract.companyPhone1 || contract.adminPhone1 || '',
+        companyPhone2: contract.companyPhone2 || contract.adminPhone2 || '',
+        companyAddress: contract.companyAddress || contract.adminAddress || '',
+        companyManager: contract.companyManager || contract.adminManagerName || '',
+        companyLogo: contract.companyLogo || contract.adminOfficeLogo || '',
+    } : {}) : (!contract || !user ? (contract || {}) : {
         ...contract,
         companyName: user.office_name || contract.companyName || '',
         companySubtitle: tForLang(lang, 'saleContract.subtitle') || tForLang(lang, 'contracts.subtitle') || contract.companySubtitle || '',

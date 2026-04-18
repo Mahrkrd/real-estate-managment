@@ -162,6 +162,19 @@ export default function OwnerContractsPanel({ ownerId, ownerName, user, t, langu
 
     const getBrandedData = (data) => {
         if (!data || !user) return data
+        // Super admin must NOT override with their own office data
+        if (user.role === 'super_admin') {
+            return {
+                ...data,
+                companyName: data.companyName || data.adminOfficeName || '',
+                companyLogo: data.companyLogo || data.office_logo || data.adminOfficeLogo || '',
+                companyPhone1: data.companyPhone1 || data.adminPhone1 || '',
+                companyPhone2: data.companyPhone2 || data.adminPhone2 || '',
+                companyManager: data.companyManager || data.adminManagerName || '',
+                companyAddress: data.companyAddress || data.adminAddress || '',
+                companySubtitle: data.companySubtitle || t('rentContract.subtitle') || t('contracts.subtitle'),
+            }
+        }
         return {
             ...data,
             companyName: data.companyName || user.office_name,

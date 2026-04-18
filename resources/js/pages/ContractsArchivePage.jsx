@@ -127,6 +127,19 @@ export default function ContractsArchivePage() {
     // Helper to inject office branding from user profile if missing in contract
     const getBrandedData = (data) => {
         if (!data || !user) return data;
+        // Super admin must NOT override with their own office data
+        if (user.role === 'super_admin') {
+            return {
+                ...data,
+                companyName: data.companyName || data.adminOfficeName || '',
+                companyLogo: data.companyLogo || data.office_logo || data.adminOfficeLogo || '',
+                companyPhone1: data.companyPhone1 || data.adminPhone1 || '',
+                companyPhone2: data.companyPhone2 || data.adminPhone2 || '',
+                companyManager: data.companyManager || data.adminManagerName || '',
+                companyAddress: data.companyAddress || data.adminAddress || '',
+                companySubtitle: data.companySubtitle || t('rentContract.subtitle') || t('contracts.subtitle')
+            };
+        }
         return {
             ...data,
             companyName: data.companyName || user.office_name,
@@ -725,7 +738,7 @@ export default function ContractsArchivePage() {
                                                             ? 'bg-gray-200 text-gray-500 line-through'
                                                             : 'bg-blue-100 text-blue-700'
                                                             }`}>
-                                                            #{user?.role === 'super_admin' ? contract.id : (contract.contractNumber || contract.id)}
+                                                            #{contract.contractNumber || contract.id}
                                                         </span>
                                                         {/* Sold / Rent badge */}
                                                         {contract.status === 'cancelled' ? (
@@ -866,7 +879,7 @@ export default function ContractsArchivePage() {
                                         }`}>
                                         <div className="flex items-center gap-2">
                                             <span className={`font-bold ${(contract.is_hidden || contract.isHidden) ? 'line-through opacity-80' : ''}`}>
-                                                #{user?.role === 'super_admin' ? contract.id : (contract.contractNumber || contract.id)}
+                                                #{contract.contractNumber || contract.id}
                                             </span>
                                             {/* Sold / Rent badge */}
                                             {!(contract.is_hidden || contract.isHidden) && (

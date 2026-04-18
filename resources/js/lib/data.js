@@ -982,6 +982,13 @@ export const useContractStore = create((set, get) => ({
     projectName: c.listing?.project?.name || c.projectName || null,
     isHidden: Boolean(c.is_hidden || c.isHidden),
     dateAdded: c.contract_date ? c.contract_date.split('T')[0] : null,
+    // Preserve the creator admin's office branding so super admin sees the correct data
+    adminOfficeName: c.admin?.office_name || null,
+    adminPhone1: c.admin?.phone_1 || null,
+    adminPhone2: c.admin?.phone_2 || null,
+    adminManagerName: c.admin?.manager_name || null,
+    adminAddress: c.admin?.address || null,
+    adminOfficeLogo: c.admin?.office_logo || null,
     financeContract: c.finance_contract || c.financeContract ? {
       ...(c.finance_contract || c.financeContract),
       ...((c.finance_contract || c.financeContract)?.receipt_data || {})

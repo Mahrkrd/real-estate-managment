@@ -12,8 +12,18 @@ export default function FinancialReceiptA5({ contract: rawContract, lang }) {
 
     const contract = rawContract || {}
 
-    // Same branded pattern as SaleContractPaper — user office info takes priority
-    const branded = !rawContract || !user ? (rawContract || {}) : {
+    // Super admin must see the original admin's branding, not their own
+    const isSuperAdmin = user?.role === 'super_admin'
+    const branded = isSuperAdmin ? (rawContract ? {
+        ...rawContract,
+        companyName: rawContract.companyName || rawContract.adminOfficeName || '',
+        companySubtitle: rawContract.companySubtitle || tForLang(currentLang, 'saleContract.subtitle') || tForLang(currentLang, 'contracts.subtitle') || '',
+        companyPhone1: rawContract.companyPhone1 || rawContract.adminPhone1 || '',
+        companyPhone2: rawContract.companyPhone2 || rawContract.adminPhone2 || '',
+        companyAddress: rawContract.companyAddress || rawContract.adminAddress || '',
+        companyManager: rawContract.companyManager || rawContract.adminManagerName || '',
+        companyLogo: rawContract.companyLogo || rawContract.office_logo || rawContract.adminOfficeLogo || '',
+    } : {}) : !rawContract || !user ? (rawContract || {}) : {
         ...rawContract,
         companyName: user.office_name || rawContract.companyName || '',
         companySubtitle: tForLang(currentLang, 'saleContract.subtitle') || tForLang(currentLang, 'contracts.subtitle') || rawContract.companySubtitle || '',
