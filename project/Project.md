@@ -389,7 +389,12 @@ Property owners with full profile. An owner plays **two roles** simultaneously:
 - Per-admin scoped favorites (backend API still functional)
 - `GET /api/favorites` — admin gets flat array of listing IDs; super_admin gets grouped `{ admin_id: [ids] }`
 - `POST /api/favorites/{listingId}` — toggles: adds if not present, removes if present
-- **UI Status:** Heart icon button removed from PropertyCard, PropertyListItem, and ListingsPage components (Session 10)
+- **Heart icon rules:**
+  - Shown for regular admin only (`user.role !== 'super_admin'`)
+  - Hidden on Building-type listings (buildings have no direct favorite — only their sub-listings do)
+  - Shown on all non-Building listings in `PropertyCard` and `PropertyListItem`
+  - Shown on apartment/sub-unit listings inside the building modal in `ListingsPage`
+  - Super admin never sees the heart icon anywhere
 - Favorites page (`/favorites`) still accessible for historical data retrieval
 
 ---
