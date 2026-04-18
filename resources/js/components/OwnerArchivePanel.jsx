@@ -748,7 +748,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
             src={currentImage}
             alt={propData.title}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 cursor-pointer"
-            onClick={() => handleOpenImageGallery(propData.id, currentIndex)}
+            onClick={() => images.length > 0 && setGalleryView({ images, imageIndex: currentIndex, propertyId: propData.id })}
           />
 
           {images.length > 1 && (
@@ -787,7 +787,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
           </div>
 
           <button
-            onClick={() => handleOpenImageGallery(propData.id, currentIndex)}
+            onClick={() => images.length > 0 && setGalleryView({ images, imageIndex: currentIndex, propertyId: propData.id })}
             className="absolute bottom-3 right-3 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
           >
             <Maximize2 size={14} className="text-gray-700" />
@@ -953,7 +953,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
             src={currentImage}
             alt={group.title}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 cursor-pointer"
-            onClick={() => handleOpenImageGallery(group.id, currentIndex)}
+            onClick={() => images.length > 0 && setGalleryView({ images, imageIndex: currentIndex, propertyId: group.id })}
           />
 
           {images.length > 1 && (
@@ -988,7 +988,7 @@ export default function OwnerArchivePanel({ ownerId, ownerName, user, t, project
           </div>
 
           <button
-            onClick={() => handleOpenImageGallery(group.id, currentIndex)}
+            onClick={() => images.length > 0 && setGalleryView({ images, imageIndex: currentIndex, propertyId: group.id })}
             className="absolute bottom-3 right-3 w-8 h-8 flex items-center justify-center bg-white/90 hover:bg-white rounded-full shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
           >
             <Maximize2 size={14} className="text-gray-700" />
