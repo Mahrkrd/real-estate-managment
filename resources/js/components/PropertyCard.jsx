@@ -265,7 +265,14 @@ export default function PropertyCard({
               )}
             </div>
 
-
+            {user?.role !== 'super_admin' && property.type !== 'Building' && (
+              <button
+                onClick={(e) => { e.stopPropagation(); onToggleFavorite(property.id) }}
+                className={`w-7 h-7 flex items-center justify-center rounded-full transition-all ${favorited ? 'bg-red-500 text-white' : 'bg-white/90 text-gray-500 hover:bg-white hover:text-red-500'}`}
+              >
+                <Heart size={14} className={favorited ? 'fill-current' : ''} />
+              </button>
+            )}
           </div>
 
           {/* Gallery expand */}

@@ -338,16 +338,26 @@ export default function ListingsPage() {
                   ) : (
                     <div className="w-full h-full flex items-center justify-center"><Building size={24} className="text-gray-200" /></div>
                   )}
-                  <div className="absolute top-2 start-2 flex flex-col gap-1">
-                    {!isArchived && (
-                      <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full shadow-sm ${apt.status === 'Sale' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white'}`}>
-                        {apt.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
-                      </span>
-                    )}
-                    {isArchived && (
-                      <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${apt.listingStatus === 'rented' ? 'bg-blue-700 text-white' : 'bg-red-600 text-white'}`}>
-                        {apt.listingStatus === 'rented' ? t('status.rented') : t('status.sold')}
-                      </span>
+                  <div className="absolute top-2 start-2 end-2 flex justify-between items-start">
+                    <div className="flex flex-col gap-1">
+                      {!isArchived && (
+                        <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full shadow-sm ${apt.status === 'Sale' ? 'bg-emerald-500 text-white' : 'bg-blue-500 text-white'}`}>
+                          {apt.status === 'Sale' ? t('property.forSale') : t('property.forRent')}
+                        </span>
+                      )}
+                      {isArchived && (
+                        <span className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${apt.listingStatus === 'rented' ? 'bg-blue-700 text-white' : 'bg-red-600 text-white'}`}>
+                          {apt.listingStatus === 'rented' ? t('status.rented') : t('status.sold')}
+                        </span>
+                      )}
+                    </div>
+                    {user?.role !== 'super_admin' && (
+                      <button
+                        onClick={(e) => { e.stopPropagation(); toggleFavorite(apt.id, user?.id) }}
+                        className={`w-7 h-7 flex items-center justify-center rounded-full transition-all ${isFavorite(apt.id, user?.id) ? 'bg-red-500 text-white' : 'bg-white/90 text-gray-500 hover:bg-white hover:text-red-500'}`}
+                      >
+                        <Heart size={14} className={isFavorite(apt.id, user?.id) ? 'fill-current' : ''} />
+                      </button>
                     )}
                   </div>
                 </div>

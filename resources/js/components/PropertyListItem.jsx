@@ -254,7 +254,14 @@ export default function PropertyListItem({
               )}
             </div>
 
-
+            {user?.role !== 'super_admin' && property.type !== 'Building' && (
+              <button
+                onClick={(e) => { e.stopPropagation(); onToggleFavorite(property.id) }}
+                className={`absolute top-1.5 end-1.5 w-7 h-7 flex items-center justify-center rounded-full transition-all ${favorited ? 'bg-red-500 text-white' : 'bg-white/90 text-gray-500 hover:bg-white hover:text-red-500'}`}
+              >
+                <Heart size={14} className={favorited ? 'fill-current' : ''} />
+              </button>
+            )}
 
             {/* Gallery expand */}
             <button
