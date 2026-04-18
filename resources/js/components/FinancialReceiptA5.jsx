@@ -81,7 +81,7 @@ export default function FinancialReceiptA5({ contract: rawContract, lang }) {
                             </div>
                         </div>
                         <div className="flex-shrink-0 px-4">
-                            <ContractLogo logoUrl={branded.companyLogo} className="w-[28mm] h-[28mm] border-2 border-gray-300 flex flex-col items-center justify-center bg-white rounded-lg shadow-sm overflow-hidden" />
+                            <ContractLogo logoUrl={branded.companyLogo} className="w-[28mm] h-[28mm] border-0 border-gray-300 flex flex-col items-center justify-center bg-white rounded-lg shadow-sm overflow-hidden" />
                         </div>
                         <div className="flex-1 text-left space-y-1 ps-4">
                             <div className="text-[12pt] font-black tracking-widest font-mono text-gray-900 leading-tight" dir="ltr">
@@ -123,33 +123,33 @@ export default function FinancialReceiptA5({ contract: rawContract, lang }) {
             <div style={{ flex: 1, fontSize: '13pt', fontWeight: 'bold', lineHeight: '2.0', padding: '0 8mm', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
                 <div style={{ display: 'flex', alignItems: 'flex-end', marginBottom: '4px', justifyContent: 'center' }}>
                     <span style={{ whiteSpace: 'nowrap', marginInlineEnd: '6px' }}>{t('contracts.receivedFrom')} :</span>
-                    <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#dc2626', paddingBottom: '2px', textAlign: getTextAlign(contract.receivedFrom || contract.buyerName), paddingInlineEnd: '1px', direction: detectTextDirection(contract.receivedFrom || contract.buyerName) }}>
+                    <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#2a447c', paddingBottom: '2px', textAlign: getTextAlign(contract.receivedFrom || contract.buyerName), paddingInlineEnd: '1px', direction: detectTextDirection(contract.receivedFrom || contract.buyerName) }}>
                         {contract.receivedFrom || contract.buyerName || ''}
                     </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'flex-end', marginBottom: '4px', justifyContent: 'center' }}>
                     <span style={{ whiteSpace: 'nowrap', marginInlineEnd: '6px' }}>{t('contracts.paymentPurpose')} :</span>
-                    <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#dc2626', paddingBottom: '2px', textAlign: getTextAlign(contract.paymentPurpose), paddingInlineEnd: '10px', direction: detectTextDirection(contract.paymentPurpose) }}>
+                    <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#2a447c', paddingBottom: '2px', textAlign: getTextAlign(contract.paymentPurpose), paddingInlineEnd: '10px', direction: detectTextDirection(contract.paymentPurpose) }}>
                         {contract.paymentPurpose || ''}
                     </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'flex-end', marginBottom: '4px', justifyContent: 'center' }}>
                     <span style={{ whiteSpace: 'nowrap', marginInlineEnd: '6px' }}>{t('contracts.reason')} :</span>
-                    <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#dc2626', paddingBottom: '2px', textAlign: getTextAlign(contract.reason), paddingInlineEnd: '10px', direction: detectTextDirection(contract.reason) }}>
+                    <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#2a447c', paddingBottom: '2px', textAlign: getTextAlign(contract.reason), paddingInlineEnd: '10px', direction: detectTextDirection(contract.reason) }}>
                         {contract.reason || ''}
                     </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'flex-end', marginBottom: '4px' }}>
                     <span style={{ whiteSpace: 'nowrap', marginInlineEnd: '6px' }}>{t('contracts.totalAmount')} :</span>
-                    <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#dc2626', paddingBottom: '2px', textAlign: 'center', minWidth: '20px' }}>
+                    <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#2a447c', paddingBottom: '2px', textAlign: 'center', minWidth: '20px' }}>
                         {contract.totalAmount || ''}
                     </div>
                     <span style={{ whiteSpace: 'nowrap', marginInlineStart: '12px', marginInlineEnd: '6px' }}>{t('contracts.cashAmount')} :</span>
-                    <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#dc2626', paddingBottom: '2px', textAlign: 'center', minWidth: '20px' }}>
+                    <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#2a447c', paddingBottom: '2px', textAlign: 'center', minWidth: '20px' }}>
                         {contract.cashAmount || ''}
                     </div>
                     <span style={{ whiteSpace: 'nowrap', marginInlineStart: '12px', marginInlineEnd: '6px' }}>{t('contracts.remainingAmount')} :</span>
-                    <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#dc2626', paddingBottom: '2px', textAlign: 'center', minWidth: '20px' }}>
+                    <div style={{ flex: 1, borderBottom: '2px dotted #000', color: '#2a447c', paddingBottom: '2px', textAlign: 'center', minWidth: '20px' }}>
                         {contract.remainingAmount || ''}
                     </div>
                 </div>
@@ -159,13 +159,13 @@ export default function FinancialReceiptA5({ contract: rawContract, lang }) {
             <div style={{ display: 'flex', justifyContent: 'space-around', marginTop: 'auto', padding: '0 8mm', marginBottom: '1mm', direction: 'rtl' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1, textAlign: 'center' }}>
                     <div style={{ fontSize: '15pt', fontWeight: 'bold', marginBottom: '3mm', width: '100%' }}>{t('contracts.receiverName')}</div>
-                    <div style={{ fontSize: '15pt', fontWeight: 'bold', color: '#dc2626', width: '100%', direction: detectTextDirection(contract.receiverName || contract.sellerSignatureName), textAlign: 'center' }}>
+                    <div style={{ fontSize: '15pt', fontWeight: 'bold', color: '#2a447c', width: '100%', direction: detectTextDirection(contract.receiverName || contract.sellerSignatureName), textAlign: 'center' }}>
                         {contract.receiverName || contract.sellerSignatureName || ''}
                     </div>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flex: 1, textAlign: 'center' }}>
                     <div style={{ fontSize: '15pt', fontWeight: 'bold', marginBottom: '3mm', width: '100%' }}>{t('contracts.payerName')}</div>
-                    <div style={{ fontSize: '15pt', fontWeight: 'bold', color: '#dc2626', width: '100%', direction: detectTextDirection(contract.payerName || contract.buyerSignatureName), textAlign: 'center' }}>
+                    <div style={{ fontSize: '15pt', fontWeight: 'bold', color: '#2a447c', width: '100%', direction: detectTextDirection(contract.payerName || contract.buyerSignatureName), textAlign: 'center' }}>
                         {contract.payerName || contract.buyerSignatureName || ''}
                     </div>
                 </div>

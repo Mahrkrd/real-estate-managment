@@ -59,7 +59,7 @@ export default function SaleContractPaper({ contract, lang, raw }) {
                             </div>
                         </div>
                         <div className="flex-shrink-0 px-4">
-                            <ContractLogo logoUrl={branded.companyLogo} className="w-[28mm] h-[28mm] border-2 border-gray-300 flex flex-col items-center justify-center bg-white rounded-lg shadow-sm overflow-hidden" />
+                            <ContractLogo logoUrl={branded.companyLogo} className="w-[28mm] h-[28mm] border-0 border-gray-300 object-cover flex flex-col items-center justify-center bg-white rounded-lg shadow-sm overflow-hidden" />
                         </div>
                         <div className="flex-1 text-left space-y-1 ps-4">
                             <div className="text-[12pt] font-black tracking-widest font-mono text-gray-900 leading-tight" dir="ltr">
@@ -207,7 +207,7 @@ export default function SaleContractPaper({ contract, lang, raw }) {
                     <div className="text-[10pt] mb-2 p-2.5 pt-2.5 mx-2 bg-gray-50 border border-gray-300 rounded">
                         <div className="-mt-2">
                             <div className="font-bold text-black mb-1">{tForLang(lang, 'contracts.template.noteLabel')}</div>
-                            <pre className="text-red-600 text-[10pt] whitespace-pre-wrap break-words leading-[1.7em] min-h-[4em] block font-[inherit]"
+                            <pre className="text-[#2a447c] text-[10pt] whitespace-pre-wrap break-words leading-[1.7em] min-h-[4em] block font-[inherit]"
                                 dir={detectTextDirection(contract.notes)}
                                 style={{ textAlign: getTextAlign(contract.notes) }}>
                                 {contract.notes}

@@ -221,19 +221,19 @@ export default function RentContractPaper({ contract, lang, raw }) {
                 <div className="text-[13pt] leading-[1.6] space-y-1 mb-2">
                     <p>
                         {renderTerm(tForLang(lang, 'rentContract.term2'), {
-                            amount: <span className="text-red-600 font-bold">{contract.monthlyRent ? Number(contract.monthlyRent).toLocaleString() : '................'}</span>,
-                            currency: <span className="text-red-600 font-bold">{contract.rentCurrency === 'Dinar' ? tForLang(lang, 'contracts.dinar') : tForLang(lang, 'contracts.dollar')}</span>
+                            amount: <span className="text-[#2a447c] font-bold">{contract.monthlyRent ? Number(contract.monthlyRent).toLocaleString() : '................'}</span>,
+                            currency: <span className="text-[#2a447c] font-bold">{contract.rentCurrency === 'Dinar' ? tForLang(lang, 'contracts.dinar') : tForLang(lang, 'contracts.dollar')}</span>
                         })}
                     </p>
                     <p>
                         {renderTerm(tForLang(lang, 'rentContract.term3'), {
-                            deposit: <span className="text-red-600 font-bold">{contract.depositAmount ? Number(contract.depositAmount).toLocaleString() : '................'}</span>
+                            deposit: <span className="text-[#2a447c] font-bold">{contract.depositAmount ? Number(contract.depositAmount).toLocaleString() : '................'}</span>
                         })}
                     </p>
                     <p>
                         {renderTerm(tForLang(lang, 'rentContract.term4'), {
-                            start: <span className="text-red-600 font-bold">{contract.rentStartDate ? fmtDate(contract.rentStartDate) : '../../....'}</span>,
-                            end: <span className="text-red-600 font-bold">{contract.rentEndDate ? fmtDate(contract.rentEndDate) : '../../....'}</span>
+                            start: <span className="text-[#2a447c] font-bold">{contract.rentStartDate ? fmtDate(contract.rentStartDate) : '../../....'}</span>,
+                            end: <span className="text-[#2a447c] font-bold">{contract.rentEndDate ? fmtDate(contract.rentEndDate) : '../../....'}</span>
                         })}
                     </p>
                     {contract.term1Details && <p>{tForLang(lang, 'rentContract.term5_special', { details: contract.term1Details })}</p>}
@@ -257,7 +257,7 @@ export default function RentContractPaper({ contract, lang, raw }) {
                     <div className="text-[13pt] mb-2 p-2.5 pt-2.5 bg-gray-50 border border-gray-300 rounded">
                         <div className="-mt-2">
                             <div className="font-bold text-black mb-1">{tForLang(lang, 'contracts.template.noteLabel')}</div>
-                            <pre className="text-red-600 text-[12pt] whitespace-pre-wrap break-words leading-[1.5em] min-h-[4em] block font-[inherit]"
+                            <pre className="text-[#2a447c] text-[12pt] whitespace-pre-wrap break-words leading-[1.5em] min-h-[4em] block font-[inherit]"
                                 dir={detectTextDirection(contract.notes)}
                                 style={{ textAlign: getTextAlign(contract.notes) }}>
                                 {contract.notes}

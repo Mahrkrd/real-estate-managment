@@ -222,8 +222,7 @@ a {
 
 .contract-preview table th,
 .contract-preview table td {
-  border-left: 1px solid #000000;
-  border-right: 1px solid #000000;
+  border: 1px solid #00000076 !important;
   border-top: none;
   border-bottom: none;
   padding: 8px 6px;
@@ -285,7 +284,7 @@ a {
 /* Override all blue user-input text to RED in contracts */
 .contract-preview .text-blue-900,
 .contract-preview .text-blue-900\/80 {
-  color: #dc2626 !important; /* Tailwind red-600 */
+  color: #2a447c !important; /* Tailwind red-600 */
 }
 
 /* Also target input fields and textareas if rendered in contracts */
@@ -296,7 +295,7 @@ a {
 .contract-preview input[type="date"],
 .contract-preview textarea,
 .contract-preview select {
-  color: #dc2626 !important;
+  color: #2a447c !important;
 }
 
 /* ══════════════════════════════════════════════════════════════
