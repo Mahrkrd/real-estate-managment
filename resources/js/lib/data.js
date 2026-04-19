@@ -893,6 +893,8 @@ export const useContractStore = create((set, get) => ({
   currentPage: 1,
   isLoading: false,
   error: null,
+  refreshContracts: 0,
+  triggerContractsRefresh: () => set(state => ({ refreshContracts: state.refreshContracts + 1 })),
 
   fetchContracts: async (params = {}) => {
     set({ isLoading: true });
@@ -1007,7 +1009,8 @@ export const useContractStore = create((set, get) => ({
       const normalized = get()._normalizeContract(response);
       set(state => ({
         contracts: [normalized, ...state.contracts],
-        isLoading: false
+        isLoading: false,
+        refreshContracts: state.refreshContracts + 1
       }));
       return normalized;
     } catch (error) {
@@ -1062,7 +1065,8 @@ export const useContractStore = create((set, get) => ({
       const normalized = get()._normalizeContract(response);
       set(state => ({
         contracts: state.contracts.map(c => c.id === id ? normalized : c),
-        isLoading: false
+        isLoading: false,
+        refreshContracts: state.refreshContracts + 1
       }));
       return normalized;
     } catch (error) {
@@ -1078,7 +1082,8 @@ export const useContractStore = create((set, get) => ({
 
       set(state => ({
         contracts: state.contracts.filter(c => String(c.id) !== String(id)),
-        isLoading: false
+        isLoading: false,
+        refreshContracts: state.refreshContracts + 1
       }));
 
       // Trigger a property refresh so any restored listing reappears on listings page
@@ -1674,6 +1679,8 @@ export const useOwnerStore = create((set, get) => ({
   isLoading: false,
   error: null,
   filterOptions: null, // { total_owners, main_owners, projects: [...] }
+  refreshOwners: 0,
+  triggerOwnersRefresh: () => set(state => ({ refreshOwners: state.refreshOwners + 1 })),
 
   fetchOwners: async (params = {}) => {
     set({ isLoading: true })
@@ -1764,7 +1771,7 @@ export const useOwnerStore = create((set, get) => ({
       const response = await apiClient.post('/owners', ownerData)
       // Handle {success, data} wrapper from controller
       const owner = response?.data || response
-      set(state => ({ owners: [owner, ...state.owners], isLoading: false }))
+      set(state => ({ owners: [owner, ...state.owners], isLoading: false, refreshOwners: state.refreshOwners + 1 }))
       return owner
     } catch (error) {
       set({ error: error.message, isLoading: false })
@@ -1780,6 +1787,7 @@ export const useOwnerStore = create((set, get) => ({
       set(state => ({
         owners: state.owners.map(o => o.id === id ? owner : o),
         isLoading: false,
+        refreshOwners: state.refreshOwners + 1,
       }))
       return owner
     } catch (error) {
@@ -1795,6 +1803,7 @@ export const useOwnerStore = create((set, get) => ({
       set(state => ({
         owners: state.owners.filter(o => String(o.id) !== String(id)),
         isLoading: false,
+        refreshOwners: state.refreshOwners + 1,
       }))
     } catch (error) {
       set({ error: error.message, isLoading: false })

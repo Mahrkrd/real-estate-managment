@@ -704,6 +704,7 @@ export default function BuildingListingsPage() {
   const { t, dir } = useLanguageStore()
   const isRtl = dir === 'rtl'
   const { toggleFavorite, isFavorite, deleteProperty, updateProperty } = usePropertyStore()
+  const refreshListings = usePropertyStore(state => state.refreshListings)
 
   const [building, setBuilding] = useState(null)
   const [apartments, setApartments] = useState([])
@@ -742,7 +743,7 @@ export default function BuildingListingsPage() {
   const itemsPerPage = 12
 
   // ── Load data ──────────────────────────────────────────────
-  useEffect(() => { loadData() }, [buildingId, isListingType])
+  useEffect(() => { loadData() }, [buildingId, isListingType, refreshListings])
 
   const loadData = async () => {
     setLoading(true)

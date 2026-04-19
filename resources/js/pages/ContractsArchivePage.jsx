@@ -76,6 +76,8 @@ export default function ContractsArchivePage() {
         copyContractGroup
     } = useContractStore()
 
+    const refreshContracts = useContractStore(state => state.refreshContracts)
+
     const fetchContractData = useCallback(async (pageNum = 1) => {
         if (!user || isFetching) return
         setIsFetching(true)
@@ -104,8 +106,11 @@ export default function ContractsArchivePage() {
     // Remove old accumulation effect — data is now managed directly in fetchContractData
 
     useEffect(() => {
+        setAllContracts([])
+        setCurrentPage(1)
+        setHasMore(true)
         fetchContractData(1)
-    }, [user, searchQuery, dateFilter, typeFilter, sortBy, sortOrder]) // eslint-disable-line react-hooks/exhaustive-deps
+    }, [user, searchQuery, dateFilter, typeFilter, sortBy, sortOrder, refreshContracts]) // eslint-disable-line react-hooks/exhaustive-deps
 
     // When a contract is deleted, refresh
     useEffect(() => {

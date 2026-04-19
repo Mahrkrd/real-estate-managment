@@ -38,6 +38,7 @@ export default function OwnersPage() {
   const { t, dir } = useLanguageStore()
   const isRtl = dir === 'rtl'
   const { owners, fetchOwners, addOwner, updateOwner, isLoading } = useOwnerStore()
+  const refreshOwners = useOwnerStore(state => state.refreshOwners)
 
   // Selection mode for contract creation workflow
   const selectionMode = searchParams.get('mode') === 'select'
@@ -86,11 +87,11 @@ export default function OwnersPage() {
     setCurrentPage(1)
     setHasMoreOwners(true)
     setTotalOwners(0)
-  }, [query])
+  }, [query, refreshOwners])
 
   useEffect(() => {
     if (user) fetchOwnersPage(1)
-  }, [user, query]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user, query, refreshOwners]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchMoreOwners = useCallback(() => {
     if (!isFetching && hasMoreOwners) {

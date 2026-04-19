@@ -49,6 +49,7 @@ export default function SalesArchivePage() {
   const { t, dir } = useLanguageStore()
   const isRtl = dir === 'rtl'
   const { archivedProperties, getArchivedProperties, restoreProperty, fetchArchivedProperties, toggleFavorite, isFavorite } = usePropertyStore()
+  const refreshListings = usePropertyStore(state => state.refreshListings)
 
   // ... state ...
   const [filteredProperties, setFilteredProperties] = useState([])
@@ -100,7 +101,7 @@ export default function SalesArchivePage() {
     setCurrentPage(1)
     setHasMore(true)
     setTotalItems(0)
-  }, [searchTerm, typeFilter])
+  }, [searchTerm, typeFilter, refreshListings])
 
   const fetchData = useCallback(async (pageNum = 1) => {
     if (!user || isFetching) return
@@ -150,7 +151,7 @@ export default function SalesArchivePage() {
   // Initial load
   useEffect(() => {
     fetchData(1)
-  }, [user, searchTerm, typeFilter]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user, searchTerm, typeFilter, refreshListings]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Calculate stats based on total from server where possible, or current set
   useEffect(() => {
