@@ -346,19 +346,19 @@ textarea::placeholder {
     overflow: visible !important;
   }
 
-  /* Ensure red color is preserved in print/PDF */
+  /* Preserve screen color in print/PDF */
   .contract-preview .text-blue-900,
   .contract-preview .text-blue-900\/80 {
-    color: #dc2626 !important;
+    color: #2a447c !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
-  /* Print input values in red */
+  /* Print input values with same color as screen */
   .contract-preview input,
   .contract-preview textarea,
   .contract-preview select {
-    color: #dc2626 !important;
+    color: #2a447c !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
