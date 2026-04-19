@@ -115,35 +115,52 @@ export default function SuperAdminAdminsPage() {
 
     const globalProperties = storeProperties || []
 
-    // Calculate stats for each admin strictly by ownership
+    // Calculate stats for each admin — buildings are NOT listings, only real listings count
     const stats = {}
+    const countRealListings = (props) => {
+      let active = 0, archived = 0;
+      // Exclude project listings
+      const filtered = props.filter(p => !p.project_id);
+      filtered.forEach(p => {
+        if (p.type === 'Building') {
+          // Building is a container, not a listing. Count its apartments instead.
+          const apartments = p.apartmentListings || [];
+          apartments.forEach(apt => {
+            const s = apt.listingStatus || apt.listing_status;
+            if (s === 'archived' || s === 'rented') {
+              archived++;
+            } else {
+              active++;
+            }
+          });
+        } else if (!p.parent_listing_id && !p.parentListing) {
+          // Standalone listing
+          if (p.listingStatus === 'archived' || p.listingStatus === 'rented') {
+            archived++;
+          } else {
+            active++;
+          }
+        }
+        // Children (parent_listing_id set) are counted via building's apartmentListings
+      });
+      return { active, archived };
+    };
+
     sortedAdmins.forEach(admin => {
       if (admin.role === 'super_admin') {
-        // System-wide totals for super admin card
-        const allActiveRoots = globalProperties.filter(p =>
-          !p.parent_listing_id && !p.parentListing &&
-          p.listingStatus !== 'archived' && p.listingStatus !== 'rented'
-        )
-        const allArchived = globalProperties.filter(p =>
-          p.listingStatus === 'archived' || p.listingStatus === 'rented'
-        )
+        // System-wide totals
+        const counts = countRealListings(globalProperties);
         stats[admin.id] = {
-          listingsCount: allActiveRoots.length,
-          archivedCount: allArchived.length
+          listingsCount: counts.active,
+          archivedCount: counts.archived
         }
       } else {
-        // Per-admin: count top-level only (consistent with listings page)
+        // Per-admin
         const adminProperties = globalProperties.filter(p => String(p.addedBy) === String(admin.id))
-        const activeRoots = adminProperties.filter(p =>
-          !p.parent_listing_id && !p.parentListing &&
-          p.listingStatus !== 'archived' && p.listingStatus !== 'rented'
-        )
-        const archived = adminProperties.filter(p =>
-          p.listingStatus === 'archived' || p.listingStatus === 'rented'
-        )
+        const counts = countRealListings(adminProperties);
         stats[admin.id] = {
-          listingsCount: activeRoots.length,
-          archivedCount: archived.length
+          listingsCount: counts.active,
+          archivedCount: counts.archived
         }
       }
     })

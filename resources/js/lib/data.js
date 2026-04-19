@@ -669,6 +669,63 @@ export const usePropertyStore = create((set, get) => ({
     return filtered.sort((a, b) => new Date(b.createdAt || b.dateAdded) - new Date(a.createdAt || a.dateAdded));
   },
 
+  /**
+   * Count REAL listings only (buildings excluded, apartments inside buildings included).
+   * Business rule: a building is just a container, not a listing.
+   * Returns { active, archived, forSale, forRent, total }
+   */
+  getRealListingCount: (user, targetAdminId = null) => {
+    const { properties } = get();
+    if (!user) return { active: 0, archived: 0, forSale: 0, forRent: 0, total: 0 };
+
+    let base;
+    if (user.role === 'super_admin') {
+      if (targetAdminId) {
+        base = properties.filter(p => String(p.addedBy) === String(targetAdminId));
+      } else {
+        base = properties;
+      }
+    } else {
+      base = properties.filter(p => p.addedBy === user.id);
+    }
+
+    // Exclude project listings
+    base = base.filter(p => !p.project_id);
+
+    let active = 0, archived = 0, forSale = 0, forRent = 0;
+
+    base.forEach(p => {
+      if (p.type === 'Building') {
+        // Building itself is NOT counted — it's just a container.
+        // Count its apartment listings (children) instead.
+        const apartments = p.apartmentListings || [];
+        apartments.forEach(apt => {
+          const status = apt.listingStatus || apt.listing_status;
+          if (status === 'archived' || status === 'rented') {
+            archived++;
+          } else {
+            active++;
+            if (apt.status === 'Sale') forSale++;
+            if (apt.status === 'Rent') forRent++;
+          }
+        });
+      } else if (!p.parent_listing_id && !p.parentListing) {
+        // Standalone listing (not a child of a building)
+        if (p.listingStatus === 'archived' || p.listingStatus === 'rented') {
+          archived++;
+        } else {
+          active++;
+          if (p.status === 'Sale') forSale++;
+          if (p.status === 'Rent') forRent++;
+        }
+      }
+      // Items with parent_listing_id are children already counted via their building's
+      // apartmentListings — skip to avoid double-counting.
+    });
+
+    return { active, archived, forSale, forRent, total: active + archived };
+  },
+
   getLandCountByCity: (user) => {
     const { properties } = get();
     const userProperties = user.role === 'super_admin' ? properties : properties.filter(p => p.addedBy === user.id);
@@ -1247,19 +1304,18 @@ export const useAdminStore = create((set, get) => ({
     }
   },
 
-  // Get all admins with current listing counts
+  // Get all admins with current listing counts (using backend real_listings_count)
   getAdmins: () => {
     const { admins } = get()
-    const { properties } = usePropertyStore.getState()
 
     return admins.map(admin => {
-      // Count properties added by this admin
-      const adminListings = properties.filter(p => String(p.addedBy) === String(admin.id))
+      // Use backend-computed real_listings_count (excludes buildings, includes apartments)
+      const realCount = admin.active_real_listings_count ?? admin.real_listings_count ?? 0
 
       return {
         ...admin,
-        totalListings: adminListings.length,
-        propertyCount: adminListings.length
+        totalListings: realCount,
+        propertyCount: realCount
       }
     })
   },
@@ -1559,6 +1615,14 @@ function normalizeProjectBuilding(b) {
 
 function normalizeProject(item) {
   const listings = (item.listings || []).map(normalizeProjectListing)
+  const buildings = (item.buildings || []).map(normalizeProjectBuilding)
+
+  // Count real active listings only: buildings are containers, NOT listings; archived excluded.
+  // Real listings = standalone non-building active listings + active listings inside buildings.
+  const directRealListings = listings.filter(l => l.type !== 'Building' && l.listingStatus !== 'archived' && l.listingStatus !== 'rented')
+  const buildingActiveTotal = buildings.reduce((sum, b) => sum + (b.listingsCount || 0), 0)
+  const realListingsCount = directRealListings.length + buildingActiveTotal
+
   return {
     id: item.id,
     name: item.name,
@@ -1571,10 +1635,10 @@ function normalizeProject(item) {
     country: item.country || '',
     status: item.status || 'active',
     addedBy: item.admin_id,
-    // Use actual loaded listings length if available (more accurate than db count when filtered)
-    listingsCount: listings.length > 0 ? listings.length : (item.listings_count || 0),
+    // Use backend count (excludes buildings), fallback to computed real count
+    listingsCount: item.listings_count ?? realListingsCount,
     listings,
-    buildings: (item.buildings || []).map(normalizeProjectBuilding),
+    buildings,
     owners: item.owners || [],
     createdAt: item.created_at,
   }

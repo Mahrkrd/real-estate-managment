@@ -30,8 +30,8 @@ class ProjectController extends Controller
     {
         $user  = $request->user();
         $query = Project::with('admin')->withCount(['listings' => function ($q) {
-            // Count only top-level project listings, not building apartment sub-listings
-            $q->whereNull('building_id')->whereNull('parent_listing_id');
+            // Count only active real listings (buildings are containers, not listings; archived excluded)
+            $q->where('type', '!=', 'Building')->available();
         }])->orderByDesc('id');
 
         if ($user && $user->role !== 'super_admin') {
@@ -115,7 +115,7 @@ class ProjectController extends Controller
             $project               = Project::create($validated);
             $project->load('admin');
             $project->loadCount(['listings' => function ($q) {
-                $q->whereNull('building_id')->whereNull('parent_listing_id');
+                $q->where('type', '!=', 'Building')->available();
             }]);
 
             // Activity logging (non-blocking)
@@ -166,7 +166,7 @@ class ProjectController extends Controller
                 }]);
             },
         ])->withCount(['listings' => function ($q) {
-            $q->whereNull('building_id')->whereNull('parent_listing_id');
+            $q->where('type', '!=', 'Building')->available();
         }])->findOrFail($id);
 
         // Append is_favorite for the authenticated user
@@ -297,7 +297,7 @@ class ProjectController extends Controller
             },
         ]);
         $project->loadCount(['listings' => function ($q) {
-            $q->whereNull('building_id')->whereNull('parent_listing_id');
+            $q->where('type', '!=', 'Building')->available();
         }]);
 
         return response()->json($project);

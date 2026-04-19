@@ -162,6 +162,15 @@ class Listing extends Model
     }
 
     /**
+     * Scope: real listings only (excludes buildings which are just containers).
+     * Includes standalone listings + listings inside buildings.
+     */
+    public function scopeRealListings($query)
+    {
+        return $query->where('type', '!=', 'Building')->whereNull('project_id');
+    }
+
+    /**
      * Scope: top-level listings only (no children of buildings or parent listings).
      */
     public function scopeTopLevel($query)

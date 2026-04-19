@@ -17,7 +17,17 @@ class AdminController extends Controller
             \Illuminate\Support\Facades\DB::statement('SET SESSION sort_buffer_size = 67108864');
         }
 
-        $query = Admin::orderByDesc('id');
+        $query = Admin::withCount([
+            'listings as real_listings_count' => function ($q) {
+                $q->realListings();
+            },
+            'listings as active_real_listings_count' => function ($q) {
+                $q->realListings()->available();
+            },
+            'listings as archived_real_listings_count' => function ($q) {
+                $q->realListings()->archived();
+            },
+        ])->orderByDesc('id');
 
         if ($request->filled('search')) {
             $q = $request->search;

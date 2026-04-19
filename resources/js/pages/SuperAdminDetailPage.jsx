@@ -158,23 +158,35 @@ export default function SingleAdminDashboardPage() {
 
   const adminProperties = properties.filter(p => String(p.addedBy) === String(admin.id))
   
-  // Count top-level properties
-  let activeCount = adminProperties.filter(p => !p.parent_listing_id && p.listingStatus !== 'archived' && p.listingStatus !== 'rented').length
-  let archivedCount = adminProperties.filter(p => !p.parent_listing_id && (p.listingStatus === 'archived' || p.listingStatus === 'rented')).length
-  let totalCount = adminProperties.filter(p => !p.parent_listing_id).length
+  // Count REAL listings only: buildings excluded, apartments inside buildings included
+  let activeCount = 0
+  let archivedCount = 0
+  let totalCount = 0
 
-  // Also count apartments inside buildings
-  adminProperties.forEach(p => {
-    if (p.type === 'Building' && p.apartmentListings && p.apartmentListings.length > 0) {
-      p.apartmentListings.forEach(apt => {
+  const adminNonProject = adminProperties.filter(p => !p.project_id)
+  adminNonProject.forEach(p => {
+    if (p.type === 'Building') {
+      // Building is a container — count its apartments, not the building itself
+      const apartments = p.apartmentListings || []
+      apartments.forEach(apt => {
         totalCount++
-        if (apt.listingStatus === 'archived' || apt.listingStatus === 'rented') {
+        const s = apt.listingStatus || apt.listing_status
+        if (s === 'archived' || s === 'rented') {
           archivedCount++
         } else {
           activeCount++
         }
       })
+    } else if (!p.parent_listing_id && !p.parentListing) {
+      // Standalone listing
+      totalCount++
+      if (p.listingStatus === 'archived' || p.listingStatus === 'rented') {
+        archivedCount++
+      } else {
+        activeCount++
+      }
     }
+    // Children with parent_listing_id are counted via building's apartmentListings
   })
 
   const isSuspended = !!admin.is_suspended || admin.status === 'suspended'

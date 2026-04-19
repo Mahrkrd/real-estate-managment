@@ -32,7 +32,7 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
   const { logout } = useAuthStore()
 
   // Stores
-  const { fetchProperties, isLoading: isPropsLoading, properties: storeProperties, getProperties } = usePropertyStore()
+  const { fetchProperties, isLoading: isPropsLoading, properties: storeProperties, getProperties, getRealListingCount } = usePropertyStore()
   const { fetchAdmins, admins: storeAdmins, getAdmins, getAdminById } = useAdminStore()
   const { fetchBuildings, buildings: storeBuildings, getBuildings } = useBuildingStore()
   const { fetchContracts, contracts: storeContracts, getContractCount } = useContractStore()
@@ -86,29 +86,10 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
       setTargetAdmin(admin)
     }
 
-    // Only count listings (not buildings) and departments (apartments inside buildings)
-    let forSale = 0;
-    let forRent = 0;
-    let totalProperties = 0;
-
-    properties.forEach(p => {
-      if (p.type === 'Building' && p.apartmentListings && p.apartmentListings.length > 0) {
-        // Only count active apartments (not archived or rented)
-        const activeApartments = p.apartmentListings.filter(apt => 
-          apt.listingStatus !== 'archived' && apt.listingStatus !== 'rented'
-        );
-        activeApartments.forEach(apt => {
-          if (apt.status === 'Sale') forSale++;
-          if (apt.status === 'Rent') forRent++;
-          totalProperties++;
-        });
-      } else if (p.type !== 'Building') {
-        // Only count non-building listings
-        if (p.status === 'Sale') forSale++;
-        if (p.status === 'Rent') forRent++;
-        totalProperties++;
-      }
-    });
+    // Count REAL listings only: buildings excluded, apartments inside buildings included
+    const counts = getRealListingCount(user, targetAdminId);
+    const { forSale, forRent } = counts;
+    const totalProperties = counts.active;
 
     const totalTransactions = getContractCount(user, targetAdminId)
 
@@ -119,7 +100,7 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
       totalTransactions,
       recentProperties: properties
     })
-  }, [user, targetAdminId, storeProperties, storeAdmins, getProperties, getAdmins, getAdminById, isPropsLoading])
+  }, [user, targetAdminId, storeProperties, storeAdmins, getProperties, getAdmins, getAdminById, isPropsLoading, getRealListingCount])
 
   // Mini-map center
   const propertiesForMap = getProperties(user, targetAdminId)
