@@ -283,16 +283,16 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
             <button
               onClick={() => navigate('/listings')}
               className={`group relative rounded-2xl border-2 overflow-hidden flex items-center justify-center transition-all duration-300 hover:shadow-2xl hover:scale-[1.03] active:scale-[0.97] shadow-xl ${isSuperAdminGlobal
-                ? 'bg-gradient-to-br from-blue-600 via-blue-500 to-indigo-600 border-blue-400/50'
-                : 'bg-gradient-to-br from-blue-500 via-sky-500 to-indigo-500 border-blue-300'}`}
+                ? 'bg-gradient-to-br from-[#0F1823] via-[#1A2A4C] to-[#243560] border-[#2A3F54]/80'
+                : 'bg-gradient-to-br from-[#1A2A4C] via-[#243560] to-[#2e4080] border-[#3D5976]/70'}`}
             >
               <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               <div className="relative flex items-center gap-4 px-5">
-                <div className="w-14 h-14 rounded-2xl bg-white/25 backdrop-blur-md flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-all duration-300 shadow-lg">
-                  <Layers size={28} className="text-white drop-shadow-lg" strokeWidth={2.5} />
+                <div className="w-14 h-14 rounded-2xl bg-[#FFD166]/20 backdrop-blur-md flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-all duration-300 shadow-lg border border-[#FFD166]/30">
+                  <Layers size={28} className="text-[#FFD166] drop-shadow-lg" strokeWidth={2.5} />
                 </div>
                 <div className="text-left">
-                  <p className="text-[10px] font-black text-white/80 uppercase tracking-[0.15em] mb-0.5">{t('dashboard.totalProperties') || 'کۆما هەمی مولکان'}</p>
+                  <p className="text-sm font-black text-blue-200/70 uppercase tracking-[0.15em] mb-0.5">{t('dashboard.totalProperties') || 'کۆما هەمی مولکان'}</p>
                   <h3 className="text-5xl font-black text-white drop-shadow-lg tracking-tight leading-none">{stats.totalProperties}</h3>
                 </div>
               </div>
@@ -301,15 +301,15 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
             {/* For Sale */}
             <button
               onClick={() => navigate('/listings')}
-              className="group relative rounded-2xl border-2 overflow-hidden flex items-center justify-center transition-all duration-300 hover:shadow-2xl hover:scale-[1.03] active:scale-[0.97] shadow-xl bg-gradient-to-br from-orange-500 via-red-500 to-pink-500 border-orange-300"
+              className="group relative rounded-2xl border-2 overflow-hidden flex items-center justify-center transition-all duration-300 hover:shadow-2xl hover:scale-[1.03] active:scale-[0.97] shadow-xl bg-gradient-to-br from-[#1A2A4C] via-[#1e3a6e] to-[#243560] border-[#3D5976]/70"
             >
               <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               <div className="relative flex items-center gap-4 px-5">
-                <div className="w-14 h-14 rounded-2xl bg-white/25 backdrop-blur-md flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-all duration-300 shadow-lg">
-                  <DollarSign size={28} className="text-white drop-shadow-lg" strokeWidth={2.5} />
+                <div className="w-14 h-14 rounded-2xl bg-[#FFD166]/20 backdrop-blur-md flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-all duration-300 shadow-lg border border-[#FFD166]/30">
+                  <DollarSign size={28} className="text-[#FFD166] drop-shadow-lg" strokeWidth={2.5} />
                 </div>
                 <div className="text-left">
-                  <p className="text-[10px] font-black text-white/80 uppercase tracking-[0.15em] mb-0.5">{t('dashboard.forSaleLabel') || 'بۆ فروتنێ'}</p>
+                  <p className="text-sm font-black text-blue-200/70 uppercase tracking-[0.15em] mb-0.5">{t('dashboard.forSaleLabel') || 'بۆ فروتنێ'}</p>
                   <h3 className="text-5xl font-black text-white drop-shadow-lg tracking-tight leading-none">{stats.forSale}</h3>
                 </div>
               </div>
@@ -318,15 +318,15 @@ export default function DashboardView({ user, targetAdminId = null, isMonitoring
             {/* For Rent */}
             <button
               onClick={() => navigate('/listings')}
-              className="group relative rounded-2xl border-2 overflow-hidden flex items-center justify-center transition-all duration-300 hover:shadow-2xl hover:scale-[1.03] active:scale-[0.97] shadow-xl bg-gradient-to-br from-violet-500 via-purple-500 to-fuchsia-500 border-violet-300"
+              className="group relative rounded-2xl border-2 overflow-hidden flex items-center justify-center transition-all duration-300 hover:shadow-2xl hover:scale-[1.03] active:scale-[0.97] shadow-xl bg-gradient-to-br from-[#2A3F54] via-[#1A2A4C] to-[#0F1823] border-[#3D5976]/70"
             >
               <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
               <div className="relative flex items-center gap-4 px-5">
-                <div className="w-14 h-14 rounded-2xl bg-white/25 backdrop-blur-md flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-all duration-300 shadow-lg">
-                  <Home size={28} className="text-white drop-shadow-lg" strokeWidth={2.5} />
+                <div className="w-14 h-14 rounded-2xl bg-[#FFD166]/20 backdrop-blur-md flex items-center justify-center group-hover:scale-110 group-hover:rotate-6 transition-all duration-300 shadow-lg border border-[#FFD166]/30">
+                  <Home size={28} className="text-[#FFD166] drop-shadow-lg" strokeWidth={2.5} />
                 </div>
                 <div className="text-left">
-                  <p className="text-[10px] font-black text-white/80 uppercase tracking-[0.15em] mb-0.5">{t('dashboard.forRentLabel') || 'بۆ کرێ'}</p>
+                  <p className="text-sm font-black text-blue-200/70 uppercase tracking-[0.15em] mb-0.5">{t('dashboard.forRentLabel') || 'بۆ کرێ'}</p>
                   <h3 className="text-5xl font-black text-white drop-shadow-lg tracking-tight leading-none">{stats.forRent}</h3>
                 </div>
               </div>
