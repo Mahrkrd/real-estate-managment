@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { usePropertyStore, useLanguageStore } from '../lib/data'
-import OwnerSearchSelect from './OwnerSearchSelect'
+import OwnerSelectionModal from './OwnerSelectionModal'
 import { getTypeColor, hexToRgba } from '../utils/listingTypeColors'
 import InfiniteScrollSentinel from './InfiniteScrollSentinel'
 import useInfiniteScroll from '../hooks/useInfiniteScroll'
@@ -57,6 +57,7 @@ export default function ProjectArchiveTab({
   const [restoreData, setRestoreData] = useState({ price: '', selectedOwner: null, isRentalRestore: false })
   const [isRestoring, setIsRestoring] = useState(false)
   const [restoreError, setRestoreError] = useState('')
+  const [showOwnerSelectionModal, setShowOwnerSelectionModal] = useState(false)
   const { dir } = useLanguageStore()
   const isRtl = dir === 'rtl'
   const itemsPerPage = 12
@@ -972,9 +973,25 @@ export default function ProjectArchiveTab({
                     <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ms-1">
                       {t('owners.newOwner') || 'NEW OWNER (BUYER)'}
                     </label>
-                    <OwnerSearchSelect value={restoreData.selectedOwner}
-                      onChange={owner => setRestoreData(prev => ({ ...prev, selectedOwner: owner }))}
-                      placeholder={t('forms.searchOwner') || 'Search or create owner profile…'} />
+                    {restoreData.selectedOwner ? (
+                      <div className="flex items-center gap-2 px-3 py-2.5 bg-primary/5 border border-primary/10 rounded-xl">
+                        <User size={14} className="text-primary shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold text-gray-900 truncate">{restoreData.selectedOwner.name}</p>
+                          {(restoreData.selectedOwner.default_phone || restoreData.selectedOwner.phone) && (
+                            <p className="text-xs text-gray-500 truncate">{restoreData.selectedOwner.default_phone || restoreData.selectedOwner.phone}</p>
+                          )}
+                        </div>
+                        <button type="button" onClick={() => setShowOwnerSelectionModal(true)} className="shrink-0 text-xs font-bold text-primary hover:underline px-1">
+                          {t('actions.change') || 'Change'}
+                        </button>
+                      </div>
+                    ) : (
+                      <button type="button" onClick={() => setShowOwnerSelectionModal(true)} className="w-full py-2.5 px-4 border-2 border-dashed border-gray-200 rounded-xl text-sm font-bold text-gray-400 hover:border-primary hover:text-primary transition-colors flex items-center justify-center gap-2">
+                        <User size={15} />
+                        {t('forms.searchOwner') || 'Select owner…'}
+                      </button>
+                    )}
                     <p className="text-xs text-gray-500 mt-1">{t('archive.changeIfNeeded') || 'Change buyer name if needed'}</p>
                   </div>
                 )}
@@ -983,9 +1000,25 @@ export default function ProjectArchiveTab({
                     <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ms-1">
                       {t('archive.landlord') || 'LANDLORD (ORIGINAL OWNER)'}
                     </label>
-                    <OwnerSearchSelect value={restoreData.selectedOwner}
-                      onChange={owner => setRestoreData(prev => ({ ...prev, selectedOwner: owner }))}
-                      placeholder={t('forms.searchOwner') || 'Search or create owner profile…'} />
+                    {restoreData.selectedOwner ? (
+                      <div className="flex items-center gap-2 px-3 py-2.5 bg-primary/5 border border-primary/10 rounded-xl">
+                        <User size={14} className="text-primary shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold text-gray-900 truncate">{restoreData.selectedOwner.name}</p>
+                          {(restoreData.selectedOwner.default_phone || restoreData.selectedOwner.phone) && (
+                            <p className="text-xs text-gray-500 truncate">{restoreData.selectedOwner.default_phone || restoreData.selectedOwner.phone}</p>
+                          )}
+                        </div>
+                        <button type="button" onClick={() => setShowOwnerSelectionModal(true)} className="shrink-0 text-xs font-bold text-primary hover:underline px-1">
+                          {t('actions.change') || 'Change'}
+                        </button>
+                      </div>
+                    ) : (
+                      <button type="button" onClick={() => setShowOwnerSelectionModal(true)} className="w-full py-2.5 px-4 border-2 border-dashed border-gray-200 rounded-xl text-sm font-bold text-gray-400 hover:border-primary hover:text-primary transition-colors flex items-center justify-center gap-2">
+                        <User size={15} />
+                        {t('forms.searchOwner') || 'Select owner…'}
+                      </button>
+                    )}
                     <p className="text-xs text-gray-500 mt-1">{t('archive.landlordNameInfo') || 'Landlord name from rental record'}</p>
                   </div>
                 )}
@@ -1014,6 +1047,17 @@ export default function ProjectArchiveTab({
           </div>
         </div>
       )}
+
+      <OwnerSelectionModal
+        open={showOwnerSelectionModal}
+        onClose={() => setShowOwnerSelectionModal(false)}
+        onSelect={(owner) => {
+          setRestoreData(prev => ({ ...prev, selectedOwner: owner }))
+          setShowOwnerSelectionModal(false)
+        }}
+        t={t}
+        preSelected={restoreData.selectedOwner}
+      />
 
       {/* Apartments Modal */}
       {showApartmentsModal && selectedBuilding && (

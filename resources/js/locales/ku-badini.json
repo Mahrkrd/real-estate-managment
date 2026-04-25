@@ -1152,9 +1152,9 @@
     "phoneOptional": "مۆبایل ٢ (ئیختیاری)"
   },
   "auth": {
-    "signIn": "چوونە ژوورە (Login)",
-    "signingIn": "دهێتە چوونە ژوورە...",
-    "accessAccount": "بچۆ د ئەکاونتێ خۆ دا",
+    "signIn": "چوونە ژوور (Login)",
+    "signingIn": "دهێتە چوونە ژوور...",
+    "accessAccount": "داخل بە د ئەکاونتئ خودا",
     "realEstateOffice": "نڤیسینگەها خانوبەران",
     "privateSystem": "سیستەمێ تایبەت یێ ڕێڤەبرنا خانوبەران",
     "signOut": "دەرکەفتن (Logout)"
@@ -1176,7 +1176,7 @@
   },
   "status": {
     "loading": "دهێتە بارکرن...",
-    "signingIn": "چوونە ژوورە...",
+    "signingIn": "چوونە ژوور...",
     "processing": "کار ل سەر دهێتە کرن...",
     "fetchingData": "ئینانا پێزانینان...",
     "loadingDashboard": "بارکرنا تەختێ کۆنترۆلێ...",

@@ -39,16 +39,17 @@ import {
   Eye,
   Archive,
   Users,
-  Compass
+  Compass,
+  Trash2
 } from 'lucide-react'
-import OwnerSearchSelect from '../components/OwnerSearchSelect'
+import OwnerSelectionModal from '../components/OwnerSelectionModal'
 
 export default function SalesArchivePage() {
   const navigate = useNavigate()
   const { user, can } = useAuthStore()
   const { t, dir } = useLanguageStore()
   const isRtl = dir === 'rtl'
-  const { archivedProperties, getArchivedProperties, restoreProperty, fetchArchivedProperties, toggleFavorite, isFavorite } = usePropertyStore()
+  const { archivedProperties, getArchivedProperties, restoreProperty, fetchArchivedProperties, deleteProperty, toggleFavorite, isFavorite } = usePropertyStore()
   const refreshListings = usePropertyStore(state => state.refreshListings)
 
   // ... state ...
@@ -84,6 +85,9 @@ export default function SalesArchivePage() {
   const [apartmentCount, setApartmentCount] = useState(null)
 
   const [detailPropertyId, setDetailPropertyId] = useState(null)
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [deletePropertyId, setDeletePropertyId] = useState(null)
+  const [isDeleting, setIsDeleting] = useState(false)
 
   const handleViewOnMap = (property) => {
     const lat = property.lat
@@ -243,6 +247,26 @@ export default function SalesArchivePage() {
     }))
   }
 
+  const openDeleteModal = (id) => {
+    setDeletePropertyId(id)
+    setShowDeleteModal(true)
+  }
+
+  const handleDeleteListing = async () => {
+    if (!deletePropertyId) return
+    setIsDeleting(true)
+    try {
+      await deleteProperty(deletePropertyId)
+      setFilteredProperties(prev => prev.filter(p => p.propertyId !== deletePropertyId))
+    } catch (e) {
+      // error handled by store
+    } finally {
+      setIsDeleting(false)
+      setShowDeleteModal(false)
+      setDeletePropertyId(null)
+    }
+  }
+
   const handleRestoreClick = (propertyId) => {
     const archived = filteredProperties.find(a => a.propertyId === propertyId)
       || (selectedBuilding?.items?.find(i => i.propertyId === propertyId))
@@ -285,6 +309,7 @@ export default function SalesArchivePage() {
 
   const [isRestoring, setIsRestoring] = useState(false)
   const [restoreError, setRestoreError] = useState('')
+  const [showOwnerSelectionModal, setShowOwnerSelectionModal] = useState(false)
 
   const handleRestoreSubmit = async () => {
     if (!restorePropertyId || !restoreData.price || !restoreData.selectedOwner) return
@@ -530,6 +555,13 @@ export default function SalesArchivePage() {
                       {t('archive.restore')}
                     </button>
                   )}
+                  {user?.role !== 'super_admin' && detailApt.addedBy === user?.id && can('delete_listings') && (
+                    <button onClick={() => { setDetailAptId(null); setShowApartmentsModal(false); openDeleteModal(detailApt.id) }}
+                      className="w-full flex items-center justify-center gap-1.5 py-2.5 px-3 bg-red-500 text-white hover:bg-red-600 rounded-xl transition-colors text-sm font-bold">
+                      <Trash2 size={15} />
+                      {t('actions.delete') || 'Delete'}
+                    </button>
+                  )}
                 </div>
               </div>
             </div>,
@@ -564,6 +596,11 @@ export default function SalesArchivePage() {
                     <button onClick={() => setDetailAptId(apt.id)} className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-primary hover:bg-gray-100 rounded-lg transition-all" title={t('actions.viewDetails') || 'Details'}>
                       <Eye size={13} />
                     </button>
+                    {user?.role !== 'super_admin' && apt.addedBy === user?.id && can('delete_listings') && (
+                      <button onClick={() => { openDeleteModal(apt.id) }} className="w-7 h-7 flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all" title={t('actions.delete') || 'Delete'}>
+                        <Trash2 size={13} />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -941,6 +978,15 @@ export default function SalesArchivePage() {
                 <RotateCcw size={13} />
               </button>
             )}
+            {propData.addedBy === user?.id && user?.role !== 'super_admin' && can('delete_listings') && (
+              <button
+                onClick={(e) => { e.stopPropagation(); openDeleteModal(propData.id) }}
+                className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                title={t('actions.delete') || 'Delete'}
+              >
+                <Trash2 size={13} />
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -1184,6 +1230,16 @@ export default function SalesArchivePage() {
               >
                 <RotateCcw size={12} />
                 {t('actions.restore') || 'Restore'}
+              </button>
+            )}
+            {propData.addedBy === user?.id && user?.role !== 'super_admin' && can('delete_listings') && (
+              <button
+                onClick={() => openDeleteModal(propData.id)}
+                className="px-2.5 py-1 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors text-[11px] font-medium flex items-center gap-1"
+                title={t('actions.delete') || 'Delete'}
+              >
+                <Trash2 size={12} />
+                {t('actions.delete') || 'Delete'}
               </button>
             )}
           </div>
@@ -1529,13 +1585,25 @@ export default function SalesArchivePage() {
                     <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">
                       {t('owners.newOwner') || 'NEW OWNER (BUYER)'}
                     </label>
-                    <OwnerSearchSelect
-                      value={restoreData.selectedOwner}
-                      onChange={(owner) => setRestoreData({ ...restoreData, selectedOwner: owner })}
-                      t={t}
-                      required
-                      placeholder={t('forms.searchOwner') || 'Search or create owner profile…'}
-                    />
+                    {restoreData.selectedOwner ? (
+                      <div className="flex items-center gap-2 px-3 py-2.5 bg-primary/5 border border-primary/10 rounded-xl">
+                        <User size={14} className="text-primary shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold text-gray-900 truncate">{restoreData.selectedOwner.name}</p>
+                          {(restoreData.selectedOwner.default_phone || restoreData.selectedOwner.phone) && (
+                            <p className="text-xs text-gray-500 truncate">{restoreData.selectedOwner.default_phone || restoreData.selectedOwner.phone}</p>
+                          )}
+                        </div>
+                        <button type="button" onClick={() => setShowOwnerSelectionModal(true)} className="shrink-0 text-xs font-bold text-primary hover:underline px-1">
+                          {t('actions.change') || 'Change'}
+                        </button>
+                      </div>
+                    ) : (
+                      <button type="button" onClick={() => setShowOwnerSelectionModal(true)} className="w-full py-2.5 px-4 border-2 border-dashed border-gray-200 rounded-xl text-sm font-bold text-gray-400 hover:border-primary hover:text-primary transition-colors flex items-center justify-center gap-2">
+                        <User size={15} />
+                        {t('forms.searchOwner') || 'Select owner…'}
+                      </button>
+                    )}
                     <p className="text-xs text-gray-500 mt-1">{t('archive.changeIfNeeded') || 'Change buyer name if needed or confirm to proceed'}</p>
                   </div>
                 )}
@@ -1544,13 +1612,25 @@ export default function SalesArchivePage() {
                     <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5 ml-1">
                       {t('archive.landlord') || 'LANDLORD (ORIGINAL OWNER)'}
                     </label>
-                    <OwnerSearchSelect
-                      value={restoreData.selectedOwner}
-                      onChange={(owner) => setRestoreData({ ...restoreData, selectedOwner: owner })}
-                      t={t}
-                      required
-                      placeholder={t('forms.searchOwner') || 'Search or create owner profile…'}
-                    />
+                    {restoreData.selectedOwner ? (
+                      <div className="flex items-center gap-2 px-3 py-2.5 bg-primary/5 border border-primary/10 rounded-xl">
+                        <User size={14} className="text-primary shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold text-gray-900 truncate">{restoreData.selectedOwner.name}</p>
+                          {(restoreData.selectedOwner.default_phone || restoreData.selectedOwner.phone) && (
+                            <p className="text-xs text-gray-500 truncate">{restoreData.selectedOwner.default_phone || restoreData.selectedOwner.phone}</p>
+                          )}
+                        </div>
+                        <button type="button" onClick={() => setShowOwnerSelectionModal(true)} className="shrink-0 text-xs font-bold text-primary hover:underline px-1">
+                          {t('actions.change') || 'Change'}
+                        </button>
+                      </div>
+                    ) : (
+                      <button type="button" onClick={() => setShowOwnerSelectionModal(true)} className="w-full py-2.5 px-4 border-2 border-dashed border-gray-200 rounded-xl text-sm font-bold text-gray-400 hover:border-primary hover:text-primary transition-colors flex items-center justify-center gap-2">
+                        <User size={15} />
+                        {t('forms.searchOwner') || 'Select owner…'}
+                      </button>
+                    )}
                     <p className="text-xs text-gray-500 mt-1">{t('archive.landlordNameInfo') || 'Landlord name from rental record'}</p>
                   </div>
                 )}
@@ -1591,6 +1671,17 @@ export default function SalesArchivePage() {
           </div>
         </div>
       )}
+
+      <OwnerSelectionModal
+        open={showOwnerSelectionModal}
+        onClose={() => setShowOwnerSelectionModal(false)}
+        onSelect={(owner) => {
+          setRestoreData(prev => ({ ...prev, selectedOwner: owner }))
+          setShowOwnerSelectionModal(false)
+        }}
+        t={t}
+        preSelected={restoreData.selectedOwner}
+      />
 
       {/* Image Gallery Modal */}
       {galleryView && (() => {
@@ -1673,6 +1764,49 @@ export default function SalesArchivePage() {
 
             <div className="p-4 overflow-y-auto scrollbar-hide">
               <ApartmentsModalContent building={selectedBuilding} onCountUpdate={setApartmentCount} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[999999] p-4" onClick={() => !isDeleting && setShowDeleteModal(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 animate-in zoom-in-95 duration-200" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center flex-shrink-0">
+                <Trash2 className="w-5 h-5 text-red-600" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-gray-900">{t('actions.delete') || 'Delete Listing'}</h3>
+                <p className="text-sm text-gray-500">{t('messages.deleteConfirm') || 'This action cannot be undone.'}</p>
+              </div>
+            </div>
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={() => setShowDeleteModal(false)}
+                disabled={isDeleting}
+                className="flex-1 px-4 py-2.5 border border-gray-200 text-gray-700 font-semibold rounded-xl hover:bg-gray-50 transition-colors text-sm disabled:opacity-50"
+              >
+                {t('actions.cancel') || 'Cancel'}
+              </button>
+              <button
+                onClick={handleDeleteListing}
+                disabled={isDeleting}
+                className="flex-1 px-4 py-2.5 bg-red-600 text-white font-semibold rounded-xl hover:bg-red-700 transition-colors text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                {isDeleting ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <span>{t('messages.deleting') || 'Deleting...'}</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 size={15} />
+                    {t('actions.delete') || 'Delete'}
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>

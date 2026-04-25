@@ -1,0 +1,355 @@
+# Real Estate Management System — System Document
+
+## Overview
+
+A **private internal real estate office system** built with Laravel (PHP) as a REST API backend.
+It is NOT a public marketplace — it is used exclusively inside one office to manage properties,
+owners, contracts, and related data. The frontend is a separate application that consumes the API.
+
+---
+
+## Technology Stack
+
+| Layer          | Technology                        |
+|----------------|-----------------------------------|
+| Backend        | Laravel 11 (PHP)                  |
+| Authentication | Laravel Sanctum (API tokens)      |
+| Database       | MySQL / compatible relational DB  |
+| File Storage   | Laravel Storage (local/cloud)     |
+| Testing        | PestPHP                           |
+| API Style      | RESTful JSON API                  |
+
+---
+
+## User Roles & Permissions
+
+The system has two roles managed via the `role` column on the `admins` table:
+
+### super_admin
+- Full read/write access to every resource in the system.
+- Can create, suspend, activate, and upgrade other admins.
+- Sees ALL listings, contracts, buildings, projects, and owners across all admins.
+- Can manage listing types, languages, and permissions.
+- Can delete uploaded images.
+
+### admin
+- Can create and manage their OWN listings, buildings, contracts, and owners.
+- Cannot manage other admins.
+- Cannot delete uploaded images.
+- READ access to listings, buildings, projects, and owners is allowed.
+- WRITE access is blocked if the admin's `account_plan` has expired or they are suspended.
+
+### Middleware Guards
+- `role:super_admin` — blocks non-super-admins.
+- `super_admin_readonly` — super_admin can read but NOT write (used to prevent accidental edits by the owner-admin account).
+- `throttle:login` — rate-limits login attempts to prevent brute force.
+
+---
+
+## Authentication
+
+- Endpoint: `POST /api/login`
+- Returns a Sanctum **personal access token**.
+- All other endpoints require the token in the `Authorization: Bearer <token>` header.
+- Logout: `POST /api/logout` (revokes the current token).
+- Current user info: `GET /api/me`
+- Update settings: `POST /api/me/settings`
+
+---
+
+## Core Modules
+
+### 1. Admins (`/api/admins`)
+
+Represents office staff accounts.
+
+**Fields:**
+- `name`, `email`, `password` (hashed)
+- `role` — `super_admin` | `admin`
+- `status`, `is_suspended`
+- `account_plan`, `plan_started_at`, `plan_expires_at`
+- `office_name`, `office_logo`, `manager_name`, `phone_1`, `phone_2`, `address`
+- `languages` (array) — which UI languages this admin works in
+- `contract_languages` (array) — contract print languages
+- `default_language`, `default_contract_language`
+- `admin_number` — unique sequential identifier
+
+**Special actions:**
+- `POST /api/admins/{id}/suspend` — suspend an admin
+- `POST /api/admins/{id}/activate` — reactivate a suspended admin
+- `POST /api/admins/{id}/upgrade` — upgrade account plan
+
+---
+
+### 2. Owners (`/api/owners`)
+
+Represents real people who own, sell, or rent properties. Used as linked contacts across listings and contracts.
+
+**Fields:**
+- `name`, `phone`, `phone2`, `default_phone` (which phone to show first)
+- `email`, `address`, `notes`
+- `type` — owner type (e.g., individual, company)
+- `admin_id` — which admin created this owner
+
+**Relationships:**
+- Linked to **listings** (as owner or seller)
+- Linked to **contracts** (as seller or buyer)
+- Can be linked to **projects** via `project_owners` pivot table
+
+**Snapshot Strategy:**
+Listings and Buildings store `owner_name` / `owner_phone` as frozen snapshots at creation time.
+Editing an Owner record does NOT update those snapshots. Use the `owner_id` FK for current data.
+
+---
+
+### 3. Listings (`/api/listings`)
+
+The central entity — represents a real estate property for sale or rent.
+
+**Fields:**
+- `title`, `description`, `price`, `area`
+- `city`, `country`, `district`, `full_address`, `area_number`
+- `type` — property type (house, villa, land, apartment, etc.)
+- `status` — `sale` | `rent`
+- `listing_status` — active, sold, rented, etc.
+- `rooms`, `bedrooms`, `bathrooms`, `floors`, `year_built`, `facing`
+- `unit_number`, `balcony` (boolean), `furnished` (boolean)
+- `lat`, `lng` — GPS coordinates for map display
+- `images` (JSON array of image paths)
+- `owner_id`, `seller_owner_id` — linked Owner records
+- `owner_name`, `owner_phone` — denormalized snapshot fields
+- `building_id` — if this listing is a unit inside a Building
+- `parent_listing_id` — for sub-units (e.g., apartment inside a parent listing)
+- `project_id` — if this listing belongs to a Project
+- `listing_type_id` — linked ListingType for dynamic field configuration
+- `admin_id` — which admin created this listing
+
+**Sub-unit support:**
+Buildings can have individual apartment listings attached via `POST /api/listings/{id}/apartments`.
+
+---
+
+### 4. Listing Types (`/api/listing-types`)
+
+Configurable property categories that define which fields are active for a listing.
+
+**Fields:**
+- `name`, `slug`, `category`, `icon`
+- `allowed_fields` (JSON array) — which fields are shown/required for this type
+- `sort_order`, `is_active`, `is_subunit`
+- `parent_type_slug` — for sub-unit types (e.g., apartment → belongs under building)
+
+Only `super_admin` can create, update, or delete listing types.
+
+---
+
+### 5. Buildings (`/api/buildings`)
+
+Represents a physical multi-unit building that can contain multiple listing units.
+
+**Fields:**
+- `name`, `description`
+- `city`, `country`, `district`, `full_address`, `area_number`
+- `total_floors`, `year_built`
+- `lat`, `lng`, `images`
+- `status` — active, sold, etc.
+- `priority` — display order within a project
+- `project_id` — which project this building belongs to
+- `owner_name`, `owner_phone` — snapshot fields (not updated on owner edit)
+- `admin_id`
+
+**Actions:**
+- `POST /api/buildings/{id}/listings` — add a listing unit to a building
+
+---
+
+### 6. Projects (`/api/projects`)
+
+Represents a large residential or real estate development containing multiple buildings and listings.
+
+**Fields:**
+- `name`, `description`, `developer_name`
+- `city`, `country`, `status`
+- `lat`, `lng`, `images`
+- `admin_id`
+
+**Relationships:**
+- Has many **Buildings** (ordered by priority)
+- Has many **Listings**
+- Many-to-many with **Owners** via `project_owners` pivot
+
+**Actions:**
+- `POST /api/projects/{id}/listings/{listingId}` — assign a listing to a project
+- `POST /api/projects/{id}/owners/{ownerId}` — attach an owner to a project
+- `POST /api/projects/{id}/buildings` — create a building inside a project
+
+---
+
+### 7. Contracts (`/api/contracts`)
+
+Sale contracts linked to a listing, seller, and buyer.
+
+**Fields:**
+- `contract_number` — unique per admin
+- `contract_date`, `sale_price`, `status`, `language`
+- `contract_type` — `sale` | `land` | `finance` | `rent`
+- `seller_name`, `seller_phone`, `buyer_name`, `buyer_phone` — snapshot fields
+- `owner_id` (seller), `buyer_owner_id` (buyer) — FK to Owner
+- `listing_id`
+- `is_hidden` — soft-hide a contract without deleting it
+- `admin_id`
+
+**Special actions:**
+- `GET /api/contracts/summary` — aggregate stats
+- `GET /api/contracts/next-number` — get the next available contract number for current admin
+- `POST /api/contracts/{id}/hide` — hide a contract
+
+**Contract extensions (one-to-one with Contract):**
+
+#### Land Contract (`/api/land-contracts`)
+Extra data for land sales:
+- `land_number`, `block_number`, `land_area`, `land_type`
+- `other_details`, `contract_data` (JSON)
+
+#### Finance Contract (`/api/finance-contracts`)
+Installment payment plan data:
+- `total_price`, `down_payment`, `remaining_balance`
+- `installment_count`, `installment_amount`, `payment_frequency`
+- `payment_schedule` (JSON array)
+- `receipt_data` (JSON — receipt step payload)
+
+#### Rent Contract (`/api/rent-contracts` — internal)
+Rental agreement data:
+- `rent_type`, `monthly_rent`, `rent_currency`
+- `rent_start_date`, `rent_end_date`, `rent_duration_months`
+- `deposit_amount`, `payment_method`
+- `contract_data` (JSON)
+
+---
+
+### 8. Map (`/api/map/listings`)
+
+Returns all listings with `lat`/`lng` coordinates for map rendering.
+- Super admin sees all map markers.
+- Admin sees only their own markers.
+
+---
+
+### 9. Favorites (`/api/favorites`)
+
+Admins can bookmark listings for quick access.
+- `GET /api/favorites` — list current admin's favorites
+- `POST /api/favorites/{listingId}` — toggle favorite on/off
+
+---
+
+### 10. Image Upload (`/api/upload`)
+
+- `POST /api/upload` — multipart/form-data upload (avoids JSON body size limits)
+- `DELETE /api/upload` — delete an image file (super_admin only)
+
+---
+
+### 11. Languages (`/api/languages`)
+
+Manages UI/contract language options available in the system.
+Full CRUD accessible to all authenticated admins.
+
+---
+
+### 12. Permissions
+
+Fine-grained permission definitions stored in the `permissions` table.
+**Fields:** `name`, `slug`, `category`, `description`
+Used to control what actions each admin role can perform beyond the default role gates.
+
+---
+
+## Sales History
+
+### Listing Sales History (`listing_sales_history`)
+Tracks the sale/transfer history of a listing over time, including contract fields for record-keeping.
+
+### Building Sales History (`building_sales_history`)
+Tracks sale events for entire buildings.
+
+---
+
+## Health Check
+
+`GET /api/health` — no authentication required.
+Returns the status of the database connection and checks that all critical tables and columns exist.
+Useful for diagnosing migration issues in production.
+
+Response:
+```json
+{
+  "status": "healthy",
+  "message": "All systems operational",
+  "checks": {
+    "database": "connected",
+    "tables": { "admins": "exists", "listings": "exists", ... },
+    "columns": { "contracts.owner_id": "exists", ... }
+  }
+}
+```
+
+---
+
+## API Versioning
+
+The current active API is served from `routes/api.php` with no version prefix (`/api/...`).
+`routes/api_v1.php` is a placeholder prepared for future versioned rollout.
+When a breaking change is needed, v1 routes will be frozen there and a new `api_v2.php` introduced.
+
+---
+
+## Services
+
+### ContractService
+Business logic for contract creation, numbering, and validation.
+
+### ListingService
+Business logic for listing creation and status management.
+
+### ActivityLogger
+Logs significant actions performed by admins for audit purposes.
+
+---
+
+## Database Design Principles
+
+1. **Snapshot fields** — `owner_name`, `owner_phone` on listings and buildings are frozen at creation. They are NOT updated when the Owner record changes. Use the `owner_id` FK for live data.
+2. **Soft-hide** — contracts support `is_hidden` instead of hard deletion to preserve history.
+3. **Per-admin contract numbering** — `contract_number` is unique per admin, not globally.
+4. **Denormalized display data** — some fields are stored redundantly for read performance without JOIN overhead.
+5. **No users table** — the `users` table was dropped. All authentication goes through the `admins` table with Sanctum tokens.
+
+---
+
+## Project Structure (Backend)
+
+```
+app/
+  Http/
+    Controllers/       — One controller per resource module
+    Middleware/        — RoleMiddleware, SuperAdminReadOnly
+    Requests/          — Form request validation classes
+    Traits/            — Shared logic traits
+  Models/              — Eloquent models for every entity
+  Services/            — Business logic (ContractService, ListingService, ActivityLogger)
+  Providers/           — AppServiceProvider
+
+routes/
+  api.php              — All active API routes
+  api_v1.php           — Future versioning placeholder
+
+database/
+  migrations/          — Full migration history from Feb 2026 onwards
+  factories/           — Admin and Listing test factories
+  seeders/             — Database seeders
+
+tests/
+  Feature/             — Feature/integration tests
+  Unit/                — Unit tests (PestPHP)
+```
