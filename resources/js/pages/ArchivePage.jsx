@@ -953,7 +953,7 @@ export default function SalesArchivePage() {
     const currentIndex = getCardImageIndex(group.id)
     const currentImage = (images && images.length > 0) ? images[currentIndex] : '/placeholder-building.jpg'
     const favorited = isFavorite(group.id, user?.id) && user?.role !== 'super_admin'
-    
+
     // Sales history
     const ownerHistory = group.salesHistory || []
     const latestSale = ownerHistory.length > 0 ? ownerHistory[0] : null
@@ -1312,14 +1312,14 @@ export default function SalesArchivePage() {
         // Check if it's a building group or a property
         const archived = filteredProperties.find(a => a.propertyId === expandedProperty)
         const buildingGroup = groupedData.find(g => g.isGroup && g.id === expandedProperty)
-        
+
         if (!archived && !buildingGroup) return null
-        
+
         // Handle building group
         if (buildingGroup) {
           const ownerHistory = buildingGroup.salesHistory || []
           if (ownerHistory.length === 0) return null
-          
+
           return (
             <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[99999] p-4" onClick={() => setExpandedProperty(null)}>
               <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl max-h-[85vh] flex flex-col animate-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
@@ -1389,7 +1389,7 @@ export default function SalesArchivePage() {
             </div>
           )
         }
-        
+
         // Handle property (existing logic)
         const propData = archived.propertyData
         const ownerHistory = archived.ownerHistory || []
@@ -1492,8 +1492,8 @@ export default function SalesArchivePage() {
                 <RotateCcw className="w-6 h-6 text-emerald-600" />
                 {t('archive.restore')}
               </h2>
-              <button 
-                onClick={closeRestoreModal} 
+              <button
+                onClick={closeRestoreModal}
                 className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-400 hover:text-gray-600"
               >
                 <X size={20} />

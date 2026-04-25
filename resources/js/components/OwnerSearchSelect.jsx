@@ -18,15 +18,15 @@ import { useOwnerStore } from '../lib/data'
 export default function OwnerSearchSelect({ value, onChange, t, required = false, placeholder }) {
   const { searchOwners, addOwner } = useOwnerStore()
 
-  const [query, setQuery]             = useState('')
-  const [results, setResults]         = useState([])
-  const [open, setOpen]               = useState(false)
-  const [busy, setBusy]               = useState(false)
-  const [showCreate, setShowCreate]   = useState(false)
-  const [newOwner, setNewOwner]       = useState({ name: '', phone: '' })
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState([])
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [showCreate, setShowCreate] = useState(false)
+  const [newOwner, setNewOwner] = useState({ name: '', phone: '' })
   const [createError, setCreateError] = useState('')
 
-  const inputRef    = useRef(null)
+  const inputRef = useRef(null)
   const dropdownRef = useRef(null)
   const debounceRef = useRef(null)
 
@@ -35,7 +35,7 @@ export default function OwnerSearchSelect({ value, onChange, t, required = false
     const handler = (e) => {
       if (
         dropdownRef.current && !dropdownRef.current.contains(e.target) &&
-        inputRef.current   && !inputRef.current.contains(e.target)
+        inputRef.current && !inputRef.current.contains(e.target)
       ) {
         setOpen(false)
         setShowCreate(false)
