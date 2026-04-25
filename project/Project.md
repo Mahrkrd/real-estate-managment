@@ -1,10 +1,10 @@
 ﻿# Real Estate Management System — Project Reference
 
-> **Last Updated:** April 15, 2026 (Session 10 — UI Cleanup & Localization)
+> **Last Updated:** April 25, 2026 (Session 11 — Restore Listing Owner Selection Fix)
 > **Stack:** Laravel 12 + React 18 SPA
 > **Branch:** `main`
 > **Status:** Active Development
-> **Session 10 changes:** Removed favorite heart icon from all listing views (PropertyCard, PropertyListItem, ListingsPage); completed Kurdish (Badini) localization for contract modal labels and archive panel text
+> **Session 11 changes:** Fixed broken owner selection in all 3 restore listing modals (ArchivePage, OwnerArchivePanel, ProjectArchiveTab). Replaced inline `OwnerSearchSelect` dropdown with `OwnerSelectionModal` (full-screen portal) to prevent click event interception by the modal backdrop. No backend, route, or non-restore UI changes.
 
 ---
 
@@ -1838,3 +1838,70 @@ A versioning structure is prepared for future use:
 | `defaultCompanyName` | ناوی ئۆفیس | اسم المكتب | Office Name |
 | `defaultManagerName` | ناوی بەڕێوەبەر | اسم المدير | Manager Name |
 | `defaultAddress` | ناونیشان | العنوان | Address |
+
+---
+
+## 26. Session 9 — Print Filtering Fix (April 15, 2026)
+
+> **Scope:** Frontend only. No backend changes.
+
+### Fix Applied
+
+**FullScreenContractViewer — single-page print:**
+- Added `.fcv-current` class to the currently viewed contract page
+- CSS rule hides all non-current pages during print: `@media print { .fcv-page:not(.fcv-current) { display: none } }`
+- Ensures only the active page prints from the viewer, not all pages in the contracts array
+- PDF export unaffected — html2canvas ignores `display:none`, exports all pages by iterating `.fcv-page` elements
+
+---
+
+## 27. Session 10 — UI Cleanup & Localization (April 15, 2026)
+
+> **Scope:** Frontend only. No backend changes.
+
+### Changes Applied
+
+| # | Change | Files |
+|---|---|---|
+| 1 | **Favorite heart icon removed** — `Heart` toggle button removed from `PropertyCard`, `PropertyListItem`, and `ListingsPage` inline apartment list. Backend API (`/api/favorites`) and `FavoritesPage` remain functional. | `PropertyCard.jsx`, `PropertyListItem.jsx`, `ListingsPage.jsx` |
+| 2 | **Contract modal labels translated (Kurdish Badini)** — All 15+ field labels in `ContractDetailModal.jsx` now use `t()`: `chainNo`, `parcelNo`, `sectorName`, `district`, `projectName`, `salePrice`, `total`, `remaining`, monthly rent fields, deposit, duration, start/end dates. 5 badge keys added: `badgeHidden`, `badgeReceipt`, `badgeRent`, `badgeSale`, `badgeSaleReceipt`. | `ContractDetailModal.jsx`, all 5 locale JSONs |
+| 3 | **Archive page status badges translated** — RENTED/SOLD badges use `t('status.rented').toUpperCase()` / `t('status.sold').toUpperCase()`. SYSTEM label: `t('archive.systemAdded')`. "View Sales" button: `t('archive.viewSales', { count })`. | `OwnerArchivePanel.jsx`, `ArchivePage.jsx`, all 5 locale JSONs |
+
+---
+
+## 28. Session 11 — Restore Listing Owner Selection Fix (April 25, 2026)
+
+> **Scope:** Frontend only. No backend changes.
+
+### Root Cause
+
+The restore listing modal (a small `max-w-sm` fixed overlay) contained an inline `OwnerSearchSelect` component. That component renders its results as an `absolute z-50` dropdown inside the modal content box. The modal backdrop (`fixed inset-0`) was intercepting click events before they could reach the dropdown results list — so clicking any existing owner from the list, or the "Create new owner" button, did nothing. Creating a new owner (inline mini-form) also failed for the same reason.
+
+### Fix Applied
+
+| # | File | Change |
+|---|---|---|
+| 1 | `resources/js/pages/ArchivePage.jsx` | Replaced `import OwnerSearchSelect` with `import OwnerSelectionModal`. Added `showOwnerSelectionModal` state. Replaced both `<OwnerSearchSelect>` usages (sale + rental paths) with an owner card display + "Change" button (when owner pre-selected) or "Select owner…" dashed button (when no owner). Added `<OwnerSelectionModal>` rendered outside the restore modal, using `createPortal` at `z-[9999999]`. |
+| 2 | `resources/js/components/OwnerArchivePanel.jsx` | Same change as above. Fixes restore on `/owners/:id` (Owner detail page archive tab). |
+| 3 | `resources/js/components/ProjectArchiveTab.jsx` | Same change as above. Fixes restore on `/projects/:id` (Project detail page archive tab). |
+
+### Behavior Before vs After
+
+| Scenario | Before | After |
+|---|---|---|
+| Pre-selected owner shows in modal | ✅ Worked | ✅ Works |
+| Click existing owner from inline search | ❌ Nothing happened | ✅ Opens `OwnerSelectionModal`, owner selected on click |
+| Create new owner (inline mini-form) | ❌ Nothing happened | ✅ Opens `OwnerSelectionModal` → Create form |
+| Submit restore with owner confirmed | ✅ Worked (if owner was pre-selected) | ✅ Works |
+
+### Pattern Used
+
+Same as the working contract creation flow in `ListingsPage.jsx`:
+- Owner card shown when selected (name + phone badge)
+- "Change" button opens `OwnerSelectionModal` (full-screen, `createPortal`, `z-[9999999]`)
+- `OwnerSelectionModal` props: `open`, `onClose`, `onSelect`, `t`, `preSelected`
+- On select: updates `restoreData.selectedOwner`, closes modal
+
+### Scope
+
+Only the owner selection block inside the restore modal JSX was modified. All other UI, logic, and backend code is unchanged.
